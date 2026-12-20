@@ -1019,7 +1019,8 @@
     "EZD-3028",
     "EZD-3003",
     "EZD-3029",
-    "EZD-3072"
+    "EZD-3072",
+    "EZD-2203"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6553,6 +6554,14 @@
       "ts": "2026-12-20T16:56:10Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2203",
+      "title": "Fix: the iPad Cabinets touch-target test reads run-header controls as covered while the header is still moving into place",
+      "commit": "e2635d763",
+      "ts": "2026-12-20T18:22:44Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -7654,7 +7663,8 @@
           "pgid": 44433,
           "boot": "2026-12-18T14:23:06Z"
         }
-      ]
+      ],
+      "merge_turn_taken": true
     },
     "EZD-3008": {
       "lane": 4,
@@ -7677,15 +7687,15 @@
         }
       ]
     },
-    "EZD-2203": {
-      "lane": 2,
-      "title": "Fix: the iPad Cabinets touch-target test reads run-header controls as covered while the header is still moving into place",
-      "started": "2026-12-20T15:43:07Z",
-      "develop": "6a3606a98",
+    "EZD-3073": {
+      "lane": 1,
+      "title": "Scanned image or PDF under the plan, scaled from one known dimension",
+      "started": "2026-12-20T16:56:19Z",
+      "develop": "05bc652a7",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 49334,
+          "pgid": 77849,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
