@@ -56,6 +56,8 @@ function commit(
       end: corners[(i + 1) % 4]!,
       level: ctx.level,
       status: ctx.status,
+      // EZD-3003: the project's wall height.
+      height: ctx.wallHeight,
     });
     if (!r.ok) return step(kept);
     data.push(r.data);

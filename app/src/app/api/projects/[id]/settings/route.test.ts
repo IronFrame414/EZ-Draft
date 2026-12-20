@@ -356,4 +356,59 @@ describe('EZD-130 project settings route', () => {
       403,
     );
   });
+
+  // EZD-3003 (AC-EZD-3003-2; 2.5D build spec "Project and levels"; "Device mounting defaults"): the save accepts each
+  // new height key with a positive number and still refuses an unknown key, text or a negative number; another
+  // company's project is neither saved nor read, through the save or the defaults route.
+  it('EZD-3003 PATCH: the wall, island and mounting heights save per project; bad values and keys are refused', async () => {
+    const [heights] = await createProjects(tenant, 1);
+    const values: Record<string, number> = {
+      wall_height: 108,
+      island_base_height: 36,
+      mounting_receptacle: 18,
+      mounting_receptacle_over_counter: 8,
+      mounting_switch: 44,
+      mounting_dedicated_receptacle: 50,
+      mounting_wall_sconce: 68,
+      mounting_ice_maker_box: 14,
+    };
+    state.store = new Map(holderCookies);
+    const epoch = await acquire(heights);
+    for (const [key, v] of Object.entries(values)) {
+      state.store = new Map(holderCookies);
+      const r = await call('PATCH', heights, { defaults: { [key]: v }, lockEpoch: epoch });
+      expect(r.res.status, key).toBe(200);
+      expect((r.json as ProjectSettings).defaults[key], key).toBe(v);
+    }
+    const kept = ((await settings(heights)) as { defaults: Record<string, number> }).defaults;
+    expect(kept).toMatchObject(values);
+
+    for (const bad of [{ mounting_outlet: 16 }, { wall_height: '108' }, { mounting_switch: -48 }, { island_base_height: 0 }]) {
+      state.store = new Map(holderCookies);
+      const r = await call('PATCH', heights, { defaults: bad, lockEpoch: epoch });
+      expect(r.res.status, JSON.stringify(bad)).toBe(400);
+      expect(codeOf(r.json), JSON.stringify(bad)).toBe('invalid_input');
+    }
+    expect(((await settings(heights)) as { defaults: Record<string, number> }).defaults).toEqual(kept);
+
+    // the project's own values reach the editor's defaults read
+    state.store = new Map(holderCookies);
+    const { GET } = await import('../defaults/route');
+    const own = await GET(new Request(`http://localhost/api/projects/${heights}/defaults`), {
+      params: Promise.resolve({ id: heights }),
+    });
+    expect(own.status).toBe(200);
+    expect(((await own.json()) as { defaults: Record<string, unknown> }).defaults).toMatchObject(values);
+
+    // another company's project: the save and the defaults read both answer 404, and nothing changes there
+    const before = await settings(otherProject);
+    state.store = new Map(holderCookies);
+    expect((await call('PATCH', otherProject, { defaults: { wall_height: 120 } })).res.status).toBe(404);
+    state.store = new Map(holderCookies);
+    const foreign = await GET(new Request(`http://localhost/api/projects/${otherProject}/defaults`), {
+      params: Promise.resolve({ id: otherProject }),
+    });
+    expect(foreign.status).toBe(404);
+    expect(await settings(otherProject)).toEqual(before);
+  });
 });

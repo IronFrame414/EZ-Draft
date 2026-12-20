@@ -250,6 +250,15 @@ describe('EZD-116 /api/settings/defaults', () => {
       overhang_against_wall: 0,
       cabinet_autofill_increment: 3,
       countertop_increment: 0.5,
+      // EZD-3003: the wall height, island base height and mounting heights are copied too (spec defaults).
+      wall_height: 96,
+      island_base_height: 34.5,
+      mounting_receptacle: 16,
+      mounting_receptacle_over_counter: 6,
+      mounting_switch: 48,
+      mounting_dedicated_receptacle: 48,
+      mounting_wall_sconce: 66,
+      mounting_ice_maker_box: 12,
     });
 
     state.store = new Map(ownerCookies);

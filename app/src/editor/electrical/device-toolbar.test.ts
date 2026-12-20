@@ -58,7 +58,7 @@ describe('EZD-602 device toolbar placement', () => {
         expect(c!.id).toBe(uid(900));
         expect(c!.value).toEqual({
           type: 'device',
-          schemaVersion: 8,
+          schemaVersion: 9,
           data: { geometry: { point: AT }, status: 'new', level: F1, attributes: { kind } },
         });
       }

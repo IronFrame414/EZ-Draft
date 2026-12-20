@@ -256,6 +256,9 @@ export type ToolContext = {
   newId: () => string;
   objects: readonly ModelObject[];
   status?: ObjectStatus;
+  // EZD-3003 (2.5D build spec "Project and levels": defaultWallHeight): the project's wall height for new walls;
+  // 96" without it.
+  wallHeight?: number;
 };
 
 // `walls` are the new or changed walls to pass to `wallEditChanges`.

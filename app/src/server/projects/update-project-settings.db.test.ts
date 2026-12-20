@@ -259,4 +259,76 @@ describe('EZD-130 update_project_settings', () => {
     expect([after.code_edition, after.submittal_profile_id, after.settings]).toEqual(['fbc9_nec2023', null, {}]);
     await release(editor, p);
   });
+
+  // EZD-3003 (AC-EZD-3003-2; 2.5D build spec "Project and levels"; migration 20261220130000): the wall height, the
+  // island base height and the six mounting heights are per-project keys the database accepts as positive numbers.
+  const HEIGHTS: Record<string, number> = {
+    wall_height: 108,
+    island_base_height: 34.5,
+    mounting_receptacle: 16,
+    mounting_receptacle_over_counter: 6,
+    mounting_switch: 48,
+    mounting_dedicated_receptacle: 48,
+    mounting_wall_sconce: 66,
+    mounting_ice_maker_box: 12,
+  };
+
+  it('EZD-3003: each new height key is kept at creation and saved with the lock; another company cannot change it', async () => {
+    const p = await create(editor, 'Heights', HEIGHTS);
+    expect((await row(p)).settings).toEqual({ defaults: HEIGHTS });
+    const epoch = await acquire(editor, p);
+    for (const key of Object.keys(HEIGHTS)) {
+      const r = await call(editor, p, { defaults: { [key]: HEIGHTS[key] + 1 } }, epoch);
+      expect(r.error, key).toBeNull();
+      expect(r.data as Answer, key).toEqual({ status: 'saved', tenant_id: tenantA, changed: [key] });
+    }
+    const saved = Object.fromEntries(Object.entries(HEIGHTS).map(([k, v]) => [k, v + 1]));
+    expect((await row(p)).settings).toEqual({ defaults: saved });
+
+    // another company: no save, no read
+    const foreign = await call(ownerB, p, { defaults: { wall_height: 120 } }, epoch);
+    expect(foreign.error?.code).toBe('P0002');
+    const read = await ownerB.serverDb.from('project').select('settings').eq('id', p);
+    expect(read.data ?? []).toEqual([]);
+    expect((await row(p)).settings).toEqual({ defaults: saved });
+    await release(editor, p);
+  });
+
+  it('EZD-3003: an unknown key, text or a negative number is refused with invalid_input; nothing is stored', async () => {
+    const p = await create(editor, 'Heights refused', null);
+    const epoch = await acquire(editor, p);
+    for (const bad of [
+      { mounting_outlet: 16 },
+      { wall_height: '108' },
+      { mounting_switch: 'high' },
+      { island_base_height: -1 },
+      { mounting_receptacle_over_counter: -6 },
+    ]) {
+      const r = await call(editor, p, { defaults: bad }, epoch);
+      expect([r.error?.code, r.error?.message], JSON.stringify(bad)).toEqual(['22023', 'invalid_input']);
+      const c = await editor.serverDb.rpc('create_project', {
+        p_name: 'Refused',
+        p_address: '1 Test St',
+        p_type: 'kitchen',
+        p_customer_id: null as never,
+        p_scope_of_work: null as never,
+        p_defaults: bad,
+      });
+      expect([c.error?.code, c.error?.message], JSON.stringify(bad)).toEqual(['22023', 'invalid_input']);
+    }
+    expect((await row(p)).settings).toEqual({});
+    await release(editor, p);
+  });
+
+  it('EZD-3003: the company Defaults save accepts each new key as a number and refuses text', async () => {
+    for (const key of Object.keys(HEIGHTS)) {
+      const ok = await editor.serverDb.rpc('update_tenant_defaults', { p_set: { [key]: HEIGHTS[key] }, p_remove: [] });
+      expect(ok.error, key).toBeNull();
+      const text = await editor.serverDb.rpc('update_tenant_defaults', { p_set: { [key]: 'tall' }, p_remove: [] });
+      expect(text.error?.code, key).toBe('22023');
+    }
+    expect(await tenantDefaults(tenantA)).toMatchObject(HEIGHTS);
+    expect(await tenantDefaults(tenantB)).not.toHaveProperty('wall_height');
+    await editor.serverDb.rpc('update_tenant_defaults', { p_set: {}, p_remove: Object.keys(HEIGHTS) });
+  });
 });

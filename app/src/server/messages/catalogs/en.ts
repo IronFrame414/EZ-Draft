@@ -6722,6 +6722,15 @@ export const en = {
   'office.defaults.error.tile_box_coverage': 'Enter a whole number from 1 to 100',
   // EZD-1611b: the takeoff's wire slack row under Electrical.
   'office.defaults.row.wire_slack': 'Wire slack',
+  // EZD-3003: wording for Josh (vault/build/assumptions/EZD-3003.md).
+  'office.defaults.row.island_base_height': 'Island base height',
+  'office.defaults.row.mounting_receptacle': 'Receptacle height',
+  'office.defaults.row.mounting_receptacle_over_counter': 'Receptacle over counter',
+  'office.defaults.hint.mounting_receptacle_over_counter': 'Above the counter top',
+  'office.defaults.row.mounting_switch': 'Switch height',
+  'office.defaults.row.mounting_dedicated_receptacle': 'Dedicated receptacle height',
+  'office.defaults.row.mounting_wall_sconce': 'Wall sconce height',
+  'office.defaults.row.mounting_ice_maker_box': 'Ice maker box height',
   // EZD-1611c: the ACT takeoff rows under Ceilings.
   'office.defaults.row.act_waste': 'ACT waste',
   // EZD-1612: the takeoff inspector's Waste by material (board S19).

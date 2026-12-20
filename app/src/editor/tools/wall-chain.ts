@@ -61,6 +61,7 @@ function makeWall(a: Point, b: Point, ctx: ToolContext): Made {
     level: ctx.level,
     thicknessSide: openChainSide(a, b, ctx),
     status: ctx.status,
+    height: ctx.wallHeight,
   });
   if (!r.ok)
     return { ok: false, message: r.reason === 'too_long' ? 'office.tools.too_long' : null };

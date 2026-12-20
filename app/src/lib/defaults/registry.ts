@@ -241,6 +241,8 @@ export const DEFAULTS_REGISTRY: readonly DefaultRow[] = [
     type: 'length',
     unit: 'in',
     default: 96,
+     // EZD-3003 (2.5D build spec "Project and levels": level.defaultWallHeight): kept per project.
+    perProject: true,
   }),
   row({
     key: 'wall_exterior_block',
@@ -351,6 +353,17 @@ export const DEFAULTS_REGISTRY: readonly DefaultRow[] = [
     type: 'length',
     unit: 'in',
     default: 0,
+    perProject: true,
+  }),
+  // EZD-3003 (2.5D build spec "Project and levels": defaults.islandBaseHeight, default 34 1/2): kept per project.
+  row({
+    key: 'island_base_height',
+    group: 'countertops',
+    label: L('island_base_height'),
+    type: 'length',
+    unit: 'in',
+    default: 34.5,
+    positive: true,
     perProject: true,
   }),
   row({
@@ -493,6 +506,31 @@ export const DEFAULTS_REGISTRY: readonly DefaultRow[] = [
     unit: '%',
     default: 15,
   }),
+  // EZD-3003 (2.5D build spec "Project and levels": defaults.mounting; Geometry rules "Device mounting defaults
+  // (editable)"): the height to center of each device type, inches above the finished floor; the over-counter
+  // receptacle's is measured above the counter top. Kept per project.
+  ...(
+    [
+      ['mounting_receptacle', 16],
+      ['mounting_receptacle_over_counter', 6],
+      ['mounting_switch', 48],
+      ['mounting_dedicated_receptacle', 48],
+      ['mounting_wall_sconce', 66],
+      ['mounting_ice_maker_box', 12],
+    ] as const
+  ).map(([key, inches]) =>
+    row({
+      key,
+      group: 'electrical',
+      label: L(key),
+      ...(key === 'mounting_receptacle_over_counter' ? { hint: H(key) } : {}),
+      type: 'length',
+      unit: 'in',
+      default: inches,
+      positive: true,
+      perProject: true,
+    }),
+  ),
   // Baths. EZD-228 (09d:34 "The bath clearance values that Round 3 put in Defaults now start at these code
   // minimums"; B-07 to B-09): the default is the code minimums; the tub front clearance has none (no code value).
   // The Q-0710 editor waits for Josh's values, so the row is not stored yet.

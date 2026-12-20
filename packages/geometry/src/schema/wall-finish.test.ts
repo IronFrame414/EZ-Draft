@@ -19,7 +19,7 @@ const withAttrs = (o: Sample, extra: Record<string, unknown>): Sample => ({
 
 describe('EZD-1007 finish fields on walls and rooms', () => {
   it('the version stays 7', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(8);
+    expect(CURRENT_SCHEMA_VERSION).toBe(9); // EZD-3003: the v8 to v9 step
   });
 
   it('a wall: no field, both faces null, or a uuid on one face parse, and are kept as given', () => {
