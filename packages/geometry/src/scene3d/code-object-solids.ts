@@ -30,6 +30,10 @@ export const POOL_RECESS_IN = { pool: 48, spa: 36 } as const;
 export const GUARD_PANEL_IN = 2;
 /** Open row "Garage door panel": the closed door's panel thickness (as the guard panel). */
 export const GARAGE_DOOR_PANEL_IN = 2;
+/** EZD-3042 Open row "Door and window meshes": a closed door leaf's thickness (a standard 1 3/4 in. door). */
+export const DOOR_LEAF_IN = 1.75;
+/** EZD-3042 Open row "Door and window meshes": a window's glass pane, as the skylight pane. */
+export const WINDOW_PANE_IN = 0.5;
 /** Open row "Loft slab": the loft floor's thickness. */
 export const LOFT_SLAB_IN = 10;
 /** Open row "Glass block": a glass block infill with no unit given is a standard unit (RC-030: 3 7/8 in.). */
@@ -171,12 +175,14 @@ function skylightSolid(o: SolidSource, ctx: SolidContext): ObjectSolid | null {
   return solid('skylight', [], [pane]);
 }
 
-// The panel filling a hosted opening, on its wall's centre line (the body between the wall's two faces).
-function openingSolid(o: SolidSource, byId: ReadonlyMap<string, SolidSource>): ObjectSolid | null {
+// The box filling a hosted opening, `thick` through, on its wall's centre line (the body between the wall's two
+// faces); null when its host wall or its size cannot be read.
+function openingPanel(
+  o: SolidSource,
+  byId: ReadonlyMap<string, SolidSource>,
+  thick: (a: Record<string, unknown>) => number,
+): BeamBox | null {
   const { geometry: g = {}, attributes: a = {} } = dataOf(o);
-  const garage = a.kind === 'garage_door';
-  const glassBlock = a.kind === 'window' && a.infill === 'glass_block';
-  if (!garage && !glassBlock) return null;
   const host = typeof g.hostWallId === 'string' ? byId.get(g.hostWallId.toLowerCase()) : undefined;
   if (host === undefined || host.type !== 'wall') return null;
   const hg = dataOf(host).geometry ?? {};
@@ -197,14 +203,47 @@ function openingSolid(o: SolidSource, byId: ReadonlyMap<string, SolidSource>): O
   const leftBy = ha.thicknessSide === 'right' ? 0 : ha.thicknessSide === 'left' ? t : t / 2;
   const middle = leftBy - t / 2;
   const u = (c.x - s.x) * along.x + (c.y - s.y) * along.y;
-  const unit = (a.glassBlockUnit as { thickness?: unknown } | null | undefined)?.thickness;
-  const thick = garage ? GARAGE_DOOR_PANEL_IN : (num(unit) ?? GLASS_BLOCK_DEFAULT_IN);
-  const panel = box(
-    span(s, along, u - width / 2, u + width / 2, left, middle - thick / 2, middle + thick / 2),
+  const d = thick(a);
+  return box(
+    span(s, along, u - width / 2, u + width / 2, left, middle - d / 2, middle + d / 2),
     sill,
     sill + height,
   );
+}
+
+// The panel filling a garage door or glass block opening.
+function openingSolid(o: SolidSource, byId: ReadonlyMap<string, SolidSource>): ObjectSolid | null {
+  const { attributes: a = {} } = dataOf(o);
+  const garage = a.kind === 'garage_door';
+  const glassBlock = a.kind === 'window' && a.infill === 'glass_block';
+  if (!garage && !glassBlock) return null;
+  const panel = openingPanel(o, byId, (x) => {
+    const unit = (x.glassBlockUnit as { thickness?: unknown } | null | undefined)?.thickness;
+    return garage ? GARAGE_DOOR_PANEL_IN : (num(unit) ?? GLASS_BLOCK_DEFAULT_IN);
+  });
+  if (panel === null) return null;
   return garage ? solid('garage_door', [panel]) : solid('glass_block', [], [panel]);
+}
+
+/**
+ * EZD-3042 (AC-EZD-3042-2; vault/build/assumptions/EZD-3042.md Open "Door and window meshes"): an ordinary door's
+ * closed leaf, DOOR_LEAF_IN thick, or an ordinary window's see-through pane, WINDOW_PANE_IN thick, filling its
+ * opening on the host wall's centre line from its sill to its sill plus height. Null for a garage door or a glass
+ * block window (codeObjectSolid draws those) and for an opening it cannot read. Kept out of objectSolids, so the
+ * other readers of the solids (the IFC export) are unchanged; the 3D scene asks for it per opening.
+ */
+export function openingLeafSolid(
+  o: SolidSource,
+  byId: ReadonlyMap<string, SolidSource>,
+): ObjectSolid | null {
+  if (o.type !== 'opening') return null;
+  const { attributes: a = {} } = dataOf(o);
+  const door = a.kind === 'door';
+  const pane = a.kind === 'window' && a.infill !== 'glass_block';
+  if (!door && !pane) return null;
+  const panel = openingPanel(o, byId, () => (door ? DOOR_LEAF_IN : WINDOW_PANE_IN));
+  if (panel === null) return null;
+  return door ? solid('door', [panel]) : solid('window', [], [panel]);
 }
 
 function fireplaceSolid(o: SolidSource, ctx: SolidContext): ObjectSolid | null {

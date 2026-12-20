@@ -85,21 +85,22 @@ function model() {
   ]);
 }
 
-// The row of each object with 3D (phase-57 EZD-663 scope, Q-0775).
+// The row of each object with 3D (phase-57 EZD-663 scope, Q-0775). EZD-3042: openings are on Doors and windows (the
+// spec's Layers table); the old Fixtures + appliances objects on Plumbing (vault/build/assumptions/EZD-3042.md).
 const ROW: Record<string, LayerId> = {
   [STAIR]: 'walls',
   [GUARD]: 'walls',
   [RAMP]: 'walls',
   [LOFT]: 'walls',
-  [GARAGE]: 'walls',
-  [GLASS_WINDOW]: 'walls',
+  [GARAGE]: 'doors_windows',
+  [GLASS_WINDOW]: 'doors_windows',
   [SKYLIGHT]: 'ceiling',
-  [FIREPLACE]: 'fixtures',
-  [FURNACE]: 'fixtures',
-  [GENERATOR]: 'fixtures',
-  [SPA]: 'fixtures',
+  [FIREPLACE]: 'plumbing',
+  [FURNACE]: 'plumbing',
+  [GENERATOR]: 'plumbing',
+  [SPA]: 'plumbing',
 };
-const ROWS: LayerId[] = ['walls', 'ceiling', 'fixtures'];
+const ROWS: LayerId[] = ['walls', 'doors_windows', 'ceiling', 'plumbing'];
 
 describe('EZD-663 3D massing for code-rule objects', () => {
   it('AC-EZD-663-2: each phase 57 object with 3D is one group with its id under its row; drains and valves none', () => {
@@ -123,10 +124,11 @@ describe('EZD-663 3D massing for code-rule objects', () => {
     scene.dispose();
   });
 
-  it('AC-EZD-663-3: hiding Fixtures + appliances hides a fireplace, a gas furnace and a spa; Walls + openings a stair and a guard', () => {
+  // EZD-3042: the Fixtures + appliances row is now Plumbing, Walls + openings is Walls.
+  it('AC-EZD-663-3: hiding Plumbing hides a fireplace, a gas furnace and a spa; Walls a stair and a guard', () => {
     const scene = createScene3d({ store: createModelStore({ objects: model() }) });
     for (const id of [FIREPLACE, FURNACE, SPA, STAIR, GUARD]) expect(scene.meshOf(id)!.visible).toBe(true);
-    scene.layers.set('fixtures', { visible: false });
+    scene.layers.set('plumbing', { visible: false });
     for (const id of [FIREPLACE, FURNACE, SPA]) expect(scene.meshOf(id)!.visible).toBe(false);
     expect(scene.meshOf(STAIR)!.visible).toBe(true);
     expect(scene.meshOf(GUARD)!.visible).toBe(true);

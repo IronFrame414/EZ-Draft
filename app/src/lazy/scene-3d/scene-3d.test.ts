@@ -112,8 +112,8 @@ describe('EZD-1001a 3D scene core', () => {
     const s = scene.stats();
     expect(s.walls).toBe(5);
     expect(s.floors).toBe(1);
-    // EZD-1001b: the room also builds its ceiling mesh.
-    expect(s.built).toBe(7);
+    // EZD-1001b: the room also builds its ceiling mesh. EZD-3042: and the door its leaf.
+    expect(s.built).toBe(8);
     // EZD-1022: the second floor's wall stands on the first floor's tallest wall, 96" up.
     expect(scene.meshOf(UP)).toBeDefined();
     expect(scene.meshOf(UP)!.position.z).toBe(96);
@@ -137,7 +137,7 @@ describe('EZD-1001a 3D scene core', () => {
 
     const s = scene.stats();
     expect(s.lastRebuilt).toEqual([C]);
-    expect(s.built).toBe(8);
+    expect(s.built).toBe(9);
     for (const id of [A, B, D, ROOM]) {
       expect(scene.meshOf(id)).toBe(before.get(id));
       expect((scene.meshOf(id) as Mesh).geometry).toBe(geometries.get(id));
@@ -156,7 +156,8 @@ describe('EZD-1001a 3D scene core', () => {
     const door = store.getState().objects.get(DOOR)!;
     const attrs = door.data.attributes as Record<string, unknown>;
     store.applyEdit([{ id: DOOR, value: { ...door, data: { ...door.data, attributes: { ...attrs, width: 30 } } } }]);
-    expect(scene.stats().lastRebuilt).toEqual([A]);
+    // EZD-3042: and the door's own leaf, now drawn in the opening.
+    expect(scene.stats().lastRebuilt).toEqual([A, DOOR]);
     scene.dispose();
   });
 

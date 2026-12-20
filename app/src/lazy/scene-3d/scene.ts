@@ -98,6 +98,7 @@ import {
   type CeilingSurface,
   type ModelObject,
   type OpeningData,
+  type StoredObject,
   type Point,
   type RoomCeiling3d,
   type TileLayoutObject,
@@ -111,7 +112,9 @@ import {
   floorElevations,
   isGlassBlockWall,
   objectSolids,
+  openingLeafSolid,
   tileLines3d,
+  type BeamBox,
   type ObjectSolid,
   type SolidKind,
   type SolidSource,
@@ -148,10 +151,13 @@ import { edgePositions } from './edges';
 import { boxCorners, createNavigation, type Navigation } from './navigation';
 import { createSection, type Section } from './section';
 import { createMeasureTool3d, snapMeasurePoint, type MeasureTool3d, type Snap3d, type Xyz } from './measure';
+import { modelLayerOf, type ModelLayer } from '@ezdraft/geometry/drawing';
+import { createModelLayerState, type ModelLayerState } from '../../editor/layers/model-layer-state';
 import {
+  FALLBACK_OF_KIND,
   LAYER_IDS,
-  LAYER_OF_KIND,
   OPACITY_STEPS,
+  isModelLayer,
   layerDefault,
   layerOf,
   nextOpacity,
@@ -181,6 +187,8 @@ export type Scene3dStats = {
   // EZD-663: the phase 57 code-rule objects (stairs, guards, ramps, lofts, skylights, garage doors, glass block,
   // fireplaces, fuel appliances and generators, pools and spas).
   massing: number;
+  // EZD-3042: ordinary doors and windows (their leaf or pane in the opening).
+  openings: number;
   textured: number;
   // EZD-1001b: room ceilings, soffits with trays and coffers, and beam sets.
   ceilings: number;
@@ -375,6 +383,8 @@ const STAT_OF_KIND = {
   fireplace: 'massing',
   appliance: 'massing',
   pool: 'massing',
+  door: 'openings',
+  window: 'openings',
 } as const;
 // The model object types that make a solid, and the run that places the cabinet members.
 const SOLID_TYPES = new Set([
@@ -584,6 +594,22 @@ const meshCount = (map: ReadonlyMap<string, Entry>) => {
   return n;
 };
 
+// EZD-3042: a door's leaf or window's pane in its own frame: its boxes less their first corner (rounded to 1e-6 in, so
+// the same leaf moved gives the same numbers), and that corner in plan. Any other solid stays where it is.
+const FRAME_ROUND = 1e6;
+function framed(solid: ObjectSolid): { solid: ObjectSolid; at: { x: number; y: number } } {
+  if (solid.kind !== 'door' && solid.kind !== 'window') return { solid, at: { x: 0, y: 0 } };
+  const first = (solid.boxes[0] ?? solid.glass[0])?.[0];
+  if (first === undefined) return { solid, at: { x: 0, y: 0 } };
+  const [x0, y0] = first;
+  const r = (v: number) => Math.round(v * FRAME_ROUND) / FRAME_ROUND;
+  const shift = (b: BeamBox): BeamBox => b.map(([x, y, z]) => [r(x - x0), r(y - y0), z]) as BeamBox;
+  return {
+    solid: { ...solid, boxes: solid.boxes.map(shift), glass: solid.glass.map(shift) },
+    at: { x: x0, y: y0 },
+  };
+}
+
 const sameInputs = (a: readonly unknown[], b: readonly unknown[]) =>
   a.length === b.length && a.every((v, i) => v === b[i]);
 
@@ -599,6 +625,9 @@ export function createScene3d(o: {
   scan?: (() => Promise<Object3D>) | null;
   // EZD-1015: the session's lighter mode; without it the scene keeps its own.
   memory?: LighterSource | null;
+  // EZD-3042: the session's eye and opacity of the ten model layers, shared with the Plan's panel; without it the
+  // scene keeps its own, Demo off.
+  modelLayers?: ModelLayerState;
 }): Scene3d {
   const object = new Group();
   object.name = 'scene-3d';
@@ -628,6 +657,10 @@ export function createScene3d(o: {
     fireplace: sceneSurfaceMaterial(rgb('--ez-slate-500')),
     appliance: sceneSurfaceMaterial(rgb('--ez-canvas-grid')),
     pool: sceneSurfaceMaterial(rgb('--ez-hover')),
+    // EZD-3042 (vault/build/assumptions/EZD-3042.md Open "Door and window meshes"): a door leaf a shade darker than
+    // the wall; a window draws only its glass.
+    door: sceneSurfaceMaterial(rgb('--ez-slate-300')),
+    window: sceneSurfaceMaterial(rgb('--ez-surface')),
   };
   const glassMaterial = sceneSurfaceMaterial(rgb('--ez-cobalt-tint'));
   glassMaterial.transparent = true;
@@ -666,7 +699,13 @@ export function createScene3d(o: {
     edgesOf.delete(mesh);
   };
   // EZD-1005: each row's eye and opacity; the row that owns each material; each row's copies of other rows' materials.
-  const layerState = new Map<LayerId, LayerState>(LAYER_IDS.map((id) => [id, layerDefault(id)]));
+  // EZD-3042: the ten model layers' rows come from the session's shared store (one of the scene's own, Demo off, when
+  // none is given); Ceiling, Beams and Scan mesh are the scene's.
+  const modelLayers = o.modelLayers ?? createModelLayerState({ demo: { visible: false } });
+  const modelRow = (id: ModelLayer): LayerState => ({ id, ...modelLayers.get(id) });
+  const layerState = new Map<LayerId, LayerState>(
+    LAYER_IDS.map((id) => [id, isModelLayer(id) ? modelRow(id) : layerDefault(id)]),
+  );
   const layerListeners = new Set<() => void>();
   // EZD-1022: a material's row is its (type row, floor) pair; a floor's room floors are under no type row.
   type Row = { layer: LayerId | null; floor: string | null };
@@ -903,11 +942,14 @@ export function createScene3d(o: {
 
   const putThing = (
     id: string,
-    solid: ObjectSolid,
+    placed: ObjectSolid,
     layer: LayerId,
     floor: string | null,
     rebuilt: string[],
   ) => {
+    // EZD-3042 (11 rule 6, perf row buffers-rebuilt-per-edit): a door's leaf or window's pane is built in its own frame
+    // and placed at its corner, so moving its host wall moves the group and rebuilds no buffer.
+    const { solid, at } = framed(placed);
     const worn = finishOf(solid.finish)?.material ?? null;
     const material = materialFor(layer, floor, worn ?? kindMaterial[solid.kind]);
     // Only an object with glass draws the glass, so only its row owns or copies it.
@@ -916,10 +958,19 @@ export function createScene3d(o: {
       solid.glass.length > 0 || solid.water !== undefined ? materialFor(layer, floor, glassMaterial) : null;
     const inputs = [JSON.stringify(solid), material, glass];
     const t = things.get(id);
-    if (t !== undefined && sameInputs(t.inputs, inputs)) return;
+    if (t !== undefined && sameInputs(t.inputs, inputs)) {
+      if (t.group.position.x !== at.x || t.group.position.y !== at.y) {
+        t.group.position.x = at.x;
+        t.group.position.y = at.y;
+        invalidate?.();
+      }
+      return;
+    }
     dropThing(id);
     const group = new Group();
     group.name = id;
+    group.position.x = at.x;
+    group.position.y = at.y;
     const add = (geometry: BufferGeometry, m: MeshLambertMaterial) => {
       group.add(new Mesh(addUv(geometry), m));
       built += 1;
@@ -1136,6 +1187,17 @@ export function createScene3d(o: {
       floorOf(d) !== null &&
       objectShownBy(phase, type, d.status, (d.attributes as { kind?: unknown } | undefined)?.kind);
     syncFloors(objects, floorEntries);
+    // EZD-3042: the layer each object has on the Plan (geometry modelLayerOf). A cabinet member's row is read from the
+    // run that holds it, so only the runs are passed as its model.
+    const runs: StoredObject[] = [];
+    for (const [id, v] of objects)
+      if (v.type === 'cabinet_run') runs.push({ id, type: v.type, schema_version: v.schemaVersion, data: v.data });
+    const modelOf = (id: string): ModelLayer | null => {
+      const v = objects.get(id);
+      if (v === undefined) return null;
+      return modelLayerOf({ id, type: v.type, schema_version: v.schemaVersion, data: v.data }, runs);
+    };
+    const rowOf = (id: string, own: LayerId) => layerOf(modelOf(id), own, objects.get(id)?.data.status);
 
     const wallIds = new Set<string>();
     const roomIds = new Set<string>();
@@ -1240,7 +1302,7 @@ export function createScene3d(o: {
       const wall = objects.get(id)!;
       const wallFloor = floorOfId(id);
       const levelObjects = levelObjectsFor(wallFloor);
-      const wallLayer = layerOf('walls', wall.data.status);
+      const wallLayer = rowOf(id, 'walls');
       // EZD-1007: each face's finish, drawn under the wall's row.
       const faces = wallFaceFinish(
         (wall.data.attributes ?? {}) as Parameters<typeof wallFaceFinish>[0],
@@ -1396,7 +1458,7 @@ export function createScene3d(o: {
         roomCeiling3d(asModel(id) as Extract<ModelObject, { type: 'room' }>, levelObjectsFor(roomFloor)),
       );
       if (c !== null) roomCeilings.set(roomFloor, [...(roomCeilings.get(roomFloor) ?? []), c]);
-      const ceilingLayer = layerOf('ceiling', objects.get(id)!.data.status);
+      const ceilingLayer = layerOf(null, 'ceiling', objects.get(id)!.data.status);
       const ceilingWorn = finishOf(roomFinish(id).ceiling)?.material ?? null;
       const ceilingDrawn = materialFor(ceilingLayer, roomFloor, ceilingWorn ?? ceilingMaterial);
       put(
@@ -1425,7 +1487,7 @@ export function createScene3d(o: {
             ? ceilingShape3d(x, levelObjects)
             : null,
       );
-      const partLayer = layerOf('ceiling', objects.get(id)!.data.status);
+      const partLayer = layerOf(null, 'ceiling', objects.get(id)!.data.status);
       const partDrawn = materialFor(partLayer, partFloor, ceilingMaterial);
       put(
         ceilingParts,
@@ -1454,7 +1516,7 @@ export function createScene3d(o: {
               ),
             );
       // EZD-1001c: a beam set's finish (EZD-516 finishItemId) is its catalog texture once that is in.
-      const beamLayer = layerOf('beams', b.data.status);
+      const beamLayer = layerOf(null, 'beams', b.data.status);
       const worn = materialFor(
         beamLayer,
         beamFloor,
@@ -1504,7 +1566,24 @@ export function createScene3d(o: {
         const v = objects.get(id)!;
         if (!shown(v.type, v.data)) continue;
         thingIds.add(id);
-        putThing(id, solid, layerOf(LAYER_OF_KIND[solid.kind], v.data.status), floor, rebuilt);
+        putThing(id, solid, rowOf(id, FALLBACK_OF_KIND[solid.kind]), floor, rebuilt);
+      }
+      // EZD-3042 (AC-EZD-3042-2): an ordinary door's leaf or window's pane, under Doors and windows (Demo when it is
+      // marked demo).
+      const byId = new Map(sources.map((x) => [x.id.toLowerCase(), x]));
+      for (const x of sources) {
+        if (x.type !== 'opening' || solids?.has(x.id) === true) continue;
+        const v = objects.get(x.id)!;
+        if (!shown(v.type, v.data)) continue;
+        let leaf: ObjectSolid | null = null;
+        try {
+          leaf = openingLeafSolid(x, byId);
+        } catch {
+          leaf = null;
+        }
+        if (leaf === null) continue;
+        thingIds.add(x.id);
+        putThing(x.id, leaf, rowOf(x.id, FALLBACK_OF_KIND[leaf.kind]), floor, rebuilt);
       }
     }
     for (const id of [...things.keys()]) if (!thingIds.has(id)) dropThing(id);
@@ -1667,6 +1746,11 @@ export function createScene3d(o: {
     const opacity =
       patch.opacity !== undefined && OPACITY_STEPS.includes(patch.opacity) ? patch.opacity : now.opacity;
     if (visible === now.visible && opacity === now.opacity) return;
+    // EZD-3042: a model layer is changed in the shared store; its listener redraws the row (onModelLayers).
+    if (isModelLayer(id)) {
+      modelLayers.set(id, { visible, opacity });
+      return;
+    }
     layerState.set(id, { id, visible, opacity });
     if (id === 'scan') {
       if (visible) loadScan();
@@ -1675,6 +1759,24 @@ export function createScene3d(o: {
       showLayers();
       for (const [m, owner] of rowOfMaterial) if (owner.layer === id) dress(m);
     }
+    notifyLayers();
+  };
+
+  // EZD-3042: the shared store changed (here or in another panel): each model layer that differs is redrawn.
+  const onModelLayers = () => {
+    if (disposed) return;
+    let changed = false;
+    for (const id of LAYER_IDS) {
+      if (!isModelLayer(id)) continue;
+      const now = layerState.get(id)!;
+      const next = modelRow(id);
+      if (next.visible === now.visible && next.opacity === now.opacity) continue;
+      layerState.set(id, next);
+      for (const [m, owner] of rowOfMaterial) if (owner.layer === id) dress(m);
+      changed = true;
+    }
+    if (!changed) return;
+    showLayers();
     notifyLayers();
   };
 
@@ -1724,6 +1826,7 @@ export function createScene3d(o: {
   };
   const memory = o.memory ?? null;
   if (memory !== null) unsubs.push(memory.subscribe(() => applyLighter(memory.lighter())));
+  unsubs.push(modelLayers.subscribe(onModelLayers));
 
   return {
     object,
@@ -1900,6 +2003,7 @@ export function createScene3d(o: {
         devices: 0,
         showers: 0,
         massing: 0,
+        openings: 0,
         textured: 0,
       };
       for (const t of things.values()) {

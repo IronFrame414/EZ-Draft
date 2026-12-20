@@ -167,16 +167,22 @@ describe('EZD-1005 3D layers', () => {
     scene.dispose();
   });
 
-  it('the rows are the board order, every one on at 100% but Demo; no Scan mesh row without a scan', () => {
+  // EZD-3042: the rows are the ten model layers in the spec's order, then Ceiling and Beams.
+  it('the rows are the ten model layers then Ceiling and Beams, every one on at 100% but Demo; no Scan mesh row without a scan', () => {
     const scene = createScene3d({ store: createModelStore({ objects: fixture() }) });
     expect(scene.layers.list()).toEqual([
       { id: 'walls', visible: true, opacity: 1 },
+      { id: 'demo', visible: false, opacity: 1 },
+      { id: 'doors_windows', visible: true, opacity: 1 },
+      { id: 'base_cabinets', visible: true, opacity: 1 },
+      { id: 'wall_cabinets', visible: true, opacity: 1 },
+      { id: 'tall_cabinets', visible: true, opacity: 1 },
+      { id: 'electrical', visible: true, opacity: 1 },
+      { id: 'lighting', visible: true, opacity: 1 },
+      { id: 'plumbing', visible: true, opacity: 1 },
+      { id: 'dimensions', visible: true, opacity: 1 },
       { id: 'ceiling', visible: true, opacity: 1 },
       { id: 'beams', visible: true, opacity: 1 },
-      { id: 'cabinets', visible: true, opacity: 1 },
-      { id: 'fixtures', visible: true, opacity: 1 },
-      { id: 'lighting', visible: true, opacity: 1 },
-      { id: 'demo', visible: false, opacity: 1 },
     ]);
     scene.dispose();
   });

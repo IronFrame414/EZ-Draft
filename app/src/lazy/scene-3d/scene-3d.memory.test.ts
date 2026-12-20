@@ -129,7 +129,7 @@ describe('EZD-1015 the 3D lighter mode', () => {
     scene.display.set('xray');
     expect(scene.display.mode()).toBe('xray');
     expect(materialOf(scene.meshOf(B36)).opacity).toBeCloseTo(0.3, 9);
-    scene.layers.set('cabinets', { visible: false });
+    scene.layers.set('base_cabinets', { visible: false });
     expect(scene.meshOf(B36)!.visible).toBe(false);
     // The restore keeps the lighter mode (kept for the session).
     guard.contextRestored();

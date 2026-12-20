@@ -273,6 +273,8 @@ export const SCREEN_MESSAGES = {
   ],
   'scene-3d-layers': [
     'office.scene3d_layers.',
+    // EZD-3042: the ten model layers' names, the 3D Layers rows (editor/layers/model-layer-names.ts).
+    'office.model_layers.',
     // EZD-1007: the 3D inspector's Finish picker (components/catalog/CatalogPicker.tsx).
     'office.catalog.categories',
     'office.catalog.empty',

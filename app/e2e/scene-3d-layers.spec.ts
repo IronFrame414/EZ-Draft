@@ -118,14 +118,20 @@ test.describe('EZD-1005 3D layers', () => {
     // The left panel: Layers, the decided rows in the board's order, and the sync footer under them.
     const panel = tid(page, 'scene-3d-layers');
     await expect(panel.getByRole('heading', { name: 'Layers' })).toBeVisible();
+    // EZD-3042: the ten model layers, then Ceiling and Faux beams.
     await expect(panel.getByRole('listitem')).toHaveText([
-      /^Walls \+ openings/,
+      /^Walls/,
+      /^Demo/,
+      /^Doors and windows/,
+      /^Base cabinets/,
+      /^Wall cabinets/,
+      /^Tall cabinets/,
+      /^Electrical/,
+      /^Lighting/,
+      /^Plumbing/,
+      /^Dimensions/,
       /^Ceiling/,
       /^Faux beams/,
-      /^Cabinets \+ tops/,
-      /^Fixtures \+ appliances/,
-      /^Lighting \+ devices/,
-      /^Demo/,
       /^Floor 1/,
       /^Floor 2/,
     ]);
@@ -183,9 +189,15 @@ test.describe('EZD-1005 3D layers', () => {
     await expect(floor2Value).toHaveText('75%');
     const stepped = await floorRows();
     expect(stepped[1]!.materials.length).toBeGreaterThan(0);
-    // Floor 2's own materials at 75%, times their type row (Ceiling at 50%).
-    for (const o of stepped[1]!.materials) expect([0.75, 0.375]).toContain(o);
-    for (const o of stepped[0]!.materials) expect([1, 0.5]).toContain(o);
+    // Floor 2's own materials at 75%, times their type row (Ceiling at 50%). EZD-3042: a window's pane is the glass,
+    // drawn at 0.35 before the rows' opacities.
+    const near = (want: number[]) => (o: number) =>
+      expect(
+        want.some((x) => Math.abs(x - o) < 1e-9),
+        `${o}`,
+      ).toBe(true);
+    stepped[1]!.materials.forEach(near([0.75, 0.375, 0.75 * 0.35, 0.375 * 0.35]));
+    stepped[0]!.materials.forEach(near([1, 0.5, 0.35, 0.5 * 0.35]));
     await page.goto('about:blank');
   });
 });

@@ -11,6 +11,7 @@ import { catalogFinishes } from './finishes';
 import { loadScanMesh } from './scan-mesh';
 import { createSavedViews, readViewThumb, type SavedViews } from './saved-views';
 import { memoryGuardFor, type GuardedPlan } from './memory';
+import { modelLayersFor, type ModelLayerState } from '../../editor/layers/model-layer-state';
 import { createScene3d as createScene, type LighterSource, type Scene3d } from './scene';
 import { createInspectorPreview, type PreviewDraw } from './preview';
 import { previewLink } from '../../editor/inspector/preview-3d';
@@ -71,6 +72,8 @@ export function createScene3d(
   },
   scanUrl?: string | null,
   memory?: LighterSource | null,
+  // EZD-3042: the session's shared model layer state (editor/layers/model-layer-state.ts).
+  modelLayers?: ModelLayerState,
 ): Scene3d {
   return createScene({
     store: c.routed,
@@ -79,6 +82,7 @@ export function createScene3d(
     finishes: catalogFinishes(),
     scan: scanUrl == null ? null : () => loadScanMesh(scanUrl),
     memory: memory ?? null,
+    ...(modelLayers === undefined ? {} : { modelLayers }),
   });
 }
 
@@ -142,7 +146,12 @@ export function attach(
   const scene =
     options === null
       ? null
-      : createScene3d({ routed: options.store, phase: c.phase, floors: c.floors }, scanUrl, guard);
+      : createScene3d(
+          { routed: options.store, phase: c.phase, floors: c.floors },
+          scanUrl,
+          guard,
+          modelLayersFor(c.plan),
+        );
   const views = scene === null ? null : createViews3d(scene, projectId);
   void views?.load();
   const plan = c.plan;

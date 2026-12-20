@@ -120,3 +120,9 @@
   color: var(--ez-cobalt-text);
   cursor: pointer;
 }
+
+/* EZD-3042: the foot under the rows holds Show hidden and the scan message, laid out as the section's own column. */
+.foot {
+  display: flex;
+  flex-direction: column;
+}

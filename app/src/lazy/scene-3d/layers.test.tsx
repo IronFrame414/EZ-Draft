@@ -7,7 +7,7 @@ import { createModelStore } from '../../editor/model/model-store';
 import { MessagesProvider } from '../../lib/messages';
 import { catalogFor } from '../../server/messages/catalog';
 import { Layers3d } from './Layers3d';
-import { LAYER_OF_KIND, layerDefault, layerOf, nextOpacity } from './layers';
+import { FALLBACK_OF_KIND, layerDefault, layerOf, nextOpacity } from './layers';
 import { createScene3d } from './scene';
 
 const html = (node: React.ReactElement) =>
@@ -31,28 +31,32 @@ describe('EZD-1005 layer rules', () => {
     expect(layerDefault('ceiling')).toEqual({ id: 'ceiling', visible: true, opacity: 1 });
   });
 
+  // EZD-3042: an object is under its model layer (modelLayerOf); these are the rows of the kinds it gives none.
   it('objects go under their rows; anything marked demo goes under Demo', () => {
-    expect(LAYER_OF_KIND).toEqual({
-      cabinet: 'cabinets',
-      top: 'cabinets',
-      fixture: 'fixtures',
-      shower: 'fixtures',
-      device: 'lighting',
+    expect(FALLBACK_OF_KIND).toEqual({
+      cabinet: 'base_cabinets',
+      top: 'base_cabinets',
+      fixture: 'plumbing',
+      shower: 'plumbing',
+      device: 'electrical',
       // EZD-663 (Q-0775): the phase 57 code-rule objects.
       stair: 'walls',
       guard: 'walls',
       ramp: 'walls',
       loft: 'walls',
-      garage_door: 'walls',
-      glass_block: 'walls',
+      garage_door: 'doors_windows',
+      glass_block: 'doors_windows',
+      door: 'doors_windows',
+      window: 'doors_windows',
       skylight: 'ceiling',
-      fireplace: 'fixtures',
-      appliance: 'fixtures',
-      pool: 'fixtures',
+      fireplace: 'plumbing',
+      appliance: 'plumbing',
+      pool: 'plumbing',
     });
-    expect(layerOf('walls', 'existing')).toBe('walls');
-    expect(layerOf('walls', 'new')).toBe('walls');
-    expect(layerOf('cabinets', 'demo')).toBe('demo');
+    expect(layerOf(null, 'ceiling', 'existing')).toBe('ceiling');
+    expect(layerOf(null, 'beams', 'new')).toBe('beams');
+    expect(layerOf(null, 'beams', 'demo')).toBe('demo');
+    expect(layerOf('wall_cabinets', 'base_cabinets', 'new')).toBe('wall_cabinets');
   });
 });
 
@@ -62,14 +66,20 @@ describe('EZD-1005 Layers rows', () => {
     scene.layers.set('ceiling', { opacity: 0.5 });
     const out = html(<Layers3d scene={scene} />);
     const names = [...out.matchAll(/<span class="[^"]*name[^"]*">([^<]+)<\/span>/g)].map((m) => m[1]);
+    // EZD-3042: the ten model layers, then Ceiling and Faux beams.
     expect(names).toEqual([
-      'Walls + openings',
+      'Walls',
+      'Demo',
+      'Doors and windows',
+      'Base cabinets',
+      'Wall cabinets',
+      'Tall cabinets',
+      'Electrical',
+      'Lighting',
+      'Plumbing',
+      'Dimensions',
       'Ceiling',
       'Faux beams',
-      'Cabinets + tops',
-      'Fixtures + appliances',
-      'Lighting + devices',
-      'Demo',
     ]);
     expect(out).toContain('>Layers</h2>');
     expect(out).toMatch(/data-testid="scene-3d-layer-opacity-ceiling"[^>]*>50%</);

@@ -461,9 +461,18 @@ test.describe('EZD-2129 3D side panel touch targets of at least 44 px on iPad', 
       await openLeftPanel(page);
       const show = tid(page, 'scene-3d-show-hidden');
       await expect(show).toHaveText('Show hidden (1)');
+      // EZD-3042: the ten model layers make the rows longer than the iPad panel, which scrolls; each row is checked
+      // once scrolled into view, as a user reaches it, then Show hidden.
       const layers = tid(page, 'scene-3d-layers');
-      const rows = await layers.getByRole('listitem').count();
-      expect(await expectAllTouchTargets(page, layers)).toBe(rows * 2 + 1);
+      const items = layers.getByRole('listitem');
+      const rows = await items.count();
+      let checked = 0;
+      for (let i = 0; i < rows; i++) {
+        await items.nth(i).scrollIntoViewIfNeeded();
+        checked += await expectAllTouchTargets(page, items.nth(i));
+      }
+      expect(checked).toBe(rows * 2);
+      expect(await expectAllTouchTargets(page, tid(page, 'scene-3d-layers-foot'))).toBe(1);
       await page.goto('about:blank');
     },
   );

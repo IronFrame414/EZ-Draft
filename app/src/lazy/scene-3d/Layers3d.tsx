@@ -15,26 +15,27 @@
 // (one with one floor) after the type rows, named by the floor's name, with the same value and eye: the eye hides
 // that floor's objects only, the value steps its opacity. Its swatch is an empty outline. `Panel3d` gives the scene
 // the company's Defaults wall height (registry wall_height), for a floor with no height typed and no walls.
+// EZD-3042 (AC-EZD-3042-1; spec additions 2026-12-19-model-2-5d-build-spec.md "Generated views > Layers"): the type
+// rows are the ten model layers with the Plan's names and order, then Ceiling, Faux beams and Scan mesh (layers.ts).
 import { useEffect, useSyncExternalStore, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import { useT } from '../../lib/messages';
 import { useDefault, type DefaultReader } from '../../editor/shared/use-default';
 import touch from '../../styles/touch.module.css';
+import { MODEL_LAYER_NAME_KEYS } from '../../editor/layers/model-layer-names';
 import { LAYER_SWATCH, type LayerId } from './layers';
 import type { SavedViews } from './saved-views';
 import { SavedViewsList } from './SavedViews';
 import type { Scene3d } from './scene';
 import styles from './Layers3d.module.css';
 
+// EZD-3042: the ten model layers by the Plan's names (editor/layers/model-layer-names.ts), then Ceiling, Faux beams
+// and Scan mesh by their own.
 const NAME = {
-  walls: 'office.scene3d_layers.row.walls',
+  ...MODEL_LAYER_NAME_KEYS,
   ceiling: 'office.scene3d_layers.row.ceiling',
   beams: 'office.scene3d_layers.row.beams',
-  cabinets: 'office.scene3d_layers.row.cabinets',
-  fixtures: 'office.scene3d_layers.row.fixtures',
-  lighting: 'office.scene3d_layers.row.lighting',
-  demo: 'office.scene3d_layers.row.demo',
   scan: 'office.scene3d_layers.row.scan',
 } as const satisfies Record<LayerId, string>;
 
@@ -148,21 +149,24 @@ export function Layers3d({ scene }: { scene: Scene3d }): ReactElement {
           );
         })}
       </ul>
-      {hidden > 0 ? (
-        <button
-          type="button"
-          className={`${styles.showHidden} ${touch.target}`}
-          data-testid="scene-3d-show-hidden"
-          onClick={() => scene.hidden.showAll()}
-        >
-          {t('office.scene3d_layers.show_hidden', { n: hidden })}
-        </button>
-      ) : null}
-      {failed ? (
-        <p className={styles.failed} data-testid="scene-3d-layer-scan-failed" role="alert">
-          {t('office.ceiling.editor.scan_failed')}
-        </p>
-      ) : null}
+      {/* EZD-3042: Show hidden and the scan message in their own foot, under the (now longer) rows. */}
+      <div className={styles.foot} data-testid="scene-3d-layers-foot">
+        {hidden > 0 ? (
+          <button
+            type="button"
+            className={`${styles.showHidden} ${touch.target}`}
+            data-testid="scene-3d-show-hidden"
+            onClick={() => scene.hidden.showAll()}
+          >
+            {t('office.scene3d_layers.show_hidden', { n: hidden })}
+          </button>
+        ) : null}
+        {failed ? (
+          <p className={styles.failed} data-testid="scene-3d-layer-scan-failed" role="alert">
+            {t('office.ceiling.editor.scan_failed')}
+          </p>
+        ) : null}
+      </div>
     </section>
   );
 }
