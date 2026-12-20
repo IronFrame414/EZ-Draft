@@ -52,6 +52,12 @@
   color: var(--ez-slate-500);
 }
 
+/* EZD-3067: the live length of the segment being drawn. */
+.live {
+  font-family: var(--ez-font-mono);
+  white-space: nowrap;
+}
+
 .error {
   color: var(--ez-red-text);
 }

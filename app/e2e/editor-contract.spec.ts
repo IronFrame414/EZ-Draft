@@ -77,7 +77,8 @@ test.describe('EZD-1901 editor feature contract', () => {
     );
     expect(bottom).toEqual(['assistant', 'help']);
 
-    await expect(page.locator('[data-status-item]')).toHaveCount(6);
+    // EZD-3067: plus the model counts.
+    await expect(page.locator('[data-status-item]')).toHaveCount(7);
     for (const id of [
       'floor-control',
       'status-phase',
@@ -85,6 +86,7 @@ test.describe('EZD-1901 editor feature contract', () => {
       'status-snap',
       'status-cursor',
       'status-zoom',
+      'status-counts',
     ])
       await expect(tid(page, id), id).toHaveCount(1);
 

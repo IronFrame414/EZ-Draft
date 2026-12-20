@@ -1551,6 +1551,10 @@ export const en = {
   'office.status.snap_angles_square': '90°',
   'office.status.zoom': 'Zoom {percent}%',
   'office.status.zoom_input': 'Zoom percent',
+  // EZD-3067: the model counts of the open floor (wording for Josh, assumptions/EZD-3067.md).
+  'office.status.counts': 'Model',
+  'office.status.counts_value':
+    'Walls {walls} · Openings {openings} · Cabinets {cabinets} · Devices {devices}',
   // EZD-901b: the reference drawing's status bar items (board S11 "Units inches · 1 unit = 1""; ticket "Loading layers {n} of {m}").
   'office.reference.units': 'Units',
   'office.reference.units_value': '{unit} · 1 unit = {length}',

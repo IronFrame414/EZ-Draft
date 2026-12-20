@@ -92,6 +92,10 @@ const SECTION_6: Record<string, string> = {
   'office.status.snap_angles_square': '90°',
   'office.status.zoom': 'Zoom {percent}%',
   'office.status.zoom_input': 'Zoom percent',
+  // EZD-3067: the model counts item.
+  'office.status.counts': 'Model',
+  'office.status.counts_value':
+    'Walls {walls} · Openings {openings} · Cabinets {cabinets} · Devices {devices}',
 };
 
 describe('EZD-219 plan status bar', () => {
