@@ -17,6 +17,7 @@ vi.mock('../status/view-settings', () => ({
     };
   },
   deviceSnapSettings: { get: () => ({}) },
+  trackSnapHold: () => () => {},
 }));
 vi.mock('../status/phase-setting', () => ({
   createPhaseSetting: () => {

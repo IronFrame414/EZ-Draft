@@ -36,8 +36,8 @@ const MEASURE = EXPECTED.measures[0]!;
 // plan's 100% zoom; the first test checks that).
 const LEFT = pt(...MEASURE.from);
 const RIGHT = pt(...MEASURE.to);
-const NEAR_LEFT = pt(LEFT.x + 0.4, LEFT.y - 0.3);
-const NEAR_RIGHT = pt(RIGHT.x - 0.4, RIGHT.y + 0.3);
+const NEAR_LEFT = pt(LEFT.x + 0.6, LEFT.y - 0.6);
+const NEAR_RIGHT = pt(RIGHT.x - 0.6, RIGHT.y + 0.6);
 
 async function fixture(): Promise<{ origin: Point; layers: ReferenceLayerDraw[] }> {
   const c = await convertReferenceDxf(new Uint8Array(readFileSync(FIXTURE)));

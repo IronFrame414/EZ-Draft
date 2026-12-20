@@ -136,14 +136,15 @@ describe('EZD-219 view settings', () => {
     expectAt(run('faces', true, withWall, { x: 30, y: -4 }, null), { x: 30, y: -4.5 }, 'face');
     expectAt(run('faces', false, withWall, { x: 30, y: -4 }, null), { x: 30, y: -4 }, 'increment');
     expectAt(
-      run('angles', true, empty, { x: 37.3, y: 2 }, { x: 0, y: 0 }),
-      { x: 37.5, y: 0 },
+      run('angles', true, empty, { x: 37.6, y: 2 }, { x: 0, y: 0 }),
+      { x: 38, y: 0 },
       'angle',
     );
-    const off = run('angles', false, empty, { x: 37.3, y: 2 }, { x: 0, y: 0 });
+    // Off: the length 37.653" rounds to 38" along the cursor's own direction (38 * 37.6 / 37.653, 38 * 2 / 37.653).
+    const off = run('angles', false, empty, { x: 37.6, y: 2 }, { x: 0, y: 0 });
     expect(off.kind).toBe('increment');
-    expect(Math.abs(off.point.x - 37.446)).toBeLessThanOrEqual(0.001);
-    expect(Math.abs(off.point.y - 2.008)).toBeLessThanOrEqual(0.001);
+    expect(Math.abs(off.point.x - 37.946)).toBeLessThanOrEqual(0.001);
+    expect(Math.abs(off.point.y - 2.018)).toBeLessThanOrEqual(0.001);
   });
 
   it('EZD-219 U11 the scale save queue sends one at a time, newest wins, never for view-only', async () => {

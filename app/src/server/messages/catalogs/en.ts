@@ -1534,6 +1534,9 @@ export const en = {
   'office.status.snap_angles': '90/45°',
   'office.status.snap_faces': 'Wall faces',
   'office.status.snap_increment': 'Increment',
+  // EZD-3025: the Snap readout while Alt is held, and the angle switch now that angles snap to square only.
+  'office.status.snap_held': 'Off',
+  'office.status.snap_angles_square': '90°',
   'office.status.zoom': 'Zoom {percent}%',
   'office.status.zoom_input': 'Zoom percent',
   // EZD-901b: the reference drawing's status bar items (board S11 "Units inches · 1 unit = 1""; ticket "Loading layers {n} of {m}").

@@ -247,8 +247,8 @@ function wallObject(w: ReviewWall): WallObject {
 }
 
 /**
- * Where a dragged handle lands: the Plan editor's snap (EZD-206: wall endpoints, midpoints and faces within
- * 10 px, then angle and 1/2" increments from the anchor) against the other walls of the review. A wall end
+ * Where a dragged handle lands: the Plan editor's snap (EZD-206, EZD-3025: wall endpoints within 6", midpoints
+ * and faces within 10 px, then square angles and 1" increments from the anchor) against the other walls of the review. A wall end
  * is anchored at the wall's other end; other handles have no anchor (increments only).
  */
 export function snapHandle(

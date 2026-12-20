@@ -391,6 +391,9 @@ const snapStub: SnapSettingsStore = {
   setToggle: () => {},
   setIncrement: () => {},
   subscribe: () => () => {},
+  held: () => false,
+  setHeld: () => {},
+  effective: () => DEFAULT_SNAP_SETTINGS,
 };
 const handleStub = {
   onCursorChange: () => () => {},

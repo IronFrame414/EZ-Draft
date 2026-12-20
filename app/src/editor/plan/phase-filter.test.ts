@@ -321,8 +321,8 @@ describe('EZD-214 new objects take the view status', () => {
     for (const view of ['proposed', 'existing'] as const) {
       const { store, controller, click } = drawingSetup(view, one);
       controller.selectTool('wall');
-      click(143.6, 0.3);
-      click(143.6, 60.3);
+      click(143.3, 0.3);
+      click(143.3, 60.3);
       const made = wallsOf(store.getState().objects).find((w) => w.id.toLowerCase() !== uid(1));
       expect(made, view).toBeDefined();
       starts.push(made!.data.geometry.start);
