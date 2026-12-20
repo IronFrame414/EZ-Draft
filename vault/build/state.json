@@ -1007,7 +1007,8 @@
     "EZD-2200",
     "EZD-3001",
     "EZD-2202",
-    "EZD-2201"
+    "EZD-2201",
+    "EZD-3002"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6445,6 +6446,14 @@
       "ts": "2026-12-20T02:38:17Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3002",
+      "title": "Benchmark model of 40 walls and 300 items",
+      "commit": "67611f0d6",
+      "ts": "2026-12-20T04:25:30Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -7513,31 +7522,6 @@
     }
   },
   "running": {
-    "EZD-3002": {
-      "lane": 4,
-      "title": "Benchmark model of 40 walls and 300 items",
-      "started": "2026-12-19T22:53:42Z",
-      "develop": "1cd568227",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 89337,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 62408,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 2109,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 2136,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3025": {
       "lane": 3,
       "title": "Snap values: 1\" grid, endpoints within 6\", 8 degrees of square, and a hold key to turn snapping off",
@@ -7552,6 +7536,14 @@
         {
           "pgid": 66449,
           "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 70487,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 70541,
+          "boot": "2026-12-18T14:23:06Z"
         }
       ]
     },
@@ -7564,6 +7556,35 @@
       "groups": [
         {
           "pgid": 13294,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 63988,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 64017,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3035": {
+      "lane": 1,
+      "title": "One list of ten layers and the layer of every object type",
+      "started": "2026-12-20T02:38:29Z",
+      "develop": "0f8c6c983",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 34247,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 89717,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 89740,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
