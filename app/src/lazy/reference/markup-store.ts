@@ -6,7 +6,28 @@
 // Units (Settled "Which coordinates markup is stored in"): the server keeps geometry in the DXF's own units; the
 // device holds it in the file's inches (the plan's reference points). setUnits takes the manifest's inchesPerUnit;
 // a read multiplies by it and a write divides, so nothing is saved before the units are known.
-import { isPlanSketch, scaleGeometry, type Markup, type MarkupKind, type Pt } from './markup';
+// EZD-2185 (AC-EZD-2185-1; S11 States "Offline"; 11 Offline; audit 2026-12-17 N14): offline, a cloud, arrow, text or
+// dimension the lock holder adds or deletes is written to the device outbox (lib/outbox/markup-queue.ts) instead of
+// the route, and the autosave sends it on reconnect, after the model's saves (markup-drain.ts). While any write of the
+// project waits, later ones queue behind it, so they go in the order they were made. The list shows the queued adds
+// (`queued`) and hides the queued deletes; a queued add deleted before it is sent is taken off the device. A sent
+// write reads the list again; one refused for good shows the markup note. Comments stay online. The queue is keyed
+// by the viewer and membership the markup route's read answered (`me`, `membership`), so nothing queues before it.
+import {
+  createMarkupQueue,
+  type MarkupOwner,
+  type MarkupQueue,
+  type QueuedMarkup,
+} from '../../lib/outbox/markup-queue';
+import { markupQueued, onMarkupSettled } from '../../lib/outbox/markup-signal';
+import {
+  isPlanSketch,
+  needsLock,
+  scaleGeometry,
+  type Markup,
+  type MarkupKind,
+  type Pt,
+} from './markup';
 
 export type MarkupStoreState = Readonly<{
   referenceId: string | null;
@@ -49,6 +70,15 @@ export type MarkupStore = {
 
 type Fetch = typeof fetch;
 
+// EZD-2185: the device's connection and its markup queue (tests pass their own).
+export type MarkupStoreOptions = {
+  isOnline?: () => boolean;
+  queue?: (owner: MarkupOwner) => MarkupQueue;
+};
+
+// A queued add's id in the list (never a server id).
+const QUEUED_PREFIX = 'queued:';
+
 const INITIAL: MarkupStoreState = {
   referenceId: null,
   status: 'idle',
@@ -62,14 +92,17 @@ const INITIAL: MarkupStoreState = {
 };
 
 // The server answers what its own read returned; the editor checks the shape alone (no schema library here).
-function listOf(
-  body: unknown,
-): Pick<MarkupStoreState, 'markups' | 'canAdd' | 'canEditModel' | 'me'> | null {
+function listOf(body: unknown):
+  | (Pick<MarkupStoreState, 'markups' | 'canAdd' | 'canEditModel' | 'me'> & {
+      membership: string | null;
+    })
+  | null {
   const b = body as {
     markups?: unknown;
     canAdd?: unknown;
     canEditModel?: unknown;
     me?: unknown;
+    membership?: unknown;
   } | null;
   if (!b || !Array.isArray(b.markups)) return null;
   const markups = b.markups.filter(
@@ -84,6 +117,7 @@ function listOf(
     canAdd: b.canAdd === true,
     canEditModel: b.canEditModel === true,
     me: typeof b.me === 'string' ? b.me : null,
+    membership: typeof b.membership === 'string' ? b.membership : null,
   };
 }
 
@@ -99,7 +133,10 @@ async function codeOf(res: Response): Promise<string> {
 export function createMarkupStore(
   projectId: string,
   fetchImpl: Fetch = (...a) => fetch(...a),
+  options: MarkupStoreOptions = {},
 ): MarkupStore {
+  const isOnline = options.isOnline ?? (() => globalThis.navigator?.onLine ?? true);
+  const makeQueue = options.queue ?? createMarkupQueue;
   let state: MarkupStoreState = INITIAL;
   const listeners = new Set<() => void>();
   const focusListeners = new Set<(at: Pt) => void>();
@@ -119,6 +156,82 @@ export function createMarkupStore(
     for (const l of [...listeners]) l();
   };
   const base = `/api/projects/${projectId}/markups`;
+
+  // EZD-2185: the device queue (opened once the read named the viewer) and this project's waiting writes.
+  let owner: MarkupOwner | null = null;
+  let queue: MarkupQueue | null = null;
+  let pending: readonly QueuedMarkup[] = [];
+  const queueOf = (): MarkupQueue | null => {
+    if (queue === null && owner !== null) queue = makeQueue(owner);
+    return queue;
+  };
+  // The list shown: the server's, without the queued deletes, then the queued adds of this reference.
+  const shown = (): Markup[] => {
+    const deleted = new Set(pending.flatMap((w) => (w.op === 'delete' ? [w.markupId] : [])));
+    const adds: Markup[] = pending.flatMap((w) =>
+      w.op === 'add' && w.referenceId === state.referenceId
+        ? [
+            {
+              id: `${QUEUED_PREFIX}${w.id}`,
+              kind: w.kind as MarkupKind,
+              geometry: w.geometry,
+              text: w.text,
+              number: null,
+              authorId: state.me,
+              authorName: null,
+              createdAt: new Date(w.queuedAt).toISOString(),
+              queued: true as const,
+            },
+          ]
+        : [],
+    );
+    return inInches([...stored.filter((m) => !deleted.has(m.id)), ...adds]);
+  };
+  const readPending = async () => {
+    const q = queueOf();
+    if (q === null) return;
+    try {
+      pending = (await q.list()).filter((w) => w.projectId === projectId);
+    } catch {
+      pending = [];
+    }
+    const selected =
+      state.selected !== null && !shown().some((m) => m.id === state.selected)
+        ? null
+        : state.selected;
+    set({ markups: shown(), selected });
+  };
+  // Writes go to the device while offline and while an earlier write of the project still waits.
+  const queues = () => !isOnline() || pending.length > 0;
+  const enqueue = async (write: Parameters<MarkupQueue['add']>[1]): Promise<boolean> => {
+    const q = queueOf();
+    if (q === null) {
+      set({ error: 'failed' });
+      return false;
+    }
+    try {
+      await q.add(projectId, write);
+    } catch {
+      set({ error: 'failed' });
+      return false;
+    }
+    set({ error: null });
+    await readPending();
+    markupQueued();
+    return true;
+  };
+  let listening = false;
+  const listen = () => {
+    if (listening) return;
+    listening = true;
+    onMarkupSettled((done) => {
+      if (done.projectId !== projectId) return;
+      if (done.refused !== null) set({ error: done.refused });
+      const referenceId = state.referenceId;
+      if (referenceId !== null) void read(referenceId);
+      else void readPending();
+    });
+  };
 
   const read = async (referenceId: string) => {
     const mine = ++reads;
@@ -141,7 +254,12 @@ export function createMarkupStore(
             ? state.selected
             : null;
         stored = list.markups;
-        set({ ...list, markups: inInches(stored), status: 'ready', selected });
+        const { membership, ...rest } = list;
+        if (owner === null && rest.me !== null && membership !== null) {
+          owner = { appUserId: rest.me, membershipId: membership };
+        }
+        set({ ...rest, markups: shown(), status: 'ready', selected });
+        await readPending();
       }
     } catch {
       if (mine === reads) set({ status: 'failed' });
@@ -156,20 +274,38 @@ export function createMarkupStore(
       return () => listeners.delete(listener);
     },
     async load(referenceId) {
+      listen();
       if (state.referenceId !== referenceId) {
         set({ ...INITIAL, eye: state.eye, referenceId, status: 'loading' });
       } else if (state.status !== 'ready') set({ status: 'loading' });
       await read(referenceId);
+      // EZD-2185: writes left from an earlier page go out now (the autosave sends them when online).
+      if (pending.length > 0) markupQueued();
     },
     setUnits(k) {
       if (!(k > 0) || !Number.isFinite(k) || k === inchesPerUnit) return;
       inchesPerUnit = k;
-      set({ markups: inInches(stored) });
+      set({ markups: shown() });
     },
     async add(input) {
       const referenceId = state.referenceId;
       if (referenceId === null || inchesPerUnit === null) return false;
       const geometry = scaleGeometry(input.geometry, 1 / inchesPerUnit);
+      // EZD-2185: offline (or behind a waiting write), the lock's kinds go to the device; comments need connection.
+      if (queues() && needsLock(input.kind) && input.lockEpoch !== null) {
+        return enqueue({
+          op: 'add',
+          referenceId,
+          kind: input.kind,
+          geometry,
+          text: input.text,
+          lockEpoch: input.lockEpoch,
+        });
+      }
+      if (!isOnline()) {
+        set({ error: 'failed' });
+        return false;
+      }
       let ok = false;
       try {
         const res = await fetchImpl(base, {
@@ -189,6 +325,31 @@ export function createMarkupStore(
     async remove(id, lockEpoch) {
       const referenceId = state.referenceId;
       if (referenceId === null) return false;
+      // EZD-2185: a queued add is taken off the device (nothing is sent); a server markup deleted offline queues.
+      if (id.startsWith(QUEUED_PREFIX)) {
+        const row = pending.find((w) => `${QUEUED_PREFIX}${w.id}` === id);
+        const q = queueOf();
+        if (row === undefined || q === null) return false;
+        try {
+          await q.remove(row);
+        } catch {
+          set({ error: 'failed' });
+          return false;
+        }
+        set({ error: null, selected: null });
+        await readPending();
+        return true;
+      }
+      const kind = stored.find((m) => m.id === id)?.kind;
+      if (queues() && kind !== undefined && kind !== 'comment' && lockEpoch !== null) {
+        const ok = await enqueue({ op: 'delete', markupId: id, lockEpoch });
+        if (ok) set({ selected: null });
+        return ok;
+      }
+      if (!isOnline()) {
+        set({ error: 'failed' });
+        return false;
+      }
       let ok = false;
       try {
         const res = await fetchImpl(`${base}/${encodeURIComponent(id)}`, {

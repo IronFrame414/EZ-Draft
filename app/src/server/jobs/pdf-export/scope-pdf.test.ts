@@ -101,7 +101,7 @@ function input(paragraphs: string[]): ScopePdfInput {
     title: '336 Golfview Rd Scope Rev 1',
     projectName: 'Golfview kitchen',
     address: '336 Golfview Rd',
-    versionLine: 'Rev 1 · 2026-11-26',
+    versionLine: 'Rev 1 · Nov 26, 2026',
     paragraphs,
     before: { list: list([line('kept', 'existing', 0, 0, 144, 0), line('gone', 'existing', 0, 0, 0, 120)]), caption: 'Rev 0' },
     after: {
@@ -160,7 +160,7 @@ describe('EZD-735 Scope PDF writer', () => {
       'Golfview kitchen',
       '336 Golfview Rd',
       'Rev 1',
-      '2026-11-26',
+      'Nov 26, 2026',
       'SCOPE OF WORK',
       'Remove the wall between kitchen and dining.',
       'Move the door.',

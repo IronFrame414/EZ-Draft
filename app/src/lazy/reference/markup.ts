@@ -8,6 +8,10 @@
 // (group Sketches, after Cabinet tags). A sketch's geometry { shape } is in the plan's model inches, not the
 // reference's: it is never scaled by the file's units, is zoomed to without the alignment, is not drawn by the markup
 // layer (the plan's Sketch draws it) and is deleted with the Sketch tool, not here.
+// EZD-2185 (AC-EZD-2185-1; S11 States "Offline: edits saved on device and synced"; audit 2026-12-17 N14 "markup add,
+// move and delete made offline by the lock holder go into the existing offline outbox; comments stay online"): offline
+// the lock holder keeps Cloud, Arrow, Text and Dimension and may delete them; comments need connection. This replaces
+// EZD-907's Settled "Offline" (every tool off offline).
 import {
   formatLength,
   PLAN_DISPLAY_DENOMINATOR,
@@ -37,6 +41,8 @@ export type Markup = {
   createdAt: string;
   // EZD-2037: a plan sketch's floor; null (or absent) for reference markup.
   floorId?: string | null;
+  // EZD-2185: made offline and waiting on the device to be sent (not on the server yet).
+  queued?: true;
 };
 
 /** The Markup tab's groups, in order (Settled "Markup tab and This project row"), then EZD-917's cabinet tags. */
@@ -143,9 +149,10 @@ export function markupAnchor(m: Pick<Markup, 'geometry'>): Pt | null {
 export type ToolState = { enabled: boolean; note: 'offline' | 'lock' | 'permission' | null };
 
 /**
- * Whether a tool can be used now. Offline every markup tool is off with "Needs connection" (Settled "Offline");
- * without Add markup the tools are hidden (S11 States "Permission denied"); without the lock clouds, arrows, text and
- * dimensions are off and comments stay on (S11 States "View-only"). Pick is always on.
+ * Whether a tool can be used now. Without Add markup the tools are hidden (S11 States "Permission denied"); without
+ * the lock clouds, arrows, text and dimensions are off and comments stay on (S11 States "View-only"). Offline
+ * (EZD-2185) comments are off with "Needs connection", and so is every tool for a viewer without the lock; the lock
+ * holder keeps clouds, arrows, text and dimensions (queued on the device). Pick is always on.
  */
 export function toolState(
   tool: MarkupTool,
@@ -153,12 +160,12 @@ export function toolState(
 ): ToolState {
   if (tool === 'pick') return { enabled: true, note: null };
   if (!o.canAdd) return { enabled: false, note: 'permission' };
-  if (!o.online) return { enabled: false, note: 'offline' };
+  if (!o.online && (!needsLock(tool) || !o.holdsLock)) return { enabled: false, note: 'offline' };
   if (needsLock(tool) && !o.holdsLock) return { enabled: false, note: 'lock' };
   return { enabled: true, note: null };
 }
 
-/** Whether the viewer may delete this markup now (Settled "Delete and edit"). */
+/** Whether the viewer may delete this markup now (Settled "Delete and edit"; EZD-2185: offline, not a comment). */
 export function mayDelete(
   m: Pick<Markup, 'kind' | 'authorId'>,
   o: {
@@ -169,9 +176,9 @@ export function mayDelete(
     online: boolean;
   },
 ): boolean {
-  if (!o.online) return false;
   // EZD-2037: a sketch is deleted with the plan's Sketch tool.
   if (m.kind === 'sketch') return false;
-  if (m.kind === 'comment') return (o.me !== null && m.authorId === o.me) || o.canEditModel;
+  if (m.kind === 'comment')
+    return o.online && ((o.me !== null && m.authorId === o.me) || o.canEditModel);
   return o.canAdd && o.holdsLock;
 }

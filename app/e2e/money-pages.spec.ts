@@ -9,6 +9,8 @@
 // every page. The paths and the role of each test are asserted equal to the sweep before EZD-1950.
 // EZD-2011 (audit 2026-11-27 row 4): the wait for a quiet network is the harness's watchRequests, with a bound per
 // page and the page's name in the error. W3 shows the page shape that hung the old wait for the whole 300 s.
+// EZD-2200 (AC-EZD-2200-2): a request also ends when the traffic capture has handed the browser its answer (quiet.ts
+// says why: the error report /settings sent while its redirect replaced it was answered but never reported ended).
 import {
   captureTraffic,
   cleanup,
@@ -154,7 +156,7 @@ async function openEveryPage(sessions: Sessions, without: keyof typeof DENIED): 
       for (let p = queue.shift(); p !== undefined; p = queue.shift()) {
         // EZD-2011: one page has PAGE_QUIET_TIMEOUT_MS to load and as long again to go quiet, and a page that does
         // not is named with its open requests (quiet.ts says why this is not waitForLoadState('networkidle')).
-        const watch = watchRequests(tab);
+        const watch = watchRequests(tab, { answers: traffic });
         let res: Awaited<ReturnType<typeof tab.goto>>;
         try {
           res = await tab.goto(p, { timeout: PAGE_QUIET_TIMEOUT_MS });

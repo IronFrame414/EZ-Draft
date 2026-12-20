@@ -1188,6 +1188,7 @@ EZD-299a (vault/plans/EZD-299a.md Build steps 4, 5, 9, 14; Decided D-Build, D-Or
 - `app/next.config.ts` `env` sets `EZD_APP_BUILD` to the build's Unix time in seconds and inlines it into the browser and server bundles; Vitest leaves it unset (0).
 - Every save from the outbox sends the header; the objects route answers an older one with 409 `app_outdated` and its own build in the same header. Roll back only with Vercel Instant Rollback (`docs/runbook.md` `### Rollback`): a redeploy of old code makes a newer build number.
 - EZD-237: `appVersion()` is `EZD_APP_COMMIT` when it is 40 lowercase hex, else `dev-<appBuild()>`; `next.config.ts` inlines `EZD_APP_COMMIT` from `VERCEL_GIT_COMMIT_SHA` (empty off Vercel). A benchmark run stores it as its app version.
+- EZD-2167 (audit 2026-12-17 X7): the build number is no longer the Unix time; it is 2,000,000,000 plus whole minutes since 2026-12-19 00:00 UTC (above every older Unix-seconds build, rising each build). `appVersion()` moved to `app/src/server/app-version/app-version.ts` (`server-only`), so no browser file holds the commit; the System status page passes it to the Benchmark card as a prop.
 
 ### Model schema (EZD-202)
 

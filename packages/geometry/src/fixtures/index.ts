@@ -12,3 +12,5 @@ export * from './ramp-drawing';
 export * from './loft-drawing';
 // EZD-662: the valve mark and its tag.
 export * from './valve-drawing';
+// EZD-3001: the sample kitchen fixture model.
+export * from './sample-kitchen';

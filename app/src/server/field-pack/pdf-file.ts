@@ -28,7 +28,7 @@ export const FIELD_PACK_WORDS: Readonly<
     issued: 'emitido {date}',
     version: 'Versión {n}',
     tasks: 'Tareas',
-    file: 'paquete de campo',
+    file: 'paquete de obra',
   },
 };
 

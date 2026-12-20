@@ -220,7 +220,7 @@ describe('EZD-735 Scope PDF job', () => {
     const { pdf, text: all } = await text(path);
     expect(pdf.numPages).toBe(1);
     expect((await pdf.getPage(1)).view).toEqual([0, 0, 1224, 792]);
-    for (const s of ['Golfview kitchen', '336 Golfview Rd', 'Rev 1', '2026-11-26', 'SCOPE OF WORK', SCOPE, REV1_NOTE])
+    for (const s of ['Golfview kitchen', '336 Golfview Rd', 'Rev 1', 'Nov 26, 2026', 'SCOPE OF WORK', SCOPE, REV1_NOTE])
       expect(all).toContain(s);
     // Before is Rev 0's proposed plan, After Rev 1's; a 12' x 10' plan fits both columns at 1/4" = 1'-0".
     expect(all).toMatch(/BEFORE Rev 0 .*1\/4" = 1'-0"/);

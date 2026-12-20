@@ -1,0 +1,688 @@
+{
+ "EZD-3115": {
+  "spec_ref": "Spec \"Code checks > What the model exposes to rules\", with the decision row \"Code checks (reversal 7)\": checks stay a run the user starts, never live. Today the countertop and receptacle rules read countertop pieces and free device points (packages/geometry/src/code-check/rules/nec-100-230-3/geometry.ts:289 counterLines, :312 PieceKind; rules/nec-100-230-2/rules.ts:100-102 \"serves a countertop\" by reach), and the shared index is app/src/lib/code-check/model-index.ts:80-113. Add one pure facts module in packages/geometry/src/code-check (hosted-facts.ts) that works out, once per model, from the new shapes (hosted cabinets through the run view of EZD-3012, hosted devices through EZD-3013): each wall-hosted device's wall, offset and height; the counter runs on each wall with their start, end, top height and breaks (sinks, ranges, ends); the wall segment a device sits on; and each island or peninsula run's length and depth. The countertop rules NE2-100 to NE2-106 and the kitchen GFCI rule NE2-050 read these facts in place of their own geometry. Do not add a browser run, a subscription or any background work: app/src/editor/check/use-code-check.ts:75-109 stays as it is.",
+  "acs": [
+   "On the sample kitchen fixture the facts give two counter runs on the north wall, 18 in. and 96 in. long (18 + 24 + 36 + 18), broken by the RNG30, with the SB36 listed as a sink break and a counter top height of 36 in. (34 1/2 + 1 1/2); the island run is 72 in. long (24 + 24 + 24) (test).",
+   "A receptacle hosted on the north wall at an offset inside the 96 in. run reports that run and its top height; one hosted on the west wall reports no counter run; a floor-hosted and a ceiling-hosted device report no wall offset (test).",
+   "Every existing test of NE2-100 to NE2-106 and NE2-050 passes with its model expressed in the new shapes (hosted cabinets and hosted devices), and the facts are computed once per model document, not once per rule (test).",
+   "After a run, one model edit leaves the stored results unchanged, no check request is sent, and the pill reads \"Check not run\" until Check is pressed again (test)."
+  ],
+  "files": [
+   "packages/geometry/src/code-check/hosted-facts.ts",
+   "packages/geometry/src/code-check/rules/nec-100-230-3/",
+   "packages/geometry/src/code-check/rules/nec-100-230-2/rules.ts",
+   "app/src/lib/code-check/model-index.ts"
+  ],
+  "too_big": false
+ },
+ "EZD-3116": {
+  "spec_ref": "Spec \"Code checks > Behavior\": \"A failing check shows a marker on the item in Plan ... and lists in the check results.\" Decision row \"Code checks (reversal 7)\": markers appear after a run the user starts. Today a result only has Go to, which selects and zooms on Plan (app/src/editor/check/use-editor-check.tsx:72-96; list in CheckResultsPanel.tsx). Add a marker layer to the working plan (app/src/editor/plan, drawn like pins.ts) fed by the last run's results with status fail: one marker per object, at the object's plan position (a wall-hosted item at its offset on the wall). Markers follow the results list: they stay while the last run is shown, including after an edit when the pill reads \"Check not run\", a deleted object loses its marker, and the next run replaces them all. Cannot-check and checklist results get no marker. Markers are a working-view overlay only and never change the model.",
+  "acs": [
+   "After a run with two failing rules on one receptacle and one on a room, the plan draws exactly two markers, one at the receptacle's plan position and one on the room, and an object with only cannot-check or checklist results has none (test).",
+   "Editing the model after the run keeps the markers and the pill reads \"Check not run\"; deleting a marked object removes its marker; a new run with no failures removes every marker (test).",
+   "The marker has an accessible name naming the object and its count of warnings, drawing markers adds no model change and no undo step, and the floor's sheet SVG contains no marker (test).",
+   "Panning the benchmark plan with markers shown adds no React commit (the react-commits.pan budget stays 0) (test)."
+  ],
+  "files": [
+   "app/src/editor/plan/check-markers.ts",
+   "app/src/editor/plan/controller.ts",
+   "app/src/editor/check/use-editor-check.tsx",
+   "app/src/editor/check/check-status.ts"
+  ],
+  "too_big": false
+ },
+ "EZD-3117": {
+  "spec_ref": "Spec \"Code checks > Behavior\": the marker also shows in Elevation and 3D. Reuse the marker list built in EZD-3116 (one entry per object with a failing result from the last run). In the Elevation tab (EZD-3043, devices drawn by EZD-3046) a marker draws on each marked item hosted on the wall face shown, at its offset and true height; a marked wall or room does not draw in elevation. In 3D (app/src/lazy/scene-3d) a marker draws at each marked object that is visible there; demo items are hidden in 3D so they get none. Same life as the plan markers: kept after an edit, removed with the object, replaced by the next run. Still no live run (decision row \"Code checks (reversal 7)\").",
+  "acs": [
+   "After a run that fails a receptacle on the north wall of the sample kitchen, the north elevation draws one marker at that receptacle's offset and height, and the west elevation draws none (test).",
+   "The 3D scene has one marker object per marked visible object, positioned at that object; a marked demo object has none; the marker code is part of the lazy 3D chunk and adds nothing to the editor's first download (test).",
+   "A new run with no failures removes the markers from Elevation and 3D, and the K-2 cabinet elevations sheet and any 3D line drawing on a sheet contain no marker (test)."
+  ],
+  "files": [
+   "app/src/editor/check/check-markers (shared list)",
+   "app/src/lazy/scene-3d/",
+   "Elevation tab drawing from EZD-3043 and EZD-3046"
+  ],
+  "too_big": false
+ },
+ "EZD-3118": {
+  "spec_ref": "Spec \"Geometry and height rules > Device mounting defaults\": \"Changing a counter height later does not move receptacles. Instead, a code check flags any receptacle now outside the rule.\" The catalog rule for where a countertop receptacle may sit is NE2-104 (vault/spec/code-rules.json; today in packages/geometry/src/code-check/rules/nec-100-230-3/rules.ts:122), and a receptacle over a counter that is not GFCI is NE2-050. Make NE2-104 test each wall-hosted receptacle whose offset falls within a counter run on its wall (facts from EZD-3115) by its stored height against that run's current counter top (height rules of EZD-3017), using only the limits in NE2-104's check text for the project's code edition. Nothing moves the receptacle; the result appears only after the user runs the check. Limits and wording in code and tests are named constants that cite the catalog id; do not copy numbers from this spec.",
+  "acs": [
+   "A receptacle placed over the sample kitchen's north counter passes NE2-104; after the north wall's base cabinet height is raised so the receptacle's height no longer meets NE2-104's check text, the receptacle's stored offset and height are unchanged, the pill reads \"Check not run\", and the next run lists one NE2-104 failure on that receptacle carrying its measured height relative to the counter top (test).",
+   "A receptacle on the west wall away from any counter run gets no NE2-104 result, and a receptacle over a counter whose type is not GFCI is listed under NE2-050 for an edition where NE2-050's check text requires it (test).",
+   "Every limit the rule compares against is a constant whose comment names NE2-104 and its edition, the 2020 and 2023 readings in the catalog's edition difference each have a passing and a failing case, and the run changes no model object (test)."
+  ],
+  "files": [
+   "packages/geometry/src/code-check/rules/nec-100-230-3/rules.ts",
+   "packages/geometry/src/code-check/rules/nec-100-230-3/geometry.ts",
+   "packages/geometry/src/code-check/hosted-facts.ts"
+  ],
+  "too_big": false
+ },
+ "EZD-3119": {
+  "spec_ref": "Spec \"Code checks > Examples from the catalog\": R3-055 reads \"Ceiling height over each fixture's area\". Today the rule tests the lowest ceiling point over the whole footprint of a shower or of a tub with a shower head (app/src/lib/code-check/fbc-residential-ch3b-rules.ts:458-459 and the functions after it), which is stricter than the catalog. Change it to measure the ceiling, from the room's ceiling record (EZD-3010: flat height, soffits, tray, vault), over the area that R3-055's check text names at the shower head, placed at the drawn shower head; a shower or tub with no shower head drawn keeps today's whole-footprint test. The size of that area and the required height are constants citing R3-055; take them from the catalog's check text only. The existing tests that assert the stricter reading change, with the one-line reason in the commit message.",
+  "acs": [
+   "A shower whose footprint is partly under a soffit lower than R3-055 requires, with the shower head's area wholly under ceiling that meets it, passes R3-055; the same shower with the soffit over the head's area fails, and the result carries the lowest ceiling height over that area (test).",
+   "A vaulted ceiling record is measured at its lowest point over the head's area, and a tub with no shower head gets no R3-055 result, as today (test).",
+   "A shower with no shower head drawn is still tested over its whole footprint, and a room with no ceiling height answers cannot-check naming the ceiling height, never a pass (test)."
+  ],
+  "files": [
+   "app/src/lib/code-check/fbc-residential-ch3b-rules.ts",
+   "app/src/lib/code-check/fbc-residential-ch3b-rules.test.ts (reason in commit)",
+   "packages/geometry/src/ceiling/"
+  ],
+  "too_big": false
+ },
+ "EZD-3120": {
+  "spec_ref": "Spec \"Code checks > Behavior\": \"A Needs data rule asks for the missing value in the inspector\", and the example row \"Countertop receptacle spacing and GFCI\". The audit left both unverified. What exists: the inspector's Code section shows the catalog's needed values for a selected object (app/src/editor/inspector/CodeSection.tsx, fields from packages/geometry/src/code-check/needs-fields.ts objectCodeFields :899), cannot-check results are grouped as Needs a value with the need named (app/src/editor/check/check-status.ts:32-34), and kitchen GFCI is NE2-050 (rules/nec-100-230-2/rules.ts:501). Confirm both on the new model shapes and fix what is missing: Go to on a Needs a value result must select the object and open its Code section at the needed field, hosted devices and hosted cabinets must be matched by the field targets (targetMatches :883), and NE2-050 must read the hosted device's type (GFCI is a type in the new model, a protection field before). Add tests even where the behavior already holds. No new rule, no live run.",
+  "acs": [
+   "For a Needs data rule whose value is missing on a wall-hosted device, the run lists a Needs a value result; Go to selects the device and the inspector shows its Code section open with that field focused; entering the value is one undo step and the next run no longer lists the result (test).",
+   "A value that belongs to the project, not an object, sends the user to the project's code values as today, and a member without Edit model sees the value as text with no input (test).",
+   "On the sample kitchen, a receptacle of type GFCI over the north counter has no NE2-050 result and a standard receptacle at the same spot has one, for an edition whose NE2-050 check text requires it; countertop spacing NE2-101 gives the same result as the same layout gave before the model change (test)."
+  ],
+  "files": [
+   "app/src/editor/inspector/CodeSection.tsx",
+   "app/src/editor/check/use-editor-check.tsx",
+   "packages/geometry/src/code-check/needs-fields.ts",
+   "packages/geometry/src/code-check/rules/nec-100-230-2/rules.ts"
+  ],
+  "too_big": false
+ },
+ "EZD-3121": {
+  "spec_ref": "Spec \"Selections and materials > Surfaces that take a selection\": every visible surface has a material slot. Today only these exist: a catalog finish per wall side (packages/geometry/src/schema/wall.ts:65 finishItemId), a room's floor and ceiling finish (schema/room.ts:120-121), and free text on cabinet parts (schema/cabinet.ts:74). Add one shared slot schema (packages/geometry/src/schema/material-slot.ts): an optional \"materials\" map on each object from a fixed slot key to { selectionId: uuid } or absent. Slot keys: room floor, ceiling, each soffit face and tray face of the ceiling record (EZD-3010), trim base, casing and crown; cabinet (EZD-3006) box, fronts (doors and drawer fronts), end panels, hardware; counter; fixture, appliance and light body. Wall faces get their slots as zones in EZD-3122, and backsplash in EZD-3123. Add a pure function surfaceSlots(model) in packages/geometry that lists every visible surface once with its object id, slot key and selection id, for 3D, renders, takeoff and approval. The old finish fields stay and are read only where a slot is empty; all fields are optional so no stored model changes.",
+  "acs": [
+   "Each object type above parses with a materials map holding its own slot keys and is refused with a slot key that belongs to another type or an unknown key; every committed sample of every schema version still parses and CURRENT_SCHEMA_VERSION is the same before and after this ticket (test).",
+   "surfaceSlots on the sample kitchen lists one floor, one ceiling and three trim slots for the room, box, fronts, end panels and hardware for each of its cabinets, and a counter slot for each counter run, each exactly once, with demo objects left out (test).",
+   "A slot with no selection reads as empty (the standard neutral material), a room with the old floorFinishItemId and no floor slot still reports that catalog item, and setting or clearing a slot is one undo step that survives save and reload (test)."
+  ],
+  "files": [
+   "packages/geometry/src/schema/material-slot.ts",
+   "packages/geometry/src/schema/room.ts",
+   "packages/geometry/src/schema/cabinet.ts",
+   "packages/geometry/src/schema/countertop.ts",
+   "packages/geometry/src/schema/fixture.ts",
+   "packages/geometry/src/selection/surface-slots.ts"
+  ],
+  "too_big": false
+ },
+ "EZD-3122": {
+  "spec_ref": "Spec \"Selections and materials > Wall zones\" and \"Model data > Wall\" (faces.inside / faces.outside hold surface zones). A wall face splits horizontally into bands, \"such as wainscot to 36\", tile to 48\" and paint above\". Walls keep the inside-face line (decision row 1) and already name their two faces left and right walking start to end (schema/wall.ts:34-39, :65), so store \"faces: { left, right }\", each an ordered list of bands { id, top, selectionId or none } where top is inches above the floor and the last band has no top and runs to the wall's height. Add a pure function faceZones(model, wallId, side) in packages/geometry/src/walls that returns each zone with its bottom, top and net area (inside length times band height, less the part of each opening on that wall inside the band). A face with no bands is one zone of the whole face, carrying the old finishItemId for that side. Editing bands on screen is EZD-3132.",
+  "acs": [
+   "A wall face 120 in. long and 96 in. high with bands topped at 36 in. and 48 in. and no openings gives three zones of 30.0 SF (120 x 36), 10.0 SF (120 x 12) and 40.0 SF (120 x 48), which sum to the face's 80.0 SF (test).",
+   "A 36 in. x 42 in. window with its sill at 44 in. on that face takes 1.0 SF (36 x 4) from the middle band and 9.5 SF (36 x 38) from the top band, and nothing from the bottom band (test).",
+   "Bands whose tops are not rising, a top at or above the wall height, or a band with an unknown field are refused; raising the wall's height changes only the top zone's area; a face with no bands returns one zone with the side's old finish (test).",
+   "Every committed sample still parses, and the two faces of one wall hold separate bands (test)."
+  ],
+  "files": [
+   "packages/geometry/src/schema/wall.ts",
+   "packages/geometry/src/walls/face-zones.ts",
+   "packages/geometry/src/schema/samples/"
+  ],
+  "too_big": false
+ },
+ "EZD-3123": {
+  "spec_ref": "Spec \"Selections and materials > Wall zones\": a face \"also splits by area, such as backsplash between counter and wall cabinets, or a shower tile area to a set height\", and \"Zones follow the model: moving a cabinet moves the backsplash zone with it.\" Add two area zone kinds to a wall face (EZD-3122), each with its own selection: backsplash, which stores only a set height for where there is no wall cabinet, and whose shape is worked out every time from the counter runs on that wall and the wall cabinets above them (heights from EZD-3017): from the counter top to the wall cabinet bottom, or to the set height, less window area; and area, which stores a start and end offset along the wall and a top height (a shower tile area). faceZones returns area zones with their net areas and takes the same area out of the bands behind them. Nothing about a backsplash's extent is stored. The existing tile_layout object (schema/tile-layout.ts) is untouched.",
+  "acs": [
+   "A 96 in. counter run with its top at 36 in. under wall cabinets whose bottoms are at 54 in. gives a backsplash zone of 12.0 SF (96 x 18); changing the wall's wall-cabinet top from 84 in. to 90 in. makes it 16.0 SF (96 x 24) with no edit to the zone (test).",
+   "Moving a base cabinet with a counter along the wall moves the backsplash zone's start and end by the same distance; deleting the last counter cabinet on the wall leaves the zone with zero area and no error (test).",
+   "Where no wall cabinet sits above the counter the zone runs to its set height, and a window inside the zone is deducted by the part of it inside the zone (test).",
+   "An area zone from offset 0 to 60 in. with a top of 84 in. is 35.0 SF (60 x 84), and the bands behind it lose exactly that area so the face's zones still sum to the face's net area (test)."
+  ],
+  "files": [
+   "packages/geometry/src/schema/wall.ts",
+   "packages/geometry/src/walls/face-zones.ts",
+   "packages/geometry/src/cabinets/"
+  ],
+  "too_big": false
+ },
+ "EZD-3124": {
+  "spec_ref": "Spec \"Selections and materials > Selection types\": four types with their stored values. Color: name, brand and code, hex value, sheen. Product image: image, real width and height, product name and link. Tile or plank: one image, size, layout pattern (stack, offset, herringbone, diagonal), grout width and color. Stone or slab: image, real size, vein direction. Add table public.material_selection in a new migration (the name selection is taken by the client's offer choices, supabase/migrations/20261129120000_selection.sql): id, tenant_id, project_id (not null in this ticket), kind, name, data jsonb checked per kind, created and updated stamps; RLS by company and project scope plus the API gate, written the way catalog_item is (20261118120000_create_catalog_item.sql). Add the types and validation in app/src/lib/selections and the server reads and writes in app/src/server/selections, with routes under /api/projects/[id]/material-selections. Sizes are inches. Vein direction is stored as horizontal or vertical. The table holds no cost or price column. Slots (EZD-3121) point at these rows by id.",
+  "acs": [
+   "A row of each of the four kinds saves and reads back with every value the spec's table lists for it; a color without a six-digit hex value, an image kind with a width or height of zero or less, a pattern outside stack, offset, herringbone and diagonal, and a negative grout width are each refused by the server and by the database check (test).",
+   "A member of company A cannot read, insert, update or delete company B's material_selection rows, and a member limited to listed projects cannot read a row of a project outside the list, proven in a database test (test).",
+   "The table and its API answers carry no cost, price or supplier-cost field, and the route refuses a member without Edit model on write while allowing View projects to read (test)."
+  ],
+  "files": [
+   "supabase/migrations/<new>_material_selection.sql",
+   "app/src/server/selections/",
+   "app/src/lib/selections/",
+   "app/src/app/api/projects/[id]/material-selections/",
+   "app/src/server/db/database.types.ts"
+  ],
+  "too_big": false
+ },
+ "EZD-3125": {
+  "spec_ref": "Spec \"Selections and materials\": \"Every visible surface in the model has a material slot, and a client selection fills it.\" With slots (EZD-3121) and selection rows (EZD-3124) in place, add the assigning: when a surface is selected (a room's floor or ceiling, a cabinet, a counter, a fixture, a wall face zone once EZD-3122 lands), the inspector shows a Material section listing that object's slots, each with the name and type of its selection or the neutral state, and a picker of the project's selections. Picking writes { selectionId } to the slot as one undo step; Clear empties it. The picker reads the project's rows once per open, in the inspector's lazy chunk (app/src/lazy/inspector-panel), not in the editor's first load. A slot that points at a deleted selection reads as empty. The 3D Apply finish control (EZD-1007, app/src/lazy/scene-3d/Finish3d.tsx) keeps working on the old fields.",
+  "acs": [
+   "Selecting a cabinet shows its four slots (box, fronts, end panels, hardware); picking a selection for fronts stores its id in that slot only, shows its name, is one undo step, and survives save and reload (test).",
+   "Clear returns the slot to empty, and a slot whose selection row no longer exists shows as empty with no error (test).",
+   "A member without Edit model sees the slots as text with no picker, and the picker's request is made only when the Material section is opened (test).",
+   "The editor entry's download budget is unchanged and the picker code is absent from the editor's first-load chunk (test)."
+  ],
+  "files": [
+   "app/src/editor/inspector/",
+   "app/src/lazy/inspector-panel/",
+   "app/src/lib/selections/",
+   "app/src/editor/model/patches.ts"
+  ],
+  "too_big": false
+ },
+ "EZD-3126": {
+  "spec_ref": "Spec \"Selections and materials > Selection types\", row Color: stored name, brand and code, hex value, sheen; renders as a flat color. Add the form to create and edit a color selection from the slot picker of EZD-3125 (fields Name, Brand, Code, Hex value, Sheen), saving through the EZD-3124 routes, and show a swatch of the hex value wherever the selection is named. No 3D work here: EZD-3133 draws it. A selection that is edited updates every slot that uses it, since slots hold only the id.",
+  "acs": [
+   "Creating a color with a name, brand, code, hex value and sheen saves one material_selection row of kind color and offers it in the picker at once; editing its hex value changes the swatch on every slot that uses it (test).",
+   "A hex value that is not six hex digits after \"#\" is refused with a message beside the field and nothing is saved; a name left empty is refused the same way (test).",
+   "The swatch has a text alternative naming the color, and the form's fields each have a label and a keyboard path (test)."
+  ],
+  "files": [
+   "app/src/lazy/inspector-panel/ (selection form)",
+   "app/src/lib/selections/",
+   "app/src/server/messages/catalogs/en.ts"
+  ],
+  "too_big": false
+ },
+ "EZD-3127": {
+  "spec_ref": "Spec \"Selection types\" row Product image (\"Image, real width and height, product name and link\"; \"Image at true size on the surface\") and \"Sources\": \"Uploaded photos, with real size entered.\" Add the product image form to the slot picker (EZD-3125): upload a photo, enter the real width and height in feet and inches (the common forms of packages/geometry/src/length.ts), product name and an optional link. The server stores a compressed copy in the media bucket under the company's own folder, the way catalog item files are stored (app/src/server/catalog/catalog-files.ts:5, :143-144), and answers it only as a short signed link. Add the pure function that gives how many times the image repeats across a surface from the real size, for EZD-3133. Image decoding and compression stay out of first loads.",
+  "acs": [
+   "Saving a product image with real size 24 in. x 24 in. stores one row of kind product_image with the stored file's path, and the repeat function gives 5 across and 4 up on a 120 in. x 96 in. surface (120 / 24 and 96 / 24) (test).",
+   "A real width or height that is empty, zero or not a feet-and-inches value is refused with a message; a file that is not a JPEG, PNG or WebP by its bytes, or over the size limit used for catalog item files, is refused (test).",
+   "A member of company A cannot get a signed link for, overwrite or delete company B's selection image, and the storage path sits under the owning company's folder, proven in a database test (test).",
+   "The image encoder is not in the editor's first-load chunk (test)."
+  ],
+  "files": [
+   "app/src/server/selections/selection-files.ts",
+   "app/src/lazy/inspector-panel/ (selection form)",
+   "app/src/lib/selections/true-size.ts",
+   "app/src/app/api/projects/[id]/material-selections/"
+  ],
+  "too_big": false
+ },
+ "EZD-3128": {
+  "spec_ref": "Spec \"Selection types\" row Tile or plank: \"One tile or plank image, size, layout pattern (stack, offset, herringbone, diagonal), grout width and color\"; \"Pattern built from the single image at true scale\". Add the form (image upload as EZD-3127, tile width and length, pattern, grout width, grout color) and a pure pattern function in packages/geometry/src/tile (beside layout.ts, whose straight, diagonal and herringbone piece math at TILE_PATTERNS schema/tile-layout.ts:17 can be reused) that, for a tile size, pattern and grout width, returns the repeating unit: its width and height in inches and each tile's position and rotation inside it. Stack is a plain grid; offset shifts every other row by half of (tile length + grout); diagonal is the stack grid turned 45 degrees; herringbone alternates tiles at right angles. A lazy browser helper paints that unit from the one image with grout-colored joints into a texture for EZD-3133.",
+  "acs": [
+   "For a 12 in. x 24 in. tile with 1/8 in. grout, stack gives a unit of 24 1/8 in. x 12 1/8 in. holding one tile; offset gives a unit two rows high (24 1/4 in.) whose second row is shifted 12 1/16 in. ((24 + 1/8) / 2) (test).",
+   "Diagonal returns the stack unit with every tile turned 45 degrees, and herringbone returns tiles in two directions at right angles with no two tiles overlapping and a joint of the grout width between every pair of neighbors (test).",
+   "A grout width of 0 gives tiles that touch with no gap, and the same inputs always give the same unit (test).",
+   "Saving the form stores kind tile_plank with image, size, pattern, grout width and grout color, and refuses a size of zero or less (test)."
+  ],
+  "files": [
+   "packages/geometry/src/tile/pattern-unit.ts",
+   "app/src/lazy/inspector-panel/ (selection form)",
+   "app/src/lazy/scene-3d/ (texture helper)",
+   "app/src/lib/selections/"
+  ],
+  "too_big": false
+ },
+ "EZD-3129": {
+  "spec_ref": "Spec \"Selection types\" row Stone or slab: \"Slab image, real size, vein direction\"; \"Image at true size; the user can place where it falls\". Add the slab form (image upload as EZD-3127, real width and height, vein direction horizontal or vertical) and the placement: the slot value of EZD-3121 gains an optional placement { x, y } in inches, the offset of the slab image's corner from the surface's own origin, so the same slab can fall differently on two surfaces. Add a pure function that gives the image's offset, size and quarter-turn for a surface from the selection and the slot's placement, for EZD-3133 and the render materials. The inspector's Material section gets Offset X and Offset Y fields for a slot holding a slab; each change is one undo step.",
+  "acs": [
+   "A slab 126 in. x 63 in. on a 96 in. x 25 1/2 in. counter draws once at true size with no repeat inside the surface, and a placement of x 10 in. moves the image 10 in. along the surface with its size unchanged (test).",
+   "Vein direction vertical turns the image a quarter turn so its real width runs up the surface; horizontal leaves it unturned (test).",
+   "A slot with no placement reads as offset 0, 0; a placement on a slot whose selection is not a slab is ignored; two counters using one slab selection keep separate placements; every committed sample still parses (test)."
+  ],
+  "files": [
+   "packages/geometry/src/schema/material-slot.ts",
+   "app/src/lib/selections/true-size.ts",
+   "app/src/lazy/inspector-panel/ (selection form and Material section)"
+  ],
+  "too_big": false
+ },
+ "EZD-3130": {
+  "spec_ref": "Spec \"Selections and materials > Sources\": \"Supplier links: the image and size are pulled from the product page where the page allows it, else entered by hand.\" The link read already exists for the catalog: startCatalogLinkRead queues an ai_read job with purpose catalog.read_page and readCatalogRead answers its fields and thumbnail (app/src/server/catalog/read-link.ts; purpose in app/src/server/jobs/ai-purposes/catalog-read.ts). In the product image, tile and slab forms (EZD-3127 to 3129) add a Product link field with a Read button that starts that same read and, when it finishes, fills the product name, the image and the width and height where the page gave them, leaving the rest empty for the user to type. The link is stored on the selection. Nothing is saved until the user saves the form. Tests use the AI stub and its recordings; no test reaches a supplier site or a model. The page price the read may return is not shown or stored on the selection.",
+  "acs": [
+   "With a recorded read that returns a name, an image and a size, the form shows all three filled and editable, and saving stores them with the link (test).",
+   "With a recorded read that returns no size, the name and image are filled, width and height stay empty and saving is refused until they are typed; with a read that fails or a page that cannot be read, the form shows a message and every field can still be entered by hand (test).",
+   "An address that is not http or https is refused before any job is queued, the selection row and the form's answers carry no price, and a member of another company cannot read the read's row or its image, proven in a database test (test)."
+  ],
+  "files": [
+   "app/src/server/selections/",
+   "app/src/server/catalog/read-link.ts",
+   "app/src/lazy/inspector-panel/ (selection form)"
+  ],
+  "too_big": false
+ },
+ "EZD-3131": {
+  "spec_ref": "Spec \"Selections and materials > Sources\": \"An EZ Draft catalog the company maintains, reused across projects.\" Let material_selection (EZD-3124) hold company rows: project_id becomes nullable, a null project means the company's selections catalog, readable by every member of the company and written only with the Edit catalog permission (app/src/lib/permissions/catalog.ts:35), and add source_selection_id (null, or the company row a project row was copied from). In the slot picker (EZD-3125) add Save to company catalog on a project selection, which copies it to a company row with its image, and list company selections under the project's own; choosing a company selection copies it into the project and assigns the copy, so a later edit of the company row does not change projects that already used it.",
+  "acs": [
+   "Saving a project selection to the company catalog creates one company row with the same kind and values and its own copy of the image; it is then offered in the picker of a second project of the same company (test).",
+   "Choosing a company selection in a project creates a project row whose source_selection_id names it and assigns that row to the slot; editing the company row afterward leaves the project row unchanged (test).",
+   "A member of company A cannot read, copy, change or delete company B's company selections or their images, and a member of A without Edit catalog can read and use A's company selections but cannot add, change or delete them, proven in a database test (test)."
+  ],
+  "files": [
+   "supabase/migrations/<new>_material_selection_company.sql",
+   "app/src/server/selections/",
+   "app/src/lazy/inspector-panel/ (slot picker)"
+  ],
+  "too_big": false
+ },
+ "EZD-3132": {
+  "spec_ref": "Spec \"Selections and materials > Wall zones\", edited where the user sees them: the Elevation tab (EZD-3043) of one wall face. Add a Zones tool to the elevation view that draws the face's bands (EZD-3122) as horizontal lines with each zone's selection name and area. Add band asks for a top height in feet and inches and splits the zone it falls in; dragging a band line moves its top in 1 in. steps (the elevation drag step of the spec's Placement behavior) and stops 1 in. short of the bands above and below, the floor and the wall top; Delete removes a band and its zone joins the one above. Selecting a zone opens the Material section of EZD-3125 for that zone's slot. Every action is one undo step. Area zones of EZD-3123 are drawn but not edited here.",
+  "acs": [
+   "On a face with no bands, adding a band at 36 in. gives two zones split at 36 in.; adding one at 48 in. gives three; the elevation labels each with its area, and each add is one undo step (test).",
+   "Dragging the 36 in. line moves it in whole inches and a drag past the 48 in. line stops at 47 in.; the whole drag is one undo step and undo restores 36 in. (test).",
+   "Deleting the band at 36 in. leaves two zones, the lower one running from the floor to 48 in. with the selection of the zone that was above the deleted line; a typed height that is not feet and inches, or is not between the floor and the wall top, is refused with a message (test).",
+   "Add, move and delete each have a keyboard path and labeled buttons, and a member without Edit model sees the zones with no tool (test)."
+  ],
+  "files": [
+   "Elevation tab from EZD-3043 (zone tool and drawing)",
+   "app/src/editor/tools/zone-edits.ts",
+   "packages/geometry/src/walls/face-zones.ts"
+  ],
+  "too_big": false
+ },
+ "EZD-3133": {
+  "spec_ref": "Spec \"Selections and materials\": \"The browser 3D view and the Blender render read the same material data.\" Add one pure builder, materialsFile(model, selections), in app/src/lib/selections (no three.js): for every surface from surfaceSlots (EZD-3121) and every wall face zone (EZD-3122), an entry keyed by object id and slot key with the selection's type and what is needed to draw it at true scale: hex color; or image path with real width and height; or tile image, size, pattern, grout width and color; or slab image, real size, vein direction and placement. An empty slot has the entry \"neutral\". The 3D view, with the finishes toggle of EZD-3072 on, builds its materials only from this file (app/src/lazy/scene-3d/finishes.ts today reads catalog textures per item): flat color, image repeated by real size (EZD-3127), tile and plank texture (EZD-3128). Slab placement and wall zone geometry in 3D follow the same file. EZD-3137 sends the same file to the render worker.",
+  "acs": [
+   "materialsFile on the sample kitchen with a color on the cabinet fronts, a 24 in. x 24 in. product image on the floor and nothing else has exactly one entry per surface, those two entries carrying the hex value and the image with its real size, and every other entry neutral (test).",
+   "With finishes on, a 120 in. x 96 in. wall zone holding a 24 in. x 24 in. product image is drawn with the image repeated 5 x 4, a color slot with a flat material of its hex value, and an empty slot with the standard neutral material; with finishes off every surface is neutral (test).",
+   "The same model and selections always give a byte-identical file, the file has no cost, price or supplier field, and an image that fails to load leaves that surface neutral with no error (test).",
+   "three.js stays out of the builder's module and out of the editor's first-load chunk (test)."
+  ],
+  "files": [
+   "app/src/lib/selections/materials-file.ts",
+   "app/src/lazy/scene-3d/finishes.ts",
+   "app/src/lazy/scene-3d/scene.ts"
+  ],
+  "too_big": false
+ },
+ "EZD-3134": {
+  "spec_ref": "Spec \"Selections and materials > Rules\" (\"Selections carry into the takeoff as material lines with area or count\") and \"Takeoff > Building materials\" (Tile: \"Each tiled zone's area plus waste\"). In the takeoff engine (packages/geometry/src/takeoff/takeoff.ts) add: one line per wall face zone that has a selection, with the zone's net area from faceZones (EZD-3122, 3123); a tile line per zone whose selection is tile or plank, area plus the waste default from settings (EZD-3106); and one material line per selection used, totaling area for area surfaces (floors, ceilings, zones, counters) and count for counted ones (cabinet hardware, fixtures, lights). Demo objects are left out. The Takeoff tab (EZD-3113) shows them in a Selections group. The engine takes selection names and kinds as an input map; it does not read the database. Lines carry no price.",
+  "acs": [
+   "A 12.0 SF backsplash zone with a tile selection and a waste setting of 10% gives a zone line of 12.0 SF and a tile line of 13.2 SF (12.0 x 1.10); changing the waste setting changes only the tile line (test).",
+   "One color selection used on three wall zones of 30.0, 10.0 and 40.0 SF gives one material line of 80.0 SF, and a hardware selection on four cabinets gives a line with count 4 (test).",
+   "A zone with no selection, and any zone on a demo wall, adds no line; moving a cabinet so the backsplash zone changes area changes its lines on the next takeoff update with nothing typed (test).",
+   "No selections line, in the tab or the CSV, has a cost, price or supplier field (test)."
+  ],
+  "files": [
+   "packages/geometry/src/takeoff/takeoff.ts",
+   "packages/geometry/src/takeoff/selection-lines.ts",
+   "app/src/lazy/takeoff-screen/"
+  ],
+  "too_big": false
+ },
+ "EZD-3135": {
+  "spec_ref": "Spec \"Selections and materials\": the client's selection fills the slot, and \"what the client approves matches what was modeled\". Today approval is by offer: a send freezes offers in sent_package.shared, the client picks one choice per offer and approves the whole send (supabase/migrations/20261129120000_selection.sql; app/src/components/client/ClientPage.tsx:181-247). Keep that, and add approval by surface: a client send also freezes the list of surfaces that have a selection (object id, slot key, a plain surface label such as the room and part, the selection's name, kind and swatch or thumbnail), the client page lists them by room with an Approve button on each, and each approval is stored in a new table public.surface_approval (tenant, project, send, object id, slot key, selection id, approved time), written only through an anon definer function that checks the link's token like choose_selection, and read by members through a function. In the office the slot shows Approved with the date; if the slot's selection changes afterward it shows as not approved again because the approval names the selection id. No price reaches the client page.",
+  "acs": [
+   "A send of a project with three filled slots freezes three surfaces; the client page lists them by room with name and swatch or thumbnail; approving one stores one surface_approval row and the office shows that slot Approved with the date, the other two not (test).",
+   "Changing an approved slot to another selection shows it as not approved in the office, and the earlier approval row is kept (test).",
+   "A member of company A cannot read or change company B's surface_approval rows; the anon function refuses an expired, revoked or wrong token and a surface that is not in the send's frozen list; no direct insert, update or delete by a member succeeds, proven in a database test (test).",
+   "The client page's answer and the frozen surfaces hold no cost, price or supplier field, and the client page's download budget is unchanged (test)."
+  ],
+  "files": [
+   "supabase/migrations/<new>_surface_approval.sql",
+   "app/src/server/sends/",
+   "app/src/components/client/",
+   "app/src/app/api/c/[token]/",
+   "app/src/lazy/inspector-panel/ (Material section)"
+  ],
+  "too_big": true,
+  "split": [
+   {
+    "title": "Surface approval: table, frozen surfaces on a send, and the client and member functions",
+    "acs": [
+     "A client send freezes one entry per filled slot (object id, slot key, surface label, selection name, kind, swatch or thumbnail path) and no cost, price or supplier field (test).",
+     "approve_surface with a live token and a surface from the frozen list stores one surface_approval row; an expired, revoked or wrong token, or a surface not in the list, is refused, proven in a database test (test).",
+     "A member of company A cannot read or change company B's surface_approval rows, and no member can insert, update or delete a row directly, proven in a database test (test)."
+    ]
+   },
+   {
+    "title": "Surface approval: client page list with Approve, and the approved state in the office",
+    "acs": [
+     "The client page lists the send's surfaces by room with name and swatch or thumbnail and an Approve button on each; approving one shows it approved and leaves the others open (test).",
+     "The office Material section shows Approved with the date on an approved slot, and not approved after the slot's selection is changed (test).",
+     "The client page's download budget is unchanged and its answer holds no cost, price or supplier field (test)."
+    ]
+   }
+  ]
+ },
+ "EZD-3136": {
+  "spec_ref": "Spec \"Selections and materials > Rules\": \"Sheets never print who supplies a material, only the material and spec\", and \"Generated views > Flattened plan sheets\": \"No text states who supplies a material. Sheets list only the material or spec.\" On the sheet set of EZD-3075, make every schedule and legend that names a finish read from the slots and selections: the finish schedule (app/src/lib/sheets/finish-schedule.ts, which today prints the catalog name with brand and model, :159-162) prints one row per filled slot with the surface and the selection's material and spec: for a color its name, brand, code and sheen; for a product image its product name and real size; for tile or plank its name, size, pattern and grout width and color; for a slab its name and real size. It never prints the selection's link, the catalog item's supplier, lead time or any price. A paint brand and code are the spec, not the supplier. The same rule applies to the PDF export (app/src/server/jobs/pdf-export/set-pages.ts).",
+  "acs": [
+   "For a model with a color, a product image, a tile and a slab selection, the finish schedule's rows print the values listed above for each kind, sorted by room (test).",
+   "With a selection whose link is a supplier's address and a catalog item whose supplier is set, neither the supplier's name nor the link's host appears anywhere in the sheet set's SVG or in the exported PDF's text (test).",
+   "No sheet and no exported page contains a cost or price, and an empty slot prints no row (test)."
+  ],
+  "files": [
+   "app/src/lib/sheets/finish-schedule.ts",
+   "app/src/server/jobs/pdf-export/set-pages.ts",
+   "app/src/lazy/sheets-screen/"
+  ],
+  "too_big": false
+ },
+ "EZD-3137": {
+  "spec_ref": "Spec \"Rendering pipeline > Flow of one render\", step 2: \"EZ Draft builds a render job: the model exported as glTF, a materials file (each slot's selection, image and real size)\". Today a render job carries a guide picture for an AI image edit (app/src/server/jobs/handlers/render-provider.ts:1-12) and GLTFExporter is used only for the user's GLB export (app/src/lazy/exporters/model-export.ts). Add the bundle builder to the Render view's lazy chunk: on Render it exports the proposed model (demo hidden, as 3D) to one binary glTF in meters (inches x 0.0254) in which every surface is its own mesh named by object id and slot key, builds the materials file of EZD-3133, and uploads both to the render's own folder in the renders bucket (renders/<tenant>/<project>/<render>/bundle/, paths from app/src/server/renders/paths.ts) through server-signed uploads, then queues the render; the render row's inputs record the bundle paths and that it is a bundle render. The render keeps its model_version_id. Images named by the materials file are referenced by storage path, never embedded. No AI provider is called for a bundle render.",
+  "acs": [
+   "The bundle built from the sample kitchen has a glTF whose mesh names are exactly the keys of its materials file, one per surface, with no demo object, and a wall 145 1/2 in. long measures 3.6957 m in it (145.5 x 0.0254) (test).",
+   "Requesting a bundle render stores one render row with its model version, the two bundle paths under that render's folder and status pending, and queues one render job; the glTF and materials file are uploaded before the job is queued (test).",
+   "A member of company A cannot get an upload or download link for a bundle folder of company B, and a member without the permission to run renders is refused, proven in a database test (test).",
+   "The exporter and bundle code load only when Render is pressed; the editor's and the Render view's first-load budgets are unchanged (test)."
+  ],
+  "files": [
+   "app/src/lazy/render-setup/bundle.ts",
+   "app/src/lazy/exporters/model-export.ts",
+   "app/src/server/renders/bundle.ts",
+   "app/src/server/renders/paths.ts",
+   "app/src/app/api/projects/[id]/renders/"
+  ],
+  "too_big": false
+ },
+ "EZD-3138": {
+  "spec_ref": "Spec \"Rendering pipeline > Flow of one render\", step 2, the rest of the job: \"lights from the model's light fixtures, the camera and the output size\". Add a third bundle file, scene.json, built with the bundle of EZD-3137 by a pure function in app/src/lib/renders: lights, one per non-demo lighting device (recessed, pendant, ceiling fixture, sconce, fan light) with its catalog type and its position in meters (a ceiling item at its plan point and its room's ceiling height at that point; a wall-hosted light at its offset and height on the wall face); the camera (position, target and field of view, the same values a saved view holds, cameraSchema in app/src/server/camera-views/camera-views.ts:21); and the output width and height in pixels. Light strength is not in the model, so the scene script applies one fixed strength per light type; record that in vault/build/assumptions.md. The server checks scene.json against a schema before the job is queued.",
+  "acs": [
+   "scene.json for a model with two recessed lights, one sconce at 66 in. and one demo light lists three lights; the sconce's height is 1.6764 m (66 x 0.0254) and each recessed light sits at its room's ceiling height (test).",
+   "The camera in scene.json equals the chosen saved view's position, target and field of view converted to meters, and the output size equals the size requested (test).",
+   "A scene.json with a missing camera, a non-positive size or an unknown field is refused and no job is queued; a model with no lights gives an empty list and still queues (test)."
+  ],
+  "files": [
+   "app/src/lib/renders/scene-file.ts",
+   "app/src/lazy/render-setup/bundle.ts",
+   "app/src/server/renders/bundle.ts"
+  ],
+  "too_big": false
+ },
+ "EZD-3139": {
+  "spec_ref": "Spec \"Rendering pipeline > Render worker\" and flow step 4: \"The render worker takes the job\". Keep the worker's key, heartbeat and claim protocol exactly (app/src/server/renders/worker.ts; supabase/migrations/20261209120300_render_worker_routing.sql:217-264 render_worker_claim; worker/src/loop.ts, client.ts). Change what a claim carries for a bundle render: signed downloads for the glTF, the materials file, scene.json and each image the materials file names (each signed only for the claimed render's company), in place of the guide and mask. In the worker program change RunInputs (worker/src/runner.ts:7-15) to a job folder path holding those files, make the loop download them into a fresh temporary folder per job and delete it afterward, and keep the stub runner returning its committed image (worker/src/stub-runner.ts). The result upload and completion are unchanged (completeRender makes the 1600 px and 400 px copies).",
+  "acs": [
+   "A claim of a bundle render answers download links for the three bundle files and one per image in the materials file, all under the claimed render's own company; with the stub runner the loop downloads them into one job folder, uploads the stub image, completes, and removes the folder (test).",
+   "A worker key of company A cannot claim, download or complete a render of company B, and a revoked key is refused at claim and at heartbeat, proven in a database test (test).",
+   "A failed download of any bundle file fails the job with a code and uploads nothing, and the heartbeat still carries the job and run ids while a job runs (test).",
+   "The worker never receives the secret key or any link outside the claimed render's folder and its selection images (test)."
+  ],
+  "files": [
+   "app/src/server/renders/worker.ts",
+   "app/src/app/api/render-worker/",
+   "worker/src/runner.ts",
+   "worker/src/loop.ts",
+   "worker/src/client.ts",
+   "worker/src/stub-runner.ts"
+  ],
+  "too_big": false
+ },
+ "EZD-3140": {
+  "spec_ref": "Spec flow step 4: the worker \"starts Blender with no window, and runs a script that builds the scene from the job ... sets lights and camera, and renders with Cycles\", and Libraries: Blender is GPL, \"stays a separate program and is never bundled into the app\". Add the scene script worker/blender/build_scene.py (run by Blender's own Python; it imports nothing from the network): it reads the job folder, imports the glTF, adds one light per entry of scene.json, sets the camera and output size, sets the engine to Cycles with Blender's denoiser allowed and no other image change, and writes one PNG. Add worker/src/blender-runner.ts, a Runner that starts the Blender program with the background flag, the script and the job folder, waits, and returns the PNG, or fails with a code and the last lines of Blender's output. Materials are EZD-3141; the Mac setup and version pin are EZD-3142. Tests never start Blender: they point the runner at a small fake program committed with the tests.",
+  "acs": [
+   "With the fake program, the runner starts it once with the no-window flag, the script path and the job folder, and returns the PNG the program wrote (test).",
+   "A non-zero exit, a missing output file or an output that is not a PNG each fail the job with a distinct code, and the error kept for the render holds only the end of the program's output, cut at one length constant, and no file path outside the job folder (test).",
+   "The script file sets the render engine to Cycles, reads only files inside the job folder, and neither the app nor the worker's package bundles any Blender file (test).",
+   "On the Mac, the sample kitchen's bundle renders to a PNG that shows the room from the chosen camera with its lights on *(field check)*."
+  ],
+  "files": [
+   "worker/blender/build_scene.py",
+   "worker/src/blender-runner.ts",
+   "worker/src/fixtures/",
+   "docs/architecture.md (Dependencies: Blender as a separate program)"
+  ],
+  "too_big": false
+ },
+ "EZD-3141": {
+  "spec_ref": "Spec flow step 4: the script \"applies materials at true scale\". Keep the Python thin and the arithmetic testable: add a pure TypeScript function in worker/src/material-plan.ts that turns the materials file of EZD-3133 into a material plan, one entry per surface: flat color (the hex value); image (file, and the scale that makes one image cover its real width and height on the surface); tile or plank (the repeating unit of EZD-3128 with its size and grout color); slab (file, real size, placement offset and quarter-turn for vein direction, EZD-3129); or neutral. The worker writes the plan into the job folder and build_scene.py (EZD-3140) only applies each entry to the mesh of the same name. Sizes in the plan are meters (inches x 0.0254).",
+  "acs": [
+   "For a 24 in. x 24 in. product image the plan's entry has a size of 0.6096 m x 0.6096 m (24 x 0.0254), so a 120 in. x 96 in. surface shows it 5 x 4 times; a color entry carries only its hex value; an empty slot is neutral (test).",
+   "A tile entry for a 12 in. x 24 in. tile with 1/8 in. grout in the offset pattern carries the unit of EZD-3128 in meters and the grout color, and a slab entry carries its offset and a quarter-turn when the vein direction is vertical (test).",
+   "The plan has exactly one entry per mesh name in the bundle, an image the materials file names but the job folder lacks makes that entry neutral and adds a warning to the job's log, and the plan holds no cost or supplier field (test).",
+   "On the Mac, a render of the sample kitchen with a color, a product image, an offset tile and a slab shows each at its real size, matching the 3D view with finishes on *(field check)*."
+  ],
+  "files": [
+   "worker/src/material-plan.ts",
+   "worker/blender/build_scene.py",
+   "worker/src/blender-runner.ts"
+  ],
+  "too_big": false
+ },
+ "EZD-3142": {
+  "spec_ref": "Spec \"Rendering pipeline > Render worker\": \"Runs on the Mac to start; Cycles uses the Mac's GPU through Metal\" and \"One pinned Blender version.\" In the worker program add the Mac setup around the runner of EZD-3140: the Blender program's path comes from the worker's config (worker/src/config.ts); at start the worker asks that program for its version and compares it with one pinned version constant in the worker's source; if it differs or the program is missing the worker logs a plain message and does not start claiming. The runner passes the device choice Metal to the script, which turns on GPU rendering through Metal, and the heartbeat reports the runner name blender and the GPU label. Record the pinned version in docs/architecture.md under Dependencies and in vault/build/assumptions.md; the spec does not name a version, so pin the current long-term-support release. The server still never routes production renders to the stub runner.",
+  "acs": [
+   "With a fake program that reports the pinned version, the worker starts, heartbeats with runner blender and a GPU label, and claims; with one that reports another version, or with no program at the configured path, it logs a message naming the found and the pinned version and sends no claim (test).",
+   "The runner's command line carries the no-window flag and the Metal device choice, and the pinned version appears in exactly one constant that the docs/architecture.md Dependencies line matches (test).",
+   "The worker's config refuses a Blender path that is empty or relative (test).",
+   "On the Mac, a Final render of the sample kitchen completes with Blender never showing a window and Blender's log reporting the Metal GPU device in use *(field check)*."
+  ],
+  "files": [
+   "worker/src/blender-runner.ts",
+   "worker/src/config.ts",
+   "worker/src/cli.ts",
+   "worker/blender/build_scene.py",
+   "docs/architecture.md"
+  ],
+  "too_big": false
+ },
+ "EZD-3143": {
+  "spec_ref": "Spec flow steps 3 to 6: statuses \"Queued\", \"Rendering\", \"Done\", and \"A failure retries once, then shows Failed with the error.\" Today a render job has one try (app/src/server/jobs/handlers/render.ts:59 maxAttempts 1; max_attempts 1 at supabase/migrations/20261206220000_render.sql:193 and 20261209120300_render_worker_routing.sql:64), a worker claim counts no attempt, and a failed job fails the render at once (render.sql:367-377). For bundle renders: the worker reports a failure through a new definer function render_worker_fail (key hash checked like the other render_worker_* functions) with an error code; the first failure, or a claim whose lease runs out, puts the job back in the queue once; the second sets the render failed with the code. The Render view and renders list show pending as \"Queued\", running as \"Rendering\", a finished render as \"Done\" and failed as \"Failed\" with the message for its code; the stored status values and the approval flow after Done are unchanged. A bundle render costs nothing and is never charged. AI renders keep one try.",
+  "acs": [
+   "A bundle render whose worker reports one failure goes back to Queued, is claimed again, and on success reads Done; one that fails twice reads Failed with the message for the second failure's code, and no third claim is offered (test).",
+   "A claim whose lease runs out counts as the first failure; an AI render job still has max_attempts 1, proven in a database test (test).",
+   "render_worker_fail refuses a wrong or revoked key, a render that the worker does not hold, and a key of another company; a member of company A cannot see company B's render or its error, proven in a database test (test).",
+   "The four words shown are exactly \"Queued\", \"Rendering\", \"Done\" and \"Failed\"; a failed or retried bundle render has no cost and draws no allowance (test)."
+  ],
+  "files": [
+   "supabase/migrations/<new>_render_bundle_retry.sql",
+   "app/src/server/renders/worker.ts",
+   "app/src/app/api/render-worker/",
+   "worker/src/loop.ts",
+   "app/src/lazy/render-setup/RendersList.tsx",
+   "app/src/server/messages/catalogs/en.ts"
+  ],
+  "too_big": false
+ },
+ "EZD-3144": {
+  "spec_ref": "Spec \"Render worker\": \"When no worker is online, jobs wait in the queue and the UI says so.\" Today a render not claimed within the worker timeout runs on the cloud AI path: private.render_enqueue sets run_after = now() + timeout so the cloud runner takes it afterward (supabase/migrations/20261209120300_render_worker_routing.sql:46-66; header of 20261209120000_render_worker.sql:16-22), and the Render view says \"The local worker is offline, so renders run in the cloud.\" (app/src/lazy/render-setup/worker-note.test.tsx:17). For bundle renders remove the fallback: the job is queued for the worker only, the app's own job runner never claims it and never calls a provider for it, and it waits with no time limit until a worker with a fresh heartbeat claims it. The Render view shows a waiting note in place of the cloud note while the company has no worker online and a render is Queued; its wording is new, so list it in vault/build/assumptions.md for Josh. The existing note test changes, with the reason in the commit message.",
+  "acs": [
+   "With no worker heartbeat, a bundle render stays pending after the app's job runner has ticked past the worker timeout, no provider or stub adapter is called, and nothing is charged, proven in a database test (test).",
+   "When a worker then heartbeats and claims, the same job runs and completes; a claim whose lease expires returns the job to the queue for a worker, not to the cloud, proven in a database test (test).",
+   "While a render is Queued and no worker is online the Render view shows the waiting note and not the cloud note; the note goes when a worker comes online (test).",
+   "A worker of company B never sees or claims company A's waiting job, proven in a database test (test)."
+  ],
+  "files": [
+   "supabase/migrations/<new>_render_bundle_wait.sql",
+   "app/src/server/jobs/handlers/render.ts",
+   "app/src/lazy/render-setup/GenerateButton.tsx",
+   "app/src/lazy/render-setup/worker-note.test.tsx (reason in commit)",
+   "app/src/app/api/projects/[id]/renders/route.ts"
+  ],
+  "too_big": false
+ },
+ "EZD-3145": {
+  "spec_ref": "Spec \"Rendering pipeline > Image rules\": \"Quality levels: Preview (low samples, small size) and Final (full samples, 1920 wide or larger).\" Today quality is three tiers tied to AI models (render.tier in fast, standard, photoreal, supabase/migrations/20261206220000_render.sql:29; app/src/lazy/render-setup/QualityPanel.tsx, tiers.ts; worker RENDER_TIERS worker/src/runner.ts:4). For bundle renders add render.quality (preview or final; null on AI renders) and make the Render view's quality control two choices, \"Preview\" and \"Final\", with no dollar cost or credit line. Each level's sample count and output size live in one constants file used when scene.json (EZD-3138) is built; Final's width is 1920 or more, and Preview's samples and size are lower than Final's. The spec gives no sample counts or Preview size, so choose them, and record them in vault/build/assumptions.md. The tier code and tables stay for the switched-off AI path.",
+  "acs": [
+   "A Final render's scene.json has an output width of at least 1920 pixels; a Preview render's width is less than 1920 and its sample count is lower than Final's (test).",
+   "The Render view offers exactly \"Preview\" and \"Final\" for a bundle render and shows no tier name, dollar amount or credit count; the chosen level is stored in render.quality and shown on the render in the list (test).",
+   "render.quality accepts only preview, final or null, a bundle render without a quality is refused, and a member of company A cannot read company B's render row, proven in a database test (test)."
+  ],
+  "files": [
+   "supabase/migrations/<new>_render_quality.sql",
+   "app/src/lib/renders/quality.ts",
+   "app/src/lazy/render-setup/QualityPanel.tsx",
+   "app/src/lib/renders/scene-file.ts"
+  ],
+  "too_big": false
+ },
+ "EZD-3146": {
+  "spec_ref": "Spec \"Image rules\": \"Every render records which model version it shows. A render from an older version is marked Out of date\", and behavior test 12: \"A render records the model version. Editing the model afterward marks that render Out of date.\" Renders already record model_version_id (supabase/migrations/20261206220000_render.sql:26). Today only approved or client-ready renders are checked, by a sweep job that compares visible objects and then asks a person to keep, mark outdated or hide (app/src/server/renders/model-change.ts; check-sweep.ts; 20261209010000_render_model_change.sql). Make Out of date automatic and for every render: the renders list and viewer reads (app/src/server/renders/list.ts, view.ts) answer outOfDate true when any object of the project's model was saved after the render was requested, worked out in the read's own query, with no job and no person's choice. The label \"Out of date\" shows on the render's card and viewer, in the office and in the client gallery. The save path is not touched. The existing keep, outdated and hide choice stays in code for the hide-from-client use, but Keep as-is no longer removes the label.",
+  "acs": [
+   "A render requested, then one model edit saved: the list and the viewer mark that render \"Out of date\"; a render requested after the edit is not marked, proven in a database test (test).",
+   "With no edit after the request the render is not marked, and saving an object of another project does not mark it, proven in a database test (test).",
+   "The mark needs no job run and no choice by a member, a save makes no extra request or write for it, and the client gallery shows the same mark with no other new field (test)."
+  ],
+  "files": [
+   "app/src/server/renders/list.ts",
+   "app/src/server/renders/view.ts",
+   "app/src/server/renders/client-renders.ts",
+   "app/src/lazy/render-setup/RendersList.tsx",
+   "supabase/migrations/<new>_render_out_of_date.sql"
+  ],
+  "too_big": false
+ },
+ "EZD-3147": {
+  "spec_ref": "Spec flow step 1: \"the user picks a camera (saved views, presets, or the current 3D view) and a quality level, then presses Render\", and \"UI requirements > Screen layout\": the left panel shows \"cameras in Render\". Today the Render view is a three-step setup (Angle, Style, Generate; app/src/lazy/render-setup/angle.ts:41-42) whose angle is a saved view, the current camera or a site photo (angle.ts:12-22). For bundle renders make the left panel a Cameras panel with three groups: Saved views (the project's camera views, app/src/server/camera-views/camera-views.ts), Presets, and Current 3D view; picking one sets the camera written to scene.json (EZD-3138) and shows it in the main canvas. Presets are worked out from the model, never stored: for each room, one view from each corner of the room's outline looking at the room's center, at one fixed eye height; the spec names no presets or eye height, so record both in vault/build/assumptions.md. The Style step and the site photo angle belong to the AI path and are not shown for bundle renders; their code stays.",
+  "acs": [
+   "The Cameras panel lists the project's saved views by name, one preset per corner of each room (four for the sample kitchen's rectangular room), and Current 3D view; each is a labeled button with a keyboard path (test).",
+   "Picking a preset gives a camera inside the room's outline whose target is the room's center; picking a saved view gives that view's stored camera; picking Current 3D view gives the 3D tab's camera at that moment (test).",
+   "Pressing Render with a camera and a quality chosen queues one bundle render whose scene.json holds that camera; with no camera chosen Render is disabled; no Style step or site photo choice is shown (test)."
+  ],
+  "files": [
+   "app/src/lazy/render-setup/RenderSetup.tsx",
+   "app/src/lazy/render-setup/AnglePanel.tsx",
+   "app/src/lib/renders/camera-presets.ts",
+   "app/src/lazy/render-setup/angle.ts"
+  ],
+  "too_big": false
+ },
+ "EZD-3148": {
+  "spec_ref": "Spec \"Render worker\": \"One pinned Blender version. Upgrades are tested on a fixed set of scenes first.\" Add the fixed set and the command that runs it. Commit under worker/scenes three small job folders built from the sample kitchen fixture (one with neutral materials, one with a color, product image, tile and slab, one Preview quality), and add a worker command verify-blender that renders each with the Blender at a given path, writes the images to an output folder beside the stored reference images, and prints one line per scene: done or failed, image size, and the share of pixels that differ from the reference. It does not pass or fail on the difference; a person looks and then changes the pin (EZD-3142) in a commit that also replaces the references. Document the steps in docs/architecture.md beside the pin. Tests use the fake program, never Blender.",
+  "acs": [
+   "With the fake program, verify-blender runs the three scenes in a fixed order, writes three images, and prints one line each with status, size and differing share; a scene the program fails is reported failed and the others still run (test).",
+   "Each committed scene folder passes the bundle schemas of EZD-3137 and 3138, and the command never contacts the server or needs a worker key (test).",
+   "The exit code is non-zero only when a scene failed to render, and the pin constant is not changed by the command (test).",
+   "On the Mac, verify-blender with the pinned Blender renders all three scenes and each reference image is committed from that run *(field check)*."
+  ],
+  "files": [
+   "worker/scenes/",
+   "worker/src/verify-blender.ts",
+   "worker/src/cli.ts",
+   "docs/architecture.md"
+  ],
+  "too_big": false
+ },
+ "EZD-3149": {
+  "spec_ref": "Spec Decisions \"AI images: Not used for client renders, because generated images lose accuracy\" and \"Image rules\": \"No generative AI changes the image.\" Decision row \"3. AI render code\": \"Leave it switched off; we may end up needing it\"; nothing is deleted. Add one server-side switch (app/src/server/renders/ai-switch.ts), off by default and turned on only by a server environment variable, and put every way into the AI render path behind it: request and retry of a non-bundle render (app/src/app/api/projects/[id]/renders/route.ts and its siblings; app/src/server/renders/generate.ts, regenerate.ts), the provider call in the job (app/src/server/jobs/handlers/render.ts, render-provider.ts), and the screens that only serve it: the tier cards, dollar and credit lines, Style step, site photo angle and the Settings Render models page, which are hidden while it is off. Providers, tiers, allowances, credits and their tables and tests stay; their tests run with the switch on. The browser path tracer is not an AI image and is untouched. EZD-1120 is superseded and stays unbuilt.",
+  "acs": [
+   "With the switch off, a request or a retry for an AI render is refused with a code and stores no render row, a render job for a non-bundle render fails without calling any provider or stub adapter, and nothing is charged (test).",
+   "With the switch off, the Render view shows only the bundle controls (Cameras, Preview and Final, Render) and the Settings Render models page is not linked and answers not found; with it on, the existing AI render tests pass unchanged (test).",
+   "The switch is off when its environment variable is absent or holds any value but the one that turns it on, it is read only on the server, and no provider key is read while it is off (test)."
+  ],
+  "files": [
+   "app/src/server/renders/ai-switch.ts",
+   "app/src/app/api/projects/[id]/renders/",
+   "app/src/server/jobs/handlers/render.ts",
+   "app/src/lazy/render-setup/",
+   "app/src/app/(office)/settings/ (Render models page)",
+   "docs/architecture.md"
+  ],
+  "too_big": false
+ },
+ "EZD-3150": {
+  "spec_ref": "Spec \"Input and editing > Starting a model\", item 2, with the decision row \"Spec Q3. Layout import\": automatic detection in v1, by AI, because hand drawings are not to scale. Add an AI purpose layout.read_sketch in app/src/server/jobs/ai-purposes (written like panel-read.ts: the stored image is read from the sources bucket, callClaudeJson answers values, nothing is written to the model), run as an ai_read job (app/src/server/jobs/handlers/ai-read.ts) on the image or PDF page placed by EZD-3073. Its checked output: corner points in image pixels; walls as pairs of corners; openings (door, window or cased opening, the wall it is on, where along it, and its written width if any); and written dimensions, each with its text as written, the wall or span of corners it measures, and its value in inches parsed with the shared feet-and-inches parser (packages/geometry/src/length.ts:15-68). A photo that is missing, too large, not an image, or a reply with no walls answers unreadable. Tests use the AI stub and committed recordings only.",
+  "acs": [
+   "With a recorded reply for a four-wall sketch, the job's output has four corners, four walls, one door with its wall and written width, and the written dimensions \"10'\" and \"8'\" parsed as 120 in. and 96 in., each tied to its wall (test).",
+   "A written dimension the parser cannot read is kept with its text and no value, never guessed; a reply with no walls, a non-image file and a file over the size limit each answer unreadable (test).",
+   "Output with a wall that names a corner not in the list, or an opening on a wall not in the list, is refused by the output schema and the job fails with a code (test).",
+   "The job reads only a source file of its own company and project, writes nothing to the model, runs safely twice, and no test reaches a live model (test)."
+  ],
+  "files": [
+   "app/src/server/jobs/ai-purposes/layout-read.ts",
+   "app/src/server/jobs/ai-purposes/index.ts",
+   "app/src/lib/imports/layout-read.ts",
+   "app/src/server/ai/test-harness/recordings/"
+  ],
+  "too_big": false
+ },
+ "EZD-3151": {
+  "spec_ref": "Decision row \"Spec Q3. Layout import\": \"a layout solved from the written dimensions, not the drawn lengths\". Add a pure solver in packages/geometry/src/sketch/solve-layout.ts that takes the output of EZD-3150 and returns walls as inside-face lines in inches (decision row 1: a written length is an inside length), with each wall marked written, computed or estimated, plus a list of unresolved items. Rules: a drawn wall within 8 degrees of 0, 90, 180 or 270 (the spec's snap angle) is made square; a wall with a written dimension gets exactly that length whatever its drawn length; a wall with none is computed where the closed loop fixes it; where it does not, it is estimated from its drawn length times the median inches-per-pixel of the written walls and listed as unresolved (missing dimension); a loop whose written dimensions cannot close is listed as unresolved (conflict) naming the dimensions, and no length is silently changed. Openings keep their wall and take their position as a share of the wall's length. No AI, no database.",
+  "acs": [
+   "A rectangle sketched with its 10' side drawn shorter than its 8' side, with \"10'\" and \"8'\" written on two adjacent walls, solves to a room 120 in. x 96 in. inside, 80.0 SF, with two walls marked written and two computed, and nothing unresolved (test).",
+   "An L-shaped loop with written sides 10', 4', 6', 4' and 4' in order gives the unwritten sixth side as 8' (96 in. = 48 + 48), marked computed (test).",
+   "A rectangle with opposite sides written 10' and 9' returns one unresolved conflict naming both dimensions; a wall drawn at 30 degrees keeps its angle; a wall with no written dimension that the loop cannot fix is marked estimated and listed as a missing dimension (test).",
+   "A door drawn at the middle of a wall that solves to 120 in. is centered at 60 in. along it, and the same input always gives the same output (test)."
+  ],
+  "files": [
+   "packages/geometry/src/sketch/solve-layout.ts",
+   "packages/geometry/src/sketch/index.ts"
+  ],
+  "too_big": false
+ },
+ "EZD-3152": {
+  "spec_ref": "Decision row \"Spec Q3. Layout import\": \"a review step where the user confirms or corrects before it becomes the model\"; spec: walls are \"detected automatically and then confirmed\". Add the review as a new import source kind layout in the existing import session and review screen (import_session.source_kind check, supabase/migrations/20261113190000_create_import_session.sql:14; app/src/server/imports/start-import.ts, review.ts; app/src/editor/import-review/ImportReview.tsx): the solved layout of EZD-3151 is drawn over the image, each wall shows its length and whether it is written, computed or estimated, and a list shows every unresolved item (missing dimension or conflict). The user can type a wall's length in feet and inches (it becomes written and the layout is solved again), delete a wall or opening, and change an opening's kind. Confirm is enabled only when nothing is unresolved; Cancel discards the session and changes nothing. Nothing reaches the model before Confirm (EZD-3153). Wording not in the spec is listed in vault/build/assumptions.md.",
+  "acs": [
+   "A session from the conflicting rectangle of EZD-3151 shows the conflict in the unresolved list and Confirm disabled; typing 10' on the wall written 9' solves the layout again, empties the list and enables Confirm (test).",
+   "Each wall shows its length in feet and inches and its source; typing a length on an estimated wall marks it written; a typed value that is not feet and inches is refused with a message and nothing changes (test).",
+   "Cancel leaves the model with no new object and marks the session cancelled; reloading the page mid-review shows the same corrections (test).",
+   "A member of company A cannot read or change company B's layout import session or its items, and the review screen's code is not in the editor's first-load chunk, proven in a database test (test)."
+  ],
+  "files": [
+   "supabase/migrations/<new>_import_session_layout.sql",
+   "app/src/server/imports/",
+   "app/src/editor/import-review/",
+   "app/src/lib/imports/review.ts"
+  ],
+  "too_big": false
+ },
+ "EZD-3153": {
+  "spec_ref": "Spec \"Starting a model\", item 2: after detection is confirmed, \"The user then sets wall heights\", and the Model source decision: \"the system builds the model and the user sets wall heights\". On Confirm in the review of EZD-3152, finish the import (app/src/server/imports/finish-import.ts) by writing the layout as model objects in one save: each wall with its inside-face line, thickness 4 1/2 in. and the level's default wall height (96 in.), and each door, window or cased opening on its host wall at its offset. All are phase Existing while the original layout has not been set (EZD-3038). Rooms are then detected from the walls as for drawn walls. The image stays under the plan as the underlay. Right after, a Wall heights step shows one height field for all the walls, prefilled with the default, and the walls in a list where any one can be given its own height; Done closes it and the heights can be changed later in the inspector.",
+  "acs": [
+   "Confirming the 120 in. x 96 in. rectangle with one door creates four walls 4 1/2 in. thick and 96 in. high, one door on its wall, and one detected room of 80.0 SF, all Existing, in a single save (test).",
+   "In the Wall heights step, entering 9' sets every wall to 108 in. as one undo step; then giving one wall 8' changes only that wall; a value that is not feet and inches is refused with a message (test).",
+   "Confirming twice, or a retry after a dropped connection, never creates the walls a second time, and the import session reads finished, proven in a database test (test).",
+   "A member without Edit model cannot confirm, and the underlay image is still shown under the plan after the import (test)."
+  ],
+  "files": [
+   "app/src/server/imports/finish-import.ts",
+   "app/src/editor/import-review/",
+   "app/src/editor/import-review/WallHeights.tsx",
+   "app/src/lib/imports/review.ts"
+  ],
+  "too_big": false
+ },
+ "EZD-3154": {
+  "spec_ref": "Spec \"Starting a model\", item 2: \"The image or PDF is placed under the plan at a scale the user sets from one known dimension. Walls are ... detected automatically and then confirmed.\" A scan that is drawn to scale needs no written dimension on every wall. When starting detection on an underlay of EZD-3073 the user picks Hand sketch or Drawn to scale. Drawn to scale runs the same read (EZD-3150) and gives the solver (EZD-3151) the underlay's scale (app/src/lib/imports/scale-calibration.ts): a wall with no written dimension takes its drawn length times the scale and is marked measured, not unresolved; a wall whose written dimension differs from its scaled drawn length by more than the company's measurement tolerance (app/src/lib/imports/measurement-tolerance.ts) is listed for review showing both values, and the written one is used unless the user picks the other. The result goes to the same review (EZD-3152). A vector PDF keeps its existing wall detection (app/src/server/jobs/pdf-walls/detect.ts).",
+  "acs": [
+   "A to-scale scan of a rectangle with a calibration of 2 pixels per inch and walls drawn 240 and 192 pixels long, with no written dimensions, solves to 120 in. x 96 in. with every wall marked measured and nothing unresolved (240 / 2 and 192 / 2) (test).",
+   "A wall drawn 240 pixels long at that scale with \"10'-6\"\" written on it is listed for review showing 10'-6\" written and 10'-0\" measured, and uses 126 in. until the user picks the measured value (test).",
+   "Drawn to scale is offered only when the underlay has a calibration; without one the user is sent to set the scale from one known dimension; a vector PDF still runs the existing detection and its tests pass unchanged (test)."
+  ],
+  "files": [
+   "packages/geometry/src/sketch/solve-layout.ts",
+   "app/src/server/imports/start-import.ts",
+   "app/src/editor/import-review/",
+   "app/src/lazy/pdf-underlay/"
+  ],
+  "too_big": false
+ },
+ "EZD-3155": {
+  "spec_ref": "Decision row \"Spec Q3. Layout import\" and CLAUDE.md rule 6: the layout import needs its states. Add them to the start of detection and the review (EZD-3152): (1) Unreadable drawing: the read of EZD-3150 answered unreadable; a message says the drawing could not be read and offers tracing the walls by hand with the Wall tool over the underlay; nothing is charged to the model. (2) Missing dimensions: the review opens with a line giving the count of walls that need a length, each listed. (3) No AI key: the company has no key for the read (AiError ai_key_not_set, app/src/server/ai/errors.ts:10); detection is not started, a message says an AI key is needed and who can add it, and tracing by hand still works. (4) Cost line: before detection starts, one line gives the estimated cost of the read, shown only to members with See company costs (app/src/lib/permissions/catalog.ts:33) and worked out on the server. Provider failures (rate limit, timeout) show a retry. All wording is new: follow the style of the panel photo read's messages and list each string in vault/build/assumptions.md for Josh.",
+  "acs": [
+   "An unreadable answer shows the unreadable message with a Trace by hand action that closes the import and selects the Wall tool with the underlay still shown; no import review opens and the model has no new object (test).",
+   "With the AI stub answering ai_key_not_set, no job is queued, the no-key message shows, and Trace by hand still works; a rate-limit or timeout answer shows a retry that queues one new job (test).",
+   "A layout with two walls lacking a length opens the review with a line counting 2 and both walls listed (test).",
+   "The cost line is present for a member with See company costs and absent from the page and from the API answer for a member without it; no test calls a live model (test)."
+  ],
+  "files": [
+   "app/src/editor/import-review/",
+   "app/src/server/imports/start-import.ts",
+   "app/src/server/messages/catalogs/en.ts",
+   "vault/build/assumptions.md"
+  ],
+  "too_big": false
+ },
+ "EZD-3156": {
+  "spec_ref": "Spec \"Storage, versions and performance > Performance targets for one floor of a house (about 40 walls and 300 items)\": \"Plan or elevation redraw after an edit: Under 50 ms\" and \"3D rebuild after an edit: Under 200 ms\". Add three rows to scripts/perf/budgets.mjs (ROWS, exported as BUDGETS at :218): redraw.plan 50 ms, redraw.elevation 50 ms and rebuild.3d 200 ms, each with the spec heading as its source, of the same kind as the existing timed rows (tool-pick, tab-first-3d). Measure them in the editor perf run (scripts/perf/editor-run.mjs runEditor :199) at the real editor page on the benchmark model of EZD-3002: move one hosted item, and time from the edit to the next finished frame in Plan, in the Elevation tab (EZD-3043) and in 3D. No existing row's value changes, and the existing 3000-object benchmark (packages/geometry/src/benchmark/benchmark.ts) keeps its own rows. If a target is missed, fix the drawing code; never raise the number.",
+  "acs": [
+   "BUDGETS holds redraw.plan with value 50, redraw.elevation with value 50 and rebuild.3d with value 200, unit ms, and every row that existed before this ticket has the same value as before (test).",
+   "The perf run on the 40-wall, 300-item model reports a measured time for each of the three rows from an edit of one hosted item at the real editor page, and the gate's perf step lists them (test).",
+   "An edit of one object redraws through the existing per-object path: the buffers-per-edit and react-commits.pan rows still pass on the 40-wall model (test).",
+   "On the Mac, the three measured times are at or under 50 ms, 50 ms and 200 ms *(field check)*."
+  ],
+  "files": [
+   "scripts/perf/budgets.mjs",
+   "scripts/perf/editor-run.mjs",
+   "scripts/perf/registry.mjs",
+   "scripts/perf/__tests__/"
+  ],
+  "too_big": false
+ },
+ "EZD-3157": {
+  "spec_ref": "Spec performance targets: \"Full sheet set regenerated: Under 2 s\", \"PDF export of the full set: Under 10 s\" and \"Takeoff and code check update: Under 100 ms\". The decision row \"Code checks (reversal 7)\" says the 100 ms target applies to takeoff only, since checks run when clicked. Add three rows to scripts/perf/budgets.mjs: sheets.regenerate 2000 ms, pdf-export.full-set 10000 ms and takeoff.update 100 ms, same kind as the existing timed rows, each with the spec heading as its source. Measure on the benchmark model of EZD-3002: opening the Sheets tab until every sheet of the EZD-3075 set is drawn; the pdf_export job for the full set, timed on the local stack from queued to file written (app/src/server/jobs/handlers/pdf-export.ts); and the Takeoff tab's recompute after one edit (EZD-3113; today it waits RECOMPUTE_WAIT_MS 250 before recomputing, app/src/lazy/takeoff-screen/use-takeoff-screen.ts:33, so the measured time runs from the edit to the updated numbers). No code-check budget is added and no existing row changes.",
+  "acs": [
+   "BUDGETS holds sheets.regenerate with value 2000, pdf-export.full-set with value 10000 and takeoff.update with value 100, unit ms; there is no code-check timing row; every earlier row has the same value as before (test).",
+   "The perf run on the 40-wall, 300-item model reports a measured time for each of the three rows, the takeoff time counted from the edit to the updated numbers on screen, and the gate's perf step lists them (test).",
+   "The PDF measured is the full sheet set with one page per sheet and vector text, made by the real export job with no live service called (test).",
+   "On the Mac, the three measured times are at or under 2 s, 10 s and 100 ms *(field check)*."
+  ],
+  "files": [
+   "scripts/perf/budgets.mjs",
+   "scripts/perf/run.mjs",
+   "scripts/perf/editor-run.mjs",
+   "scripts/perf/__tests__/"
+  ],
+  "too_big": false
+ }
+}

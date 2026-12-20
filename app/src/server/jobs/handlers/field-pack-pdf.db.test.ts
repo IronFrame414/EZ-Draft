@@ -155,7 +155,7 @@ describe('EZD-1411 field pack PDF job and storage policy', () => {
     const [project] = await sql<{ name: string }[]>`select name from public.project where id = ${pA}::uuid`;
     expect(result.files.map((f) => [f.key, f.name, f.path])).toEqual([
       ['field-pack-en', `${project!.name} field pack Version 3.pdf`, `${tA}/${pA}/${job.id}/field-pack-en.pdf`],
-      ['field-pack-es', `${project!.name} paquete de campo Versión 3.pdf`, `${tA}/${pA}/${job.id}/field-pack-es.pdf`],
+      ['field-pack-es', `${project!.name} paquete de obra Versión 3.pdf`, `${tA}/${pA}/${job.id}/field-pack-es.pdf`],
     ]);
     paths.push(...result.files.map((f) => f.path));
 

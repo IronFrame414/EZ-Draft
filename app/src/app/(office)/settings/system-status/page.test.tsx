@@ -5,7 +5,7 @@
 // S15i iPad), each showing a 3-line skeleton (no server data load); a failed context load returns null.
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PERMISSION_KEYS, type PermissionKey } from '../../../../lib/permissions/catalog';
 import type { PermissionContext } from '../../../../server/permissions';
 
@@ -111,5 +111,45 @@ describe('EZD-237 system status page: Benchmark card', () => {
     expect(html).not.toContain('data-testid="benchmark-run"');
     ctx.mockResolvedValue(ctxWith(['edit_model']));
     expect(await render()).not.toContain('benchmark-card');
+  });
+});
+
+// EZD-2167 (external security audit 2026-12-17 X7; AC-EZD-2167-2): the page reads the version a benchmark run
+// names on the server (the deploy's 40-hex commit, D-Version) and hands it to the Benchmark card as a prop.
+describe('EZD-2167 system status page: the version comes from the server', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  type Node = { type?: unknown; props?: Record<string, unknown> };
+  const find = (node: unknown, test: (n: Node) => boolean): Node | null => {
+    if (node === null || typeof node !== 'object') return null;
+    if (Array.isArray(node)) {
+      for (const n of node) {
+        const hit = find(n, test);
+        if (hit !== null) return hit;
+      }
+      return null;
+    }
+    const n = node as Node;
+    if (test(n)) return n;
+    return find(n.props?.children, test);
+  };
+
+  it('the panel gets the commit for the Benchmark card', async () => {
+    const commit = '422b10519b553e1eda2e5101561841633b6c5412';
+    vi.stubEnv('EZD_APP_COMMIT', commit);
+    ctx.mockResolvedValue(ctxWith(['settings_system_status', 'edit_model']));
+    const el = await Page();
+    const panel = find(el, (n) => n.props?.benchmark !== undefined);
+    expect(panel?.props?.benchmark).toEqual({ canRun: true, appVersion: commit });
+  });
+
+  it('without a commit the version is dev and the build number', async () => {
+    vi.stubEnv('EZD_APP_COMMIT', '');
+    vi.stubEnv('EZD_APP_BUILD', '2000000060');
+    ctx.mockResolvedValue(ctxWith(['settings_system_status']));
+    const panel = find(await Page(), (n) => n.props?.benchmark !== undefined);
+    expect(panel?.props?.benchmark).toEqual({ canRun: false, appVersion: 'dev-2000000060' });
   });
 });

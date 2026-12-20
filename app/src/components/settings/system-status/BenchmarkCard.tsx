@@ -8,7 +8,6 @@
 // the run, and reloads the history: newest first, 50 per page, worst / average frame per step, a mark on runs
 // that missed budget.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { appVersion } from '../../../lib/app-version';
 import {
   BENCHMARK_PAGE_SIZE,
   BENCHMARK_STEPS,
@@ -114,10 +113,12 @@ export async function saveBenchmarkRun(fetchFn: Fetch, body: BenchmarkRunInput):
   }
 }
 
-export function runBody(results: BenchmarkResults): BenchmarkRunInput {
+// EZD-2167 (audit 2026-12-17 X7; AC-EZD-2167-2): the version comes from the server page as a prop, never inlined
+// into browser code.
+export function runBody(results: BenchmarkResults, appVersion: string): BenchmarkRunInput {
   return {
     device: readDevice(navigator, window.screen, window.devicePixelRatio),
-    appVersion: appVersion(),
+    appVersion,
     results,
   };
 }
@@ -395,11 +396,14 @@ function Stage({
 
 export function BenchmarkCard({
   canRun,
+  appVersion,
   timeZone,
   tick = 0,
   initialRun = { kind: 'idle' },
 }: {
   canRun: boolean;
+  // EZD-2167: the version a run names (server/app-version/app-version.ts), read by the page on the server.
+  appVersion: string;
   timeZone?: string;
   // The page's Refresh reloads the history too.
   tick?: number;
@@ -455,14 +459,14 @@ export function BenchmarkCard({
       if (m.kind === 'progress') {
         setRun((s) => (s.kind === 'running' ? { ...s, step: m.step, frame: m.frame } : s));
       } else if (m.kind === 'result') {
-        void save(runBody(m.results));
+        void save(runBody(m.results, appVersion));
       } else {
         setRun({ kind: 'error', code: m.code });
       }
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [running, save]);
+  }, [running, save, appVersion]);
 
   // A frame that goes quiet ends the run.
   useEffect(() => {

@@ -153,8 +153,12 @@ async function seedFailedRender(tenant: string, projectId: string, sitePhotoId: 
 async function setPanel(page: Page, open: boolean) {
   const toggle = panelToggle(page);
   if ((await toggle.count()) === 0) return;
-  if ((await toggle.getAttribute('aria-expanded')) !== String(open)) await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-expanded', String(open));
+  // EZD-2167 (full gate 2026-12-19): a click right after the Render tab opens can land before the toggle answers
+  // and be lost, so the click is repeated until the panel is in the wanted state.
+  await expect(async () => {
+    if ((await toggle.getAttribute('aria-expanded')) !== String(open)) await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', String(open), { timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
 }
 
 async function openRender(page: Page, projectId: string) {

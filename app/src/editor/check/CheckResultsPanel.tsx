@@ -78,8 +78,12 @@ export function checkDetail(t: ReturnType<typeof useT>, r: CheckResult, object: 
   const required = inches(r.values?.required);
   const needKey = r.need === undefined ? null : detailKey(r.ruleId, r.status, r.need);
   const key = needKey !== null && t.has(needKey) ? needKey : detailKey(r.ruleId, r.status);
+  // EZD-2163 (wording review 2026-12-17, NE4-087 "1 other outlet" / "{others} other outlets"): a result that counts
+  // other things ({others}) gives that number as the line's count, so its catalog line may be a one / other pair.
+  const others = r.values?.others;
   if (t.has(key))
     return t(key as MessageKey, {
+      ...(typeof others === 'number' ? { count: others } : {}),
       ...otherValues(r),
       object,
       ...(r.need !== undefined ? { need: r.need } : {}),

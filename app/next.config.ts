@@ -9,7 +9,13 @@ const workspaceRoot = path.resolve(__dirname, '..');
 // in x-ezdraft-app-build (a header rule below, not the request gate: Next copies the gate's answer headers onto
 // the request, which would make every save look current), so a page of an older build knows to reload once its
 // outbox is empty. The save route still refuses an older build itself (EZD-299a).
-const APP_BUILD = String(Math.floor(Date.now() / 1000));
+// EZD-2167 (external security audit 2026-12-17 X7; AC-EZD-2167-1): the number is inlined into every browser bundle,
+// signed-out pages too, so it is no longer the build time in Unix seconds: it counts minutes from BUILD_BASE_MS,
+// above BUILD_FLOOR so it stays higher than every older (Unix-seconds) build a page or outbox may still carry, and
+// rises with every build, so isOlderBuild and isNewerBuild still order builds (vault/build/assumptions/EZD-2167.md).
+const BUILD_BASE_MS = Date.UTC(2026, 11, 19);
+const BUILD_FLOOR = 2_000_000_000;
+const APP_BUILD = String(BUILD_FLOOR + Math.max(0, Math.floor((Date.now() - BUILD_BASE_MS) / 60_000)));
 
 // EZD-1930: the security headers on every answer (docs/architecture.md Security headers).
 // EZD-2022 (audit 2026-11-27 X6): the policy also bars plugins (object-src 'none') and a planted <base> tag
@@ -70,6 +76,8 @@ const nextConfig: NextConfig = {
   // EZD-299a Build step 5 (vault/plans/EZD-299a.md Decided D-Build; Q-0626): one build number per build, inlined
   // into the browser and server bundles, so a save from an older app is refused (app/src/lib/app-version.ts).
   // EZD-237 (vault/plans/EZD-237.md D-Version; Q-0664): the deploy's commit, which a benchmark run names.
+  // EZD-2167 (audit 2026-12-17 X7): only server/app-version/app-version.ts (server only) reads it, so Next inlines
+  // it into no browser file.
   env: {
     EZD_APP_BUILD: APP_BUILD,
     EZD_APP_COMMIT: process.env.VERCEL_GIT_COMMIT_SHA ?? '',

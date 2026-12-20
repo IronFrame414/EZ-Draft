@@ -2,6 +2,8 @@
 // This static folder takes precedence over [section].
 // EZD-237 (vault/plans/EZD-237.md D-Who; Q-0664): the Benchmark card for everyone with System status; its Run
 // button only with Edit model too.
+// EZD-2167 (audit 2026-12-17 X7; AC-EZD-2167-2): the version a run names is read here, on the server, and handed
+// to the card, so the commit is in no browser file.
 import { connection } from 'next/server';
 import { SettingsMain } from '../../../../components/settings/SettingsShell';
 import {
@@ -10,6 +12,7 @@ import {
   SystemStatusRefresh,
 } from '../../../../components/settings/system-status/SystemStatusPanel';
 import { NoAccess } from '../../../../components/states/NoAccess';
+import { appVersion } from '../../../../server/app-version/app-version';
 import { requireSession } from '../../../../server/auth/session';
 import { can } from '../../../../server/permissions';
 import { settingsPermissionContext } from '../../../../server/settings/shell-data';
@@ -35,7 +38,7 @@ export default async function Page() {
         subtitle="office.system_status.subtitle"
         actions={<SystemStatusRefresh />}
       >
-        <SystemStatusPanel benchmark={{ canRun: can(ctx, 'edit_model') }} />
+        <SystemStatusPanel benchmark={{ canRun: can(ctx, 'edit_model'), appVersion: appVersion() }} />
       </SettingsMain>
     </SystemStatusProvider>
   );

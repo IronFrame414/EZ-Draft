@@ -7,7 +7,7 @@
 // Order as the field pack route: 401, 403, 404 (a malformed id, a project out of scope, an unknown language, or no
 // such issue of the project), then 409 pdf_not_ready while the job has not written the file. A Spanish file that was
 // not made (no Spanish member at issue) answers the English one. 200 application/pdf, attachment, named
-// "{project name} field pack Version N.pdf" (Spanish "... paquete de campo Versión N.pdf").
+// "{project name} field pack Version N.pdf" (Spanish "... paquete de obra Versión N.pdf").
 import { z } from 'zod';
 import { createSessionClient } from '../../../../../../../../server/auth/supabase-server';
 import { endedSessionResponse } from '../../../../../../../../server/auth/ended-session';

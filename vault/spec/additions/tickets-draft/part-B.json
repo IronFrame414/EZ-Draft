@@ -1,0 +1,934 @@
+{
+  "EZD-3057": {
+    "spec_ref": "Spec \"Input and editing > Placement behavior\" (Cabinet) and \"Tools by view\" (Plan). Today cabinets are placed only on the separate Cabinets screen (app/src/editor/features/cabinets.tsx, app/src/editor/cabinets/cabinet-start.ts) and the C key opens it (app/src/lib/defaults/shortcut-keys.ts:19). Add a Cabinet tool to the Plan rail: the user picks a standard configuration from the catalog (seeded by EZD-3031), then clicks near a wall; the cabinet is hosted on that wall (EZD-3006 shape) centered on the click's point along the wall and then run through the placement function of EZD-3020 (8\" snap, nearest free side, refusal). \"Near a wall\" is settled here as: the click is no farther from the wall's inside face than the picked cabinet's depth; a click farther away places nothing in this ticket (EZD-3058 adds island runs). The wall's inside-face line is the reference (audit, Decisions after the audit, row 1). The cabinet shows under its layer in the Plan layer panel (EZD-3036). New user-visible wording that the spec does not give in quotes is listed in vault/build/assumptions.md for Josh to confirm.",
+    "acs": [
+      "With B24 picked, a click 10\" off the north wall's inside face of an empty 120\" wall at 60\" from wall start adds one cabinet hosted on that wall with offset 48\" (60 minus half of 24), group base, in one undo step; undo removes it (test).",
+      "A click that would overlap a cabinet in the same zone lands on the nearest free side, and a click where no side fits places nothing and shows the refusal message from EZD-3020; a wall cabinet (W3030) clicked over a base cabinet on the same wall is placed, because it is in the upper zone (test).",
+      "A click farther from every wall's inside face than the picked cabinet's depth changes nothing in the model (test).",
+      "The Cabinet tool is a labeled button on the Plan rail, runs from the C key, and Esc leaves the tool; the catalog picker lists the seeded codes and loads in a lazy part, so the editor's first-load budget is unchanged (test)."
+    ],
+    "files": [
+      "app/src/editor/tools/",
+      "app/src/editor/features/cabinets.tsx",
+      "app/src/editor/cabinets/",
+      "app/src/lazy/catalog-drawer/",
+      "app/src/lib/defaults/shortcut-keys.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3058": {
+    "spec_ref": "Spec \"Input and editing > Placement behavior\": \"Base cabinets clicked in open floor start or join an island run\"; \"Model data > Island or peninsula run\". Extends the Plan Cabinet tool of EZD-3057 with the run shape of EZD-3007. Open floor means the click is farther from every wall's inside face than the cabinet's depth. A base cabinet clicked there starts a new island run at rotation 0 with baseHeight from the project default island height (34 1/2\", EZD-3003), centered on the click. A click within 8\" (the spec's placement snap, \"Geometry and height rules > Cabinet placement on a wall\") of an end of an existing island run joins that run: the cabinet abuts that end and takes the run's rotation. Wall, tall and appliance cabinets clicked in open floor place nothing (the spec gives island placement to base cabinets only). New user-visible wording that the spec does not give in quotes is listed in vault/build/assumptions.md for Josh to confirm.",
+    "acs": [
+      "With B24 picked, a click in open floor creates one island run with baseHeight 34 1/2\" and one cabinet in it whose box is centered on the click, as one undo step (test).",
+      "A second B24 clicked 5\" past the run's east end joins the same run flush to that end (the run is 48\" long, no gap); the same click 9\" past the end starts a second run (test).",
+      "A W3030 or T2484 clicked in open floor changes nothing in the model (test).",
+      "Sample kitchen: placing B24, DB24 and B24 by three clicks gives one island run 72\" long whose cabinets all read 34 1/2\" high (test)."
+    ],
+    "files": [
+      "app/src/editor/tools/",
+      "packages/geometry/src/cabinets/",
+      "app/src/editor/cabinets/"
+    ],
+    "too_big": false
+  },
+  "EZD-3059": {
+    "spec_ref": "Spec \"Model data > Island or peninsula run\" (attachedWallId, peninsulas only) and the audit's decision on spec Q9 (a peninsula's attached end has no elevation). The schema field comes from EZD-3007; this ticket gives the user the way to make one on the Plan. Settled here, closest to the spec's 8\" placement snap: when an island run is placed or dragged so that one end is within 8\" of a wall's inside face, that end snaps flush to the face, the run turns square to the wall, and attachedWallId is set; dragging it more than 8\" away clears attachedWallId and it is an island again. Deleting the attached wall leaves the run in place as an island (the run is not hosted by the wall, so the delete cascade of EZD-3024 does not remove it).",
+    "acs": [
+      "An island run dragged so its end is 6\" from the west wall's inside face snaps flush to the face, is perpendicular to the wall, and stores attachedWallId = that wall; the drag is one undo step and undo restores the old position and an empty attachedWallId (test).",
+      "The same run dragged so its end is 9\" from the face keeps an empty attachedWallId and its dropped position (test).",
+      "Dragging a peninsula 20\" away from its wall clears attachedWallId; deleting the attached wall keeps the run and its cabinets and clears attachedWallId (test).",
+      "A peninsula's cabinets read the run's baseHeight, as an island's do (rule 2 of \"Geometry and height rules > Cabinet heights\") (test)."
+    ],
+    "files": [
+      "packages/geometry/src/cabinets/",
+      "packages/geometry/src/moves/",
+      "app/src/editor/tools/"
+    ],
+    "too_big": false
+  },
+  "EZD-3060": {
+    "spec_ref": "Spec \"Input and editing > Tools by view\" (Plan: Room line) and \"Geometry and height rules > Rooms and areas\" (\"a room boundary can be closed with a non-wall room line the user draws\"). The room line object comes from EZD-3011 and room detection with room lines from EZD-3026; there is no tool today (audit, Input table, last row). Add a Room line tool to the Plan rail next to Wall, built like the two-click tools in app/src/editor/tools (for example dimension-tool.ts): first click starts, second click ends, Esc cancels, with the same endpoint and face snaps the Wall tool uses. A room line can be selected and deleted like any object and draws on the layer EZD-3035 gives it. It never prints as a wall and has no thickness.",
+    "acs": [
+      "In a 240\" x 120\" inside rectangle of walls, a room line drawn from the midpoint of one long wall's inside face to the midpoint of the other splits it into two rooms of 100.0 SF each (120 x 120 / 144); deleting the line gives back one room of 200.0 SF (test).",
+      "Drawing a room line is one undo step, and Esc after the first click leaves the model unchanged (test).",
+      "The Room line tool is a labeled button with a visible focus ring, and a room line can be placed with the keyboard path the Wall tool has (test)."
+    ],
+    "files": [
+      "app/src/editor/tools/",
+      "app/src/editor/tools/DrawingRail.tsx",
+      "packages/geometry/src/drawing/build.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3061": {
+    "spec_ref": "Spec \"Input and editing > Placement behavior\" (\"Ceiling item: clicking in plan places it at the room's ceiling height\") and \"Tools by view\" (Plan: Ceiling light, Floor and ceiling items). Today ceiling devices are placed only in the Ceiling mode (app/src/editor/tools/ceiling-device-tool.ts). Add Plan tools that place ceiling-hosted and floor-hosted devices with the host shape of EZD-3008 (host ceiling or floor, free plan position; audit decision \"Devices\": floor-mounted devices are not locked to a wall), shown under the Lighting and Electrical layers put on the Plan by EZD-3040. A ceiling item stores no height of its own: its height is read from the room's ceiling record (EZD-3010) at its point; outside any room it reads the level's default wall height (96\"). Floor items sit at 0.",
+    "acs": [
+      "A ceiling light clicked inside the sample kitchen is stored with host ceiling and the clicked position and reads 96\" high; the same click under a soffit dropped 12\" reads 84\" (test).",
+      "A floor receptacle (EZD-3009) clicked in open floor is stored with host floor at the clicked position, with no wall and no offset; moving a wall afterward does not move it (test).",
+      "Each placement is one undo step; a ceiling light shows only while the Lighting layer is on and a floor receptacle only while Electrical is on (test).",
+      "The existing Ceiling mode tools still place the same device objects (existing ceiling-devices tests pass unchanged) (test)."
+    ],
+    "files": [
+      "app/src/editor/tools/ceiling-device-tool.ts",
+      "app/src/editor/tools/",
+      "app/src/editor/tools/DrawingRail.tsx"
+    ],
+    "too_big": false
+  },
+  "EZD-3062": {
+    "spec_ref": "Spec \"Input and editing > Placement behavior\": \"Door or window: clicking a wall centers the opening at the click, clamped to the wall, and refused if it overlaps another opening\"; \"Model data > Opening\" (kind cased opening). The tool is app/src/editor/tools/opening-tool.ts with placeAtOffset and openingOffsets from packages/geometry/src/openings; EZD-3005 stores the center as an offset from wall start on the inside-face line and adds the cased opening kind. Change placement to the spec's rule and add Cased opening as a third choice of the tool (no door leaf, no swing). Garage door placement is not changed. New user-visible wording that the spec does not give in quotes is listed in vault/build/assumptions.md for Josh to confirm.",
+    "acs": [
+      "On a wall of inside length 120\" with a 32\" door picked: a click at 60\" from wall start stores center 60\"; a click at 5\" stores center 16\" (clamped so the door spans 0 to 32); a click at 118\" stores center 104\" (test).",
+      "With a 36\" window already centered at 60\" (42 to 78), a 32\" door clicked at 80\" (64 to 96) is refused: nothing is added and a message shows; clicked at 100\" (84 to 116) it is placed (test).",
+      "A cased opening is placed by the same rule, is stored with kind cased opening, draws with no leaf or swing arc on the plan, and survives save and reload (test).",
+      "Each placement is one undo step (test)."
+    ],
+    "files": [
+      "app/src/editor/tools/opening-tool.ts",
+      "packages/geometry/src/openings/",
+      "packages/geometry/src/drawing/build.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3063": {
+    "spec_ref": "Spec \"Input and editing > Inspector fields\", Wall row: add base cabinet height, wall cabinet top and open elevation to the wall inspector (app/src/editor/inspector/kinds/WallPanel.tsx; edits in app/src/editor/inspector/inspector-edits.ts). The two heights are the wall fields from EZD-3004 (defaults 34 1/2\" and 84\"); the fields take feet and inches through the existing inspector input (app/src/editor/inspector/inspector-input.ts) and refuse anything else with its message. Open elevation uses the action from EZD-3055 to show this wall's inside face in the Elevation tab. Field labels follow the spec's field names. New user-visible wording that the spec does not give in quotes is listed in vault/build/assumptions.md for Josh to confirm.",
+    "acs": [
+      "Behavior test 3: on the sample kitchen, typing 90 in the north wall's wall cabinet top field moves every wall cabinet on that wall so its top is at 90\" (a W1830's bottom is at 60\"), as one undo step; wall cabinets on the east wall stay at 84\" (test).",
+      "Typing 36 in the north wall's base cabinet height field makes every north-wall base cabinet without an override 36\" high and the counter top 37 1/2\"; the island stays 34 1/2\" (test).",
+      "Each field accepts 34 1/2, 2'10 1/2 and 34.5 as the same value and refuses \"abc\" with the inspector's message, leaving the wall unchanged (test).",
+      "Open elevation switches to the Elevation tab showing the selected wall, in one click (test)."
+    ],
+    "files": [
+      "app/src/editor/inspector/kinds/WallPanel.tsx",
+      "app/src/editor/inspector/inspector-edits.ts",
+      "app/src/server/messages/catalogs/en.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3064": {
+    "spec_ref": "Spec \"Input and editing > Inspector fields\", Cabinet row: type, width, depth, height (labeled as the wall's or this cabinet's), custom height checkbox, position, rotate (islands); rule 5 of \"Geometry and height rules > Cabinet heights\" is built by EZD-3018 and this ticket is its inspector. Today a cabinet's fields are on the Cabinets screen (app/src/editor/cabinets/box-inspector.ts); add a cabinet panel to the Plan inspector (app/src/editor/inspector/kinds/, registry.ts). The checkbox text is \"Custom height\" (spec, behavior test 2). Position is the offset from wall start for a hosted cabinet and the plan point for an island or peninsula cabinet; Rotate is a button shown only for island and peninsula cabinets and turns the run 90 degrees. New user-visible wording that the spec does not give in quotes is listed in vault/build/assumptions.md for Josh to confirm.",
+    "acs": [
+      "Behavior test 1: on the sample kitchen, changing one north-wall base cabinet's height to 36\" with \"Custom height\" unticked makes every north-wall base cabinet 36\" and the counter 37 1/2\"; the island stays at 34 1/2\"; the height field's label says the value is the wall's (test).",
+      "Behavior test 2: ticking \"Custom height\" on one base cabinet and typing 30 changes only that cabinet to 30\"; the wall's base height stays 36\"; the label now says the value is this cabinet's; unticking returns the cabinet to 36\" (test).",
+      "For a wall cabinet the height field with \"Custom height\" unticked edits the wall's wall-cabinet top, and ticked edits only this cabinet's top (test).",
+      "Rotate shows for an island cabinet and not for a wall-hosted one; pressing it turns the run 90 degrees as one undo step; width and depth edits accept feet and inches and refuse other text with a message (test)."
+    ],
+    "files": [
+      "app/src/editor/inspector/kinds/",
+      "app/src/editor/inspector/kinds/registry.ts",
+      "app/src/editor/inspector/inspector-edits.ts",
+      "app/src/server/messages/catalogs/en.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3065": {
+    "spec_ref": "Spec \"Input and editing > Inspector fields\", Device row: type, height to center, from wall start, circuit. The panel is app/src/editor/inspector/kinds/DevicePanel.tsx (view in device.tsx). With EZD-3008 a wall-hosted device has an offset and a height; \"from wall start\" is that offset shown on the inside face (spec \"Geometry and height rules > Walls\"; the inside-face decision means no conversion). Ceiling and floor devices have no \"from wall start\" field; a ceiling device shows its height read-only (from the room's ceiling) and a floor device shows none. Type lists the device types of its discipline (EZD-3009); changing it keeps host, offset and height. Field labels are the spec's field names. New user-visible wording that the spec does not give in quotes is listed in vault/build/assumptions.md for Josh to confirm.",
+    "acs": [
+      "A wall receptacle at offset 30\", height 16\" shows Type, Height to center 16\", From wall start 2' 6\" and Circuit; typing 42 in height stores 42\" and typing 4' in from wall start stores offset 48\", each as one undo step (test).",
+      "An offset past the wall's inside length, or text that is not feet and inches, is refused with a message and the device is unchanged (test).",
+      "A ceiling light shows no From wall start field and a read-only height; a floor receptacle shows neither (test).",
+      "Choosing a circuit sets the device's circuit id and choosing none clears it; changing Type from receptacle to GFCI receptacle keeps host, offset, height and circuit (test)."
+    ],
+    "files": [
+      "app/src/editor/inspector/kinds/DevicePanel.tsx",
+      "app/src/editor/inspector/kinds/device.tsx",
+      "app/src/editor/inspector/inspector-edits.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3066": {
+    "spec_ref": "Spec \"Input and editing > Inspector fields\", Nothing selected row: default mounting heights, island height, model counts, room area. Today the empty inspector shows only a hint (app/src/editor/inspector/InspectorEmpty.tsx), and that file is in the editor's first load; keep it as the placeholder and put the new content in the lazy inspector panel (app/src/lazy/inspector-panel) so no first-load budget grows (CLAUDE.md rule 11). Mounting defaults are the project values from EZD-3003 and EZD-3022 with the spec's table (\"Device mounting defaults\"): receptacle 16\", switch, 3-way and dimmer 48\", dedicated receptacle 48\", wall sconce 66\", ice maker box 12\"; island height default 34 1/2\". Editing a default changes later placements only, never a placed device. Model counts are walls, openings, cabinets and devices on the current floor; room area lists each room's name and area to one decimal (EZD-3026). New user-visible wording that the spec does not give in quotes is listed in vault/build/assumptions.md for Josh to confirm.",
+    "acs": [
+      "With nothing selected on a new project the panel lists the five mounting defaults 16\", 48\", 48\", 66\" and 12\" and island height 34 1/2\" (test).",
+      "Changing the receptacle default to 18\" is one undo step; a receptacle placed afterward away from counters lands at 18\", and a receptacle placed before stays at 16\" (test).",
+      "On the sample kitchen the room area line reads 171.3 SF, and the counts change by one when a wall, opening, cabinet or device is added or deleted (test).",
+      "The placeholder shown before the lazy inspector loads is unchanged and the editor route's download budget is not raised (test)."
+    ],
+    "files": [
+      "app/src/lazy/inspector-panel/",
+      "app/src/editor/inspector/InspectorPanel.tsx",
+      "app/src/server/messages/catalogs/en.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3067": {
+    "spec_ref": "Spec \"UI requirements > Screen layout\" (\"Status bar: snap, cursor position in feet and inches, model counts\") and \"Behavior\" (\"While a wall is being drawn, the hint bar shows the typed or measured length live\"). The status bar is app/src/editor/status/PlanStatus.tsx, which already has Snap and Cursor and no counts (audit, Input table). The bar that shows what to type while drawing is the typed entry bar (app/src/editor/typed-entry/TypedEntryLayer.tsx:98, hint \"Type a size\"); the wall chain is app/src/editor/tools/wall-chain.ts. Add a model counts item (walls, openings, cabinets, devices on the current floor) and show the current segment's length live in that bar: the typed text while the user types, else the measured length from the last corner to the cursor in feet and inches to 1/8\". Counts are written without re-rendering the canvas on pointer moves, as the Cursor readout is. New user-visible wording that the spec does not give in quotes is listed in vault/build/assumptions.md for Josh to confirm.",
+    "acs": [
+      "The status bar shows the counts of walls, openings, cabinets and devices of the current floor, and each changes by one when such an object is added, deleted or undone (test).",
+      "With the Wall tool and one corner placed, moving the cursor 150\" along x shows 12' 6\" in the bar; moving to 34 1/2\" shows 2' 10 1/2\" (test).",
+      "Typing 12'6 shows the typed text 12'6 in the bar in place of the measured length, and Enter places the corner 150\" along the cursor's direction (test)."
+    ],
+    "files": [
+      "app/src/editor/status/PlanStatus.tsx",
+      "app/src/editor/typed-entry/TypedEntryLayer.tsx",
+      "app/src/editor/tools/wall-chain.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3068": {
+    "spec_ref": "Spec \"UI requirements > Screen layout\": header view tabs are Plan, Elevation, 3D, Sheets, Render, Takeoff. Today the tabs are Plan, 3D, Sheets, Render (features listed through FeatureScreen.view, app/src/editor/features/types.ts:91-106) and Takeoff is a left-panel tab (app/src/editor/layers/LeftPanel.tsx, app/src/editor/features/takeoff.tsx). The Elevation screen comes from EZD-3043; this ticket puts the six tabs in the spec's order and moves Takeoff from the left panel to a header tab that shows the existing takeoff screen (app/src/lazy/takeoff-screen) full width. The tab keys in app/src/lib/defaults/shortcut-keys.ts (tab-plan 1 to tab-render 4) become 1 to 6 in tab order so every tab keeps a keyboard path. Existing tests that open Takeoff from the left panel, and shortcuts.test.ts for the tab keys, are changed for that reason (state it in the commit).",
+    "acs": [
+      "The header lists exactly Plan, Elevation, 3D, Sheets, Render, Takeoff in that order, each a real tab button with a visible focus ring (test).",
+      "Choosing Takeoff shows the takeoff table in the main area and the left panel no longer has a Takeoff tab; the takeoff code still loads only when the tab is first chosen, and the editor route's download budget is not raised (test).",
+      "Keys 1 to 6 choose the six tabs in order (test).",
+      "e2e: on a seeded project, clicking Elevation and then Takeoff shows each screen and Plan returns to the plan with the selection kept (test)."
+    ],
+    "files": [
+      "app/src/editor/features/takeoff.tsx",
+      "app/src/editor/features/types.ts",
+      "app/src/editor/layers/LeftPanel.tsx",
+      "app/src/lib/defaults/shortcut-keys.ts",
+      "app/e2e/"
+    ],
+    "too_big": false
+  },
+  "EZD-3069": {
+    "spec_ref": "Spec \"Input and editing > Editing\": \"Shortcuts: V select, W wall, D door, N window, C cabinet, L light, E electrical\". Today L is Dimension on the Plan (app/src/lib/defaults/shortcut-keys.ts:25, dimension: 'L'). Make L run the Plan's Ceiling light tool (EZD-3040, EZD-3061) and move Dimension to Shift+N, which is free in DEFAULT_KEYS (Shift+D is Garage door, Shift+L is Measure). The command table and resets are in app/src/lib/defaults/shortcuts.ts. The Ceiling view's own map already has L for the recessed light (CEILING_DEFAULT_KEYS) and is not changed. A company's saved custom key map is kept as saved. shortcuts.test.ts expectations for L change for this reason (state it in the commit). The new Dimension key is listed in vault/build/assumptions.md for Josh.",
+    "acs": [
+      "On the Plan with default keys, L starts the Ceiling light tool and Shift+N starts Dimension; V, W, D, N, C and E run Select, Wall, Door, Window, Cabinet and Electrical (test).",
+      "Reset to default in the Defaults key table restores L to the light tool and Shift+N to Dimension, and no two commands share a default key (test).",
+      "A company whose saved map sets Dimension to another key keeps it (test)."
+    ],
+    "files": [
+      "app/src/lib/defaults/shortcut-keys.ts",
+      "app/src/lib/defaults/shortcuts.ts",
+      "app/src/lib/defaults/shortcuts.test.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3070": {
+    "spec_ref": "Spec \"Input and editing > Editing\": \"Dragging moves along the host (cabinets and openings along their wall, devices on the wall face, island cabinets and ceiling items freely)\" and \"Undo and redo cover every model change, including drags as one step\"; behavior test 11. Plan drags go through app/src/editor/tools/selection-edit.ts, move-tool.ts and device-move.ts with moves in packages/geometry/src/moves. With hosts from EZD-3006 and EZD-3008, make every Plan drag of a hosted item change only its offset along the host (the pointer is projected on the wall's inside-face line and the offset is kept inside the wall's inside length), and record the whole drag, from press to release, as one undo step. Cabinet drags keep the zone rule of EZD-3019 (a drop on an occupied spot goes to the nearest free side or returns to the start).",
+    "acs": [
+      "Dragging a door, a wall cabinet-run cabinet and a wall receptacle each changes only the item's offset on its wall: the pointer moved 30\" along and 20\" away from the wall moves the item 30\" along and leaves it on the wall (test).",
+      "Behavior test 11: after any such drag, one undo restores the item's starting offset and one redo returns the dropped offset; the same holds for an island cabinet and a ceiling light dragged freely (test).",
+      "A drag past the wall's end stops with the item's edge at the wall's inside end; a wall-hosted device's height does not change in a Plan drag (test)."
+    ],
+    "files": [
+      "app/src/editor/tools/selection-edit.ts",
+      "app/src/editor/tools/device-move.ts",
+      "app/src/editor/tools/move-tool.ts",
+      "packages/geometry/src/moves/"
+    ],
+    "too_big": false
+  },
+  "EZD-3071": {
+    "spec_ref": "Spec \"Input and editing > Tools by view\" (3D: \"place on a face: click a wall face to place a device at its default height, then drag on the face\") and the Decisions row \"Device placement: in 3D, plan and elevation\". Today the 3D rail has Select and Measure only (app/src/lazy/scene-3d/rail-3d.ts; picking in pick-3d.ts). Add a place-on-face tool: with a device type chosen, a click on a wall's inside face adds a wall-hosted device (EZD-3008) at the click's offset along the wall and the type's default mounting height (EZD-3022), not the click's height; the over-counter rule and its message apply as in elevation (EZD-3023). A placed device can then be dragged on the face, changing offset and height in 1\" steps (the step the spec gives for elevation drags), one undo step per drag. Layers are the shared ten (EZD-3042).",
+    "acs": [
+      "A receptacle clicked on the west wall face at 50\" along and 70\" up is stored on that wall with offset 50\" and height 16\" (test).",
+      "Behavior tests 4 and 5 in 3D: clicked over the B18 counter on the north wall it lands at 42\" as GFCI with the message; clicked on the west wall away from counters it lands at 16\" as a standard receptacle (test).",
+      "Dragging the device on the face by 7.4\" along and 3.6\" up changes offset by 7\" and height by 4\"; the drag is one undo step; the device stays on its wall (test).",
+      "The tool is a labeled rail button with a keyboard path (test)."
+    ],
+    "files": [
+      "app/src/lazy/scene-3d/rail-3d.ts",
+      "app/src/lazy/scene-3d/pick-3d.ts",
+      "app/src/lazy/scene-3d/scene.ts",
+      "app/src/lazy/scene-3d/Toolbar3d.tsx"
+    ],
+    "too_big": false
+  },
+  "EZD-3072": {
+    "spec_ref": "Spec \"Generated views > 3D view\": two styles, line drawing (white faces with edges, hidden edges removed) and shaded gray; \"Selections and colors show only when the user turns on finishes\". Today the display modes are shaded, lines and xray (app/src/lazy/scene-3d/scene.ts:200-201, default shaded at :697, edges in edges.ts) and finishes are always applied (finishes.ts, Finish3d.tsx). Add a Finishes toggle, off by default for each session: off, every surface is the neutral gray material in shaded and white in lines; on, selections and colors show as today. Make the lines style draw opaque white faces that hide the edges behind them. X-ray stays (audit decision 2: keep what is built). Existing 3D tests that expect finishes without turning them on (for example scene-3d.finish.test.ts, finish-3d.test.tsx) are changed to turn the toggle on, for that reason (state it in the commit). New user-visible wording that the spec does not give in quotes is listed in vault/build/assumptions.md for Josh to confirm.",
+    "acs": [
+      "With finishes off, a wall and a cabinet that have selections both use the neutral gray material in shaded; turning finishes on applies their selections; turning it off returns to gray (test).",
+      "In the lines style every face material is opaque white with depth writing on and edges are drawn, so an edge behind a nearer face is not visible; the edge lines are depth tested (test).",
+      "The Finishes toggle is a labeled button with a pressed state and a visible focus ring, and X-ray still works (test).",
+      "Demo items stay hidden by default in 3D (existing behavior unchanged) (test)."
+    ],
+    "files": [
+      "app/src/lazy/scene-3d/scene.ts",
+      "app/src/lazy/scene-3d/finishes.ts",
+      "app/src/lazy/scene-3d/Toolbar3d.tsx",
+      "app/src/lazy/scene-3d/edges.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3073": {
+    "spec_ref": "Spec \"Input and editing > Starting a model\", item 2: \"The image or PDF is placed under the plan at a scale the user sets from one known dimension.\" A PDF underlay with scale calibration exists (app/src/editor/plan/PdfUnderlay.tsx, app/src/lazy/pdf-underlay/PdfUnderlayPart.tsx, ScaleCalibrationDialog.tsx; upload in app/src/editor/features/upload.tsx); jpg and png do not (audit, Input table). Accept JPEG and PNG files through the same upload, draw the image under the plan, and reuse the calibration dialog: the user picks two points on the image and types the real distance. Automatic wall detection is other tickets. The image is stored in the same private bucket and table as the PDF underlay with its RLS; if a new column or policy is needed, add a database test that one company cannot read another's underlay. No image encoder enters a first load; tests use local files and no live service.",
+    "acs": [
+      "A PNG and a JPEG can be chosen as the underlay; a file of another type is refused with the upload's existing message (test).",
+      "On a 2000 px wide image, picking two points 1000 px apart and typing 10' sets the scale so the image draws 240\" wide on the plan (120\" / 1000 px = 0.12\" per px); the scale survives reload (test).",
+      "The underlay draws under walls and can be hidden with the existing underlay eye; walls traced over it with the Wall tool snap as on an empty plan (test).",
+      "A user of another company gets no row and no file link for the underlay (test)."
+    ],
+    "files": [
+      "app/src/lazy/pdf-underlay/",
+      "app/src/editor/plan/PdfUnderlay.tsx",
+      "app/src/editor/features/upload.tsx",
+      "app/src/app/api/projects/[id]/"
+    ],
+    "too_big": false
+  },
+  "EZD-3074": {
+    "spec_ref": "Spec \"Generated views > Flattened plan sheets\" (\"Each sheet lists which layers are visible and which of them print dark; visible layers that aren't dark print gray\") and the \"Sheets and export\" table. Today discipline sheets draw the whole plan in one ink (audit, Sheets table, first row; app/src/workers/sheet-job.ts viewportDrawingList, app/src/lazy/electrical-sheet/index.ts). Add one table, in packages/geometry/src/drawing, keyed by sheet kind, built on the ten layers of EZD-3035, plus a pure function that takes a drawing list and a sheet kind and returns it with items on layers that are not visible removed and items on visible layers that are not dark set to the gray pen. Rows from the spec: floor plan: walls, doors and windows, base, wall and tall cabinets, dimensions, all dark. Demolition: walls, demo, doors and windows; dark demo. Electrical and lighting: walls, doors and windows, the three cabinet layers, electrical, lighting; dark electrical and lighting. Plumbing: walls, doors and windows, base and tall cabinets, plumbing; dark plumbing. Cabinet plan: walls, doors and windows, the three cabinet layers; dark the cabinet layers. Custom: the given combination, all dark. Existing layout (decision: the original layout prints as A-1): walls, doors and windows, the three cabinet layers, dimensions, all dark. This ticket adds the table and function only; the sheet tickets call it.",
+    "acs": [
+      "For each of the seven sheet kinds the table's visible and dark layer sets equal the rows above, and every dark layer is also visible (test).",
+      "Behavior test 7 at the function: a drawing list with a wall, a door, a base cabinet, a receptacle and a sink, filtered for the electrical sheet, keeps the wall, door and cabinet in the gray pen and the receptacle in the dark pen and drops the sink; filtered for the floor plan the wall and door are dark and the receptacle and sink are dropped (test).",
+      "The function does not change its input list, and the gray pen is one named constant used by the sheet SVG and the PDF writer alike (test)."
+    ],
+    "files": [
+      "packages/geometry/src/drawing/",
+      "packages/geometry/src/drawing/types.ts",
+      "packages/geometry/src/drawing/index.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3075": {
+    "spec_ref": "Spec \"Sheets and export\" table, changed by the audit's decision 2: the original layout is sheet A-1 and the other sheets follow. Today's default set is A0.0 Cover, A1.0 Existing, A2.0 Demo, A3.0 Proposed, A4.0 Elevations, A5.0 Details, A6.0 RCP, E1.0, E2.0, R1.0 (app/src/lib/sheets/sheet-set.ts:47-58) plus P, M and A7.0 sheets (trade-sheets.ts:34-45). New list, in set order: A-0 Cover, A-1 Existing layout, A-2 Floor plan, A-3 Elevations, A-4 Details, A-5 Tile layout, then the countertop sheets in the A group as today, D-1 Demolition plan, E-1 Electrical and lighting plan, E-2 Panel + load calc, P-1 Plumbing plan, P-2 Riser diagram + fixture units, K-1 Cabinet plan, K-2 Cabinet elevations, R-1 Finish schedule + renders, X-1 Custom. The kept sheets keep their content and conditions (decision 2). Further floors keep today's rules in the new format: A-1, A-2 and D-1 get a copy per floor numbered A-1.1 and so on, and E and P layouts take whole steps with the panel and riser after the last layout. K sheets are in the set when the model has a cabinet; X-1 is last. RCP and mechanical entries are left for EZD-3090 and EZD-3091 to remove. This ticket changes numbers, titles and order and the code that recognizes sheets by number (floorCopyOf, electricalLayoutFloor, the trade number patterns, app/src/lib/sheets/viewport.ts defaults, the renderer and PDF bookmarks); what each new sheet draws is EZD-3076 to EZD-3082, so until then A-1 draws today's Existing view, A-2 today's Proposed view and D-1 today's Demo view. Existing tests that expect the old numbers and titles are changed for that reason (state it in the commit); locked tests are not edited.",
+    "acs": [
+      "A one-floor project with electrical, plumbing and cabinets gets, in order, A-0, A-1, A-2, A-3, A-4, D-1, E-1, E-2, P-1, P-2, K-1, K-2, R-1, X-1 with the titles above; with no cabinets it has no K sheet, and with no plumbing data no P sheet (test).",
+      "A two-floor project gets A-1.1, A-2.1 and D-1.1 titled with the second floor's name, E-2 as the second electrical layout and E-3 as the panel sheet; applying the floor rule twice gives the same list (test).",
+      "A sheet set saved with the old numbers opens with the new numbers and keeps its viewports, notes and revision clouds on the matching sheets (A1.0 to A-1, A2.0 to D-1, A3.0 to A-2, A4.0 to A-3, A5.0 to A-4, A7.0 to A-5, E1.0 to E-1, E2.0 to E-2, P1.0 to P-1, P2.0 to P-2, R1.0 to R-1) (test).",
+      "The permit PDF of the seeded project has one page per sheet in the new order, bookmarked with the new numbers (test)."
+    ],
+    "files": [
+      "app/src/lib/sheets/sheet-set.ts",
+      "app/src/lib/sheets/trade-sheets.ts",
+      "app/src/lib/sheets/viewport.ts",
+      "app/src/lazy/sheets/renderer.ts",
+      "app/src/server/jobs/pdf-export/set-pages.ts",
+      "app/e2e/"
+    ],
+    "too_big": true,
+    "split": [
+      {
+        "title": "New sheet numbers, titles and order in the sheet list",
+        "acs": [
+          "defaultSheetSet, withFloorSheets and the trade sheet functions return the new numbers, titles and order for one-floor and two-floor projects, with K sheets only when the model has a cabinet and X-1 last (test).",
+          "floorCopyOf, electricalLayoutFloor, panelSheetNumber and the trade number patterns read the new format (A-1.1, E-2, P-2) and refuse the old one (test)."
+        ]
+      },
+      {
+        "title": "Saved sets, renderer, PDF and e2e on the new numbers",
+        "acs": [
+          "A sheet set saved with the old numbers opens with the new ones and keeps its viewports, notes and revision clouds on the matching sheets (test).",
+          "The Sheets screen, the sheet worker and the permit PDF draw and bookmark every sheet under its new number, and the e2e specs that name sheet numbers pass with the new ones (test)."
+        ]
+      }
+    ]
+  },
+  "EZD-3076": {
+    "spec_ref": "Spec \"Sheets and export\" table row A1 (\"Floor plan: walls (existing and new), openings, all cabinets, dimensions; all of them dark; new walls hatched\") and the audit's decision 2 (the original layout is set first and prints as A-1). After EZD-3075 A-1 draws today's Existing view and A-2 today's Proposed view (viewStatuses and viewDrawsAs in app/src/lib/sheets/viewport.ts:73-83; drawing in app/src/workers/sheet-job.ts). Make both use the layer table of EZD-3074. A-1 Existing layout draws the original layout: every Existing and Demo object drawn as existing, all dark, with dimensions, and nothing New (this is the layout frozen by EZD-3038; it is drawn from the current model's Existing and Demo objects, so a correction made by reopening the original layout shows at once). A-2 Floor plan draws existing and new walls, openings, all cabinets and dimensions, all dark, with new walls hatched (hatch from packages/geometry/src/drawing/hatch.ts) and Demo objects left out. Wall cabinets dashed and tall cabinets with an X as on the working plan (EZD-3039) if that ticket is merged.",
+    "acs": [
+      "On the sample kitchen A-1 draws all four walls including the demo part of the south wall as existing walls, the door and the window, in the dark pen, and no item with status New (test).",
+      "A-2 leaves out the demo wall, draws existing walls dark without hatch and a New wall dark with the new-wall hatch, and draws every cabinet and the plan dimensions (test).",
+      "Neither sheet draws an electrical, lighting or plumbing symbol, and neither prints a mounting height (test).",
+      "The Sheets preview and the PDF page of each sheet come from the same drawing list (test)."
+    ],
+    "files": [
+      "app/src/workers/sheet-job.ts",
+      "app/src/lib/sheets/viewport.ts",
+      "app/src/lazy/sheets/renderer.ts",
+      "app/src/lib/sheets/floor-sheets.test.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3077": {
+    "spec_ref": "Spec \"Sheets and export\" table row D1: \"Demolition plan: existing walls, demo items, openings; printed dark: demo items, dashed and tagged\". After EZD-3075 D-1 draws today's Demo view (app/src/lib/sheets/viewport.ts viewStatuses; app/src/workers/sheet-job.ts). Apply the demolition row of the layer table (EZD-3074): existing walls and openings that stay print gray, and every Demo wall, opening and item prints dark with a dashed outline and a tag. Use the dash and tag the Demo view draws today (packages/geometry/src/drawing/build.ts); if today's view has no tag text, add a short tag at each demo item and list its wording in vault/build/assumptions.md. Nothing New is drawn.",
+    "acs": [
+      "On the sample kitchen D-1 draws the south wall's west 90\" dashed in the dark pen with a tag, and the other walls, the door and the window in the gray pen (test).",
+      "A Demo door and a Demo cabinet each draw dashed, dark and tagged; a New wall and a New cabinet are not drawn (test).",
+      "The sheet's title is Demolition plan and the preview and PDF page come from the same drawing list (test)."
+    ],
+    "files": [
+      "app/src/workers/sheet-job.ts",
+      "app/src/lib/sheets/viewport.ts",
+      "packages/geometry/src/drawing/build.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3078": {
+    "spec_ref": "Spec \"Sheets and export\" table row E1 and \"Generated views > Lighting placement\" (\"lights and fans appear on the electrical and lighting sheet\"); behavior test 7. The sheet is drawn by app/src/lazy/electrical-sheet/index.ts (floor plan in one ink, device symbols from app/src/editor/ceiling/detail-marks.ts, circuit tags, home runs, switch legs). Change it to: the base (walls, doors and windows, all cabinets) through the electrical row of the layer table (EZD-3074), so it prints gray; electrical and lighting items dark, drawn with the symbols seeded by EZD-3032; ceiling lights, wall lights and fans included. Circuit tags, home runs and switch legs stay and print dark. Plumbing items are not drawn. The title is Electrical and lighting plan. Height notes are removed by EZD-3086 and legend counts are EZD-3087. Existing E1.0 tests that expect the plan in the dark ink change for this reason (state it in the commit).",
+    "acs": [
+      "Behavior test 7: on the sample kitchen's E-1 every wall, the door and the window are in the gray pen, and on A-2 the same items are in the dark pen (test).",
+      "A receptacle, a switch, a recessed ceiling light, a wall sconce and a ceiling fan each draw their seeded symbol in the dark pen on E-1; a sink and a supply and drain tag do not draw (test).",
+      "Cabinets draw gray on E-1; circuit tags and home runs draw dark and each light carries its circuit tag (test).",
+      "The E-1 preview and PDF page come from the same drawing list (test)."
+    ],
+    "files": [
+      "app/src/lazy/electrical-sheet/index.ts",
+      "app/src/lib/sheets/electrical-kinds.ts",
+      "app/src/workers/sheet-job.ts",
+      "app/src/lib/sheets/electrical-sheet.test.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3079": {
+    "spec_ref": "Spec \"Sheets and export\" table row P1: \"Plumbing plan: walls, openings, base and tall cabinets, plumbing; printed dark: plumbing\"; behavior test 7. The sheet is drawn by app/src/lazy/plumbing-sheet/index.ts with trade data from app/src/lib/sheets/trade-sheets.ts and trade-fixtures.ts. Change it to the plumbing row of the layer table (EZD-3074): walls, doors and windows and base and tall cabinets gray; plumbing fixtures, supplies and drains and ice maker boxes dark with the symbols seeded by EZD-3032; wall cabinets, electrical and lighting not drawn. The riser sheet P-2 is not changed. Existing P1.0 tests that expect the plan in the dark ink change for this reason (state it in the commit).",
+    "acs": [
+      "Behavior test 7: on the sample kitchen's P-1 every wall, the door and the window are in the gray pen (test).",
+      "A sink, a toilet, a supply and drain tag and an ice maker box each draw their seeded symbol dark; base and tall cabinets draw gray; a wall cabinet, a receptacle and a ceiling light do not draw (test).",
+      "P-1 prints no mounting height, and its preview and PDF page come from the same drawing list (test)."
+    ],
+    "files": [
+      "app/src/lazy/plumbing-sheet/index.ts",
+      "app/src/lib/sheets/trade-sheets.ts",
+      "app/src/lib/sheets/trade-tables.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3080": {
+    "spec_ref": "Spec \"Sheets and export\" table row K1: \"Cabinet plan: walls, openings, all cabinets; printed dark: cabinets, with codes\". There is no cabinet plan sheet today; the cabinet schedule prints on the Elevations sheet (audit, Sheets table). Add the K-1 drawing as a lazy sheet module like app/src/lazy/plumbing-sheet (loaded by the sheet worker and the PDF job), using the cabinet row of the layer table (EZD-3074): walls, doors and windows gray; base, wall and tall cabinets and island and peninsula runs dark, each with its catalog code (for example B24, W3030, T2484, REF36) as text at the cabinet; wall cabinets dashed and tall cabinets and appliance spaces with an X, the working plan's convention (EZD-3039). Text prints at the sheet's fixed paper size. No electrical, lighting or plumbing symbol.",
+    "acs": [
+      "On the sample kitchen K-1 prints the codes B18 three times, RNG30, DW24, SB36, W1830 three times, W2430, REF36, W3615, T2484, B24 twice and DB24, each inside or beside its cabinet (test).",
+      "Cabinet outlines are in the dark pen and walls, the door and the window in the gray pen; wall cabinets are dashed and T2484 and REF36 draw with an X (test).",
+      "K-1 is in the set only when the model has a cabinet, and its preview and PDF page come from the same drawing list with the codes as searchable text (test)."
+    ],
+    "files": [
+      "app/src/lazy/",
+      "app/src/workers/sheet-job.ts",
+      "app/src/lazy/sheets/renderer.ts",
+      "app/src/server/jobs/pdf-export/set-pages.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3081": {
+    "spec_ref": "Spec \"Sheets and export\" table row K2: \"Cabinet elevations: every wall with cabinets; printed dark: cabinets, with height dimensions\"; \"Scale and paper\": elevations use 1/2\" = 1'-0\" by default; the audit's decision on spec Q9: each side of an island or peninsula has its own elevation, also on the cabinet elevations sheet. Build K-2 from the elevation drawing and dimensions of EZD-3045 and EZD-3047 and the run-side elevations of EZD-3053: one elevation for each wall face that hosts a cabinet and one for each side of each island or peninsula run (none for a peninsula's attached end), each titled with its wall or side, laid out with the layout code of today's Elevations sheet (app/src/lib/sheets/elevation-sheet.ts) and following what that sheet does when the elevations do not fit one page. Each elevation prints the base cabinet height, counter height, wall cabinet height and top. The A-3 Elevations sheet is not changed.",
+    "acs": [
+      "On the sample kitchen K-2 draws the north and east wall elevations and the island's four sides, and none for the south and west walls, which host no cabinet (test).",
+      "The north elevation prints base cabinet height 34 1/2\", counter height 36\", wall cabinet height 30\" and wall cabinet top 84\" as dimension text (test).",
+      "Every K-2 elevation is at 1/2\" = 1'-0\" by default and the title block's scale reads that scale (test).",
+      "A peninsula's attached end has no elevation on K-2; the preview and the PDF page come from the same drawing list (test)."
+    ],
+    "files": [
+      "app/src/lib/sheets/elevation-sheet.ts",
+      "app/src/lazy/",
+      "app/src/workers/sheet-job.ts",
+      "app/src/server/jobs/pdf-export/set-pages.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3082": {
+    "spec_ref": "Spec \"Sheets and export\" table row X1 (\"Custom: the current layer combination; all visible layers dark\") and \"Generated views > Layers\" (\"one custom sheet that uses the current combination\"). The Plan's layer combination is device session state (layer panel, EZD-3036), which the server PDF job cannot read, so the combination is saved on the sheet set: add an optional customLayers list to sheetSetDataSchema (packages/geometry/src/schema/sheet-set.ts:186-207), optional so stored sets stay valid and the schema version stays. Each time a user with edit rights opens X-1 on the Sheets screen, the Plan's current combination is written to it; the preview and the PDF draw the plan with exactly those layers through the custom row of the layer table (EZD-3074), all dark. With no saved combination X-1 shows all ten layers.",
+    "acs": [
+      "With only Walls, Doors and windows and Electrical on in the Plan, opening X-1 saves those three layers and draws walls, openings and electrical symbols all in the dark pen and no cabinet or plumbing item (test).",
+      "The PDF's X-1 page draws the saved combination, not the layer state of whoever exports (test).",
+      "A sheet set with no customLayers parses and X-1 draws all ten layers; a customLayers value naming an unknown layer is refused; CURRENT_SCHEMA_VERSION is unchanged by this ticket (test).",
+      "X-1 prints no mounting height (test)."
+    ],
+    "files": [
+      "packages/geometry/src/schema/sheet-set.ts",
+      "app/src/lazy/sheets-screen/",
+      "app/src/workers/sheet-job.ts",
+      "app/src/server/jobs/pdf-export/set-pages.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3083": {
+    "spec_ref": "Spec \"Generated views > Flattened plan sheets\": \"Each catalog item draws the symbol defined for that sheet. A dishwasher is a cabinet box on the floor plan, a dedicated-circuit symbol on the electrical sheet, and a supply-and-drain tag on the plumbing sheet\"; behavior test 8. The catalog carries a symbol per sheet (EZD-3027, drawn by the symbol library of EZD-3030) and placing an appliance creates its circuit, supply and drain with sourceCabinetId (EZD-3034). Make the sheet drawing (app/src/workers/sheet-job.ts and the E-1 and P-1 modules) look up, for each item on a visible layer, the symbol its catalog item defines for that sheet kind and draw that; an item whose catalog item defines no symbol for the sheet draws by the layer table alone. The model is not changed by drawing.",
+    "acs": [
+      "Behavior test 8: with a DW24 dishwasher placed on the sample kitchen, A-2 draws it as a cabinet box, E-1 draws a dedicated-circuit symbol at its place in the dark pen, and P-1 draws a supply-and-drain tag at its place in the dark pen (test).",
+      "The dishwasher's box on E-1 and P-1 is in the gray pen, and A-2 draws no circuit symbol and no supply-and-drain tag (test).",
+      "Removing the dishwasher removes all three drawings from the three sheets (test)."
+    ],
+    "files": [
+      "app/src/workers/sheet-job.ts",
+      "app/src/lazy/electrical-sheet/index.ts",
+      "app/src/lazy/plumbing-sheet/index.ts",
+      "packages/geometry/src/drawing/"
+    ],
+    "too_big": false
+  },
+  "EZD-3084": {
+    "spec_ref": "Spec \"Geometry and height rules > Stacked symbols on flattened sheets\", rules 1 to 4. Nothing does this today (audit, Sheets table). Add a pure function in packages/geometry/src/drawing (exported from the package index) that takes, for one wall, the wall-hosted symbols shown on a sheet (id, offset from wall start along the inside-face line, EZD-3015 frame) and the wall's inside length, and returns for each symbol its drawn offset and, when it moved, a leader from its true location. Rule: sort by offset (ties by id, so the result is stable); a symbol whose center is closer than 10\" to the previous symbol's drawn center moves along the wall to exactly 10\" past it. Settled here for the wall's end, which the spec does not cover: if the last drawn offset would pass the wall's inside end, the moved group shifts back toward wall start, still 10\" apart, so the last symbol sits at the inside end. The function never changes its input or the model.",
+    "acs": [
+      "Offsets 40\" and 40\" draw at 40\" and 50\", and only the second has a leader, from 40\"; offsets 40\", 44\" and 48\" draw at 40\", 50\" and 60\" with leaders on the second and third (test).",
+      "Offsets 40\" and 60\" draw unchanged with no leader; offsets 40\" and 50\" (exactly 10\" apart) draw unchanged (test).",
+      "On a wall of inside length 120\", offsets 116\" and 116\" draw at 110\" and 120\" with leaders to 116\" (test).",
+      "The input array and its objects are unchanged after the call, and the same input in any order gives the same output (test)."
+    ],
+    "files": [
+      "packages/geometry/src/drawing/",
+      "packages/geometry/src/index.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3085": {
+    "spec_ref": "Spec \"Sheets and export > Every sheet carries\" (note on sheets with offset symbols: \"Symbols at the same spot are offset, with a leader to the true location.\") and \"Generated views > Working plan\" (\"Stacked symbols are offset with leaders, the same as on sheets\"); behavior test 6. Use the function of EZD-3084 where wall-hosted symbols are drawn: the flattened sheets (app/src/workers/sheet-job.ts, app/src/lazy/electrical-sheet, app/src/lazy/plumbing-sheet and the other plan sheets) and the working plan's drawing list (packages/geometry/src/drawing/build.ts, app/src/editor/plan/scene.ts). Only the symbols shown on that sheet or with the plan's visible layers are stacked together. A sheet that has at least one moved symbol prints the note with the sheet's other notes; a sheet with none does not. Elevations draw true positions. Selecting or dragging a moved symbol on the working plan acts on the device at its true location.",
+    "acs": [
+      "Behavior test 6: a switch and a receptacle at the same offset on the sample kitchen's west wall draw 10\" apart on E-1 with a leader from the moved symbol to the true location, and the west wall's elevation draws both at the true offset at 48\" and 16\" (test).",
+      "E-1 then prints the note \"Symbols at the same spot are offset, with a leader to the true location.\" once; a sheet with no moved symbol does not print it (test).",
+      "The working plan draws the same offset and leader; with the Electrical layer's switch hidden so only the receptacle shows, it draws at its true offset with no leader (test).",
+      "The devices' stored offsets are unchanged after the sheets and the plan are drawn (test)."
+    ],
+    "files": [
+      "app/src/workers/sheet-job.ts",
+      "app/src/lazy/electrical-sheet/index.ts",
+      "packages/geometry/src/drawing/build.ts",
+      "app/src/lib/sheets/sheet-notes.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3086": {
+    "spec_ref": "Spec Decisions \"Heights on plans: mounting heights never print on plan sheets\" and \"Generated views > Flattened plan sheets\" (\"No mounting height prints on a plan sheet\"); behavior test 9. Today E1.0 prints each device's height note (app/src/lazy/electrical-sheet/index.ts:5-6; notes built by app/src/editor/ceiling/detail-marks.ts:86-106 with heightNoteText from app/src/editor/electrical/height-note.ts, on by default unless heightNotes is false). Make every plan sheet (A-1, A-2, D-1, E-1, P-1, K-1, X-1) draw with height notes off whatever a device's own toggle says. The working plan's Height notes toggle in the editor is not a sheet and stays. Device heights print on elevations (EZD-3047). Existing tests that expect a height note on E1.0 (in app/src/lib/sheets/electrical-sheet.test.ts and the E1.0 PDF and preview tests) are changed to expect none, for this reason (state it in the commit).",
+    "acs": [
+      "Behavior test 9: with a microwave receptacle at 66\" whose height note toggle is on, the drawing lists of A-1, A-2, D-1, E-1, P-1, K-1 and X-1 contain no height note text (no \"+66\"), and the E-1 PDF page's text has none (test).",
+      "The elevation of that device's wall prints its height to center, 66\" (test).",
+      "In the editor's working plan the Height notes toggle still shows and hides the note (test)."
+    ],
+    "files": [
+      "app/src/lazy/electrical-sheet/index.ts",
+      "app/src/workers/sheet-job.ts",
+      "app/src/lib/sheets/electrical-sheet.test.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3087": {
+    "spec_ref": "Spec \"Sheets and export > Every sheet carries\": \"Legend on discipline sheets: each symbol used on the sheet, its name and count.\" Today the symbol key lists the symbols used with no count (packages/geometry/src/drawing/symbol-key.ts:382 usedSymbols; app/src/lazy/sheets-screen/SymbolKey.tsx and sheet-key.ts). On the discipline sheets E-1 and P-1 (and their floor copies) add the count of each symbol: the number of items drawn on that sheet with that symbol, counted from the sheet's own drawing so the legend cannot disagree with the plan. A stacked symbol counts once. Other sheets' keys are not changed. Existing symbol key tests for E1.0 and P1.0 that expect rows with no count change for this reason (state it in the commit).",
+    "acs": [
+      "An E-1 with 5 receptacles, 2 GFCI receptacles, 3 switches and 4 recessed lights prints a legend with those four symbols, each with its name and the counts 5, 2, 3 and 4 (test).",
+      "A symbol with no item on the sheet has no legend row; deleting one receptacle changes its count to 4 on the next draw (test).",
+      "Two symbols stacked at the same spot each count once, and the legend on a second floor's sheet counts only that floor's items (test).",
+      "The legend text is in the PDF as searchable text (test)."
+    ],
+    "files": [
+      "packages/geometry/src/drawing/symbol-key.ts",
+      "app/src/lazy/sheets-screen/sheet-key.ts",
+      "app/src/lazy/sheets-screen/SymbolKey.tsx"
+    ],
+    "too_big": false
+  },
+  "EZD-3088": {
+    "spec_ref": "Spec \"Sheets and export > Scale and paper\" and the audit's decisions 4 and spec Q1: three paper sizes, 8 1/2 x 11 (letter), 11x17 (the default) and 24x36; lift the forced 24x36 on permit sets. Today SHEET_SIZES is 24x36 and 11x17 (packages/geometry/src/schema/sheet-set.ts:11) and a permit set that is not 24x36 is refused (:210). Add the size '8.5x11', remove the permit refinement, make 11x17 the size of every new sheet set of either kind, and make the size choice (app/src/lazy/sheets-screen/OutputSettings.tsx, SheetSettings.tsx, sheets-screen-store.ts) offer all three. All sheets are landscape: 11 x 8 1/2, 17 x 11 and 36 x 24 inches, which are 792 x 612, 1224 x 792 and 2592 x 1728 points in the PDF (72 points per inch). The title block and drawing area scale to the paper (packages/geometry/src/drawing/title-block.ts, app/src/server/title-block/print-title-block.ts, app/src/server/jobs/pdf-export/write-pdf.ts). Saved sets keep their size. Existing tests that expect a permit set to be forced to 24x36 change for this reason (state it in the commit); if a database check limits the size, a new migration widens it and its test shows a letter set saves.",
+    "acs": [
+      "A permit sheet set parses with size 11x17, 8.5x11 or 24x36 and is refused with any other size; CURRENT_SCHEMA_VERSION is unchanged (test).",
+      "A new project's permit set and client set both start at 11x17; a saved 24x36 set stays 24x36 (test).",
+      "The exported PDF's pages are 792 x 612 points for letter, 1224 x 792 for 11x17 and 2592 x 1728 for 24x36 (test).",
+      "On letter the title block's company, project, address, sheet title, sheet number, scale, date and revision all print inside the page with no text overlapping the drawing area (test)."
+    ],
+    "files": [
+      "packages/geometry/src/schema/sheet-set.ts",
+      "app/src/lazy/sheets-screen/OutputSettings.tsx",
+      "app/src/lazy/sheets-screen/sheets-screen-store.ts",
+      "packages/geometry/src/drawing/title-block.ts",
+      "app/src/server/jobs/pdf-export/write-pdf.ts"
+    ],
+    "too_big": true,
+    "split": [
+      {
+        "title": "Letter size in the schema, 11x17 default, permit sets no longer forced to 24x36",
+        "acs": [
+          "A permit sheet set parses with 8.5x11, 11x17 or 24x36 and is refused with any other size, and CURRENT_SCHEMA_VERSION is unchanged (test).",
+          "New permit and client sets start at 11x17, saved sets keep their size, and the size choice on the Sheets screen offers the three sizes (test)."
+        ]
+      },
+      {
+        "title": "Letter pages in the preview, title block and PDF",
+        "acs": [
+          "The exported PDF's pages are 792 x 612, 1224 x 792 and 2592 x 1728 points for the three sizes (test).",
+          "On letter every title block field prints inside the page with no text overlapping the drawing area, in the preview and the PDF (test)."
+        ]
+      }
+    ]
+  },
+  "EZD-3089": {
+    "spec_ref": "Spec \"Sheets and export > Scale and paper\": \"Plans use a standard architectural scale (1/4\" = 1'-0\", 3/8\", 1/2\") chosen as the largest that fits the drawing area. The user can override it\"; the audit's decision on spec Q1: the scale must drop below 1/4\" where a plan does not fit on letter. Today a plan viewport defaults to a fixed 1/4\" (DEFAULT_SCALE, app/src/lib/sheets/viewport.ts:61) and the user can change it; a largest-fit rule exists only for countertops (app/src/lib/sheets/countertop-sheet.ts:70,273). Make the default scale of a plan viewport the largest of 1/2\", 3/8\", 1/4\", 3/16\" and 1/8\" = 1'-0\" (all already in VIEWPORT_SCALES, packages/geometry/src/schema/sheet-set.ts:30) at which the plan's extent fits the viewport's drawing area; if none fits, the plan is not to scale (NTS) and shrunk to fit, as the countertop sheet does. A viewport whose scale the user has set keeps it (the stored viewport is the override). Elevations keep 1/2\". The title block shows the scale used.",
+    "acs": [
+      "Worked example: a plan 240\" x 360\" (20' x 30') in a drawing area 10\" x 7.5\" on paper does not fit at 1/2\" (10\" x 15\") or 3/8\" (7.5\" x 11.25\"), fits at 1/4\" turned to the area as 7.5\" x 5\", and gets 1/4\" = 1'-0\" (test).",
+      "A plan 480\" x 600\" (40' x 50') in the same area does not fit at 1/4\" (10\" x 12.5\") or 3/16\" (7.5\" x 9.375\") and gets 1/8\" = 1'-0\" (5\" x 6.25\"); a plan 1200\" x 1200\" fits no scale and prints NTS, shrunk to fit (test).",
+      "A small plan 96\" x 120\" in the same area gets 1/2\" = 1'-0\" (4\" x 5\"), never a scale larger than 1/2\" (test).",
+      "A viewport the user set to 3/8\" stays 3/8\" when the plan or the paper size changes, and the title block prints the scale in use (test)."
+    ],
+    "files": [
+      "app/src/lib/sheets/viewport.ts",
+      "app/src/workers/sheet-job.ts",
+      "app/src/lazy/sheets-screen/ViewportTool.tsx"
+    ],
+    "too_big": false
+  },
+  "EZD-3090": {
+    "spec_ref": "Spec \"Out of scope\" (reflected ceiling plan) and Decisions \"Sheet set: no reflected ceiling plan\"; \"Generated views > Lighting placement\": lights and fans print on E-1 (EZD-3078). The audit's decision 2 removes only the RCP sheet and view, so the Ceiling editor and the ceiling model stay. Remove: the RCP sheet entry and its 'rcp' condition (app/src/lib/sheets/sheet-set.ts:54, FLOOR_PLAN_SHEETS), the sheet module app/src/lazy/rcp-sheet, app/src/lib/sheets/rcp-checks.ts and rcp-kinds.ts, the sheet's fixture schedule table (fixture-schedule-table.ts, fixture-schedule-rows.ts) where only the sheet uses it, the RCP branches in app/src/lazy/sheets/renderer.ts, app/src/workers/sheet-job.ts and app/src/server/jobs/pdf-export/set-pages.ts, and the Reflected ceiling plan scope box ('rcp' in SCOPE_TRADES, app/src/lib/projects/new-project.ts:18). A project saved with 'rcp' ticked still loads (the value is ignored) and a saved sheet set's RCP sheet, with its viewports and notes, is dropped when the set is opened. Tests removed because the sheet they test is gone (name each in the commit): app/src/lib/sheets/rcp-sheet.test.ts, app/src/lazy/sheets-screen/sheet-render-rcp-checks.test.tsx, app/src/server/jobs/pdf-export/set-pages-rcp-defaults.test.ts, app/src/server/jobs/handlers/pdf-export-rcp.db.test.ts, and the RCP sheet cases in sheet-set.test.ts, floor-sheets.test.ts, viewport.test.ts and in the e2e specs that tick the box or open the sheet (scope-tick-boxes.spec.ts, sheets-screen.spec.ts, download-one-page.spec.ts and others found by searching app/e2e). Tests of the Ceiling editor are kept. No locked test is edited.",
+    "acs": [
+      "No sheet set of any project lists a reflected ceiling plan sheet, with or without a saved 'rcp' scope value, and the permit PDF has no such page (test).",
+      "The New project form and project settings show no Reflected ceiling plan box; a project row that still stores 'rcp' loads and saves without error (test).",
+      "A saved sheet set that holds the RCP sheet opens without it and keeps every other sheet's viewports, notes and revision clouds (test).",
+      "The Ceiling editor still opens and places a recessed light, and that light prints on E-1 (test).",
+      "No source file imports app/src/lazy/rcp-sheet or app/src/lib/sheets/rcp-checks.ts, and no route's download budget is raised (test)."
+    ],
+    "files": [
+      "app/src/lib/sheets/sheet-set.ts",
+      "app/src/lazy/rcp-sheet/",
+      "app/src/lib/sheets/rcp-checks.ts",
+      "app/src/lib/sheets/rcp-kinds.ts",
+      "app/src/lazy/sheets/renderer.ts",
+      "app/src/server/jobs/pdf-export/set-pages.ts",
+      "app/src/lib/projects/new-project.ts",
+      "app/e2e/"
+    ],
+    "too_big": true,
+    "split": [
+      {
+        "title": "Take the RCP sheet out of the sheet set, the preview and the PDF",
+        "acs": [
+          "No sheet set lists a reflected ceiling plan sheet and the permit PDF has no such page; a saved set that holds one opens without it and keeps every other sheet's viewports and notes (test).",
+          "The sheet module, its checks and its schedule table are deleted with their tests (named in the commit), and no source file imports them (test)."
+        ]
+      },
+      {
+        "title": "Remove the Reflected ceiling plan scope box",
+        "acs": [
+          "The New project form and project settings show no Reflected ceiling plan box, and a project that still stores 'rcp' loads and saves without error (test).",
+          "The e2e specs that ticked the box or opened the sheet pass without it, and the Ceiling editor still places a light that prints on E-1 (test)."
+        ]
+      }
+    ]
+  },
+  "EZD-3091": {
+    "spec_ref": "Spec \"Out of scope\" (mechanical sheets) and Decisions \"Sheet set: no mechanical sheet\". The audit's decision 2 keeps the mechanical layout itself (ducts, equipment, the Mechanical layer and tools) and its code rules; only the sheets go. Remove the Mechanical layout sheet and the Equipment schedule sheet: the mechanical parts of app/src/lib/sheets/trade-sheets.ts (MECHANICAL_SHEET_TITLE, EQUIPMENT_SCHEDULE_TITLE, the M prefix, TradeFacts.mechanical) and trade-tables.ts (the equipment schedule), the module app/src/lazy/mechanical-sheet, and the mechanical branches in app/src/lazy/sheets/renderer.ts, app/src/workers/sheet-job.ts, app/src/lib/sheets/viewport.ts and app/src/server/jobs/pdf-export/set-pages.ts. The Mechanical scope box stays, because the code check reads it (packages/geometry/src/code-check/scope-match.ts). A saved sheet set's M sheets are dropped when the set is opened. Tests removed or changed because the sheets are gone (name each in the commit): the mechanical cases in app/src/lib/sheets/trade-sheets.test.ts and trade-tables.test.ts (equipment schedule), the M1.0 and M2.0 expectations in app/src/server/jobs/handlers/pdf-export-trades.db.test.ts, and any e2e step that opens a mechanical sheet (search app/e2e, for example mechanical-layout.spec.ts). Plumbing and tile cases in those files are kept.",
+    "acs": [
+      "A project with an air handler, a condenser, registers and a duct run gets no sheet numbered in the M group and no equipment schedule sheet, and its permit PDF still has its plumbing and tile pages (test).",
+      "A saved sheet set that holds M sheets opens without them and keeps every other sheet's viewports and notes (test).",
+      "The mechanical tools still place equipment and duct runs on the plan, and the mechanical code rules still run in a check (existing tests unchanged) (test).",
+      "No source file imports app/src/lazy/mechanical-sheet (test)."
+    ],
+    "files": [
+      "app/src/lib/sheets/trade-sheets.ts",
+      "app/src/lib/sheets/trade-tables.ts",
+      "app/src/lazy/mechanical-sheet/",
+      "app/src/lazy/sheets/renderer.ts",
+      "app/src/server/jobs/pdf-export/set-pages.ts",
+      "app/src/server/jobs/handlers/pdf-export-trades.db.test.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3092": {
+    "spec_ref": "Spec \"Storage, versions and performance > Versions\": \"Two versions can be compared: added, removed and moved items are listed and highlighted in Plan.\" Today the diff has changed, removed and added ids (app/src/lib/versions/version-diff.ts:13-46) but the plan outlines only changed (amber) and removed (red dashed) and does not draw added items (app/src/editor/versions/DiffLayer.tsx:3-4,24-30), and nothing is listed. Extend the diff with moved: an object in both versions whose position differs (its geometry, or its host and offset) and nothing else; an object with other differences stays changed. Draw added items' outlines from the working copy and moved items at their new place, each in its own existing color token, and list Added, Removed and Moved (and Changed) with a count and the items in the versions panel (app/src/editor/versions/VersionsPanel.tsx); choosing a listed item selects or zooms to it. New user-visible wording that the spec does not give in quotes is listed in vault/build/assumptions.md for Josh to confirm.",
+    "acs": [
+      "Comparing an old version with a working copy in which one cabinet was added, one receptacle deleted, one door moved 12\" along its wall and one wall's height changed gives added 1, removed 1, moved 1 and changed 1, each id in exactly one list (test).",
+      "The plan draws an outline for the added cabinet, the removed receptacle and the moved door at its new place, each with its own class; with no differences nothing is drawn (test).",
+      "The versions panel lists the three groups with their counts and item names, and choosing the moved door zooms the plan to it (test)."
+    ],
+    "files": [
+      "app/src/lib/versions/version-diff.ts",
+      "app/src/editor/versions/DiffLayer.tsx",
+      "app/src/editor/versions/VersionsPanel.tsx"
+    ],
+    "too_big": false
+  },
+  "EZD-3093": {
+    "spec_ref": "Spec \"Libraries\" (vector 3D line drawings: an edge-projection add-on such as three-edge-projection) and the audit's decision on spec Q4: use three-edge-projection by the author of three-mesh-bvh, MIT, v0.0.12, installed from the GitHub tag pinned to a commit because the npm name is an unrelated package; it needs three-mesh-bvh 0.10 or later (the app has 0.9.18, shared with three-gpu-pathtracer 0.0.27, app/package.json:53-55) and brings clipper2-js ^0.9.0. This ticket is the trial: add the dependency pinned to a commit, upgrade three-mesh-bvh to 0.10 or later, add the three dependency lines to docs/architecture.md under Dependencies (CLAUDE.md rule 7), and prove hidden-line projection works on the sample kitchen fixture (EZD-3001) using the 3D solids of packages/geometry/src/scene3d. If the path tracer cannot run on three-mesh-bvh 0.10, keep 0.9.18 for it and install the newer version under an alias used only by edge projection, and say so in docs/architecture.md. The library must be imported only from a lazy module or worker, never a first load. No app feature is added here.",
+    "acs": [
+      "package.json pins three-edge-projection to a commit of the v0.0.12 tag on GitHub, and docs/architecture.md lists three-edge-projection, the three-mesh-bvh version and clipper2-js under Dependencies (test).",
+      "Projecting a single 24\" x 24\" x 34 1/2\" box from directly above returns only segments that lie on the outline of the 24\" x 24\" square (test).",
+      "Projecting a small box standing wholly behind a larger box, viewed from the front, returns no segment of the small box (test).",
+      "Projecting the sample kitchen's solids from above returns a non-empty list of 2D segments without error, and the existing path tracer tests (app/src/lazy/pathtracer) pass unchanged (test).",
+      "No first-load chunk of any route contains three-edge-projection or clipper2-js, and no download budget is raised (test)."
+    ],
+    "files": [
+      "app/package.json",
+      "pnpm-lock.yaml",
+      "docs/architecture.md",
+      "app/src/lazy/"
+    ],
+    "too_big": false
+  },
+  "EZD-3094": {
+    "spec_ref": "Spec \"Sheets and export > Export\" (\"A 3D line drawing can be placed on a sheet as true vector lines with hidden lines removed\") and \"Libraries\". Built on the trial of EZD-3093. Add a pure function that takes the model's 3D solids (packages/geometry/src/scene3d, demo items left out as in the 3D view) and a camera and returns the visible edges as 2D line segments in drawing units, and run it in a Web Worker beside the existing ones (app/src/workers; the takeoff worker is the pattern) so the editor stays responsive. Settled here: the drawing is a parallel (orthographic) projection along the camera's view direction with the camera's up as the drawing's up, which is what the library computes; record this in vault/build/assumptions.md. Nothing is stored: the segments are computed from the model each time. The worker reports an error as a message; it never hangs the caller.",
+    "acs": [
+      "For a camera looking straight down on a 24\" x 24\" x 34 1/2\" box the function returns segments whose union is the 24\" x 24\" square outline; for a camera looking at the front it returns the 24\" x 34 1/2\" rectangle (test).",
+      "With a wall between the camera and a cabinet, no segment of the cabinet is returned; with the wall marked Demo the cabinet's edges are returned and the wall's are not (test).",
+      "The worker answers a request with the same segments the function returns, and answers a request whose model has no solids with an empty list (test).",
+      "The function and the library load only in the worker's chunk; no first-load budget is raised (test)."
+    ],
+    "files": [
+      "app/src/workers/",
+      "app/src/lazy/",
+      "packages/geometry/src/scene3d/"
+    ],
+    "too_big": false
+  },
+  "EZD-3095": {
+    "spec_ref": "Spec \"Sheets and export > Export\": \"A 3D line drawing can be placed on a sheet as true vector lines with hidden lines removed.\" Viewports today are plan or elevation (VIEWPORT_KINDS, packages/geometry/src/schema/sheet-set.ts:25; viewportSchema :35-52). Add the viewport kind '3d' with an optional reference to a saved 3D view (the saved views of app/src/lazy/scene-3d/saved-views.ts), added as an optional field so stored viewports stay valid and the schema version stays. The Sheets screen's viewport tool (app/src/lazy/sheets-screen/ViewportTool.tsx, PlaceForm.tsx) lets the user place one on any sheet by choosing a saved view; the preview draws the segments from the worker of EZD-3094 scaled to fit the viewport area, as SVG lines in the dark pen. Only the viewport and its view reference are saved, never the linework (spec \"Storage\": sheets are never stored). A viewport whose saved view was deleted draws empty with the screen's existing missing-item state. New user-visible wording that the spec does not give in quotes is listed in vault/build/assumptions.md for Josh to confirm.",
+    "acs": [
+      "A viewport of kind '3d' with a saved view id parses; one with no view id, or a plan viewport carrying a view id, is refused; every stored sample still parses and CURRENT_SCHEMA_VERSION is unchanged (test).",
+      "Placing a 3D line drawing of a saved view on A-2 adds one viewport as one undo step, and the preview draws its segments as SVG line elements inside the viewport's area, none outside it (test).",
+      "After a cabinet is added in Plan, the sheet's 3D drawing is recomputed and includes the new cabinet's edges; the saved sheet set holds no segment data (test).",
+      "The place action is a labeled button with a keyboard path (test)."
+    ],
+    "files": [
+      "packages/geometry/src/schema/sheet-set.ts",
+      "app/src/lazy/sheets-screen/ViewportTool.tsx",
+      "app/src/lazy/sheets-screen/PlaceForm.tsx",
+      "app/src/lazy/sheets/renderer.ts",
+      "app/src/lib/sheets/viewport.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3096": {
+    "spec_ref": "Spec \"Sheets and export > Export\" (\"PDF with vector linework and searchable text\"; the 3D line drawing \"as true vector lines with hidden lines removed\"); behavior test 13. The permit and client PDFs are written on the server with PDFKit (app/src/server/jobs/pdf-export/write-pdf.ts, set-pages.ts; handler app/src/server/jobs/handlers/pdf-export.ts). Make the PDF job draw a sheet's '3d' viewports (EZD-3095) by calling the same pure projection function as the worker (EZD-3094) on the exported version's model and stroking each segment as a PDF path in the viewport's area, so the page matches the preview. No image of the 3D view is embedded. The test builds its model in the test and calls no live service.",
+    "acs": [
+      "Behavior test 13: the PDF page of a sheet with a 3D line drawing contains stroked line paths for the drawing and no image object for it (test).",
+      "For a model with a cabinet hidden behind a wall from the saved view, the page has no path segment of the hidden cabinet, and it has the wall's outline segments (test).",
+      "The segments drawn on the PDF page equal the preview's segments for the same model and view, at the same place in the viewport (test).",
+      "Exporting that one sheet alone and exporting the whole set both include the drawing (test)."
+    ],
+    "files": [
+      "app/src/server/jobs/pdf-export/set-pages.ts",
+      "app/src/server/jobs/pdf-export/write-pdf.ts",
+      "app/src/server/jobs/handlers/pdf-export.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3097": {
+    "spec_ref": "Spec \"Takeoff\" and the audit's decision 7: the takeoff counts every non-demo wall, and \"new work only\" stays as a view option. Today only New objects are counted and a room gets lines only when it has new work (packages/geometry/src/takeoff/takeoff.ts:4, isNew at :103 and the workIn set at :322-353; counts.ts:5 \"New objects only\"). Add a scope option to roomFinishTakeoff, countTakeoff and takeoff with two values, all (the default: every object that is not Demo is counted) and new (today's rule, unchanged), and a control on the Takeoff screen (app/src/lazy/takeoff-screen) that switches between them for the device session. Demo objects are never counted in either. The stored takeoff snapshot of a sent version uses all. Existing takeoff tests that expect Existing rooms and walls to give no lines keep their expected numbers by passing the new-work scope; state that reason in the commit. New user-visible wording that the spec does not give in quotes is listed in vault/build/assumptions.md for Josh to confirm.",
+    "acs": [
+      "A 120\" x 96\" room of four Existing walls 96\" high with nothing New gives, in the all scope, a paint walls line of 288.0 SF (2 x (120 + 96) x 96 / 144) and, in the new scope, no line (test).",
+      "In both scopes a Demo wall, opening or cabinet adds nothing to any line (test).",
+      "In the new scope every expected number of today's takeoff.test.ts and counts.test.ts is unchanged (test).",
+      "The Takeoff screen starts on all work, the control switches the table to new work only and back, and the choice does not change the model (test)."
+    ],
+    "files": [
+      "packages/geometry/src/takeoff/takeoff.ts",
+      "packages/geometry/src/takeoff/counts.ts",
+      "app/src/lazy/takeoff-screen/",
+      "app/src/workers/"
+    ],
+    "too_big": false
+  },
+  "EZD-3098": {
+    "spec_ref": "Spec \"Takeoff > Finish and fixture quantities\": \"Floor area: inside area of each room\" and \"Flooring: floor area less the footprint of base, tall, island and appliance-space cabinets\"; \"Acceptance tests > Expected results\". Today floor area shows only inside the paint and tile lines and the cabinet footprint is taken off only for a tile layout (packages/geometry/src/takeoff/takeoff.ts:308,370-398, baseBoxFootprints). Add two lines per room in packages/geometry/src/takeoff: floor area (the room outline's area, the inside-face decision makes this the inside area) and flooring (floor area less the plan footprint, width x depth, of every non-demo base, tall, island, peninsula and appliance-space cabinet standing in the room, using the hosted cabinets of EZD-3006; wall cabinets take nothing off). Both are in the all scope of EZD-3097. Quantity lines added by the takeoff tickets of this spec are rounded to the nearest 0.1, because the spec's expected numbers need it (net wall 47,768 sq in / 144 = 331.72 gives 331.7, and base trim 304\" / 12 = 25.33 gives 25.3; rounding up, as today's roundUpTenth does, would give 331.8 and 25.4). Order counts (sheets, gallons, pieces) still round up to a whole unit. Sample kitchen: 145 1/2\" x 169 1/2\" = 24,662.25 sq in = 171.3 SF. The spec's flooring figure is 123.4 SF, from the sample fixture's cabinet widths and depths (EZD-3001); if the fixture's footprints do not give 123.4 the expected number stays and the difference is recorded in vault/build/assumptions.md.",
+    "acs": [
+      "Sample kitchen: the floor area line is 171.3 SF (test).",
+      "Sample kitchen: the flooring line is 123.4 SF, and its source ids name the room and every base, tall, appliance-space and island cabinet (test).",
+      "A 120\" x 96\" room (80.0 SF) with one B24 that is 24\" deep gives flooring 76.0 SF (11,520 - 576 = 10,944 sq in); adding a W3030 over it leaves 76.0 SF; marking the B24 Demo gives 80.0 SF (test).",
+      "A cabinet standing in another room takes nothing off this room's flooring (test)."
+    ],
+    "files": [
+      "packages/geometry/src/takeoff/takeoff.ts",
+      "packages/geometry/src/takeoff/",
+      "app/src/lazy/takeoff-screen/labels.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3099": {
+    "spec_ref": "Spec \"Takeoff > Finish and fixture quantities\": \"Wall area, gross: inside length x height for each non-demo wall face\", \"Openings: width x height of each opening\", \"Drywall and paint, net: gross wall area less openings\". Today paint takes off only openings over 20 SF (PAINT_OPENING_MIN_SQ_IN, packages/geometry/src/takeoff/takeoff.ts:80,503-505), drywall counts New walls on both faces with no deduction (:445-467), and there is no openings line (audit, Takeoff table). Add three lines per room in the all scope of EZD-3097: gross wall area (for each room edge on a non-demo wall face, the edge's inside length x the wall's height), openings (width x height of every non-demo door, window and cased opening on those faces) and net drywall and paint (gross less openings). Every opening is deducted, whatever its size; the 20 SF rule is removed. A wall between two rooms counts one face in each room. Existing paint and drywall expectations in takeoff.test.ts that rest on the 20 SF rule or the new-walls-only drywall rule change for this reason (state it in the commit). Quantity lines added by the takeoff tickets of this spec are rounded to the nearest 0.1, because the spec's expected numbers need it (net wall 47,768 sq in / 144 = 331.72 gives 331.7, and base trim 304\" / 12 = 25.33 gives 25.3; rounding up, as today's roundUpTenth does, would give 331.8 and 25.4). Order counts (sheets, gallons, pieces) still round up to a whole unit.",
+    "acs": [
+      "Sample kitchen: gross wall area is 360.0 SF: inside perimeter 2 x (145 1/2 + 169 1/2) = 630\", less the 90\" demo wall = 540\", x 96\" = 51,840 sq in (test).",
+      "Sample kitchen: openings are 28.3 SF: 32 x 80 + 36 x 42 = 4,072 sq in (test).",
+      "Sample kitchen: net drywall and paint is 331.7 SF: 51,840 - 4,072 = 47,768 sq in (test).",
+      "A Demo door on a non-demo wall is not deducted, and an opening on the demo wall is not in the openings line (test)."
+    ],
+    "files": [
+      "packages/geometry/src/takeoff/takeoff.ts",
+      "packages/geometry/src/takeoff/takeoff.test.ts",
+      "app/src/lazy/takeoff-screen/labels.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3100": {
+    "spec_ref": "Spec \"Takeoff > Finish and fixture quantities\": \"Base trim: inside lengths less door widths and floor-zone cabinet runs\". Today base trim is the room perimeter less door widths only, and demo walls are not left out (packages/geometry/src/takeoff/takeoff.ts:536-548; audit: 49.9 LF against the spec's 25.3). Change the base trim line, in the all scope of EZD-3097: the inside lengths of the room's non-demo wall faces, less the width of every non-demo door and cased opening on them, less the length of wall covered by floor-zone cabinets hosted on them (base cabinets, tall cabinets and appliance spaces, the floor zone of EZD-3019); island and peninsula cabinets and wall cabinets take nothing off. The trim waste factor applies as today. Existing base trim expectations in takeoff.test.ts change for this reason (state it in the commit). Quantity lines added by the takeoff tickets of this spec are rounded to the nearest 0.1, because the spec's expected numbers need it (net wall 47,768 sq in / 144 = 331.72 gives 331.7, and base trim 304\" / 12 = 25.33 gives 25.3; rounding up, as today's roundUpTenth does, would give 331.8 and 25.4). Order counts (sheets, gallons, pieces) still round up to a whole unit.",
+    "acs": [
+      "Sample kitchen: base trim is 25.3 LF: 630\" inside perimeter - 90\" demo wall - 32\" door - 144\" north run (18 + 30 + 18 + 24 + 36 + 18) - 60\" east wall (REF36 and T2484, 36 + 24) = 304\" (test).",
+      "The island's three cabinets and the wall cabinets change nothing; a window takes nothing off (test).",
+      "A 120\" x 96\" room with one 32\" door and no cabinets gives 33.3 LF ((432 - 32) / 12 = 33.33) (test)."
+    ],
+    "files": [
+      "packages/geometry/src/takeoff/takeoff.ts",
+      "packages/geometry/src/takeoff/takeoff.test.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3101": {
+    "spec_ref": "Spec \"Takeoff > Finish and fixture quantities\": \"Countertop: length of counter-bearing cabinets; area includes the overhang\"; \"Geometry and height rules > Cabinet heights\" rule 6 (the counter runs over every cabinet whose catalog item has a counter, with the overhang from the run). Today the takeoff has SF per drawn countertop piece and exposed edge LF and no length line (packages/geometry/src/takeoff/counts.ts:1,39-41). Add, in the all scope: a countertop length line, the summed widths of every non-demo cabinet whose counter flag is set (EZD-3006), on walls and in island and peninsula runs; and a countertop area line for counter-bearing cabinets that no drawn countertop piece covers: each run of adjoining counter-bearing cabinets is length x depth, widened by the run's overhang on each side for island and peninsula runs (EZD-3007). The existing per-piece SF and edge lines stay for drawn pieces, so a run with a drawn piece is not counted twice in area. Use the counter data of EZD-3017. Quantity lines added by the takeoff tickets of this spec are rounded to the nearest 0.1, because the spec's expected numbers need it (net wall 47,768 sq in / 144 = 331.72 gives 331.7, and base trim 304\" / 12 = 25.33 gives 25.3; rounding up, as today's roundUpTenth does, would give 331.8 and 25.4). Order counts (sheets, gallons, pieces) still round up to a whole unit.",
+    "acs": [
+      "Sample kitchen: countertop length is 15.5 LF: north run 18 + 18 + 24 + 36 + 18 = 114\" (RNG30 bears no counter), island 24 + 24 + 24 = 72\", total 186\"; REF36 and T2484 add nothing (test).",
+      "An island of three 24\" x 24\" cabinets with no overhang has area 12.0 SF (72 x 24 = 1,728 sq in); with a 12\" overhang on one long side it has 18.0 SF (72 x 36 = 2,592 sq in) (test).",
+      "A Demo counter-bearing cabinet adds no length, and a run covered by a drawn countertop piece keeps that piece's SF line and gets no second area line (test)."
+    ],
+    "files": [
+      "packages/geometry/src/takeoff/counts.ts",
+      "packages/geometry/src/takeoff/",
+      "app/src/lazy/takeoff-screen/labels.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3102": {
+    "spec_ref": "Spec \"Takeoff > Finish and fixture quantities\": \"Backsplash: counter length x the height from counter to wall cabinet bottom, or to a set height where there is no wall cabinet, less window area\". There is no backsplash line today (audit, Takeoff: missing lines). Add one per wall with a counter, in the all scope, from the counter lengths of EZD-3101 and the height rules of EZD-3017: along each stretch of counter on a wall, the band runs from the counter top (base box height + 1 1/2\") up to the bottom of the wall cabinet above that stretch (its top less its box height), or up to the set height above the counter where no wall cabinet is above; the part of any non-demo window inside the band is taken off. The spec gives no number for the set height; use 18\" (the gap its own defaults give: wall cabinet top 84\" less a 30\" box less a 36\" counter top) as a takeoff setting that can be changed in Defaults, and list it in vault/build/assumptions.md for Josh. Island and peninsula counters have no backsplash. Quantity lines added by the takeoff tickets of this spec are rounded to the nearest 0.1, because the spec's expected numbers need it (net wall 47,768 sq in / 144 = 331.72 gives 331.7, and base trim 304\" / 12 = 25.33 gives 25.3; rounding up, as today's roundUpTenth does, would give 331.8 and 25.4). Order counts (sheets, gallons, pieces) still round up to a whole unit.",
+    "acs": [
+      "A B36 on a wall with base height 34 1/2\" under a W3630 whose top is 84\" gives 4.5 SF: band 36\" to 54\" = 18\" high x 36\" = 648 sq in (test).",
+      "An SB36 with no wall cabinet above and a 36\" x 42\" window with sill 44\" centered over it gives 2.0 SF: 36 x 18 = 648 sq in less the window's part in the band, 36 x (54 - 44) = 360 sq in, = 288 sq in (test).",
+      "Changing the wall's wall-cabinet top to 90\" changes the first case to 6.0 SF (band 36\" to 60\", 24 x 36 = 864 sq in) (test).",
+      "An island counter and a Demo cabinet give no backsplash (test)."
+    ],
+    "files": [
+      "packages/geometry/src/takeoff/",
+      "app/src/lib/defaults/registry.ts",
+      "app/src/lazy/takeoff-screen/labels.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3103": {
+    "spec_ref": "Spec \"Takeoff > Finish and fixture quantities\": \"Ceiling: floor area; vaulted ceilings use their sloped area\". Today the ceiling area is the room outline for the paint ceiling line and for drywall only in New rooms (packages/geometry/src/takeoff/takeoff.ts:466,520-530). Add a ceiling area line per room, in the all scope of EZD-3097, from the room's ceiling record (EZD-3010): flat, soffit and tray ceilings use the floor area; a vaulted ceiling uses the area of its sloped planes from the ridge line and the low and high heights. The paint ceiling line uses the same area. Use the ceiling surface functions in packages/geometry/src/ceiling where they fit (counts.ts already calls ceilingSurface and ceilingHeightAt). Quantity lines added by the takeoff tickets of this spec are rounded to the nearest 0.1, because the spec's expected numbers need it (net wall 47,768 sq in / 144 = 331.72 gives 331.7, and base trim 304\" / 12 = 25.33 gives 25.3; rounding up, as today's roundUpTenth does, would give 331.8 and 25.4). Order counts (sheets, gallons, pieces) still round up to a whole unit.",
+    "acs": [
+      "Sample kitchen (flat ceiling): the ceiling line is 171.3 SF (test).",
+      "A 120\" x 96\" room vaulted with the ridge along the middle of its 120\" length, low height 96\" and high height 132\" gives 100.0 SF: each side runs 48\" and rises 36\", so its slope is 60\" (3-4-5), and 2 x 60 x 120 = 14,400 sq in (test).",
+      "The same room with a tray or a soffit gives 80.0 SF, and its paint ceiling line equals its ceiling line (test)."
+    ],
+    "files": [
+      "packages/geometry/src/takeoff/takeoff.ts",
+      "packages/geometry/src/ceiling/"
+    ],
+    "too_big": false
+  },
+  "EZD-3104": {
+    "spec_ref": "Spec \"Takeoff > Finish and fixture quantities\": \"Cabinets: count by code, with where each sits\", \"Devices and connections: count by type, including those created by appliances\", \"Plumbing fixtures: count by type\". Today cabinets count by code per room, and devices and fixtures by kind, New only (packages/geometry/src/takeoff/counts.ts:39-47,85-130). In the all scope of EZD-3097: the cabinet lines are keyed by code and host (the wall or the island or peninsula run the cabinet sits on, from EZD-3006), so the Takeoff screen can show where each sits; the device lines count every non-demo device by type, with the new types of EZD-3009 and the circuits, supplies, drains and ice maker boxes that an appliance created (EZD-3034, the ones with sourceCabinetId) counted like any other; plumbing fixtures count by type. Lines carry keys, not display text (the screen names them in app/src/lazy/takeoff-screen/labels.ts). New user-visible wording that the spec does not give in quotes is listed in vault/build/assumptions.md for Josh to confirm.",
+    "acs": [
+      "Sample kitchen cabinets: north wall B18 3, RNG30 1, DW24 1, SB36 1, W1830 3, W2430 1; east wall REF36 1, W3615 1, T2484 1; island B24 2, DB24 1; each line names its wall or run (test).",
+      "Placing one dishwasher adds 1 to the dedicated connection line, 1 to the supply line and 1 to the drain line; removing it takes all three away (test).",
+      "Two GFCI receptacles, one receptacle, one wall sconce and one floor receptacle give four device lines with counts 2, 1, 1 and 1; a Demo receptacle is not counted (test).",
+      "A sink and a toilet give two plumbing fixture lines of 1 each (test)."
+    ],
+    "files": [
+      "packages/geometry/src/takeoff/counts.ts",
+      "app/src/lazy/takeoff-screen/labels.ts",
+      "app/src/lazy/takeoff-screen/TakeoffTable.tsx"
+    ],
+    "too_big": false
+  },
+  "EZD-3105": {
+    "spec_ref": "Spec \"Takeoff\": \"Demo walls are excluded from new-work quantities and counted separately for demo\"; \"Finish and fixture quantities\": \"Demo: demo wall length and area, demo openings and items\". There are no demo lines today; Demo objects are never counted (packages/geometry/src/takeoff/takeoff.ts:4; audit, Takeoff: missing lines). Add a Demo group of lines per room (a demo wall goes to the room whose outline runs along it, else \"Not in a room\"), shown in both scopes of EZD-3097: demo wall length (the wall's inside-face length), demo wall area (length x height, one face), a count of demo openings by kind, and a count of other demo items by type (cabinets by code, devices and fixtures by type). Demo quantities are never added into any other line. Quantity lines added by the takeoff tickets of this spec are rounded to the nearest 0.1, because the spec's expected numbers need it (net wall 47,768 sq in / 144 = 331.72 gives 331.7, and base trim 304\" / 12 = 25.33 gives 25.3; rounding up, as today's roundUpTenth does, would give 331.8 and 25.4). Order counts (sheets, gallons, pieces) still round up to a whole unit. New user-visible wording that the spec does not give in quotes is listed in vault/build/assumptions.md for Josh to confirm.",
+    "acs": [
+      "Sample kitchen: demo wall length is 7.5 LF (90\") and demo wall area is 60.0 SF (90 x 96 = 8,640 sq in) (test).",
+      "A Demo door and two Demo B24 cabinets give a demo openings line of 1 door and a demo items line of 2 for B24; the gross wall, openings, flooring and cabinet count lines are the same with or without them (test).",
+      "A model with nothing Demo has no demo line (test)."
+    ],
+    "files": [
+      "packages/geometry/src/takeoff/",
+      "app/src/lazy/takeoff-screen/labels.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3106": {
+    "spec_ref": "Spec \"Takeoff > Building materials\": \"Waste factors and spacings are editable defaults in settings\", with defaults 12% drywall, 10% plank, 15% tile on a diagonal, studs at 16\", 2 coats, 350 SF per gallon. The Defaults registry is app/src/lib/defaults/registry.ts: the waste rows default to null today (:516-527, \"Set in Defaults\"), paint coats 2 and coverage 350 exist (:548-566), and there is no stud spacing. Set the default of waste_drywall to 12 and waste_lvp (plank) to 10, add a row waste_tile_diagonal (percent, default 15) for diagonal floor tile, and add a row stud_spacing (inches, default 16, choices or range the owner can edit). Pass them to the takeoff through TakeoffSettings (packages/geometry/src/takeoff/takeoff.ts:18-36; the settings are read in app/src/lazy/takeoff-screen/load.ts). The other waste rows (tile, paint, trim, countertop) and the pattern adjustments keep null defaults. Existing registry tests that expect drywall and plank waste to be unset change for this reason (state it in the commit). New user-visible wording that the spec does not give in quotes is listed in vault/build/assumptions.md for Josh to confirm.",
+    "acs": [
+      "A company that has entered nothing reads drywall waste 12, plank waste 10, diagonal tile waste 15, stud spacing 16, paint coats 2 and paint coverage 350 (test).",
+      "Each of the six can be changed on the Defaults page and the takeoff then uses the changed value; a value outside its range is refused with a message (test).",
+      "A company's saved value for any of them is kept, and tile, paint, trim and countertop waste still read as not entered (test).",
+      "The Defaults page's download budget is not raised (test)."
+    ],
+    "files": [
+      "app/src/lib/defaults/registry.ts",
+      "packages/geometry/src/takeoff/takeoff.ts",
+      "app/src/lazy/takeoff-screen/load.ts",
+      "app/src/server/messages/catalogs/en.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3107": {
+    "spec_ref": "Spec \"Takeoff > Building materials\": \"Drywall sheets: net wall area plus ceiling area, / sheet area (4x8 or 4x12), plus waste (default 12%)\". Today the drywall line is New walls only, both faces, plus New rooms' ceilings (packages/geometry/src/takeoff/takeoff.ts:445-476); the sheet sizes are in app/src/lib/defaults/registry.ts:110-115. Replace the drywall line's quantity, in the all scope: per room, the net drywall and paint area of EZD-3099 plus the ceiling area of EZD-3103; sheets = that area x (1 + drywall waste) / the sheet's SF (32 for 4x8, 48 for 4x12), rounded up to a whole sheet, with the waste default of EZD-3106. In the new-work scope the old rule stays. Existing drywall expectations in takeoff.test.ts for the all scope change for this reason (state it in the commit).",
+    "acs": [
+      "Sample kitchen, 4x8 sheets, 12% waste: 18 sheets: net wall 47,768 sq in + ceiling 24,662.25 sq in = 72,430.25 sq in = 502.99 SF; x 1.12 = 563.35 SF; / 32 = 17.6, rounded up (test).",
+      "The same with 4x12 sheets is 12 sheets (563.35 / 48 = 11.74) (test).",
+      "With drywall waste changed to 0 the 4x8 count is 16 sheets (502.99 / 32 = 15.72) (test).",
+      "The line's source ids name the room, its wall faces and the openings taken off (test)."
+    ],
+    "files": [
+      "packages/geometry/src/takeoff/takeoff.ts",
+      "packages/geometry/src/takeoff/takeoff.test.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3108": {
+    "spec_ref": "Spec \"Takeoff > Building materials\": \"Studs: new walls: length / 16\" + 1, plus 2 per corner and per wall end, plus king and jack studs per opening\" and \"Plates: new walls: wall length x 3 (one bottom, two top)\". There are no stud or plate lines today (audit, Takeoff: missing lines). Add both for New walls only (in either scope), in packages/geometry/src/takeoff, with the stud spacing from EZD-3106. Settled here: length / spacing is rounded up to a whole stud before the + 1; each end of a New wall adds 2 studs, whether it is a free end or a corner, and a corner shared by two New walls is counted once; each non-demo opening in a New wall adds 4 studs (one king and one jack on each side); the studs the opening replaces are not taken off, since the spec's rule only adds. The king and jack count is listed in vault/build/assumptions.md for Josh. Plates are a length line: the wall's length x 3.",
+    "acs": [
+      "One New wall 96\" long with free ends and no opening: 11 studs (96 / 16 = 6, + 1 = 7, + 2 x 2 ends) and 24.0 LF of plates (96 x 3 = 288\") (test).",
+      "The same wall with one 32\" door: 15 studs (11 + 4); a wall 90\" long: 11 studs (90 / 16 = 5.6, rounded up to 6, + 1, + 4) (test).",
+      "Two New walls of 96\" meeting at a corner: 20 studs (7 + 7, + 2 for the shared corner, + 2 for each of the two free ends) and 48.0 LF of plates (test).",
+      "With stud spacing set to 24, the single 96\" wall has 9 studs (4 + 1 + 4); the sample kitchen, which has no New wall, has no stud or plate line (test)."
+    ],
+    "files": [
+      "packages/geometry/src/takeoff/",
+      "app/src/lazy/takeoff-screen/labels.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3109": {
+    "spec_ref": "Spec \"Takeoff > Building materials\": \"Headers: one per opening in new walls, sized by opening width from a header table\". The spec gives no table, and the code rule catalog has no span table to copy (Florida deleted the prescriptive header tables; see the header rules in vault/spec/code-rules.json), so no size is invented: the header table is a company Defaults value the owner fills in (app/src/lib/defaults/registry.ts), a list of rows \"openings up to this width take this header size\" in order of width, empty until entered. Add a header line in packages/geometry/src/takeoff for New walls only: one header for each non-demo door, window and cased opening in a New wall, grouped by the size the table gives for the opening's width (the first row whose width is at least the opening's). An opening wider than every row, or any opening while the table is empty, is counted on a line with no size that reads as not set, the way an unset waste factor does today (\"Set in Defaults\", packages/geometry/src/takeoff/takeoff.ts:6-7). New user-visible wording that the spec does not give in quotes is listed in vault/build/assumptions.md for Josh to confirm.",
+    "acs": [
+      "With a test table of two rows (up to 36\": size A; up to 72\": size B) passed in the settings, a New wall with a 32\" door, a 36\" window and a 60\" cased opening gives 2 headers of size A and 1 of size B (test).",
+      "With an empty table the same wall gives one line of 3 headers with no size, marked not set; an 80\" opening with the two-row table is counted on the not-set line (test).",
+      "Openings in Existing walls and Demo openings give no header; the sample kitchen has no header line (test).",
+      "The header table can be edited and saved on the Defaults page, rows must be in rising width, and a row with no size is refused with a message (test)."
+    ],
+    "files": [
+      "packages/geometry/src/takeoff/",
+      "app/src/lib/defaults/registry.ts",
+      "app/src/components/settings/",
+      "app/src/server/messages/catalogs/en.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3110": {
+    "spec_ref": "Spec \"Takeoff > Building materials\": \"Paint: net wall area x coats (default 2) / coverage (default 350 SF per gallon)\" and \"Flooring material: flooring area plus waste by type (default 10% plank, 15% tile on a diagonal)\". Today paint gallons use the gross-less-large-openings area with a paint waste that must be entered (packages/geometry/src/takeoff/takeoff.ts:491-520), and flooring material exists only as floor tile for a tile layout (:370-398). In the all scope: paint walls gallons = the net area of EZD-3099 x coats / coverage, rounded up to a whole gallon; the paint waste factor is added only when the owner has entered one (not entered means none, so the line always has a count). Flooring material per room = the flooring area of EZD-3098 x (1 + waste), by type: a room with a floor tile layout is tile, and a diagonal layout uses the diagonal tile waste (default 15%) while other patterns keep today's tile waste and pattern adjustment; a room with no tile layout is plank, with the plank waste (default 10%). The floor tile line keeps its boxes. Defaults come from EZD-3106. Existing paint gallon expectations in takeoff.test.ts change for this reason (state it in the commit).",
+    "acs": [
+      "Sample kitchen, 2 coats, 350 SF per gallon, no paint waste entered: 2 gallons for the walls (331.72 x 2 / 350 = 1.90, rounded up) (test).",
+      "A 120\" x 96\" room with no cabinets and no tile layout gives plank flooring material 88.0 SF (80.0 x 1.10); the same room with a diagonal floor tile layout gives 92.0 SF (80.0 x 1.15) (test).",
+      "With paint waste entered as 10 the sample kitchen's walls need 3 gallons (331.72 x 2 x 1.10 / 350 = 2.09, rounded up) (test).",
+      "Changing coats to 3 gives 3 gallons for the sample kitchen (331.72 x 3 / 350 = 2.84) (test)."
+    ],
+    "files": [
+      "packages/geometry/src/takeoff/takeoff.ts",
+      "packages/geometry/src/takeoff/takeoff.test.ts",
+      "app/src/lazy/takeoff-screen/labels.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3111": {
+    "spec_ref": "Spec \"Takeoff > Building materials\": \"Electrical boxes: one per device by box type\". There is no box line today (audit, Takeoff: missing lines). Add box lines in packages/geometry/src/takeoff/counts.ts, built on the device counts of EZD-3104: one box for every non-demo device of the electrical or lighting discipline, grouped by box type; plumbing items get none. The spec names no box types, so they are settled here from the device's host and type and listed in vault/build/assumptions.md for Josh: wall box (any wall-hosted or run-side device), ceiling box (a ceiling-hosted light or other ceiling device), fan-rated box (a ceiling fan) and floor box (a floor-hosted device). A catalog item that names its own box type in its takeoff items (EZD-3029) uses that instead. Lines carry keys; the screen names them. New user-visible wording that the spec does not give in quotes is listed in vault/build/assumptions.md for Josh to confirm.",
+    "acs": [
+      "Three wall receptacles, two switches, four recessed ceiling lights, one ceiling fan and one floor receptacle give 5 wall boxes, 4 ceiling boxes, 1 fan-rated box and 1 floor box (test).",
+      "The dedicated connection that a placed dishwasher creates adds 1 wall box; its supply and drain add none (test).",
+      "A Demo device adds no box, and the number of boxes equals the number of non-demo electrical and lighting devices (test)."
+    ],
+    "files": [
+      "packages/geometry/src/takeoff/counts.ts",
+      "app/src/lazy/takeoff-screen/labels.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3112": {
+    "spec_ref": "Spec \"Takeoff > Building materials\" (wire) and the audit's decision on spec Q2: keep wire, with one homerun per circuit to the panel and device-to-device runs within the circuit, never a panel run per device. The audit's note says today's rule already does this: per circuit, from the panel through the circuit's devices in stored order along the walls, plus the rise from each device to the ceiling and back, x (1 + slack) (packages/geometry/src/takeoff/counts.ts:603-700; panel at 60\", WIRE_PANEL_HEIGHT_IN :186). This ticket proves it on hosted devices and fixes what differs: the device's point and height come from its wall host, offset and height through the plan point of EZD-3013 (a wall device with no typed height uses its type's default); in the all scope every non-demo circuit is counted, including the circuits that appliances create (one run each); ceiling devices have no rise. Add a test on the sample kitchen fixture.",
+    "acs": [
+      "One wall 240\" long and 96\" high, a panel at 24\" along it and three receptacles at 72\", 120\" and 168\", all at 16\", on one circuit: one wire line of 55.0 LF: path 48 + 48 + 48 = 144\", panel rise 96 - 60 = 36\", three device rises 2 x (96 - 16) = 160\" each, total 660\"; with 15% slack the total is 64 LF (63.25 rounded up). It is not a run per device (which would be 48 + 96 + 144 = 288\" of path) (test).",
+      "Two circuits on the same panel give two wire lines, each with its own single run; a circuit with no device gives none (test).",
+      "Sample kitchen with its circuits: the number of wire lines equals the number of non-demo circuits that have a device, and each line's source ids are the circuit, the panel and that circuit's devices in order (test).",
+      "Moving a receptacle 12\" farther along the wall between its neighbors does not change the line; moving the last one 12\" farther adds 1.0 LF before slack (test)."
+    ],
+    "files": [
+      "packages/geometry/src/takeoff/counts.ts",
+      "packages/geometry/src/takeoff/counts.test.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3113": {
+    "spec_ref": "Spec \"Takeoff\" (\"computed from the model on every change and never typed in\") and \"UI requirements > Screen layout\" (Takeoff view). Today the takeoff recomputes only while the Takeoff panel is open, 250 ms after a change (app/src/lazy/takeoff-screen/use-takeoff-screen.ts:1-4,33 RECOMPUTE_WAIT_MS; the takeoff worker is in app/src/workers). Make the Takeoff view show the lines of EZD-3098 to EZD-3101 (floor area, flooring, gross wall area, openings, net drywall and paint, base trim, countertop length and area) with the existing lines, named in app/src/lazy/takeoff-screen/labels.ts with the spec's quantity names, and make it current on every model change: each change (an edit, undo, redo or a change from another user) starts a recompute in the worker with no fixed wait, at most one run at a time with the newest model run next, and the view is already current when it is opened. The takeoff code and worker still load only after the editor's first load, so no budget is raised (CLAUDE.md rule 11). The audit's decision that code checks run only when clicked does not cover takeoff. Tests that expect the 250 ms wait change for this reason (state it in the commit). New user-visible wording that the spec does not give in quotes is listed in vault/build/assumptions.md for Josh to confirm.",
+    "acs": [
+      "Sample kitchen: the Takeoff view shows floor area 171.3 SF, flooring 123.4 SF, gross wall area 360.0 SF, openings 28.3 SF, net drywall and paint 331.7 SF, countertop length 15.5 LF and base trim 25.3 LF (test).",
+      "With the view open, deleting the 32\" x 80\" door changes openings to 10.5 SF (1,512 sq in) and net to 349.5 SF (50,328 sq in) with no further action from the user; undo returns 28.3 and 331.7 (test).",
+      "A change made while Plan is showing is in the table when Takeoff is next opened, with no stale number shown first (test).",
+      "Ten changes made in quick succession start no more than one worker run at a time and the table ends on the last model's numbers (test).",
+      "The takeoff module is in no first-load chunk and the editor route's download budget is unchanged (test)."
+    ],
+    "files": [
+      "app/src/lazy/takeoff-screen/use-takeoff-screen.ts",
+      "app/src/lazy/takeoff-screen/labels.ts",
+      "app/src/lazy/takeoff-screen/TakeoffTable.tsx",
+      "app/src/workers/",
+      "app/src/editor/features/takeoff.tsx"
+    ],
+    "too_big": false
+  },
+  "EZD-3114": {
+    "spec_ref": "Spec \"Acceptance tests > Sample model\" and \"Expected results\", with the audit's decision 1: the sample kitchen is entered inside-face as 145 1/2\" x 169 1/2\" and its eight expected numbers are unchanged. Add one golden test file, packages/geometry/src/takeoff/sample-kitchen.golden.test.ts, that loads the fixture of EZD-3001 and checks the eight numbers through the public takeoff function in the all scope (EZD-3097) with default settings. The name ends in .golden.test.ts so it is a locked test after it merges (CLAUDE.md rule 3). The expected numbers are written in the test as literals from the spec's table, with the arithmetic in comments; none is taken from running the code. This ticket adds the test and changes takeoff code only if one of the eight fails, and then fixes the code, never the number.",
+    "acs": [
+      "The golden test checks the room's inside dimensions as 145 1/2\" x 169 1/2\", shown as 12' 1 1/2\" x 14' 1 1/2\" (test).",
+      "It checks floor area 171.3 SF, flooring less cabinets 123.4 SF, gross wall area (demo excluded) 360.0 SF, openings 28.3 SF and net drywall and paint 331.7 SF (test).",
+      "It checks countertop length 15.5 LF and base trim 25.3 LF (test).",
+      "The file is packages/geometry/src/takeoff/sample-kitchen.golden.test.ts, runs in the gate's unit test step, and reads the fixture without changing it (test)."
+    ],
+    "files": [
+      "packages/geometry/src/takeoff/sample-kitchen.golden.test.ts"
+    ],
+    "too_big": false
+  }
+}

@@ -55,6 +55,7 @@ export type { OpenSession, Sessions } from './sessions';
 export type { Network } from './network';
 export {
   captureTraffic,
+  type AnswerSource,
   TRAFFIC_FETCH_TIMEOUT_MS,
   TRAFFIC_SETTLE_TIMEOUT_MS,
   type Traffic,
@@ -67,6 +68,7 @@ export {
   PAGE_QUIET_TIMEOUT_MS,
   QUIET_WINDOW_MS,
   watchRequests,
+  type QuietAnswers,
   type QuietOptions,
   type QuietWatch,
 } from './quiet';

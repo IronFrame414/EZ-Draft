@@ -38,7 +38,7 @@ import { DELETE, PATCH } from './[markupId]/route';
 const P = '11111111-1111-4111-8111-111111111111';
 const R = '22222222-2222-4222-8222-222222222222';
 const M = '33333333-3333-4333-8333-333333333333';
-const CTX = { appUserId: 'me-1' };
+const CTX = { appUserId: 'me-1', membershipId: 'mem-1' };
 
 const post = (body: unknown, id = P) =>
   POST(
@@ -168,6 +168,8 @@ describe('EZD-907 markup routes', () => {
       canAdd: true,
       canEditModel: false,
       me: 'me-1',
+      // EZD-2185: the membership the device's offline markup queue is keyed by.
+      membership: 'mem-1',
     });
     expect(requireApiPermission).toHaveBeenCalledWith('view_projects');
     expect(listMarkups).toHaveBeenCalledWith({ member: true }, P, R);

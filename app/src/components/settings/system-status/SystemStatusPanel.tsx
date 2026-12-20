@@ -118,8 +118,11 @@ function Card({
 }
 
 // EZD-237 (S15i): `benchmark` adds the Benchmark card under Job failures; Run benchmark needs `canRun`
-// (Edit model). The page's Refresh reloads its history too.
-export function SystemStatusPanel({ benchmark }: { benchmark?: { canRun: boolean } } = {}) {
+// (Edit model). The page's Refresh reloads its history too. EZD-2167: `appVersion` is the version a run names,
+// read on the server by the page.
+export function SystemStatusPanel({
+  benchmark,
+}: { benchmark?: { canRun: boolean; appVersion: string } } = {}) {
   const t = useT();
   const { tick, updatedAt } = useContext(RefreshContext);
   const [jobsPage, setJobsPage] = useState(1);
@@ -254,7 +257,7 @@ export function SystemStatusPanel({ benchmark }: { benchmark?: { canRun: boolean
       </Card>
       {benchmark === undefined ? null : (
         <div className={styles.benchmark}>
-          <BenchmarkCard canRun={benchmark.canRun} tick={tick} />
+          <BenchmarkCard canRun={benchmark.canRun} appVersion={benchmark.appVersion} tick={tick} />
         </div>
       )}
     </div>

@@ -1,0 +1,174 @@
+# id | phase | title | depends (numbers, comma) | spec headings | note
+# Phase 59: sample kitchen
+3001|59|Sample kitchen fixture model||Acceptance tests > Sample model|The fixed test model as a fixture in packages/geometry, entered inside-face (145 1/2" x 169 1/2"); the south wall's west 90" is its own demo wall. Built on the model shapes that exist today, updated by later schema tickets.
+3002|59|Benchmark model of 40 walls and 300 items||Storage, versions and performance > Performance targets|A generated fixture for the performance budgets.
+# Phase 60: model schema
+3003|60|Project defaults: wall height, mounting heights, island height|3001|Model data > Project and levels|Constants today: packages/geometry/src/walls/wall.ts:20, cabinets/autofill.ts:26.
+3004|60|Wall cabinet heights: base height and wall-cabinet top per wall|3003|Model data > Wall|New wall fields, defaults 34 1/2 and 84.
+3005|60|Openings stored as an offset from wall start, and the cased opening kind|3003|Model data > Opening|Today center is an absolute point (schema/opening.ts:46).
+3006|60|Cabinets hosted on a wall at an offset, with group, counter flag and height override|3004|Model data > Cabinet|Today a cabinet is an entry in a run's ordered list (schema/cabinet.ts:77,149-165).
+3007|60|Island and peninsula runs: base height, overhang, attached wall, cabinet position and rotation|3006|Model data > Island or peninsula run|
+3008|60|Devices hosted on a wall, floor, ceiling or run side|3003|Model data > Device and fixture|Josh 2026-12-19: floor-mounted devices are not locked to a wall. Today a device is a free point (schema/existing-details.ts:173).
+3009|60|New device types: GFCI and dedicated receptacles, sconce, pendant, ice maker box, floor receptacle|3008|Model data > Device and fixture|
+3010|60|One ceiling record per room: flat, soffit, tray, vaulted|3003|Model data > Ceiling|Reshape of room ceiling fields, soffit and ceiling_shape objects.
+3011|60|Room line object for open plans|3003|Model data > Room; Geometry and height rules > Rooms and areas|
+3012|60|Run view built from hosted cabinets, so the cabinet run screen, countertops and code checks keep working|3006,3007|Model data > Cabinet|Adapter from host and offset to the ordered run the existing consumers read.
+3013|60|Plan point built from hosted devices, so electrical tools, circuits and wire keep working|3008|Model data > Device and fixture|
+3014|60|Reseed test and demo projects in the new model shapes|3005,3006,3007,3008,3010|Storage, versions and performance > Storage|Josh 2026-12-19: only test data exists. Stored samples of earlier schema versions still load.
+# Phase 61: geometry rules
+3015|61|Wall frame functions: direction, inside normal, inside length, offset from wall start|3005|Geometry and height rules > Walls|Inside-face decision applies.
+3016|61|One elevation orientation rule, with mirroring|3015|Geometry and height rules > Elevation orientation|Today a face with a run uses the run's frame (elevations/wall-elevation.ts:10-14,189).
+3017|61|Cabinet height rules: base, island, wall-cabinet top, tall, counter top, toe kick|3006,3007|Geometry and height rules > Cabinet heights|Rules 1 to 4, 6 and 7. Today uppers sit a fixed 18" above the counter (cabinets/elevation.ts:33,236-239).
+3018|61|Editing a cabinet height without an override edits the wall's or run's value|3017|Geometry and height rules > Cabinet heights|Rule 5; behavior tests 1 to 3.
+3019|61|Cabinet zones on a wall: floor zone and upper zone keep clear|3006|Geometry and height rules > Cabinet placement on a wall|
+3020|61|Cabinet placement: 8" snap, nearest free side, refusal message|3019|Geometry and height rules > Cabinet placement on a wall|
+3021|61|Corner conflicts between runs on two walls are flagged|3019|Geometry and height rules > Cabinet placement on a wall|
+3022|61|Default mounting height per device type, editable|3003,3009|Geometry and height rules > Device mounting defaults|
+3023|61|Over-counter receptacle rule at placement|3022,3017|Geometry and height rules > Device mounting defaults|Counter top + 6", type becomes GFCI, with a message; behavior tests 4 and 5.
+3024|61|Deleting a wall deletes what it hosts, after a warning with the count|3006,3008|Input and editing > Editing|Today hosted items are kept and un-hosted (edit/edit-changes.ts:170-210).
+3025|61|Snap values: 1" grid, endpoints within 6", 8 degrees of square, and a hold key to turn snapping off||Input and editing > Snapping|Today: 1/2" step, 10 px, 5 degrees to 45s (snap/snap.ts:12-14,180-181).
+3026|61|Room area to one decimal, room lines close a room, demo walls count toward the loop|3011|Geometry and height rules > Rooms and areas|Behavior test 10 as decided: 120" x 96" inside, 80.0 SF.
+# Phase 62: catalog
+3027|62|Catalog item view data: shape, symbols per sheet, elevation symbol, default size and mounting height, discipline and layer||Model data > Catalog item|New columns on catalog_item with a database test for company separation.
+3028|62|Catalog electrical and plumbing data|3027|Model data > Catalog item|VA, voltage, dedicated circuit; fixture units, supply and drain sizes.
+3029|62|Catalog items that create other items, and the takeoff items an item adds|3027|Model data > Catalog item|
+3030|62|Symbol drawing library: plan symbol per sheet and elevation symbol|3027|Generated views > Flattened plan sheets|In packages/geometry/src/drawing.
+3031|62|Seed: standard cabinet configurations with editable sizes|3027,3006|Decisions; Model data > Cabinet|B, SB, DB, W, T and appliance spaces such as RNG30, DW24, REF36.
+3032|62|Seed: device and fixture types with their symbols|3030,3009|Model data > Device and fixture|
+3033|62|Seed: appliances and the items each creates|3029,3031|Model data > Catalog item|Josh's list 2026-12-19 in the audit's decisions table. Sizes from the common loads seed and the code rule catalog.
+3034|62|Placing an appliance creates its circuit, supply and drain; removing it removes them|3033,3008|Model data > Catalog item; Model data > Device and fixture|sourceCabinetId.
+# Phase 63: layers and original layout
+3035|63|One list of ten layers and the layer of every object type||Generated views > Layers|Today two lists (editor/layers/layer-setting.ts:27-35, lazy/scene-3d/layers.ts:18-27).
+3036|63|Layer panel in Plan: any combination|3035|Generated views > Layers; UI requirements > Screen layout|
+3037|63|Plan shows all phases by color, replacing the Existing and Proposed switch|3036|Generated views > Working plan|
+3038|63|Set the original layout: one clear step, then changes|3037|Decisions|Josh 2026-12-19: the original layout is set first and prints as A-1. Until it is set, everything drawn is Existing; setting it freezes a version named Original layout, and work after that is New or Demo. It can be reopened to correct it.
+3039|63|Plan drawing: wall cabinets dashed, tall cabinets and appliance spaces with an X|3036,3006|Generated views > Working plan|
+3040|63|Electrical and lighting tools on the Plan under their layers|3036,3013|Generated views > Layers; Input and editing > Tools by view|Today a separate Electrical mode.
+3041|63|Plumbing items on the Plan under the Plumbing layer|3036|Generated views > Layers|
+3042|63|Same ten layers in 3D|3035|Generated views > Layers; Generated views > 3D view|
+# Phase 64: elevation view
+3043|64|Elevation tab: one elevation per wall face, wall picker, previous and next|3016|Generated views > Elevations; UI requirements > Screen layout|
+3044|64|Elevation drawing: wall outline, floor line, openings and ceiling outline|3043,3010|Generated views > Elevations|
+3045|64|Elevation drawing: cabinets with doors, drawers, toe kick and counters|3043,3017|Generated views > Elevations|
+3046|64|Elevation drawing: devices at true height|3043,3030,3008|Generated views > Elevations|
+3047|64|Elevation dimensions|3044,3045,3046|Generated views > Elevations|Wall height, base and counter height, wall cabinet height and top, height to center of each device, overall inside length.
+3048|64|Walls and layers panel in Elevation|3043,3035|UI requirements > Screen layout|
+3049|64|Place an electrical device in elevation|3046,3023|Input and editing > Placement behavior|Lands at the click's offset and its default height.
+3050|64|Place wall lights and plumbing in elevation|3049|Input and editing > Tools by view|
+3051|64|Select and drag devices in elevation in 1" steps|3049|Input and editing > Placement behavior; Input and editing > Editing|
+3052|64|Cabinet tool in elevation|3045,3020|Input and editing > Tools by view|
+3053|64|Elevations for each side of an island or peninsula|3043,3007|Generated views > Elevations|Josh 2026-12-19. The attached end of a peninsula has none.
+3054|64|Devices on island and peninsula sides|3053,3049|Input and editing > Placement behavior|Default height open (Josh to confirm); until then the receptacle default applies and is listed as an assumption.
+3055|64|One click from a selected item to its elevation|3043|UI requirements > Behavior|
+3056|64|Elevation on touch and keyboard|3051|UI requirements > Behavior; UI requirements > Accessibility|
+# Phase 65: plan and 3D input
+3057|65|Cabinet tool on the Plan: pick from the catalog, click near a wall|3020,3031,3036|Input and editing > Placement behavior|
+3058|65|Island runs: click open floor to start or join one|3057,3007|Input and editing > Placement behavior|
+3059|65|Peninsula runs attached to a wall|3058|Model data > Island or peninsula run|
+3060|65|Room line tool|3011,3026|Input and editing > Tools by view|
+3061|65|Ceiling light, ceiling and floor item tools on the Plan|3040,3008|Input and editing > Placement behavior|Ceiling items at the room's ceiling height; floor-hosted devices.
+3062|65|Door and window placement: centered at the click, clamped, refused on overlap; cased opening|3005|Input and editing > Placement behavior|
+3063|65|Wall inspector: base cabinet height, wall cabinet top, open elevation|3004,3018,3055|Input and editing > Inspector fields|
+3064|65|Cabinet inspector: height label, custom height, position, rotate|3018|Input and editing > Inspector fields|
+3065|65|Device inspector: type, height to center, from wall start, circuit|3008,3022|Input and editing > Inspector fields|
+3066|65|Nothing selected: default mounting heights, island height, model counts, room area|3022|Input and editing > Inspector fields|
+3067|65|Status bar model counts, and the live length in the hint bar||UI requirements > Screen layout; UI requirements > Behavior|
+3068|65|Header tabs: Elevation and Takeoff|3043|UI requirements > Screen layout|
+3069|65|Shortcut L for lights|3040|Input and editing > Editing|L is Dimension today (lib/defaults/shortcut-keys.ts:13-25).
+3070|65|Dragging along the host is one undo step, for every hosted item on the Plan|3006,3008|Input and editing > Editing|Behavior test 11.
+3071|65|3D: place a device on a wall face and drag it|3023,3042|Input and editing > Tools by view|
+3072|65|3D: finishes toggle, line style with hidden edges removed, shaded gray|3042|Generated views > 3D view|
+3073|65|Scanned image or PDF under the plan, scaled from one known dimension||Input and editing > Starting a model|PDF underlay exists (editor/plan/PdfUnderlay.tsx); jpg and png do not.
+# Phase 66: sheets
+3074|66|Sheet layer table: visible layers and dark or gray pens per sheet|3035|Generated views > Flattened plan sheets; Sheets and export|
+3075|66|New sheet list and numbers, with the original layout as A-1|3074,3038|Sheets and export; Decisions|A-1 Existing layout, A-2 Floor plan, D-1, E-1, P-1, K-1, K-2, X-1; the kept sheets (cover, details, panel schedule, riser, tile, countertop, renders) keep their content and take numbers after these in their letter group.
+3076|66|A-1 Existing layout and A-2 Floor plan|3075|Sheets and export|A-2 prints new walls hatched, with dimensions.
+3077|66|D-1 Demolition plan|3075|Sheets and export|
+3078|66|E-1 Electrical and lighting plan on a gray base|3075,3032|Sheets and export; Generated views > Lighting placement|
+3079|66|P-1 Plumbing plan on a gray base|3075,3032|Sheets and export|
+3080|66|K-1 Cabinet plan with codes|3075,3039|Sheets and export|
+3081|66|K-2 Cabinet elevations with height dimensions|3075,3047,3053|Sheets and export|
+3082|66|X-1 Custom sheet from the current layers|3075,3036|Sheets and export|
+3083|66|One catalog item draws its own symbol on each sheet|3078,3079,3034|Generated views > Flattened plan sheets|Behavior test 8.
+3084|66|Stacked symbols: 10" spacing and leaders|3015,3008|Geometry and height rules > Stacked symbols on flattened sheets|Function in packages/geometry; the model never changes.
+3085|66|Stacked symbols on sheets and the working plan, with the sheet note|3084,3078|Sheets and export > Every sheet carries; Generated views > Working plan|Behavior test 6.
+3086|66|No mounting height on any plan sheet|3078|Generated views > Flattened plan sheets|E1.0 prints height notes today (lazy/electrical-sheet/index.ts:5-6). Behavior test 9.
+3087|66|Legend with the count of each symbol|3078|Sheets and export > Every sheet carries|
+3088|66|Paper sizes: letter, 11x17 by default, 24x36|3075|Sheets and export > Scale and paper|Josh 2026-12-19 added letter. Permit sets are forced to 24x36 today (schema/sheet-set.ts:210).
+3089|66|Plan scale: the largest standard scale that fits, with an override|3088|Sheets and export > Scale and paper|Needs smaller standard scales on letter.
+3090|66|Remove the reflected ceiling plan sheet and its scope box|3078|Out of scope and open questions > Out of scope|The ceiling editor stays for ceiling shapes.
+3091|66|Remove the mechanical sheet and equipment schedule sheet|3075|Out of scope and open questions > Out of scope|The mechanical layout and its code rules stay.
+3092|66|Version compare lists and highlights added, removed and moved items||Storage, versions and performance > Versions|Today changed and removed only (editor/versions/DiffLayer.tsx).
+# Phase 67: vector 3D on sheets
+3093|67|Trial: edge projection library on the sample kitchen|3001|Libraries|three-edge-projection v0.0.12 from GitHub, pinned; three-mesh-bvh 0.10 upgrade tested with the path tracer; dependency lines in docs/architecture.md.
+3094|67|Hidden-line vector drawing of a 3D view, computed in a worker|3093|Libraries; Sheets and export > Export|
+3095|67|Place a 3D line drawing on a sheet|3094|Sheets and export > Export|
+3096|67|3D line drawing exports to PDF as vector lines|3095|Sheets and export > Export|Behavior test 13.
+# Phase 68: takeoff
+3097|68|Takeoff counts every non-demo wall, with a new-work-only view|3001|Takeoff|Josh 2026-12-19. Today New objects only (takeoff/takeoff.ts:4,336-353).
+3098|68|Floor area, and flooring less cabinet footprints|3097,3006|Takeoff > Finish and fixture quantities|
+3099|68|Gross wall area, openings, and net drywall and paint|3097|Takeoff > Finish and fixture quantities|Today openings under 20 SF are not deducted (takeoff.ts:80,503-505).
+3100|68|Base trim less doors and floor-zone cabinet runs|3097,3019|Takeoff > Finish and fixture quantities|
+3101|68|Countertop length and area with overhang|3097,3017|Takeoff > Finish and fixture quantities|
+3102|68|Backsplash area|3101|Takeoff > Finish and fixture quantities|
+3103|68|Ceiling area, sloped for vaults|3097,3010|Takeoff > Finish and fixture quantities|
+3104|68|Counts: cabinets with location, devices and connections, plumbing fixtures|3097,3034|Takeoff > Finish and fixture quantities|
+3105|68|Demo quantities|3097|Takeoff > Finish and fixture quantities|
+3106|68|Default waste factors and spacings in settings|3097|Takeoff > Building materials|12% drywall, 10% plank, 15% diagonal tile, 16" studs, 2 coats, 350 SF per gallon.
+3107|68|Drywall sheets|3099,3103,3106|Takeoff > Building materials|
+3108|68|Studs and plates for new walls|3106|Takeoff > Building materials|
+3109|68|Headers from a header table|3106|Takeoff > Building materials|
+3110|68|Paint gallons and flooring material by type|3099,3098,3106|Takeoff > Building materials|
+3111|68|Electrical boxes by box type|3104|Takeoff > Building materials|
+3112|68|Wire: one run per circuit to the panel, confirmed on the sample kitchen|3013|Takeoff > Building materials|Josh 2026-12-19. Today's rule: takeoff/counts.ts:603-700.
+3113|68|Takeoff tab, updated on every change|3098,3099,3100,3101|Takeoff; UI requirements > Screen layout|Today only while the panel is open, after 250 ms.
+3114|68|Golden test: the sample kitchen's eight expected numbers|3098,3099,3100,3101|Acceptance tests > Expected results|
+# Phase 69: code checks
+3115|69|Code check reads hosted devices, counter runs and island sizes from the new model|3012,3013|Code checks > What the model exposes to rules|Checks stay click-to-run (Josh 2026-12-19).
+3116|69|Check markers on the item in Plan after a run|3115|Code checks > Behavior|
+3117|69|Check markers in Elevation and 3D|3116,3046|Code checks > Behavior|
+3118|69|Check for receptacles outside the over-counter rule|3115,3023|Geometry and height rules > Device mounting defaults|Rule wording and numbers only from the catalog's check text.
+3119|69|Ceiling over fixtures measured at the fixture's area|3115,3010|Code checks > Examples from the catalog|R3-055 tests the whole footprint today (lib/code-check/fbc-residential-ch3b-rules.ts:458-459).
+3120|69|Needs data rules ask in the inspector; countertop GFCI check confirmed|3115|Code checks > Behavior|Unverified in the audit; confirm and fix what is missing.
+# Phase 70: selections
+3121|70|Material slots for every surface|3006,3010|Selections and materials > Surfaces that take a selection|
+3122|70|Wall face zones: horizontal bands|3121|Selections and materials > Wall zones; Model data > Wall|
+3123|70|Wall face zones by area: backsplash and shower tile, following the model|3122,3017|Selections and materials > Wall zones|
+3124|70|Selection types: color, product image, tile or plank, stone or slab|3121|Selections and materials > Selection types|Table with company separation and its database test.
+3125|70|Assign a selection to a surface|3124|Selections and materials|
+3126|70|Color selections|3125|Selections and materials > Selection types|
+3127|70|Product images at real size, from an uploaded photo|3125|Selections and materials > Selection types; Selections and materials > Sources|
+3128|70|Tile and plank pattern from one image: stack, offset, herringbone, diagonal, grout|3125|Selections and materials > Selection types|
+3129|70|Stone or slab with vein direction and placement|3125|Selections and materials > Selection types|
+3130|70|Selections from a supplier link|3127|Selections and materials > Sources|Link read exists (server/catalog/read-link.ts).
+3131|70|Company selections catalog reused across projects|3124|Selections and materials > Sources|
+3132|70|Zone editor on a wall elevation|3122,3043|Selections and materials > Wall zones|
+3133|70|3D shows selections at true scale from the shared materials data|3126,3127,3128,3072|Selections and materials|
+3134|70|Zone and selection lines in the takeoff|3123,3125,3113|Selections and materials > Rules; Takeoff > Building materials|Tile per zone with waste.
+3135|70|Client approval by surface|3125|Selections and materials|Offer-based approval exists (components/client/ClientPage.tsx).
+3136|70|Sheets print the material and spec only, never who supplies it|3125,3075|Selections and materials > Rules; Generated views > Flattened plan sheets|
+# Phase 71: Blender render worker
+3137|71|Render job bundle: glTF and a materials file|3133|Rendering pipeline > Flow of one render|GLTFExporter is used for export only today (lazy/exporters/model-export.ts).
+3138|71|Render job bundle: lights from fixtures, camera and output size|3137|Rendering pipeline > Flow of one render|
+3139|71|Worker takes a bundle job|3138|Rendering pipeline > Render worker|Keeps the key, heartbeat and claim protocol (server/renders/worker.ts, worker/src).
+3140|71|Blender scene script: geometry, lights, camera, Cycles|3139|Rendering pipeline > Flow of one render|Tests use a stub in place of Blender; a real render is a field check on the Mac.
+3141|71|Blender materials at true scale: color, image, tile and plank, slab|3140|Rendering pipeline > Flow of one render|
+3142|71|Mac runner: Blender with no window, pinned version, Metal|3140|Rendering pipeline > Render worker|
+3143|71|Render statuses, one retry, then Failed with the error|3139|Rendering pipeline > Flow of one render|maxAttempts is 1 today (server/jobs/handlers/render.ts:15-16).
+3144|71|No worker online: jobs wait and the screen says so|3143|Rendering pipeline > Render worker|Today the job falls back to the cloud AI path (render_worker.sql:16-22).
+3145|71|Preview and Final quality|3139|Rendering pipeline > Image rules|
+3146|71|Renders are marked Out of date by model version|3139|Rendering pipeline > Image rules|Behavior test 12.
+3147|71|Render view: cameras panel, saved views, presets, current 3D view|3139|Rendering pipeline > Flow of one render; UI requirements > Screen layout|
+3148|71|Fixed scenes for testing a Blender upgrade|3142|Rendering pipeline > Render worker|
+# Phase 72: AI renders off
+3149|72|AI client renders switched off, code kept|3144|Decisions; Rendering pipeline > Image rules|Josh 2026-12-19: leave it switched off, it may be needed.
+# Phase 73: layout import
+3150|73|Read a hand-drawn layout: walls, openings and written dimensions|3073|Input and editing > Starting a model|Josh 2026-12-19: automatic detection in v1, by AI. Tests use a stub.
+3151|73|Solve an accurate layout from the written dimensions|3150|Input and editing > Starting a model|Hand drawings are not to scale; the written dimensions govern, not the drawn lengths.
+3152|73|Review the detected layout: confirm, correct, and see what could not be resolved|3151|Input and editing > Starting a model|
+3153|73|Confirmed layout becomes the model, then wall heights|3152,3038|Input and editing > Starting a model|
+3154|73|Detection on a to-scale scan|3152|Input and editing > Starting a model|
+3155|73|Layout import states: unreadable drawing, missing dimensions, no AI key, cost line|3152|Input and editing > Starting a model|
+# Phase 74: performance
+3156|74|Budgets: plan and elevation redraw, 3D rebuild|3002,3043|Storage, versions and performance > Performance targets|
+3157|74|Budgets: sheet set, PDF export, takeoff|3002,3075,3113|Storage, versions and performance > Performance targets|

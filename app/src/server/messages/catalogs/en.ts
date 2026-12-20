@@ -1678,6 +1678,9 @@ export const en = {
   'office.reference.entity_label': '{layer} · {type}',
   'office.reference.markup_lock_note': 'Take the edit lock to add clouds, arrows, text and dimensions.',
   'office.reference.markup_needs_connection': 'Needs connection',
+  // EZD-2185: offline with the edit lock (markup queued on the device).
+  'office.reference.markup_offline_kept':
+    'Offline. Markup is saved on this device and sent when you reconnect. Comments need connection.',
   'office.reference.markup_bubble': '{author} · {number}',
   'office.reference.markup_failed': "The markup couldn't be saved. Try again.",
   // EZD-909b: the reference diff view (inspector and canvas tags).
@@ -2011,6 +2014,7 @@ export const en = {
   'office.code_rules.print_rules': 'Print rules',
   'office.code_rules.print_title': 'EZ Draft code rules · {company} · {date}',
   'office.code_rules.print': 'Print',
+  'office.code_rules.print_col_id': 'Rule',
   'office.code_rules.print_col_code': 'Code',
   'office.code_rules.print_col_section_8': '8th Edition',
   'office.code_rules.print_col_section_9': '9th Edition',
@@ -3783,7 +3787,7 @@ export const en = {
   'office.fixtures.kind.microwave': 'Microwave',
   'office.fixtures.kind.wall_oven': 'Wall oven',
   'office.fixtures.mount_height': 'Height above floor',
-  'office.fixtures.wall_fixture_hint': 'Height is to its centre from the floor. Click a wall on the side it goes.',
+  'office.fixtures.wall_fixture_hint': 'Height is to its center from the floor. Click a wall on the side it goes.',
   'office.fixtures.wall_fixture_invalid': 'Enter a size and height above 0, then click on a wall.',
   'office.fixtures.utility.electric': 'Electric',
   'office.fixtures.utility.gas': 'Gas',
@@ -4226,7 +4230,7 @@ export const en = {
   'office.alert.open_app': 'Open EZ Draft',
   'office.alert.digest.subject': 'EZ Draft errors reported by a browser (unverified): {count} new',
   'office.alert.digest.body':
-    'These errors were reported by a browser through the public error tunnel. Anyone can send such a report, so they are unverified. Browser reports come as one email per hour; repeats are counted but not emailed.',
+    'These errors were reported by a browser through the public error report address. Anyone can send such a report, so they are unverified. Browser reports come as one email per hour; repeats are counted but not emailed.',
   'office.alert.digest.line': '{title} ({source}, seen {occurrences} times)',
   'office.alert.digest.more': 'And {count} more.',
   'office.notifications.kind.client_response.approved': 'Client approved {version}',
@@ -4848,7 +4852,7 @@ export const en = {
   'office.catalog_drawer.detail.delete_failed': "Couldn't delete the item. Try again.",
   'error.catalog_item_not_found': "That catalog item isn't available.",
   'error.invalid_url': "That link can't be read. Use an http or https product page link.",
-  'error.read_not_found': "That read isn't available.",
+  'error.read_not_found': "That page reading isn't available. Read the page again.",
   // EZD-1608 (S09 Controls "Refresh prices", "Price snapshot indicator"; Validation "Refresh: shows 'price changed' and
   // 'discontinued' before update"; vault/build/assumptions/EZD-1608.md Settled and wording rows): Refresh prices, the
   // change list and the snapshot line.
@@ -6482,7 +6486,10 @@ export const en = {
   'office.check_detail.ne4_135.fail': 'Voltage drop {percent}% (advisory; the NEC recommends 3%)',
   // EZD-672 (Settled "NE4-091 and NE4-089": the NE4-089 Checklist item; other lines are wording for Josh in
   // vault/build/assumptions/EZD-672.md): the EV charger.
-  'office.check_detail.ne4_087.fail': '{object} shares its circuit with {others} other outlet(s)',
+  'office.check_detail.ne4_087.fail': {
+    one: '{object} shares its circuit with 1 other outlet',
+    other: '{object} shares its circuit with {others} other outlets',
+  },
   'office.check_detail.ne4_088.fail': 'Breaker {breaker} A; {needed} A needed (125% of Output amps)',
   'office.check_detail.ne4_089.reminder': 'Label the adjusted rating durably',
   'office.check_detail.ne4_090.fail': 'Over 60 A: a lockable disconnect must serve {object}',
@@ -6616,8 +6623,8 @@ export const en = {
   'office.issue.issued': 'Rev {n} issued',
   'office.issue.copy_link': 'Copy link',
   'office.issue.copied': 'Link copied',
-  'office.issue.pdf_failed': 'The PDF could not be made.',
-  'office.issue.failed': 'The set could not issue. Try again.',
+  'office.issue.pdf_failed': 'The PDF could not be made. Try again.',
+  'office.issue.failed': 'The set could not be issued. Try again.',
   'office.issue.unsaved': 'Changes are still saving. Issue again once they are saved.',
   // EZD-722 (S13 States "Blocked", "Offline", "Empty"): the blocked reason, the offline note and the empty set note.
   'office.issue.blocked_reason': 'Blocked until done: {gates}',
@@ -7161,9 +7168,9 @@ export const en = {
   'field.event.render.completed': 'Render completed',
   'field.event.render.failed': 'Render failed',
   'field.event.render.approved': 'Render approved',
-  'field.event.render.client_ready': 'Render marked client ready',
+  'field.event.render.client_ready': 'Render marked client-ready',
   'field.event.render.rejected': 'Render rejected',
-  'field.event.render.model_changed': 'Render model changed',
+  'field.event.render.model_changed': 'Model changed since render',
   'field.event.render.outdated': 'Render out of date',
   'field.event.render.hidden_from_client': 'Render hidden from client',
   'field.event.render.comment_created': 'Render comment added',
