@@ -1020,7 +1020,8 @@
     "EZD-3003",
     "EZD-3029",
     "EZD-3072",
-    "EZD-2203"
+    "EZD-2203",
+    "EZD-3008"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6562,6 +6563,14 @@
       "ts": "2026-12-20T18:22:44Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3008",
+      "title": "Devices hosted on a wall, floor, ceiling or run side",
+      "commit": "f1c856b42",
+      "ts": "2026-12-20T18:57:35Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -7666,27 +7675,6 @@
       ],
       "merge_turn_taken": true
     },
-    "EZD-3008": {
-      "lane": 4,
-      "title": "Devices hosted on a wall, floor, ceiling or run side",
-      "started": "2026-12-20T14:07:17Z",
-      "develop": "487f8881a",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 94157,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 64312,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 64951,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3073": {
       "lane": 1,
       "title": "Scanned image or PDF under the plan, scaled from one known dimension",
@@ -7697,11 +7685,36 @@
         {
           "pgid": 77849,
           "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 36052,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 36086,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-2204": {
+      "lane": 2,
+      "title": "Fix: the ticket holding the merge turn gets the next free heavy-check slot, ahead of other waiting lanes",
+      "started": "2026-12-20T18:23:20Z",
+      "develop": "a44f9fbbf",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 9078,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 54495,
+          "boot": "2026-12-18T14:23:06Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-20T11:38:56Z",
+  "advisories_checked_at": "2026-12-20T18:22:54Z",
   "hold": {},
   "perf_trend_at": "2026-12-19T23:53:38Z",
   "set_aside_history": [
