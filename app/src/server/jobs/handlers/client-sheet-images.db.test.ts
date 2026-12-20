@@ -13,12 +13,14 @@
 //   - EZD-1215 (AC-EZD-1215-1): a composer send that ticks A3.0 and A1.0 images exactly those two, in set order
 //     (A1.0 then A3.0), as 01 and 02, and the Plans tab lists those two.
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { holdJobQueueShared } from '../../../../test-harness/jobs/queue-lock';
 import { expectSafeToRunTwice } from '../../../../test-harness/jobs/run-twice';
 import { setPermissions } from '../../../../test-harness/permissions/grant';
+import { recordSignedAsks, signedLinkSpan, spanFitsAsk } from '../../../../test-harness/storage/signed-links';
 import {
   adminDb,
   anonDb,
@@ -218,23 +220,74 @@ describe('EZD-2032 client sheet images', () => {
     await finish(job!.id, result);
   }, 120000);
 
-  it('AC-EZD-2032-2, AC-EZD-2032-3 the Plans tab lists the sheets in set order with signed links of at most SIGNED_DOWNLOAD_SECONDS', async () => {
-    const r = await loadClientSheets(ready.token, { client: signedOut() });
+  // EZD-2202: the seconds each link is asked for are recorded at the storage-js call (test-harness/storage/signed-links.ts
+  // says why the token alone cannot show them: the Storage service reads the clock twice, so a 900 s ask can read 901).
+  it('AC-EZD-2032-2, AC-EZD-2032-3, AC-EZD-2202-2 the Plans tab lists the sheets in set order with signed links of at most SIGNED_DOWNLOAD_SECONDS', async () => {
+    const client = signedOut();
+    const rec = recordSignedAsks(client);
+    let r: Awaited<ReturnType<typeof loadClientSheets>>;
+    try {
+      r = await loadClientSheets(ready.token, { client });
+    } finally {
+      rec.restore();
+    }
     expect(r.status).toBe('active');
     if (r.status !== 'active' || r.plans.state !== 'ready') throw new Error('not ready');
     expect(r.plans.sheets.map((s) => s.number)).toEqual(DEFAULT_PERMIT_SHEETS);
+    // Each sheet's image then thumbnail is asked for in sheet order (each call starts before the first await).
+    const links = r.plans.sheets.flatMap((s) => [s.src, s.thumb.src]);
+    expect(rec.asked).toHaveLength(links.length);
+    links.forEach((url, i) => {
+      expect(rec.asked[i]).toBeLessThanOrEqual(SIGNED_DOWNLOAD_SECONDS);
+      expect(spanFitsAsk(signedLinkSpan(url), rec.asked[i]!), `link ${i}`).toBe(true);
+    });
+    expect(SIGNED_DOWNLOAD_SECONDS).toBe(900);
     const first = r.plans.sheets[0]!;
     for (const url of [first.src, first.thumb.src]) {
-      const token = new URL(url).searchParams.get('token')!;
-      const claims = JSON.parse(Buffer.from(token.split('.')[1]!, 'base64url').toString()) as {
-        iat: number;
-        exp: number;
-      };
-      expect(claims.exp - claims.iat).toBeLessThanOrEqual(SIGNED_DOWNLOAD_SECONDS);
       const res = await fetch(url);
       expect(res.status).toBe(200);
       expect(res.headers.get('content-type')).toContain('image/webp');
     }
+  });
+
+  it('AC-EZD-2202-2 a link asked for one second more than SIGNED_DOWNLOAD_SECONDS is caught by the ask, which its token matches', async () => {
+    const client = signedOut();
+    const rec = recordSignedAsks(client);
+    let url: string;
+    try {
+      const signed = await client.storage
+        .from('exports')
+        .createSignedUrl(`${readyDir}/02.webp`, SIGNED_DOWNLOAD_SECONDS + 1);
+      if (signed.error) throw signed.error;
+      url = signed.data.signedUrl;
+    } finally {
+      rec.restore();
+    }
+    expect(rec.asked).toEqual([901]);
+    // The check the Plans tab test makes fails for it ...
+    expect(() => expect(rec.asked[0]).toBeLessThanOrEqual(SIGNED_DOWNLOAD_SECONDS)).toThrow();
+    // ... and the token shows the recorded ask (901, or 902 across a second boundary), never the app's 900.
+    expect(spanFitsAsk(signedLinkSpan(url), 901)).toBe(true);
+    expect(signedLinkSpan(url)).toBeGreaterThan(SIGNED_DOWNLOAD_SECONDS);
+    // After restore nothing more is recorded.
+    await client.storage.from('exports').createSignedUrl(`${readyDir}/02.webp`, 60);
+    expect(rec.asked).toEqual([901]);
+  });
+
+  it('AC-EZD-2202-1 the cause is written down and a measurement matches it: a 900 s link spans 900 or 901, never less or more', async () => {
+    // The cause, read from the pinned Storage service's signing code, is recorded in the ticket's assumptions file.
+    const notes = readFileSync(new URL('../../../../../vault/build/assumptions/EZD-2202.md', import.meta.url), 'utf8');
+    expect(notes).toContain('storage-api:v1.82.1');
+    expect(notes).toContain('two separate clock reads');
+    // Measurement: links asked for SIGNED_DOWNLOAD_SECONDS just before a whole second on this machine's clock, so some
+    // may be signed across the boundary. Each token spans exactly the ask or the ask plus one, never anything else.
+    await new Promise((resolve) => setTimeout(resolve, 1000 - (Date.now() % 1000) + 980));
+    const signed = await signedOut()
+      .storage.from('exports')
+      .createSignedUrls(Array.from({ length: 20 }, () => `${readyDir}/02.webp`), SIGNED_DOWNLOAD_SECONDS);
+    if (signed.error) throw signed.error;
+    const spans = signed.data.map((d) => signedLinkSpan(d.signedUrl!));
+    for (const span of spans) expect([SIGNED_DOWNLOAD_SECONDS, SIGNED_DOWNLOAD_SECONDS + 1]).toContain(span);
   });
 
   it('is safe to run twice', async () => {

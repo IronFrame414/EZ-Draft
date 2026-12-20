@@ -27,6 +27,7 @@ import {
   waitForStorageClock,
   waitForStorageReady,
 } from '../../../test-harness/storage/storage-state';
+import { recordSignedAsks, signedLinkSpan, spanFitsAsk } from '../../../test-harness/storage/signed-links';
 import { SOURCE_FILE_KINDS, type SourceFileKind } from '../../lib/storage/source-file-kinds';
 import { uploadFile, UploadError } from '../../lib/storage/upload';
 import {
@@ -478,10 +479,17 @@ describe('EZD-132 file storage', () => {
 
   it('EZD-132 T12 done when: a download link stops working after its lifetime', async () => {
     const target = sourcesTarget(t10.storagePath);
-    const defaultUrl = await signedDownloadUrl(db(sA), target);
-    const token = new URL(defaultUrl).searchParams.get('token') ?? '';
-    const claims = claimsOf(token);
-    expect(Number(claims.exp) - Number(claims.iat)).toBe(900);
+    // EZD-2202: the seconds asked for are recorded at the storage-js call; the token's exp - iat can be one more
+    // when the Storage service's two clock reads straddle a second (test-harness/storage/signed-links.ts).
+    const rec = recordSignedAsks(db(sA));
+    let defaultUrl: string;
+    try {
+      defaultUrl = await signedDownloadUrl(db(sA), target);
+    } finally {
+      rec.restore();
+    }
+    expect(rec.asked).toEqual([900]);
+    expect(spanFitsAsk(signedLinkSpan(defaultUrl), 900)).toBe(true);
 
     const shortUrl = await signedDownloadUrl(db(sA), target, { expiresIn: 2 });
     const shortClaims = claimsOf(new URL(shortUrl).searchParams.get('token') ?? '');

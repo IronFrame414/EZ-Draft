@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { seedFieldPack } from '../../../e2e/fixtures/field-pack';
 import { holdJobQueueShared } from '../../../test-harness/jobs/queue-lock';
 import { setPermissions } from '../../../test-harness/permissions/grant';
+import { recordSignedAsks, signedLinkSpan, spanFitsAsk } from '../../../test-harness/storage/signed-links';
 import {
   adminDb,
   cleanup,
@@ -139,17 +140,21 @@ describe('EZD-2116 field task photos', () => {
   });
 
   it('AC-EZD-2116-1 opening one photo gives a fresh signed link of limited life to that file', async () => {
-    const r = await taskPhotoUrl(db(viewer), pA, task, changes[1]!);
+    // EZD-2202: the seconds asked for are recorded at the storage-js call; the token's exp - iat can be one more
+    // when the Storage service's two clock reads straddle a second (test-harness/storage/signed-links.ts).
+    const rec = recordSignedAsks(db(viewer));
+    let r: Awaited<ReturnType<typeof taskPhotoUrl>>;
+    try {
+      r = await taskPhotoUrl(db(viewer), pA, task, changes[1]!);
+    } finally {
+      rec.restore();
+    }
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.url).toContain(`field-photos/${changes[1]}.png`);
-    // The link carries a signed token whose expiry is TASK_PHOTO_SECONDS after it was made.
-    const token = new URL(r.url).searchParams.get('token')!;
-    const claims = JSON.parse(Buffer.from(token.split('.')[1]!, 'base64url').toString()) as {
-      iat: number;
-      exp: number;
-    };
-    expect(claims.exp - claims.iat).toBe(TASK_PHOTO_SECONDS);
+    // The link is asked for TASK_PHOTO_SECONDS, and its token's expiry matches that ask.
+    expect(rec.asked).toEqual([TASK_PHOTO_SECONDS]);
+    expect(spanFitsAsk(signedLinkSpan(r.url), TASK_PHOTO_SECONDS)).toBe(true);
     expect(TASK_PHOTO_SECONDS).toBe(300);
     expect((await fetch(r.url)).status).toBe(200);
     // A change id the task does not have opens nothing.
