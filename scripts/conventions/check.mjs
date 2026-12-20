@@ -117,7 +117,8 @@ function importsPackage(specs, name) {
 // ---------- docs/architecture.md Dependencies table ----------
 
 const ARCH = 'docs/architecture.md';
-const EXACT_VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
+// EZD-3093: or a GitHub source pinned to one full 40-hex commit (a package not on npm under its name).
+const EXACT_VERSION = /^(?:\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?|github:[\w.-]+\/[\w.-]+#[0-9a-f]{40})$/;
 
 function stripCell(cell) {
   return cell.replace(/`/g, '').trim();
@@ -151,7 +152,7 @@ function readDependenciesTable() {
       continue;
     }
     if (!EXACT_VERSION.test(version || '')) {
-      fail('C1', ARCH, `package ${name} has a non-exact Version "${version}" (one exact x.y.z required)`);
+      fail('C1', ARCH, `package ${name} has a non-exact Version "${version}" (one exact x.y.z, or github:owner/repo#<40-hex commit>, required)`);
     }
     rows.set(name, version);
   }

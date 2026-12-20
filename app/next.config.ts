@@ -54,6 +54,10 @@ const nextConfig: NextConfig = {
       '**/node_modules/{three-gpu-pathtracer,three-mesh-bvh}/src/**/*.js': {
         loaders: [path.join(__dirname, 'tools', 'pathtracer-three-loader.cjs')],
       },
+      // EZD-3093: the edge projection library (app/src/lazy/edge-projection/) the same way.
+      '**/node_modules/three-edge-projection/src/**/*.js': {
+        loaders: [path.join(__dirname, 'tools', 'pathtracer-three-loader.cjs')],
+      },
     },
   },
   // EZD-020 Step 5 (vault/plans/EZD-020.md): browser source maps for the entry contents check in the gate and CI
