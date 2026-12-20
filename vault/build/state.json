@@ -6575,7 +6575,7 @@
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -7710,12 +7710,28 @@
         {
           "pgid": 54495,
           "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 31455,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 31487,
+          "boot": "2026-12-18T14:23:06Z"
         }
       ]
     }
   },
   "advisories_checked_at": "2026-12-20T18:22:54Z",
-  "hold": {},
+  "hold": {
+    "EZD-3005": {
+      "holders": [
+        "EZD-3004"
+      ],
+      "ts": "2026-12-20T19:28:07Z",
+      "why": "needs a file held by EZD-3004"
+    }
+  },
   "perf_trend_at": "2026-12-19T23:53:38Z",
   "set_aside_history": [
     {
