@@ -6687,7 +6687,8 @@
     "EZD-2178": 3,
     "EZD-2180": 1,
     "EZD-2189": 1,
-    "EZD-2182": 3
+    "EZD-2182": 3,
+    "EZD-3042": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -7573,38 +7574,15 @@
       "reason": "could not create worktree",
       "try": 3,
       "model": "claude-opus-5-5"
+    },
+    "EZD-3042": {
+      "ts": "2026-12-20T10:08:38Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-3042": {
-      "lane": 1,
-      "title": "Same ten layers in 3D",
-      "started": "2026-12-20T05:39:19Z",
-      "develop": "ad7e92fbd",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 25678,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 67158,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 64838,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 27186,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 27210,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3028": {
       "lane": 2,
       "title": "Catalog electrical and plumbing data",
@@ -7630,6 +7608,32 @@
         },
         {
           "pgid": 78894,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3003": {
+      "lane": 3,
+      "title": "Project defaults: wall height, mounting heights, island height",
+      "started": "2026-12-20T09:33:05Z",
+      "develop": "644d05738",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 27677,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3092": {
+      "lane": 4,
+      "title": "Version compare lists and highlights added, removed and moved items",
+      "started": "2026-12-20T09:33:05Z",
+      "develop": "644d05738",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 27679,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
