@@ -1,7 +1,7 @@
 // Heavy-check slots (2026-11-16; Josh 2026-11-20). The build, scripts tests and e2e stretch of scripts/check.mjs runs on
 // at most `slots()` lanes at once. Slot 1 is <base>, slot n is <base>.n; each is a directory holding a `pid` file, and a
 // slot whose process is gone is taken back. Node built-ins only.
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pidAlive } from './pid.mjs';
 
@@ -44,3 +44,48 @@ export function holders(base, max = 4) {
   }
   return out;
 }
+
+// EZD-2204 (overwatch 2026-12-20): the ticket holding the merge turn (state.json `merge_turn`, EZD-2060) gets the next
+// free slot ahead of other waiting lanes. Each waiting check leaves a marker <base>.waiting/<pid> holding its ticket;
+// while the turn holder's marker is there (and its process lives), every other waiting lane leaves free slots alone.
+// Only the order of waiting lanes changes: a held slot is never taken back from a live check, and the cap stays `slots`.
+export const waitDir = (base) => `${base}.waiting`;
+
+export function markWaiting(base, ticket, pid = process.pid) {
+  mkdirSync(waitDir(base), { recursive: true });
+  writeFileSync(path.join(waitDir(base), String(pid)), `${ticket || ''}\n`);
+}
+
+export function unmarkWaiting(base, pid = process.pid) { rmSync(path.join(waitDir(base), String(pid)), { force: true }); }
+
+// The ticket holding the merge turn in a state.json, or '' when none (or the file cannot be read).
+export function turnHolder(stateFile) {
+  try { return String(JSON.parse(readFileSync(stateFile, 'utf8'))?.merge_turn?.ticket || ''); } catch { return ''; }
+}
+
+// True while a live process waits for a slot for ticket `holder`. Markers of ended processes are removed.
+export function holderWaits(base, holder) {
+  if (!holder) return false;
+  let names = [];
+  try { names = readdirSync(waitDir(base)); } catch { return false; }
+  for (const n of names) {
+    const pid = Number(n);
+    const f = path.join(waitDir(base), n);
+    if (!pid || !pidAlive(pid)) { rmSync(f, { force: true }); continue; }
+    let t = '';
+    try { t = readFileSync(f, 'utf8').trim(); } catch { continue; }
+    if (t === holder) return true;
+  }
+  return false;
+}
+
+// One attempt for a waiting check of `ticket`: null while another ticket holds the merge turn and its check waits for
+// a slot too (that check goes first); otherwise tryTake.
+export function takeInTurn(base, slots, label, { ticket, holder, pid = process.pid } = {}) {
+  if (holder && holder !== ticket && holderWaits(base, holder)) return null;
+  return tryTake(base, slots, label, pid);
+}
+
+// The loop.log line for a check that waited for a slot.
+export const waitLine = ({ ticket, held, secs }) =>
+  `${ticket || 'unknown ticket'} waited ${secs}s for a heavy-check slot (${held ? 'held the merge turn' : 'did not hold the merge turn'})`;

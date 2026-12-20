@@ -2,11 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { holders, release, slotPath, slotsFrom, tryTake } from '../heavy-lock.mjs';
+import { holderWaits, holders, markWaiting, release, slotPath, slotsFrom, takeInTurn, tryTake, turnHolder, unmarkWaiting, waitDir, waitLine } from '../heavy-lock.mjs';
 
 const tmp = () => mkdtempSync(path.join(os.tmpdir(), 'heavy-'));
 
@@ -91,15 +91,16 @@ function checkFixture() {
     PROBE_RECORD: record, PROBE_LOCK: lock };
   delete env.EZD_HEAVY_LOCK;
   delete env.NODE_TEST_CONTEXT; // so the check's own node --test runs the probe file, not as this runner's child
-  const run = () => {
-    const p = spawn(process.execPath, [path.join(ROOT, 'scripts/check.mjs'), work], { cwd: work, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  // EZD-2204: extra environment for one run (its ticket, a fast poll); none for the tests above.
+  const run = (extra = {}) => {
+    const p = spawn(process.execPath, [path.join(ROOT, 'scripts/check.mjs'), work], { cwd: work, env: { ...env, ...extra }, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     p.stdout.on('data', (b) => { out += b; });
     p.stderr.on('data', (b) => { out += b; });
     return { pid: String(p.pid), done: new Promise((resolve) => p.on('close', (code) => resolve({ code, out }))) };
   };
   const steps = () => readFileSync(record, 'utf8').trim().split('\n').filter(Boolean);
-  return { d, lock, run, steps };
+  return { d, work, lock, run, steps };
 }
 
 test('check.mjs takes the heavy lock just before build and releases it after e2e; the scripts tests run before it', async () => {
@@ -142,4 +143,138 @@ test('the running loop picks up a changed check.mjs at the next gate: each gate 
   const loop = readFileSync(path.join(ROOT, 'scripts/loop.mjs'), 'utf8');
   assert.match(loop, /runCheck\(\{[^}]*scripts\/check\.mjs/);
   assert.doesNotMatch(loop, /import[^;]*['"][./]*check\.mjs['"]/);
+});
+
+// EZD-2204 (overwatch 2026-12-20): the ticket holding the merge turn takes the next free slot ahead of other waiting
+// lanes. In the unit tests this test process plays every lane; live child processes stand in for other waiting lanes.
+const sleeper = () => spawn(process.execPath, ['-e', 'setTimeout(() => {}, 600000)'], { stdio: 'ignore' });
+const stop = (c) => { try { c.kill('SIGKILL'); } catch {} };
+
+// AC-EZD-2204-1: a freed slot goes to the waiting holder before any other waiting lane.
+test('a freed slot goes to the waiting merge-turn holder, not to another waiting lane that polls first', () => {
+  const d = tmp();
+  const h = sleeper();
+  try {
+    const base = path.join(d, 'lock');
+    const other = tryTake(base, 1, 'other lane');
+    markWaiting(base, 'EZD-H', h.pid);
+    markWaiting(base, 'EZD-X', process.pid);
+    release(other);
+    assert.equal(takeInTurn(base, 1, 'lane x', { ticket: 'EZD-X', holder: 'EZD-H' }), null, 'the other lane polls first and leaves the slot');
+    assert.equal(takeInTurn(base, 1, 'lane h', { ticket: 'EZD-H', holder: 'EZD-H', pid: h.pid }), base, 'the holder takes it');
+    unmarkWaiting(base, h.pid);
+    assert.equal(takeInTurn(base, 1, 'lane x', { ticket: 'EZD-X', holder: 'EZD-H' }), null, 'one slot: the holder has it');
+    release(base);
+    assert.equal(takeInTurn(base, 1, 'lane x', { ticket: 'EZD-X', holder: 'EZD-H' }), base, 'with the holder in, the other lane gets the next slot');
+  } finally { stop(h); rmSync(d, { recursive: true, force: true }); }
+});
+
+// AC-EZD-2204-2 (no holder: order as before); AC-EZD-2204-4 (never more lanes in the heavy stretch than heavy_slots).
+test('with no merge turn held, waiting lanes get slots as before: the first to poll takes it', () => {
+  const d = tmp();
+  const y = sleeper();
+  try {
+    const base = path.join(d, 'lock');
+    markWaiting(base, 'EZD-Y', y.pid);
+    markWaiting(base, 'EZD-X', process.pid);
+    assert.equal(takeInTurn(base, 2, 'lane x', { ticket: 'EZD-X', holder: '' }), base);
+    assert.equal(takeInTurn(base, 2, 'lane y', { ticket: 'EZD-Y', holder: '', pid: y.pid }), `${base}.2`);
+    assert.equal(takeInTurn(base, 2, 'lane z', { ticket: 'EZD-Z', holder: '' }), null, 'never more than heavy_slots');
+  } finally { stop(y); rmSync(d, { recursive: true, force: true }); }
+});
+
+// AC-EZD-2204-2: two slots, one holder.
+test('two slots, one holder: the holder takes the first slot that frees and the other slot is given as before', () => {
+  const d = tmp();
+  const h = sleeper();
+  try {
+    const base = path.join(d, 'lock');
+    const a = tryTake(base, 2, 'lane a');
+    const b = tryTake(base, 2, 'lane b');
+    markWaiting(base, 'EZD-H', h.pid);
+    markWaiting(base, 'EZD-X', process.pid);
+    release(b);
+    assert.equal(takeInTurn(base, 2, 'lane x', { ticket: 'EZD-X', holder: 'EZD-H' }), null);
+    assert.equal(takeInTurn(base, 2, 'lane h', { ticket: 'EZD-H', holder: 'EZD-H', pid: h.pid }), `${base}.2`);
+    unmarkWaiting(base, h.pid);
+    release(a);
+    assert.equal(takeInTurn(base, 2, 'lane x', { ticket: 'EZD-X', holder: 'EZD-H' }), base, 'the next slot goes to the first lane to poll');
+    assert.equal(holders(base).length, 2);
+  } finally { stop(h); rmSync(d, { recursive: true, force: true }); }
+});
+
+// AC-EZD-2204-3: a running heavy stretch is never made to give up its slot.
+test('a check already in its heavy stretch keeps its slot while the merge-turn holder waits', () => {
+  const d = tmp();
+  const h = sleeper();
+  try {
+    const base = path.join(d, 'lock');
+    tryTake(base, 2, 'lane a');
+    tryTake(base, 2, 'lane b');
+    const before = holders(base);
+    markWaiting(base, 'EZD-H', h.pid);
+    for (let i = 0; i < 3; i++) assert.equal(takeInTurn(base, 2, 'lane h', { ticket: 'EZD-H', holder: 'EZD-H', pid: h.pid }), null);
+    assert.deepEqual(holders(base), before, 'both running checks still hold their slots');
+  } finally { stop(h); rmSync(d, { recursive: true, force: true }); }
+});
+
+test('the holder goes first only while its check lives and waits; markers of ended checks are removed', async () => {
+  const d = tmp();
+  try {
+    const base = path.join(d, 'lock');
+    const gone = spawn(process.execPath, ['-e', '']);
+    await new Promise((r) => gone.on('exit', r));
+    markWaiting(base, 'EZD-H', gone.pid);
+    assert.equal(holderWaits(base, 'EZD-H'), false);
+    assert.equal(existsSync(path.join(waitDir(base), String(gone.pid))), false);
+    assert.equal(takeInTurn(base, 1, 'lane x', { ticket: 'EZD-X', holder: 'EZD-H' }), base, 'a holder not waiting for a slot holds nobody back');
+    const s = path.join(d, 'state.json');
+    writeFileSync(s, JSON.stringify({ merge_turn: { ticket: 'EZD-H', since: '2026-12-20T17:22:41Z', round: 1, held: [] } }));
+    assert.equal(turnHolder(s), 'EZD-H');
+    writeFileSync(s, JSON.stringify({ running: {} }));
+    assert.equal(turnHolder(s), '');
+    assert.equal(turnHolder(path.join(d, 'missing.json')), '');
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+// AC-EZD-2204-5: the loop.log line's wording.
+test('the wait line names the ticket, whether it held the merge turn, and the wait in seconds', () => {
+  assert.equal(waitLine({ ticket: 'EZD-3004', held: true, secs: 2280 }), 'EZD-3004 waited 2280s for a heavy-check slot (held the merge turn)');
+  assert.equal(waitLine({ ticket: 'EZD-3008', held: false, secs: 12 }), 'EZD-3008 waited 12s for a heavy-check slot (did not hold the merge turn)');
+});
+
+// AC-EZD-2204-1 and AC-EZD-2204-5 end to end: the real check.mjs, and one loop.log line per check that waited.
+test('check.mjs: the merge-turn holder that started waiting last builds first, and each wait is one loop.log line', async () => {
+  const f = checkFixture();
+  const build = path.join(f.work, 'vault/build');
+  mkdirSync(build, { recursive: true });
+  writeFileSync(path.join(build, 'state.json'), JSON.stringify({ merge_turn: { ticket: 'EZD-H', since: '2026-12-20T17:22:41Z', round: 1, held: [] } }));
+  const other = tryTake(f.lock, 1, 'other lane', process.pid);
+  const until = Date.now() + 90000;
+  const waitFor = async (ok, what) => { while (!ok()) { assert.ok(Date.now() < until, what); await new Promise((r) => setTimeout(r, 100)); } };
+  const waiting = (pid) => existsSync(path.join(waitDir(f.lock), pid));
+  try {
+    // Lane x polls 20 times as often as the holder: without the merge-turn order it would take the freed slot.
+    const x = f.run({ EZD_TICKET: 'EZD-X', EZD_HEAVY_POLL_MS: '50' });
+    await waitFor(() => waiting(x.pid), 'lane x waits for a slot');
+    const h = f.run({ EZD_TICKET: 'EZD-H', EZD_HEAVY_POLL_MS: '1000' });
+    await waitFor(() => waiting(h.pid), 'the holder waits for a slot');
+    await new Promise((r) => setTimeout(r, 1500));
+    release(other);
+    const [rx, rh] = await Promise.all([x.done, h.done]);
+    assert.equal(rx.code, 0, rx.out);
+    assert.equal(rh.code, 0, rh.out);
+    const builds = f.steps().filter((s) => s.startsWith('build '));
+    assert.deepEqual(builds, [`build ${h.pid}`, `build ${x.pid}`], 'the holder built first');
+    const lines = readFileSync(path.join(build, 'loop.log'), 'utf8').trim().split('\n');
+    assert.equal(lines.length, 2, lines.join('\n'));
+    const m = lines.map((l) => l.match(/^\[\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\] (EZD-[HX]) waited (\d+)s for a heavy-check slot \((held|did not hold) the merge turn\)$/));
+    assert.ok(m.every(Boolean), lines.join('\n'));
+    const by = Object.fromEntries(m.map((r) => [r[1], { secs: Number(r[2]), held: r[3] === 'held' }]));
+    assert.equal(by['EZD-H'].held, true);
+    assert.equal(by['EZD-X'].held, false);
+    assert.ok(by['EZD-H'].secs >= 1, 'the holder waited at least the 1.5 s the slot stayed held');
+    assert.ok(by['EZD-X'].secs >= by['EZD-H'].secs, 'lane x waited longer: it started first and built second');
+    assert.deepEqual(readdirSync(waitDir(f.lock)), [], 'no waiting marker is left');
+  } finally { release(other); rmSync(f.d, { recursive: true, force: true }); }
 });

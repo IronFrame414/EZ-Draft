@@ -9,10 +9,10 @@
 // database step (EZD-2069) writes its command, its first error line and its last 40 lines of output there.
 // Exit 0 = CHECK PASS.
 import { spawn, spawnSync } from 'node:child_process';
-import { createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { release, slotsFrom, tryTake } from './loop/heavy-lock.mjs';
+import { markWaiting, release, slotsFrom, takeInTurn, turnHolder, unmarkWaiting, waitLine } from './loop/heavy-lock.mjs';
 import { dockerConfig, waitForDocker } from './loop/docker-wait.mjs';
 import { freePort, listenerGroups, portConfig } from './loop/free-port.mjs';
 import { sendSignal, signalLogPath } from './loop/signal-log.mjs';
@@ -125,15 +125,33 @@ const heavyLock = path.join(os.tmpdir(), 'ezdraft-check-heavy.lock');
 // read from vault/build/config.json in the build loop's checkout (EZD_BUILD_ROOT) each time a check waits; default 1.
 const heavySlots = () => slotsFrom(path.join(process.env.EZD_BUILD_ROOT || dir, 'vault/build/config.json'));
 let heavyHeld = null;
+// EZD-2204: the ticket holding the merge turn (state.json in the build root) takes the next free slot before any
+// other waiting lane; the ticket is EZD_TICKET or the worktree folder's name. A check that waited writes one line to
+// the build root's vault/build/loop.log (when that folder exists): the ticket, whether it held the turn, the wait.
+const buildDir = path.join(process.env.EZD_BUILD_ROOT || dir, 'vault/build');
+const ticket = process.env.EZD_TICKET || path.basename(dir);
+const pollMs = () => { const n = Number(process.env.EZD_HEAVY_POLL_MS); return n > 0 ? n : 5000; };
 async function takeHeavy() {
   if (heavyHeld || process.env.EZD_HEAVY_LOCK === '0') return;
   let said = false;
-  for (;;) {
-    heavyHeld = tryTake(heavyLock, heavySlots(), `lane ${lane} ${dir}`);
-    if (heavyHeld) return;
-    if (!said) { console.log('wait another lane is running its build and e2e; waiting for it'); said = true; }
-    await new Promise((r) => setTimeout(r, 5000));
-  }
+  const started = Date.now();
+  markWaiting(heavyLock, ticket);
+  try {
+    for (;;) {
+      const holder = turnHolder(path.join(buildDir, 'state.json'));
+      heavyHeld = takeInTurn(heavyLock, heavySlots(), `lane ${lane} ${dir}`, { ticket, holder });
+      if (heavyHeld) {
+        if (said) {
+          const line = waitLine({ ticket, held: holder === ticket, secs: Math.round((Date.now() - started) / 1000) });
+          console.log(line);
+          try { if (existsSync(buildDir)) appendFileSync(path.join(buildDir, 'loop.log'), `[${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}] ${line}\n`); } catch {}
+        }
+        return;
+      }
+      if (!said) { console.log('wait another lane is running its build and e2e; waiting for it'); said = true; }
+      await new Promise((r) => setTimeout(r, pollMs()));
+    }
+  } finally { unmarkWaiting(heavyLock); }
 }
 function dropHeavy() { release(heavyHeld); heavyHeld = null; }
 
@@ -175,7 +193,7 @@ function stopSteps() {
   } catch {}
   return live;
 }
-process.on('exit', () => { stopSteps(); dropHeavy(); });
+process.on('exit', () => { stopSteps(); dropHeavy(); try { unmarkWaiting(heavyLock); } catch {} });
 for (const sig of ['SIGINT', 'SIGTERM']) {
   process.on(sig, () => {
     dropHeavy();
