@@ -271,4 +271,38 @@ test.describe('EZD-1004 3D section and display modes', () => {
     }
     await page.goto('about:blank');
   });
+
+  // EZD-3072 (AC-EZD-3072-3): Finishes is a labeled toggle, off for the session at first, with a focus ring; X-ray
+  // still works beside it.
+  test('Finishes: a labeled toggle with a pressed state and a focus ring; X-ray still works', async ({ page, signInAs }) => {
+    test.setTimeout(120_000);
+    await open3d(page, signInAs);
+    const finishes = tid(page, 'scene-3d-finishes');
+    await expect(finishes).toHaveAccessibleName('Finishes');
+    await expect(finishes).toHaveAttribute('aria-pressed', 'false');
+    const drawn = await frames(page);
+    await finishes.click();
+    await expect(finishes).toHaveAttribute('aria-pressed', 'true');
+    // The view is drawn again with the selections.
+    await expect.poll(() => frames(page)).toBeGreaterThan(drawn);
+    await finishes.click();
+    await expect(finishes).toHaveAttribute('aria-pressed', 'false');
+    // Keyboard focus draws the ring.
+    await tid(page, 'scene-3d-display-xray').focus();
+    await page.keyboard.press('Tab');
+    await expect(finishes).toBeFocused();
+    const ring = await finishes.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { style: s.outlineStyle, width: s.outlineWidth };
+    });
+    expect(ring).toEqual({ style: 'solid', width: '2px' });
+    // X-ray, finishes off and on.
+    await tid(page, 'scene-3d-display-xray').click();
+    await expect(tid(page, 'scene-3d-display-xray')).toHaveAttribute('aria-pressed', 'true');
+    expect(await displayMode(page)).toBe('xray');
+    await finishes.click();
+    expect(await displayMode(page)).toBe('xray');
+    await expect(tid(page, 'scene-3d-display-xray')).toHaveAttribute('aria-pressed', 'true');
+    await page.goto('about:blank');
+  });
 });

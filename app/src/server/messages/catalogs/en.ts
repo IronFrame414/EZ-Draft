@@ -1063,6 +1063,7 @@ export const en = {
   'office.scene3d.display.shaded': 'Shaded',
   'office.scene3d.display.lines': 'Lines',
   'office.scene3d.display.xray': 'X-ray',
+  'office.scene3d.finishes': 'Finishes',
   // EZD-1003 (S07 Controls "Walk", "Look up", "Control hint strip"; board S07ThreeD; assumptions EZD-1003): in the 3D
   // screen's lazy slice (scene3d_layers prefix, loaded with the scene), so the editor page sends none of them.
   'office.scene3d_layers.cam.orbit': 'Orbit',

@@ -273,6 +273,8 @@ test.describe('EZD-1001c 3D cabinets, fixtures, devices and finishes', () => {
     }, KITCHEN);
 
     await open3dTab(page);
+    // EZD-3072: selections show only with finishes on.
+    await tid(page, 'scene-3d-finishes').click();
 
     // AC-EZD-1001c-1: one group per cabinet, top, fixture, device and shower; the catalog is asked once per item and
     // nothing is textured while its answers are out.

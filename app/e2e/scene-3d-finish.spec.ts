@@ -96,6 +96,9 @@ function box() {
 // Opens 3D and returns the page point of a model point on the 3D canvas.
 async function open3d(page: Page) {
   await open3dTab(page);
+  // EZD-3072: selections show only with finishes on.
+  await tid(page, 'scene-3d-finishes').click();
+  await expect(tid(page, 'scene-3d-finishes')).toHaveAttribute('aria-pressed', 'true');
 }
 
 async function pagePoint(page: Page, p: [number, number, number]) {

@@ -71,14 +71,16 @@ describe('EZD-1004 the 3D display modes', () => {
     scene.dispose();
   });
 
-  it('Lines draws edge lines only: no surface is drawn and every mesh has its edges', () => {
+  // EZD-3072: the Lines style now draws opaque white faces with the edges (2.5D build spec "3D view"), not edges only.
+  it('Lines draws white faces and every mesh has its edges', () => {
     const scene = createScene3d({ store: room() });
     const invalidate = vi.fn();
     scene.setInvalidate(invalidate);
     scene.display.set('lines');
     expect(scene.display.mode()).toBe('lines');
     for (const id of WALLS) {
-      expect(materialOf(scene.meshOf(id)).visible).toBe(false);
+      expect(materialOf(scene.meshOf(id)).visible).toBe(true);
+      expect(materialOf(scene.meshOf(id)).depthWrite).toBe(true);
       const edges = edgesOf(scene.meshOf(id));
       expect(edges).toHaveLength(1);
       expect(edges[0]!.visible).toBe(true);

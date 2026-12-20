@@ -17,6 +17,9 @@
 // button": "On the 3D toolbar, iPad only (same rule as EZD-1105), with Run fast renders; icon auto_awesome ... Opens
 // setup with the current camera and Fast selected; the user still presses Generate. Works without a keyboard"): with
 // `render` (the project), the toolbar ends with Fast render on an iPad for a member who may run Fast renders.
+// EZD-3072 (2.5D build spec "3D view": "Selections and colors show only when the user turns on finishes";
+// vault/build/assumptions/EZD-3072.md): the display group ends with Finishes after a divider, a toggle that is not
+// pressed when the session's scene is made.
 import {
   useCallback,
   useEffect,
@@ -223,96 +226,26 @@ export function Toolbar3d({
   const on = useSyncExternalStore(section.subscribe, section.on, () => false);
   const flipped = useSyncExternalStore(section.subscribe, section.flipped, () => false);
   const mode = useSyncExternalStore(display.subscribe, display.mode, () => 'shaded' as const);
+  const finishes = useSyncExternalStore(display.subscribe, display.finishes, () => false);
   const camera = useCameraMode(scene);
   const nav = scene.navigation;
   return (
     <>
-      <div
-        className={styles.toolbar}
-        role="toolbar"
-        aria-label={t('office.scene3d.toolbar')}
-        data-testid="scene-3d-toolbar"
-      >
-        <button
-          type="button"
-          className={styles.tool}
-          aria-pressed={camera === 'orbit'}
-          data-testid="scene-3d-orbit"
-          onClick={() => nav.orbitMode()}
+      {/* EZD-3072: the toolbar and the display group share one row; on a canvas too narrow for both (iPad with a
+          side panel open) the display group wraps under the toolbar, at the left, clear of the view cube. */}
+      <div className={styles.bar}>
+        <div
+          className={styles.toolbar}
+          role="toolbar"
+          aria-label={t('office.scene3d.toolbar')}
+          data-testid="scene-3d-toolbar"
         >
-          <svg
-            className={styles.toolIcon}
-            viewBox="0 0 16 16"
-            width={16}
-            height={16}
-            aria-hidden="true"
-          >
-            <path d="M13.5 8A5.5 5.5 0 1 1 11.6 3.8M13.5 2.5v3h-3" />
-          </svg>
-          {t('office.scene3d_layers.cam.orbit')}
-        </button>
-        <button
-          type="button"
-          className={styles.tool}
-          aria-pressed={camera === 'walk'}
-          data-testid="scene-3d-walk"
-          onClick={() => nav.walk()}
-        >
-          <svg
-            className={styles.toolIcon}
-            viewBox="0 0 16 16"
-            width={16}
-            height={16}
-            aria-hidden="true"
-          >
-            <path d="M8.5 2.5a1 1 0 1 0 0 .1M7.5 5l-2 3 2 1v4.5M7.5 5l2 2.5 2 .5M7.5 9.5 5 14" />
-          </svg>
-          {t('office.scene3d_layers.cam.walk')}
-        </button>
-        <button
-          type="button"
-          className={styles.tool}
-          data-testid="scene-3d-look-up"
-          onClick={() => nav.lookUp()}
-        >
-          <svg
-            className={styles.toolIcon}
-            viewBox="0 0 16 16"
-            width={16}
-            height={16}
-            aria-hidden="true"
-          >
-            <path d="M8 14V2.5M4 6.5l4-4 4 4" />
-          </svg>
-          {t('office.scene3d_layers.cam.look_up')}
-        </button>
-        <span className={styles.divider} aria-hidden="true" />
-        <button
-          type="button"
-          className={styles.tool}
-          aria-pressed={on}
-          data-testid="scene-3d-section"
-          onClick={() => section.toggle()}
-        >
-          <svg
-            className={styles.toolIcon}
-            viewBox="0 0 16 16"
-            width={16}
-            height={16}
-            aria-hidden="true"
-          >
-            <path d="M2.5 3.5h4v9h-4zM9.5 3.5h4v9h-4" />
-            <path d="M8 1.5v13" />
-          </svg>
-          {t('office.scene3d.section')}
-        </button>
-        {on ? (
           <button
             type="button"
             className={styles.tool}
-            aria-pressed={flipped}
-            data-testid="scene-3d-section-flip"
-            onClick={() => section.flip()}
+            aria-pressed={camera === 'orbit'}
+            data-testid="scene-3d-orbit"
+            onClick={() => nav.orbitMode()}
           >
             <svg
               className={styles.toolIcon}
@@ -321,48 +254,133 @@ export function Toolbar3d({
               height={16}
               aria-hidden="true"
             >
-              <path d="M8 1.5v13M6 4.5 2.5 8 6 11.5M10 4.5 13.5 8 10 11.5" />
+              <path d="M13.5 8A5.5 5.5 0 1 1 11.6 3.8M13.5 2.5v3h-3" />
             </svg>
-            {t('office.scene3d.flip')}
+            {t('office.scene3d_layers.cam.orbit')}
           </button>
-        ) : null}
-        {children ? (
-          <>
-            <span className={styles.divider} aria-hidden="true" />
-            {children}
-          </>
-        ) : null}
-        {ar ? (
-          <LazyViewInAr
-            projectId={ar.projectId}
-            model={ar.model}
-            labels={AR_LABELS}
-            className={styles.tool}
-            before={<span className={styles.divider} aria-hidden="true" />}
-            iconClassName={styles.toolIcon}
-            showLabel
-          />
-        ) : null}
-        {render ? <FastRenderButton scene={scene} projectId={render.projectId} /> : null}
-      </div>
-      <div
-        className={styles.modes}
-        role="group"
-        aria-label={t('office.scene3d.display_mode')}
-        data-testid="scene-3d-display"
-      >
-        {DISPLAY_MODES.map((m) => (
           <button
-            key={m}
             type="button"
             className={styles.tool}
-            aria-pressed={mode === m}
-            data-testid={`scene-3d-display-${m}`}
-            onClick={() => display.set(m)}
+            aria-pressed={camera === 'walk'}
+            data-testid="scene-3d-walk"
+            onClick={() => nav.walk()}
           >
-            {t(`office.scene3d.display.${m}`)}
+            <svg
+              className={styles.toolIcon}
+              viewBox="0 0 16 16"
+              width={16}
+              height={16}
+              aria-hidden="true"
+            >
+              <path d="M8.5 2.5a1 1 0 1 0 0 .1M7.5 5l-2 3 2 1v4.5M7.5 5l2 2.5 2 .5M7.5 9.5 5 14" />
+            </svg>
+            {t('office.scene3d_layers.cam.walk')}
           </button>
-        ))}
+          <button
+            type="button"
+            className={styles.tool}
+            data-testid="scene-3d-look-up"
+            onClick={() => nav.lookUp()}
+          >
+            <svg
+              className={styles.toolIcon}
+              viewBox="0 0 16 16"
+              width={16}
+              height={16}
+              aria-hidden="true"
+            >
+              <path d="M8 14V2.5M4 6.5l4-4 4 4" />
+            </svg>
+            {t('office.scene3d_layers.cam.look_up')}
+          </button>
+          <span className={styles.divider} aria-hidden="true" />
+          <button
+            type="button"
+            className={styles.tool}
+            aria-pressed={on}
+            data-testid="scene-3d-section"
+            onClick={() => section.toggle()}
+          >
+            <svg
+              className={styles.toolIcon}
+              viewBox="0 0 16 16"
+              width={16}
+              height={16}
+              aria-hidden="true"
+            >
+              <path d="M2.5 3.5h4v9h-4zM9.5 3.5h4v9h-4" />
+              <path d="M8 1.5v13" />
+            </svg>
+            {t('office.scene3d.section')}
+          </button>
+          {on ? (
+            <button
+              type="button"
+              className={styles.tool}
+              aria-pressed={flipped}
+              data-testid="scene-3d-section-flip"
+              onClick={() => section.flip()}
+            >
+              <svg
+                className={styles.toolIcon}
+                viewBox="0 0 16 16"
+                width={16}
+                height={16}
+                aria-hidden="true"
+              >
+                <path d="M8 1.5v13M6 4.5 2.5 8 6 11.5M10 4.5 13.5 8 10 11.5" />
+              </svg>
+              {t('office.scene3d.flip')}
+            </button>
+          ) : null}
+          {children ? (
+            <>
+              <span className={styles.divider} aria-hidden="true" />
+              {children}
+            </>
+          ) : null}
+          {ar ? (
+            <LazyViewInAr
+              projectId={ar.projectId}
+              model={ar.model}
+              labels={AR_LABELS}
+              className={styles.tool}
+              before={<span className={styles.divider} aria-hidden="true" />}
+              iconClassName={styles.toolIcon}
+              showLabel
+            />
+          ) : null}
+          {render ? <FastRenderButton scene={scene} projectId={render.projectId} /> : null}
+        </div>
+        <div
+          className={styles.modes}
+          role="group"
+          aria-label={t('office.scene3d.display_mode')}
+          data-testid="scene-3d-display"
+        >
+          {DISPLAY_MODES.map((m) => (
+            <button
+              key={m}
+              type="button"
+              className={styles.tool}
+              aria-pressed={mode === m}
+              data-testid={`scene-3d-display-${m}`}
+              onClick={() => display.set(m)}
+            >
+              {t(`office.scene3d.display.${m}`)}
+            </button>
+          ))}
+          <span className={styles.divider} aria-hidden="true" />
+          <button
+            type="button"
+            className={styles.tool}
+            aria-pressed={finishes}
+            data-testid="scene-3d-finishes"
+            onClick={() => display.setFinishes(!finishes)}
+          >
+            {t('office.scene3d.finishes')}
+          </button>
+        </div>
       </div>
       {on ? <SectionHandle scene={scene} /> : null}
     </>

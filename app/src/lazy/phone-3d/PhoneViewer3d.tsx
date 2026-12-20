@@ -199,6 +199,9 @@ function Viewer({
   useEffect(() => {
     let live = true;
     const scene = mod.createScene3d(controllers, meshUrl, null);
+    // EZD-3072: the phone viewer has no Finishes toggle, so it keeps the selections and colours it always showed
+    // (vault/build/assumptions/EZD-3072.md).
+    scene.display.setFinishes(true);
     // EZD-1405: the field pack shows no saved views.
     const views = inField ? null : mod.createViews3d(scene, projectId);
     if (views !== null) void views.load();

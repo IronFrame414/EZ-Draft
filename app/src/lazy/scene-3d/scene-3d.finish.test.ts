@@ -105,6 +105,8 @@ describe('EZD-1007 a finish on a wall face, floor or ceiling', () => {
     const catalog = stubCatalog();
     const store = createModelStore({ objects: model() });
     const scene = createScene3d({ store, finishes: catalog.finishes });
+    // EZD-3072: selections show only with finishes on.
+    scene.display.setFinishes(true);
     expect(scene.finishShown(A, 'right')).toBe(false);
     expect(catalog.asked).toEqual([]);
 
@@ -140,6 +142,8 @@ describe('EZD-1007 a finish on a wall face, floor or ceiling', () => {
     const catalog = stubCatalog();
     const store = createModelStore({ objects: model({ left: CAT2, right: null }) });
     const scene = createScene3d({ store, finishes: catalog.finishes });
+    // EZD-3072: selections show only with finishes on.
+    scene.display.setFinishes(true);
     await catalog.arrive();
     const skin = skinOf(scene, A, 'left')!;
     expect(xs(skin)).toEqual([-FINISH_SKIN_IN]);
@@ -171,6 +175,8 @@ describe('EZD-1007 a finish on a wall face, floor or ceiling', () => {
       objects: model(undefined, roomValue({ floorFinishItemId: CAT1, ceilingFinishItemId: CAT2 })),
     });
     const scene = createScene3d({ store, finishes: catalog.finishes });
+    // EZD-3072: selections show only with finishes on.
+    scene.display.setFinishes(true);
     expect(scene.finishShown(ROOM, 'floor')).toBe(false);
     await catalog.arrive();
     expect(scene.finishShown(ROOM, 'floor')).toBe(true);
@@ -194,6 +200,8 @@ describe('EZD-1007 a floor finish is under no layer row', () => {
       objects: model({ left: null, right: CAT1 }, roomValue({ floorFinishItemId: CAT1 })),
     });
     const scene = createScene3d({ store, finishes: catalog.finishes });
+    // EZD-3072: selections show only with finishes on.
+    scene.display.setFinishes(true);
     await catalog.arrive();
     const floor = () => (scene.meshOf(ROOM) as Mesh).material as MeshLambertMaterial;
     const skin = () => skinOf(scene, A, 'right')!.material as MeshLambertMaterial;

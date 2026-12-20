@@ -120,6 +120,9 @@ export async function buildExportScene(objects: Objects): Promise<Scene> {
     store: { getState: () => ({ objects }), subscribe: () => () => {} },
     phase: proposedFilter,
   });
+  // EZD-3072: the model files keep the objects' own colours, not the 3D view's finishes-off gray
+  // (vault/build/assumptions/EZD-3072.md).
+  scene3d.display.setFinishes(true);
   try {
     const root = scene3d.object;
     root.updateMatrixWorld(true);

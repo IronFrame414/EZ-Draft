@@ -98,6 +98,8 @@ async function openKitchen(page: Page, signInAs: (email: string) => Promise<unkn
     );
   }, KITCHEN);
   await open3dTab(page);
+  // EZD-3072: selections show only with finishes on.
+  await tid(page, 'scene-3d-finishes').click();
   // Full detail first: the two catalog textures, at the device's pixel ratio, no warning.
   await expect.poll(async () => (await stats3d(page))!.textured).toBe(2);
   const before = await memory(page);

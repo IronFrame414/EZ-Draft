@@ -148,6 +148,8 @@ describe('EZD-1005 3D layers', () => {
       store: createModelStore({ objects: fixture([[BEAM, beamValue(CAT)]]) }),
       finishes,
     });
+    // EZD-3072: selections show only with finishes on.
+    scene.display.setFinishes(true);
     scene.layers.set('ceiling', { opacity: 0.5 });
     for (const go of waiting.splice(0)) go();
     await settle();

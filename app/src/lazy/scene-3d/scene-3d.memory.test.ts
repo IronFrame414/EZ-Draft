@@ -81,6 +81,8 @@ describe('EZD-1015 the 3D lighter mode', () => {
       finishes: catalog.finishes,
       memory: guard,
     });
+    // EZD-3072: selections show only with finishes on.
+    scene.display.setFinishes(true);
     await settle();
     const worn = materialOf(scene.meshOf(B36));
     const texture = worn.map!;
@@ -164,6 +166,8 @@ describe('EZD-1015 the 3D lighter mode', () => {
       finishes: catalog.finishes,
       memory: guard,
     });
+    // EZD-3072: selections show only with finishes on.
+    scene.display.setFinishes(true);
     await settle();
     guard.contextLost();
     expect(catalog.asked).toHaveLength(3);
