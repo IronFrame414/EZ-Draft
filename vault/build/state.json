@@ -1013,7 +1013,8 @@
     "EZD-3035",
     "EZD-3027",
     "EZD-3093",
-    "EZD-3074"
+    "EZD-3074",
+    "EZD-3067"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6499,6 +6500,14 @@
       "ts": "2026-12-20T08:29:33Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-3067",
+      "title": "Status bar model counts, and the live length in the hint bar",
+      "commit": "561817e41",
+      "ts": "2026-12-20T09:32:57Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -7567,31 +7576,6 @@
     }
   },
   "running": {
-    "EZD-3067": {
-      "lane": 3,
-      "title": "Status bar model counts, and the live length in the hint bar",
-      "started": "2026-12-20T05:01:28Z",
-      "develop": "a9501be5c",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 62906,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 98695,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 82601,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 82681,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3042": {
       "lane": 1,
       "title": "Same ten layers in 3D",
@@ -7610,6 +7594,14 @@
         {
           "pgid": 64838,
           "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 27186,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 27210,
+          "boot": "2026-12-18T14:23:06Z"
         }
       ]
     },
@@ -7621,10 +7613,6 @@
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 22645,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
           "pgid": 57296,
           "boot": "2026-12-18T14:23:06Z"
         },
@@ -7634,6 +7622,14 @@
         },
         {
           "pgid": 58405,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 78872,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 78894,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
