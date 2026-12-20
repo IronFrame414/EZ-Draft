@@ -14,6 +14,8 @@
 // - AC-5: the fixture's not-read entities (architect-plan.dxf.expected.json notRead) show in the status bar as
 //   "Not drawn" with "{n} entity · {t} type", and the popover lists "{n} entity of type {X} not drawn".
 // No import.meta or __dirname (L-017).
+// EZD-2201 (AC-EZD-2201-3): this spec passes 20 runs in a row with 4 workers, with no longer timeout and no retry; its
+// jobs finish on screen even when every live job message is lost (lib/jobs/quiet-reads.ts).
 import type { Page } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';

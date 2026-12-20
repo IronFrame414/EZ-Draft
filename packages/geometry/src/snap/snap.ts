@@ -9,9 +9,13 @@ import type { WallSnapIndex } from './wall-snap-index';
 export const SNAP_KINDS = ['endpoint', 'midpoint', 'face', 'angle', 'increment'] as const;
 export type SnapKind = (typeof SNAP_KINDS)[number];
 
+// Midpoint and face capture (and the other tools' screen capture) stay at 10 screen pixels.
 export const SNAP_CAPTURE_PX = 10;
-export const SNAP_CAPTURE_DEG = 5;
-export const DEFAULT_SNAP_INCREMENT_IN = 0.5;
+// EZD-3025 (2.5D build spec "Snapping"): wall endpoints within 6" of model distance whatever the zoom, angles within
+// 8 degrees of the four square directions (0, 90, 180, 270) from the reference direction, and a 1" grid.
+export const SNAP_ENDPOINT_CAPTURE_IN = 6;
+export const SNAP_CAPTURE_DEG = 8;
+export const DEFAULT_SNAP_INCREMENT_IN = 1;
 
 export type SnapSettings = {
   endpoints: boolean;
@@ -57,7 +61,10 @@ function nearestOnSegment(seg: WallLine, c: Point): Point {
   const dx = seg.end.x - seg.start.x;
   const dy = seg.end.y - seg.start.y;
   const len2 = dx * dx + dy * dy;
-  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((c.x - seg.start.x) * dx + (c.y - seg.start.y) * dy) / len2));
+  const t =
+    len2 === 0
+      ? 0
+      : Math.max(0, Math.min(1, ((c.x - seg.start.x) * dx + (c.y - seg.start.y) * dy) / len2));
   return { x: seg.start.x + t * dx, y: seg.start.y + t * dy };
 }
 
@@ -68,22 +75,13 @@ function better(best: Candidate | null, point: Point, wallId: string, cursor: Po
 
 // Exact (cos, sin) of the snapped turn angle m (degrees).
 function exactCs(m: number): [number, number] {
-  const h = Math.SQRT1_2;
   switch (m) {
     case 0:
       return [1, 0];
-    case 45:
-      return [h, h];
-    case -45:
-      return [h, -h];
     case 90:
       return [0, 1];
     case -90:
       return [0, -1];
-    case 135:
-      return [-h, h];
-    case -135:
-      return [-h, -h];
     default:
       return [-1, 0];
   }
@@ -99,8 +97,14 @@ export function snap(index: WallSnapIndex, request: SnapRequest): SnapResult {
   const anchor = finitePoint(request.anchor) ? request.anchor : null;
   const exclude = new Set(request.excludeIds ?? []);
 
-  const r = SNAP_CAPTURE_PX / pixelsPerInch;
-  const ids = index.spatial.query({ minX: cursor.x - r, minY: cursor.y - r, maxX: cursor.x + r, maxY: cursor.y + r });
+  // The search reaches the larger of the endpoint distance and the screen capture; each kind is checked below.
+  const r = Math.max(SNAP_ENDPOINT_CAPTURE_IN, SNAP_CAPTURE_PX / pixelsPerInch);
+  const ids = index.spatial.query({
+    minX: cursor.x - r,
+    minY: cursor.y - r,
+    maxX: cursor.x + r,
+    maxY: cursor.y + r,
+  });
   let endpoint: Candidate | null = null;
   let midpoint: Candidate | null = null;
   let face: Candidate | null = null;
@@ -114,7 +118,12 @@ export function snap(index: WallSnapIndex, request: SnapRequest): SnapResult {
       endpoint = better(endpoint, { x: end.x, y: end.y }, id, cursor);
     }
     if (settings.midpoints) {
-      midpoint = better(midpoint, { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }, id, cursor);
+      midpoint = better(
+        midpoint,
+        { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 },
+        id,
+        cursor,
+      );
     }
     if (settings.faces) {
       const faces = wallFaceLines(wall.data);
@@ -141,7 +150,11 @@ export function snap(index: WallSnapIndex, request: SnapRequest): SnapResult {
     [face, 'face'],
   ];
   for (const [cand, kind] of ranked) {
-    if (cand && cand.dist * pixelsPerInch <= SNAP_CAPTURE_PX) {
+    const inReach =
+      kind === 'endpoint'
+        ? cand !== null && cand.dist <= SNAP_ENDPOINT_CAPTURE_IN
+        : cand !== null && cand.dist * pixelsPerInch <= SNAP_CAPTURE_PX;
+    if (cand && inReach) {
       return { point: { x: cand.point.x, y: cand.point.y }, kind, wallId: cand.wallId };
     }
   }
@@ -177,7 +190,7 @@ export function snap(index: WallSnapIndex, request: SnapRequest): SnapResult {
     let delta = ((Math.atan2(vy, vx) - Math.atan2(ref.y, ref.x)) * 180) / Math.PI;
     while (delta > 180) delta -= 360;
     while (delta <= -180) delta += 360;
-    const m = Math.round(delta / 45) * 45;
+    const m = Math.round(delta / 90) * 90;
     if (Math.abs(delta - m) <= SNAP_CAPTURE_DEG && !(Math.abs(m) === 180 && hasRef)) {
       const [c, s] = exactCs(m);
       ux = c * ref.x - s * ref.y;

@@ -204,8 +204,11 @@ export function previewShape(
 
 /**
  * The snapped point under the cursor (the plan's snap order): an endpoint, then a midpoint of the detail's shapes
- * within 10 px, then 90/45° from `anchor` and the 1/2" increment; on the 1/16" grain.
+ * within 10 px, then the square directions from `anchor` (EZD-3025: 0, 90, 180, 270 within 8°) and the 1/2"
+ * increment; on the 1/16" grain.
  */
+const DETAIL_SNAP_SETTINGS = Object.freeze({ ...DEFAULT_SNAP_SETTINGS, incrementIn: 0.5 });
+
 export function snapDetail(
   shapes: readonly DetailShape[],
   cursor: Point,
@@ -231,7 +234,8 @@ export function snapDetail(
     pixelsPerInch: ppi,
     anchor,
     referenceDirection: null,
-    settings: DEFAULT_SNAP_SETTINGS,
+    // EZD-3025: the model's 1" grid is for plan drawing; a detail keeps its 1/2" increment.
+    settings: DETAIL_SNAP_SETTINGS,
   });
   return pointToGrain(result.point);
 }

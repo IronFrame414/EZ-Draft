@@ -156,16 +156,16 @@ describe('EZD-309 handles and drags', () => {
   });
 });
 
-describe('EZD-309 snaps as in the Plan editor (EZD-206: endpoint within 10 px, else 1/2" increments)', () => {
+describe('EZD-309 snaps as in the Plan editor (EZD-206, EZD-3025: endpoint within 6", else 1" increments)', () => {
   it('a dragged wall end snaps to another wall’s end within 10 px', () => {
     // At 2 px per inch, (144.3, 119.8) is 0.36 in = 0.7 px from w2's start (144, 120).
     const r = snapHandle(ITEMS, W3, 'end', { x: 144.3, y: 119.8 }, 2);
     expect(r).toEqual({ point: { x: 144, y: 120 }, kind: 'endpoint' });
   });
 
-  it('a room corner far from every wall rounds to 1/2"', () => {
-    const r = snapHandle(ITEMS, ROOM, 'corner0', { x: 60.2, y: 60.3 }, 2);
-    expect(r).toEqual({ point: { x: 60, y: 60.5 }, kind: 'increment' });
+  it('a room corner far from every wall rounds to 1"', () => {
+    const r = snapHandle(ITEMS, ROOM, 'corner0', { x: 60.2, y: 60.6 }, 2);
+    expect(r).toEqual({ point: { x: 60, y: 61 }, kind: 'increment' });
   });
 });
 

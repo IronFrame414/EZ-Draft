@@ -1005,7 +1005,13 @@
     "EZD-2163",
     "EZD-2185",
     "EZD-2200",
-    "EZD-3001"
+    "EZD-3001",
+    "EZD-2202",
+    "EZD-2201",
+    "EZD-3002",
+    "EZD-3025",
+    "EZD-3035",
+    "EZD-3027"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6427,6 +6433,54 @@
       "ts": "2026-12-19T23:53:30Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2202",
+      "title": "Fix: the client sheet link test fails when a signed link is made across a second boundary (901 against 900)",
+      "commit": "3c2c30c89",
+      "ts": "2026-12-20T01:11:06Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2201",
+      "title": "Fix: the page can miss every live message about a job, so a finished reference or comparison stays \"queued\" or \"running\" on screen",
+      "commit": "4b802c56f",
+      "ts": "2026-12-20T02:38:17Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3002",
+      "title": "Benchmark model of 40 walls and 300 items",
+      "commit": "67611f0d6",
+      "ts": "2026-12-20T04:25:30Z",
+      "kind": "ticket",
+      "lane": 4
+    },
+    {
+      "id": "EZD-3025",
+      "title": "Snap values: 1\" grid, endpoints within 6\", 8 degrees of square, and a hold key to turn snapping off",
+      "commit": "6ce08dd54",
+      "ts": "2026-12-20T05:01:21Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-3035",
+      "title": "One list of ten layers and the layer of every object type",
+      "commit": "988e772f2",
+      "ts": "2026-12-20T05:38:08Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3027",
+      "title": "Catalog item view data: shape, symbols per sheet, elevation symbol, default size and mounting height, discipline and layer",
+      "commit": "055e86831",
+      "ts": "2026-12-20T06:18:46Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -7495,57 +7549,53 @@
     }
   },
   "running": {
-    "EZD-2201": {
-      "lane": 1,
-      "title": "Fix: the page can miss every live message about a job, so a finished reference or comparison stays \"queued\" or \"running\" on screen",
-      "started": "2026-12-19T22:53:25Z",
-      "develop": "1cd568227",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 88922,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 84600,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
-    "EZD-2202": {
-      "lane": 2,
-      "title": "Fix: the client sheet link test fails when a signed link is made across a second boundary (901 against 900)",
-      "started": "2026-12-19T22:53:25Z",
-      "develop": "1cd568227",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 88924,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 21025,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
-    "EZD-3002": {
+    "EZD-3093": {
       "lane": 4,
-      "title": "Benchmark model of 40 walls and 300 items",
-      "started": "2026-12-19T22:53:42Z",
-      "develop": "1cd568227",
+      "title": "Trial: edge projection library on the sample kitchen",
+      "started": "2026-12-20T04:25:37Z",
+      "develop": "3c6905815",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 89337,
+          "pgid": 90466,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3067": {
+      "lane": 3,
+      "title": "Status bar model counts, and the live length in the hint bar",
+      "started": "2026-12-20T05:01:28Z",
+      "develop": "a9501be5c",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 62906,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 98695,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3042": {
+      "lane": 1,
+      "title": "Same ten layers in 3D",
+      "started": "2026-12-20T05:39:19Z",
+      "develop": "ad7e92fbd",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 25678,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-19T23:02:43Z",
+  "advisories_checked_at": "2026-12-20T05:38:16Z",
   "hold": {},
-  "perf_trend_at": "2026-12-18T23:01:00Z",
+  "perf_trend_at": "2026-12-19T23:53:38Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",

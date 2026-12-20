@@ -120,8 +120,8 @@ describe('AC-EZD-1602-1 a dragged sink snaps to the sink base', () => {
   });
 
   it('a sink over a plain base box does not snap to it; off every box it takes the snapped point, facing down', () => {
-    const onBase = placedData(placeCatalogItem(item({}), { x: 10.25, y: 10.25 }, ctx()))!;
-    expect(onBase.geometry.center).toEqual({ x: 10.5, y: 10.5 });
+    const onBase = placedData(placeCatalogItem(item({}), { x: 10.4, y: 10.6 }, ctx()))!;
+    expect(onBase.geometry.center).toEqual({ x: 10, y: 11 });
     const open = placedData(placeCatalogItem(item({}), { x: 200.2, y: 150.1 }, ctx()))!;
     expect(open.geometry.center).toEqual({ x: 200, y: 150 });
     expect(open.geometry.axis).toEqual({ x: 1, y: 0 });

@@ -126,7 +126,7 @@ describe('EZD-116 registry (AC-EZD-116-2)', () => {
   it('carries the sourced defaults and leaves owner-entered rows empty', () => {
     expect(row('cabinet_autofill_increment').default).toBe(3);
     expect(row('countertop_increment').default).toBe(0.5);
-    expect(row('snap_increment').default).toBe(0.5);
+    expect(row('snap_increment').default).toBe(1);
     expect(row('plan_dimension_rounding').default).toBe(0.5);
     expect(row('detail_dimension_rounding').default).toBe(1 / 16);
     expect(row('ipad_input').default).toBe('finger');

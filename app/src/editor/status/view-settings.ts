@@ -16,11 +16,31 @@ export const SNAP_INCREMENTS_IN = [0.0625, 0.125, 0.25, 0.5, 1, 6, 12] as const;
 export type SnapToggle = 'endpoints' | 'midpoints' | 'angles' | 'faces';
 
 export type SnapSettingsStore = {
+  /** The user's stored choices; holding the key never changes them. */
   get(): Readonly<SnapSettings>;
   setToggle(kind: SnapToggle, on: boolean): void;
   setIncrement(inches: number): void;
   subscribe(listener: () => void): () => void;
+  /** EZD-3025: whether the snap-off key (Alt, Option on a Mac) is held. */
+  held(): boolean;
+  setHeld(on: boolean): void;
+  /** The settings the tools snap with: every snap off while the key is held, else the stored choices. */
+  effective(): Readonly<SnapSettings>;
 };
+
+// EZD-3025 (2.5D build spec "Snapping": holding a modifier key turns snapping off): with every snap and the
+// increment off, the snap returns the pointer's point as it is, unrounded.
+export const SNAP_OFF_SETTINGS: Readonly<SnapSettings> = Object.freeze({
+  ...DEFAULT_SNAP_SETTINGS,
+  endpoints: false,
+  midpoints: false,
+  faces: false,
+  angles: false,
+  increment: false,
+});
+
+// The key that turns snapping off while held (vault/build/assumptions/EZD-3025.md).
+export const SNAP_HOLD_KEY = 'Alt';
 
 const INCREMENT_LABELS: ReadonlyMap<number, string> = new Map([
   [0.0625, '1/16"'],
@@ -49,6 +69,7 @@ function listenerSet() {
 
 export function createSnapSettings(): SnapSettingsStore {
   let settings: Readonly<SnapSettings> = DEFAULT_SNAP_SETTINGS;
+  let isHeld = false;
   const ls = listenerSet();
   const change = (next: Partial<SnapSettings>) => {
     settings = Object.freeze({ ...settings, ...next });
@@ -66,6 +87,59 @@ export function createSnapSettings(): SnapSettingsStore {
       change({ incrementIn: inches });
     },
     subscribe: ls.subscribe,
+    held: () => isHeld,
+    setHeld(on) {
+      if (isHeld === on) return;
+      isHeld = on;
+      ls.notify();
+    },
+    effective: () => (isHeld ? SNAP_OFF_SETTINGS : settings),
+  };
+}
+
+type HoldKeyEvent = { key: string; altKey: boolean };
+type HoldTarget = {
+  addEventListener(
+    type: string,
+    listener: (e: Event) => void,
+    options?: { capture?: boolean },
+  ): void;
+  removeEventListener(
+    type: string,
+    listener: (e: Event) => void,
+    options?: { capture?: boolean },
+  ): void;
+};
+
+// EZD-3025: follows the snap-off key on the window. A key press or release of Alt sets it; any other key or a
+// pointer event carries the key's state (so a press missed while the page was not focused is caught); leaving the
+// window releases it. Returns the stop.
+const CAPTURE = { capture: true };
+
+export function trackSnapHold(
+  store: Pick<SnapSettingsStore, 'setHeld'>,
+  target: HoldTarget,
+): () => void {
+  const onKey = (down: boolean) => (e: Event) => {
+    const k = e as unknown as HoldKeyEvent;
+    store.setHeld(k.key === SNAP_HOLD_KEY ? down : k.altKey === true);
+  };
+  const onPointer = (e: Event) => store.setHeld((e as unknown as HoldKeyEvent).altKey === true);
+  const onBlur = () => store.setHeld(false);
+  const keydown = onKey(true);
+  const keyup = onKey(false);
+  target.addEventListener('keydown', keydown, CAPTURE);
+  target.addEventListener('keyup', keyup, CAPTURE);
+  target.addEventListener('pointermove', onPointer, CAPTURE);
+  target.addEventListener('pointerdown', onPointer, CAPTURE);
+  target.addEventListener('blur', onBlur);
+  return () => {
+    target.removeEventListener('keydown', keydown, CAPTURE);
+    target.removeEventListener('keyup', keyup, CAPTURE);
+    target.removeEventListener('pointermove', onPointer, CAPTURE);
+    target.removeEventListener('pointerdown', onPointer, CAPTURE);
+    target.removeEventListener('blur', onBlur);
+    store.setHeld(false);
   };
 }
 

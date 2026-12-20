@@ -42,7 +42,8 @@ import {
 const SNAP_TOGGLES: ReadonlyArray<{ kind: SnapToggle; label: MessageKey }> = [
   { kind: 'endpoints', label: 'office.status.snap_endpoints' },
   { kind: 'midpoints', label: 'office.status.snap_midpoints' },
-  { kind: 'angles', label: 'office.status.snap_angles' },
+  // EZD-3025: angles snap to the four square directions only.
+  { kind: 'angles', label: 'office.status.snap_angles_square' },
   { kind: 'faces', label: 'office.status.snap_faces' },
 ];
 
@@ -195,6 +196,8 @@ export function PlanStatusStart(props: {
   const { scale: scaleSetting, snap } = props;
   const scale = useSyncExternalStore(scaleSetting.subscribe, scaleSetting.get, scaleSetting.get);
   const settings = useSyncExternalStore(snap.subscribe, snap.get, snap.get);
+  // EZD-3025: while Alt is held the readout shows snapping as off; the stored choices are unchanged.
+  const held = useSyncExternalStore(snap.subscribe, snap.held, snap.held);
   return (
     <>
       {props.phase ? <PhaseViewControl phase={props.phase} /> : null}
@@ -227,7 +230,7 @@ export function PlanStatusStart(props: {
       <StatusPopover
         testId="status-snap"
         label="office.status.snap"
-        value={snapIncrementLabel(settings.incrementIn)}
+        value={held ? t('office.status.snap_held') : snapIncrementLabel(settings.incrementIn)}
         dialogLabel="office.status.snap_title"
         focusSelector='[role="switch"]'
       >

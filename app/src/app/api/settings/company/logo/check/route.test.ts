@@ -8,7 +8,6 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { setPermissions } from '../../../../../../../test-harness/permissions/grant';
 import {
   adminDb,
-  claimsOf,
   cleanup,
   closeHarness,
   createMember,
@@ -22,6 +21,7 @@ import {
   type SessionCookieJar,
 } from '../../../../../../server/auth/supabase-server';
 import { logoPathFor } from '../../../../../../server/company/company';
+import { recordSignedAsks, signedLinkSpan, spanFitsAsk } from '../../../../../../../test-harness/storage/signed-links';
 
 const state = vi.hoisted(() => ({ store: new Map<string, string>() }));
 
@@ -155,7 +155,15 @@ describe('EZD-112 logo check route', () => {
     const okPath = logoPathFor(tenantA, 'png');
     await put(okPath, PNG_100, 'image/png');
     state.store = new Map(ownerCookies);
-    const c = await check(okPath);
+    // EZD-2202: the seconds asked for are recorded at the storage-js call; the token's exp - iat can be one more
+    // when the Storage service's two clock reads straddle a second (test-harness/storage/signed-links.ts).
+    const rec = recordSignedAsks(adminDb(), createSessionClient(jarOver(new Map())));
+    let c: Awaited<ReturnType<typeof check>>;
+    try {
+      c = await check(okPath);
+    } finally {
+      rec.restore();
+    }
     expect(c.res.status).toBe(200);
     const logo = (c.json as { logo: { path: string; url: string; kind: string } }).logo;
     expect(logo.path).toBe(okPath);
@@ -165,8 +173,8 @@ describe('EZD-112 logo check route', () => {
         `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/sign/media/${okPath}?token=`,
       ),
     ).toBe(true);
-    const claims = claimsOf(new URL(logo.url).searchParams.get('token') ?? '');
-    expect(Number(claims.exp) - Number(claims.iat)).toBe(900);
+    expect(rec.asked).toEqual([900]);
+    expect(spanFitsAsk(signedLinkSpan(logo.url), 900)).toBe(true);
     expect(await exists(okPath)).toBe(true);
 
     // (d) a path of another company

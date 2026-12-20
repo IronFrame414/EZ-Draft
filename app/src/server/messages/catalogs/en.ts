@@ -331,6 +331,18 @@ export const en = {
   'office.left_panel.hide': 'Hide {layer}',
   'office.left_panel.lock': 'Lock {layer}',
   'office.left_panel.unlock': 'Unlock {layer}',
+  // EZD-3035 (spec additions 2026-12-19-model-2-5d-build-spec.md "Generated views > Layers"): the ten model layers'
+  // names, from the spec's Layers table; geometry's modelLayerMessageKey names them. The layer panels use them.
+  'office.model_layers.walls': 'Walls',
+  'office.model_layers.demo': 'Demo',
+  'office.model_layers.doors_windows': 'Doors and windows',
+  'office.model_layers.base_cabinets': 'Base cabinets',
+  'office.model_layers.wall_cabinets': 'Wall cabinets',
+  'office.model_layers.tall_cabinets': 'Tall cabinets',
+  'office.model_layers.electrical': 'Electrical',
+  'office.model_layers.lighting': 'Lighting',
+  'office.model_layers.plumbing': 'Plumbing',
+  'office.model_layers.dimensions': 'Dimensions',
   'office.left_panel.area': '{area} sf',
   'office.left_panel.no_rooms': 'No rooms on this floor yet.',
   'office.left_panel.field.name': 'Name',
@@ -1534,6 +1546,9 @@ export const en = {
   'office.status.snap_angles': '90/45°',
   'office.status.snap_faces': 'Wall faces',
   'office.status.snap_increment': 'Increment',
+  // EZD-3025: the Snap readout while Alt is held, and the angle switch now that angles snap to square only.
+  'office.status.snap_held': 'Off',
+  'office.status.snap_angles_square': '90°',
   'office.status.zoom': 'Zoom {percent}%',
   'office.status.zoom_input': 'Zoom percent',
   // EZD-901b: the reference drawing's status bar items (board S11 "Units inches · 1 unit = 1""; ticket "Loading layers {n} of {m}").

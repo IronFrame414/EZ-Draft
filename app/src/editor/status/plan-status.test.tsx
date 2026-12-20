@@ -44,6 +44,9 @@ const snapStub: SnapSettingsStore = {
   setToggle: vi.fn(),
   setIncrement: vi.fn(),
   subscribe: () => () => {},
+  held: () => false,
+  setHeld: vi.fn(),
+  effective: () => DEFAULT_SNAP_SETTINGS,
 };
 
 const handleStub = {
@@ -85,6 +88,8 @@ const SECTION_6: Record<string, string> = {
   'office.status.snap_angles': '90/45°',
   'office.status.snap_faces': 'Wall faces',
   'office.status.snap_increment': 'Increment',
+  'office.status.snap_held': 'Off',
+  'office.status.snap_angles_square': '90°',
   'office.status.zoom': 'Zoom {percent}%',
   'office.status.zoom_input': 'Zoom percent',
 };
@@ -111,7 +116,7 @@ describe('EZD-219 plan status bar', () => {
     expect(decode(textOf(scale[0]!.inner))).toBe(`Scale1/2" = 1'-0"`);
     const snap = elements(html, 'status-snap');
     expect(snap).toHaveLength(1);
-    expect(decode(textOf(snap[0]!.inner))).toBe('Snap1/2"');
+    expect(decode(textOf(snap[0]!.inner))).toBe('Snap1"');
     for (const el of [scale[0]!, snap[0]!]) {
       expect(attr(el.attrs, 'aria-haspopup')).toBe('dialog');
       expect(attr(el.attrs, 'aria-expanded')).toBe('false');
@@ -147,5 +152,22 @@ describe('EZD-219 plan status bar', () => {
       <PlanScaleFailedBanner scale={scaleStub(true)} sync={syncWith({ status: 'error' })} />,
     );
     expect(both).toBe(empty);
+  });
+
+  it('EZD-3025 the Snap readout shows Off while Alt is held, the increment again on release', () => {
+    let isHeld = true;
+    const heldStub: SnapSettingsStore = { ...snapStub, held: () => isHeld };
+    const readout = () =>
+      decode(
+        textOf(
+          elements(
+            render(<PlanStatusStart scale={scaleStub(false)} snap={heldStub} />),
+            'status-snap',
+          )[0]!.inner,
+        ),
+      );
+    expect(readout()).toBe('SnapOff');
+    isHeld = false;
+    expect(readout()).toBe('Snap1"');
   });
 });

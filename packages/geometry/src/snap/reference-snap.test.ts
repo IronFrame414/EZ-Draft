@@ -72,14 +72,14 @@ describe('EZD-902 reference snap', () => {
   });
 
   it('keeps the capture distance in screen pixels', () => {
-    // From (236, 4) at 4 px per inch: the end (240, 0) is 5.66" (22.6 px), the nearest points (236, 0) and (240, 4)
-    // are 4" (16 px), all past 10 px; the increment snap rounds the cursor.
+    // From (235, 5) at 4 px per inch: the end (240, 0) is 7.07", past the 6" endpoint reach (EZD-3025); the nearest
+    // points (235, 0) and (240, 5) are 5" (20 px), past 10 px; the increment snap rounds the cursor.
     const r = snap(
       NO_WALLS,
-      req({ x: 236, y: 4 }, { pixelsPerInch: 4, reference: indexOf(layer(A_WALL)) }),
+      req({ x: 235, y: 5 }, { pixelsPerInch: 4, reference: indexOf(layer(A_WALL)) }),
     );
     expect(r.kind).toBe('increment');
-    expect(r.point).toEqual({ x: 236, y: 4 });
+    expect(r.point).toEqual({ x: 235, y: 5 });
   });
 
   it('snaps to the middle of a straight line', () => {

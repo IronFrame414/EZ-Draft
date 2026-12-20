@@ -206,7 +206,8 @@ export const DEFAULTS_REGISTRY: readonly DefaultRow[] = [
     type: 'length_choice',
     unit: 'in',
     lengths: SNAP_CHOICES_IN,
-    default: 0.5,
+    // EZD-3025 (2.5D build spec "Snapping"): a 1" grid.
+    default: 1,
   }),
   // Walls (Q-0558)
   row({

@@ -30,6 +30,7 @@ import {
   loadCatalogSpecs,
   loadDrawerCatalog,
 } from '../../../server/catalog/catalog';
+import { viewDataFields } from '../../../server/catalog/view-data';
 import { reportError } from '../../../server/errors/report';
 import { reportRouteFailure } from '../../../server/errors/route-failure';
 import { emit } from '../../../server/events';
@@ -130,6 +131,8 @@ const itemSchema = z.strictObject({
     z.string(),
     z.strictObject({ level: z.enum(['high', 'check', 'guess']), reason: z.string().max(500).nullable() }),
   ),
+  // EZD-3027: the view data (optional; an unknown sheet role in planSymbols is invalid_input).
+  ...viewDataFields,
 });
 
 const bodySchema = z

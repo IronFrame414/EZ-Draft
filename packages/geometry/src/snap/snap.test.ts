@@ -83,8 +83,8 @@ describe('EZD-206 snapping', () => {
       const res = snap(ix, req({ x: 0, y: cy }));
       expect(res).toEqual({ point: { x: 0, y: 0 }, kind: 'endpoint', wallId: ID.W1 });
     }
-    const short = one(wallObj(ID.W1, { x: 0, y: 0 }, { x: 12, y: 0 }, center));
-    const res = snap(short, req({ x: 6, y: 8 }, { settings: ONLY(['endpoints']) }));
+    const short = one(wallObj(ID.W1, { x: 0, y: 0 }, { x: 6, y: 0 }, center));
+    const res = snap(short, req({ x: 3, y: 4 }, { settings: ONLY(['endpoints']) }));
     expect(res).toEqual({ point: { x: 0, y: 0 }, kind: 'endpoint', wallId: ID.W1 });
   });
 
@@ -117,12 +117,12 @@ describe('EZD-206 snapping', () => {
     expect(res.kind).toBe('angle');
   });
 
-  it('N8 43 degrees snaps to 45 (09j row 5)', () => {
+  it('N8 43 degrees no longer snaps to 45 (EZD-3025: square directions only)', () => {
     const o = { anchor: ORIGIN, referenceDirection: EAST, settings: ONLY(['angles']) };
-    const res = snap(none(), req(at(43), o));
-    const v = 100 * Math.cos(2 * deg) * Math.SQRT1_2;
-    near(res.point, v, v);
-    expect(res.kind).toBe('angle');
+    const cursor = at(43);
+    const res = snap(none(), req(cursor, o));
+    expect(res.point).toEqual(cursor);
+    expect(res.kind).toBeNull();
   });
 
   it('N9 80 degrees does not snap (09j row 6)', () => {
@@ -200,24 +200,26 @@ describe('EZD-206 snapping', () => {
 
   it('N17 first click snaps each coordinate to the increment', () => {
     let res = snap(none(), req({ x: 10.3, y: -4.2 }));
-    near(res.point, 10.5, -4);
+    near(res.point, 10, -4);
     expect(res.kind).toBe('increment');
-    res = snap(none(), req({ x: 0.25, y: -0.25 }));
-    near(res.point, 0.5, 0);
+    res = snap(none(), req({ x: 0.5, y: -0.5 }));
+    near(res.point, 1, 0);
     expect(res.kind).toBe('increment');
   });
 
-  it('N18 capture is 10 pixels, inclusive, scaled by zoom', () => {
+  it('N18 endpoint capture is 6 model inches, inclusive, whatever the zoom (EZD-3025)', () => {
     const ix = one(C);
     const cases: [number, number, boolean][] = [
-      [1, -10, true],
-      [1, -10.5, false],
-      [0.5, -19, true],
-      [2, -6, false],
+      [1, -6, true],
+      [1, -6.5, false],
+      [0.5, -6, true],
+      [0.5, -7, false],
+      [4, -6, true],
+      [4, -6.5, false],
     ];
     for (const [ppi, cx, hit] of cases) {
       const cursor = { x: cx, y: 0 };
-      const res = snap(ix, req(cursor, { pixelsPerInch: ppi, settings: ALL3 }));
+      const res = snap(ix, req(cursor, { pixelsPerInch: ppi, settings: ONLY(['endpoints']) }));
       if (hit) {
         expect(res).toEqual({ point: { x: 0, y: 0 }, kind: 'endpoint', wallId: ID.W1 });
       } else {
@@ -270,7 +272,7 @@ describe('EZD-206 snapping', () => {
     }
 
     res = snap(none(), req({ x: 10.3, y: -4.2 }, { anchor: { x: NaN, y: 0 } }));
-    near(res.point, 10.5, -4);
+    near(res.point, 10, -4);
     expect(res.kind).toBe('increment');
 
     const g = createWallSnapIndex(grid3000());

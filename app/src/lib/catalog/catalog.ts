@@ -2,6 +2,7 @@
 // categories in S09 order, the item shape the picker reads (no money: prices on the picker are phase 16), and
 // the grouping by category and line. Browser and server.
 import type { MessageKey } from '../../server/messages/catalog';
+import type { CatalogViewData } from './view-data';
 
 // S09 Decision 1: Cabinets, Countertops, Tile, Plumbing fixtures, Lighting, Appliances, Hardware, Paint, Windows
 // and doors. The slugs are the catalog_item.category check values.
@@ -211,7 +212,7 @@ export type ItemDetail = DrawerItem & {
   // EZD-2117 (S09 Controls "Spec sheet PDF is a file upload"; AC-EZD-2117-1): a short-lived signed link to the stored
   // spec sheet (the item detail's Open link); null when the item has none.
   specSheetUrl?: string | null;
-};
+} & Partial<CatalogViewData>;
 
 // The fields an item detail save may change (PATCH /api/catalog/[id]); money keys only as the member's switches allow.
 export type ItemEdit = {
@@ -234,7 +235,7 @@ export type ItemEdit = {
   sourceUrl?: string | null;
   installSpecs?: Record<string, unknown>;
   isStandardSpec?: boolean;
-};
+} & Partial<CatalogViewData>;
 
 // The DrawerItem part of an item detail (the drawer's grid keeps only these).
 export function drawerItemOf(detail: ItemDetail): DrawerItem {
@@ -248,9 +249,16 @@ export function drawerItemOf(detail: ItemDetail): DrawerItem {
     markupPct: _m,
     textureUrl: _x,
     specSheetUrl: _p,
+    // EZD-3027: the view data stays on the detail.
+    shape: _sh,
+    planSymbols: _ps,
+    elevationSymbol: _es,
+    mountingHeight: _mh,
+    discipline: _d,
+    layer: _ly,
     ...item
   } = detail;
-  void [_s, _l, _a, _u, _i, _c, _m, _x, _p];
+  void [_s, _l, _a, _u, _i, _c, _m, _x, _p, _sh, _ps, _es, _mh, _d, _ly];
   return item;
 }
 

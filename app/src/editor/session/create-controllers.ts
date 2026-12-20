@@ -31,7 +31,12 @@ import {
   type SelectionController,
 } from '../selection/selection-controller';
 import { createPhaseSetting, type PhaseSetting } from '../status/phase-setting';
-import { createScaleSetting, deviceSnapSettings, type ScaleSetting } from '../status/view-settings';
+import {
+  createScaleSetting,
+  deviceSnapSettings,
+  trackSnapHold,
+  type ScaleSetting,
+} from '../status/view-settings';
 import { ceilingAware, receiverRouter } from '../tools/beam-tool';
 import type { DrawingController } from '../tools/drawing-controller';
 import { createDrawingShell } from '../tools/drawing-shell';
@@ -109,7 +114,8 @@ export function createControllers({
       store: routed,
       viewer: session.model.viewer,
       onMessage,
-      snapSettings: () => deviceSnapSettings.get(),
+      // EZD-3025: every snap is off while the snap-off key is held.
+      snapSettings: () => deviceSnapSettings.effective(),
       phase,
       ipadDrawing: () => session.model.viewer.ipadDrawing ?? 'finger',
       floors,
@@ -186,7 +192,10 @@ export function createControllers({
       selection.clear();
     },
   });
+  // EZD-3025: holding Alt (Option on a Mac) turns snapping off.
+  const stopSnapHold = trackSnapHold(deviceSnapSettings, window);
   const dispose = () => {
+    stopSnapHold();
     versions.dispose();
     assistant?.dispose();
     drawing.attachSelection(null);

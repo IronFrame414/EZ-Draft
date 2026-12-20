@@ -150,7 +150,7 @@ test.describe('EZD-219 status bar popovers', () => {
       await expect(id(page, t)).toHaveAttribute('aria-checked', 'true');
     const radios = pop.locator('[role="radio"]');
     await expect(radios).toHaveCount(7);
-    await expect(incrementRadio(page, '0.5')).toHaveAttribute('aria-checked', 'true');
+    await expect(incrementRadio(page, '1')).toHaveAttribute('aria-checked', 'true');
     await expect(pop.locator('[role="radio"][aria-checked="true"]')).toHaveCount(1);
 
     await incrementRadio(page, '12').click();

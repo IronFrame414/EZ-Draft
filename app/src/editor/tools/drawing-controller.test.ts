@@ -19,6 +19,7 @@ import {
   type SnapSettings,
 } from '@ezdraft/geometry';
 import { createModelStore } from '../model/model-store';
+import { createSnapSettings } from '../status/view-settings';
 import type { PlanPointerEvent, PlanPointerReceiver } from '../plan/input';
 import type { HoverMode } from '../plan/hover';
 import {
@@ -491,7 +492,30 @@ describe('EZD-219 drawing uses the snap settings', () => {
     control.controller.selectTool('wall');
     control.click(0, 0);
     control.send(ev('move', 37.3, 0));
-    near(control.controller.getFrame()!.to!, pt(37.5, 0));
+    near(control.controller.getFrame()!.to!, pt(37, 0));
+  });
+});
+
+// EZD-3025 AC-EZD-3025-4 (2.5D build spec "Snapping"): the drawing controller reads the hold key through the snap store.
+describe('EZD-3025 holding Alt turns the drawing snap off', () => {
+  it('while held the wall end is the pointer point, 2" from an endpoint, unrounded; released it snaps again', () => {
+    const snapStore = createSnapSettings();
+    const stored = snapStore.get();
+    const { controller, click, send } = setup(
+      withWalls(baseObjects(), 1, [pt(0, 0), pt(120, 0)], false),
+      true,
+      undefined,
+      () => snapStore.effective(),
+    );
+    controller.selectTool('wall');
+    click(60, 80);
+    snapStore.setHeld(true);
+    send(ev('move', -1.2, -1.6));
+    expect(controller.getFrame()!.to).toEqual(pt(-1.2, -1.6));
+    snapStore.setHeld(false);
+    send(ev('move', -1.2, -1.6));
+    near(controller.getFrame()!.to!, pt(0, 0));
+    expect(snapStore.get()).toBe(stored);
   });
 });
 

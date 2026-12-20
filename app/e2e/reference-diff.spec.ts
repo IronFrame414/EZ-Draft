@@ -7,6 +7,8 @@
 // fixture), C (fixtures/synthetic/architect-plan-rev.dxf) and D (the same revision with every handle stripped). In
 // both revisions the wall 108 (LWPOLYLINE on A-WALL) moved 6" east (architect-plan-rev.dxf.expected.json). The default
 // pair is D (newest) against B (current); the diff jobs run through the app's own job runner.
+// EZD-2201 (AC-EZD-2201-3): this spec passes 20 runs in a row with 4 workers, with no longer timeout and no retry; its
+// jobs finish on screen even when every live job message is lost (lib/jobs/quiet-reads.ts).
 import type { Page } from '@playwright/test';
 import {
   adminDb,
