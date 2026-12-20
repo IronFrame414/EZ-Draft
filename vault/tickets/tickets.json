@@ -32218,6 +32218,29 @@
    "acs_source": "overwatch 2026-12-20 (EZD-3042 lost try 1 to this test; fourth ticket it failed on)"
   },
   {
+   "id": "EZD-2204",
+   "phase": 10,
+   "title": "Fix: the ticket holding the merge turn gets the next free heavy-check slot, ahead of other waiting lanes",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-20 (vault/build/loop.log, vault/build/heartbeat.jsonl), 4 lanes, heavy_slots 2. A ticket that loses a merge round takes the merge turn (EZD-2060): every other reviewed ticket waits for it. Its re-check then queues for a heavy slot like any other check (scripts/check.mjs takeHeavy, scripts/loop/heavy-lock.mjs tryTake: whichever waiting lane polls first after a slot frees gets it). EZD-3004 lost merge round 1 at 17:22:41Z, left the heavy stretch at 17:23Z and got a slot again only at 18:01Z, after EZD-3008, EZD-3073 and EZD-2203 had theirs; EZD-3008 (17:47Z) and EZD-2203 (18:12Z) were by then waiting for EZD-3004 to merge. The merge turns of EZD-3028 (11:17Z) and EZD-3072 (16:43Z) ended \"timed out after 60 min\" the same day. Wanted: when a heavy slot frees and more than one lane waits for it, the lane whose ticket holds the merge turn takes it first. Scope is only the order in which waiting lanes get a slot. A check already in its heavy stretch is never interrupted. Not changed: the full re-check against newer develop every time, heavy_slots as the cap, file claims, the drift wait, the merge-turn time limit and the merge rounds. Read scripts/loop/heavy-lock.mjs, scripts/loop/merge-turn.mjs, the heavy-lock part of scripts/check.mjs and their tests in scripts/loop/__tests__ first. check.mjs runs in the ticket worktree and reads vault/build/config.json through EZD_BUILD_ROOT; the merge turn is in vault/build/state.json (merge_turn). The wait for a slot is written only to the ticket's check.log today (\"another lane is running its build and e2e; waiting for it\"), not to loop.log.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2204-1",
+    "AC-EZD-2204-2",
+    "AC-EZD-2204-3",
+    "AC-EZD-2204-4",
+    "AC-EZD-2204-5"
+   ],
+   "acs_source": "overwatch 2026-12-20 (merge turns near 60 min; EZD-3004 waited 38 min for a slot while holding the turn)"
+  },
+  {
    "id": "EZD-3001",
    "phase": 59,
    "title": "Sample kitchen fixture model",
