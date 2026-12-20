@@ -3,13 +3,19 @@
 // "Underlay for tracing"; Q-0203 the scale can be added later): the editor reads the project's PDFs once the plan is
 // up; when there is one, the pdf-underlay lazy module (pdf.js, the underlay, the no-scale banner and Set scale) loads
 // and draws its part. A project with no PDF loads nothing more (11 Budgets editor download).
-import { useCallback, useEffect, useState, type ReactElement } from 'react';
+// EZD-3073 (2.5D build spec "Starting a model" item 2; AC-EZD-3073-2, -3): the newest underlay may also be a plan image
+// (kind plan_image); its kind goes to the part, which opens it without pdf.js. With a scaled underlay drawn, the layer
+// store's `underlay` is set so the Overlays section shows its Underlay row, and the row's eye shows or hides it.
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import type { ScaleCalibration } from '../../lib/imports/scale-calibration';
 import type { UnderlayPdf } from '../../lazy/pdf-underlay';
+import type { LayerSetting } from '../layers/layer-setting';
 import type { PlanController } from './controller';
 
 const pdfModule = lazyModule(() => import('../../lazy/pdf-underlay'));
+
+const noLayers = () => () => {};
 
 // The server answers only calibrations its schema passed (listProjectPdfs), so the plan checks the shape alone and
 // keeps the schema out of the editor's download.
@@ -28,6 +34,7 @@ async function newestPdf(projectId: string): Promise<UnderlayPdf | null> {
   if (!first || typeof first.id !== 'string' || typeof first.originalName !== 'string') return null;
   return {
     id: first.id,
+    kind: first.kind === 'plan_image' ? 'plan_image' : 'pdf',
     originalName: first.originalName,
     scaleCalibration: calibrationIn(first.scaleCalibration),
   };
@@ -37,8 +44,15 @@ export function usePdfUnderlay(o: {
   projectId: string;
   plan: Pick<PlanController, 'setUnderlay'> | null;
   canEdit: boolean;
+  /** EZD-3073: the layer store whose Underlay row shows and hides the underlay. */
+  layers?: Pick<LayerSetting, 'get' | 'subscribe' | 'setUnderlay'> | null;
 }): { part: ReactElement | null; refresh: () => void } {
-  const { projectId, plan, canEdit } = o;
+  const { projectId, plan, canEdit, layers = null } = o;
+  const shown = useSyncExternalStore(
+    layers?.subscribe ?? noLayers,
+    () => layers?.get().underlayEye ?? true,
+    () => true,
+  );
   const [pdf, setPdf] = useState<UnderlayPdf | null>(null);
   const [reads, setReads] = useState(0);
   const [mod, setMod] = useState(() => pdfModule.peek());
@@ -72,12 +86,20 @@ export function usePdfUnderlay(o: {
     };
   }, [pdf, mod]);
 
+  const drawn = plan !== null && pdf !== null && pdf.scaleCalibration !== null && mod !== undefined;
+  useEffect(() => {
+    if (layers === null || !drawn) return;
+    layers.setUnderlay(true);
+    return () => layers.setUnderlay(false);
+  }, [layers, drawn]);
+
   const part =
     plan !== null && pdf !== null && mod ? (
       <mod.PdfUnderlayPart
         pdf={pdf}
         plan={plan}
         canEdit={canEdit}
+        shown={shown}
         onSaved={(cal) => setPdf({ ...pdf, scaleCalibration: cal })}
       />
     ) : null;

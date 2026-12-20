@@ -4,17 +4,23 @@
 // project has one (11 Budgets). With a scale, page 1 is drawn under the plan for every viewer; without one, a person
 // who may edit sees a banner whose Set scale opens the set-scale step on the stored original. A PDF that cannot be
 // read or drawn shows nothing more (the plan works as before).
+// EZD-3073 (2.5D build spec "Starting a model" item 2; AC-EZD-3073-2, -3): the newest underlay may be a plan image
+// (kind plan_image), opened by the browser's decoder instead of pdf.js and drawn the same way. The Overlays section's
+// Underlay eye (`shown`) takes the drawn underlay off the plan and puts it back without drawing it again.
 import { useEffect, useState, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { StateButton } from '../../components/states/StateButton';
 import banner from '../../components/states/banner.module.css';
 import type { ScaleCalibration, UnderlayQuad } from '../../lib/imports/scale-calibration';
 import { useT } from '../../lib/messages';
-import { drawUnderlay, openPdfPage, type PdfPage } from './pdf-page';
+import { openUnderlayPage, type UnderlayFileKind } from './image-page';
+import { drawUnderlay, type PdfPage } from './pdf-page';
 import { ScaleCalibrationDialog } from './ScaleCalibrationDialog';
 
 export type UnderlayPdf = {
   id: string;
+  /** EZD-3073: a plan PDF or a plan image; a PDF when not given. */
+  kind?: UnderlayFileKind;
   originalName: string;
   scaleCalibration: ScaleCalibration | null;
 };
@@ -26,6 +32,8 @@ export type PdfUnderlayPartProps = {
   };
   canEdit: boolean;
   onSaved: (cal: ScaleCalibration) => void;
+  /** EZD-3073: the Underlay eye; on when not given. */
+  shown?: boolean;
 };
 
 async function linkOf(sourceFileId: string): Promise<string> {
@@ -43,34 +51,48 @@ export function PdfUnderlayPart({
   plan,
   canEdit,
   onSaved,
+  shown = true,
 }: PdfUnderlayPartProps): ReactElement | null {
   const t = useT();
   const [page, setPage] = useState<PdfPage | null>(null);
   const [opening, setOpening] = useState(false);
+  // The drawn underlay, with the file and scale it was drawn for, so a new scale never shows the old drawing.
+  const [made, setMade] = useState<{
+    id: string;
+    cal: ScaleCalibration;
+    image: Awaited<ReturnType<typeof drawUnderlay>>;
+  } | null>(null);
   const cal = pdf.scaleCalibration;
+  const kind = pdf.kind ?? 'pdf';
+  const drawn = made !== null && made.id === pdf.id && made.cal === cal ? made.image : null;
 
   useEffect(() => {
     if (cal === null) return;
     let live = true;
     void (async () => {
-      const opened = await openPdfPage(await linkOf(pdf.id), cal.page);
+      const opened = await openUnderlayPage(await linkOf(pdf.id), kind, cal.page);
       try {
-        const drawn = await drawUnderlay(opened, cal);
-        if (live) plan.setUnderlay(drawn);
+        const image = await drawUnderlay(opened, cal);
+        if (live) setMade({ id: pdf.id, cal, image });
       } finally {
         await opened.close();
       }
     })().catch(() => {});
     return () => {
       live = false;
-      plan.setUnderlay(null);
     };
-  }, [plan, pdf.id, cal]);
+  }, [pdf.id, kind, cal]);
+
+  useEffect(() => {
+    if (drawn === null || !shown) return;
+    plan.setUnderlay(drawn);
+    return () => plan.setUnderlay(null);
+  }, [plan, drawn, shown]);
 
   const open = async () => {
     setOpening(true);
     try {
-      setPage(await openPdfPage(await linkOf(pdf.id)));
+      setPage(await openUnderlayPage(await linkOf(pdf.id), kind));
     } catch {
       // The banner stays; Set scale can be tried again.
     }
@@ -103,7 +125,9 @@ export function PdfUnderlayPart({
           <Icon name="straighten" size={20} />
         </span>
         <span className={banner.text}>
-          {t('office.pdf_scale.banner', { name: pdf.originalName })}
+          {t(kind === 'plan_image' ? 'office.pdf_scale.banner_image' : 'office.pdf_scale.banner', {
+            name: pdf.originalName,
+          })}
         </span>
         <StateButton
           data-testid="pdf-scale-banner-set"

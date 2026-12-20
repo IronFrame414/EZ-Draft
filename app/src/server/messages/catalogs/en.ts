@@ -3335,6 +3335,8 @@ export const en = {
   'office.upload.kind_order_report': 'Supplier order report',
   'office.upload.kind_photo': 'Site photo',
   'office.upload.kind_image': 'Supplier rendering',
+  // EZD-3073: the Plan image tag (wording for Josh, vault/build/assumptions/EZD-3073.md).
+  'office.upload.kind_plan_image': 'Plan image',
   'office.upload.uploading': 'Uploading file {index} of {total}',
   'office.upload.failed': "Couldn't upload {name}. Try again.",
   'office.upload.not_authorized': "You don't have permission to upload {name}.",
@@ -3542,6 +3544,9 @@ export const en = {
   'office.pdf_scale.open_failed': "Couldn't open {name}.",
   'office.pdf_scale.banner': '{name} has no scale yet. Set it to trace over the PDF.',
   'office.pdf_scale.banner_action': 'Set scale',
+  // EZD-3073: a plan image's banner and the Underlay overlay row (wording for Josh, vault/build/assumptions/EZD-3073.md).
+  'office.pdf_scale.banner_image': '{name} has no scale yet. Set it to trace over the image.',
+  'office.pdf_scale.underlay': 'Underlay',
   // EZD-307 Import review (S02; board S02). Board text is decided; the rest is listed in vault/build/assumptions.md.
   'office.review.subtitle': 'Importing Polycam scan · {files}',
   'office.review.steps': 'Import steps',

@@ -376,9 +376,18 @@ export async function signPhotoLink(client: DbClient, sourceFileId: string): Pro
 // "the scale can be added later"): the scale of one uploaded PDF (kind pdf; a supplier PDF is a cost file and is not
 // traced, vault/build/assumptions.md EZD-304), through the caller's client so RLS decides (another company's file or
 // an unlisted project is not found). The value is checked before any write; the original itself never changes.
+// EZD-3073 (2.5D build spec "Starting a model" item 2; AC-EZD-3073-2, -4): a plan image (kind plan_image, a scanned
+// floor plan as JPEG or PNG) is scaled and listed as a plan PDF is, its points in image pixels; `kind` tells the
+// editor which one to open. Same table, bucket and policies, so another company's image is not found.
+export const UNDERLAY_KINDS = ['pdf', 'plan_image'] as const;
+export type UnderlayKind = (typeof UNDERLAY_KINDS)[number];
+const isUnderlayKind = (kind: string): kind is UnderlayKind =>
+  (UNDERLAY_KINDS as readonly string[]).includes(kind);
+
 export type PdfScaleView = {
   id: string;
   projectId: string;
+  kind: UnderlayKind;
   originalName: string;
   scaleCalibration: ScaleCalibration | null;
   uploadedAt: string;
@@ -399,6 +408,7 @@ function toPdfScaleView(row: PdfScaleRow): PdfScaleView {
   return {
     id: row.id,
     projectId: row.project_id,
+    kind: row.kind as UnderlayKind,
     originalName: row.original_name,
     scaleCalibration: readCalibration(row.scale_calibration),
     uploadedAt: row.uploaded_at as string,
@@ -416,7 +426,7 @@ async function findPdf(
     .eq('id', sourceFileId)
     .maybeSingle();
   if (error) throw new StorageError('storage_unavailable', { cause: error });
-  if (!data || data.kind !== 'pdf' || data.uploaded_at === null) {
+  if (!data || !isUnderlayKind(data.kind) || data.uploaded_at === null) {
     throw new StorageError('source_file_not_found');
   }
   return data;
@@ -452,7 +462,10 @@ export async function readPdfScale(
   return { ...toPdfScaleView(row), url };
 }
 
-/** The project's uploaded PDFs (kind pdf), newest first; the plan underlay is the newest (assumptions EZD-304). */
+/**
+ * The project's uploaded PDFs (kind pdf) and plan images (kind plan_image, EZD-3073), newest first; the plan underlay
+ * is the newest (assumptions EZD-304).
+ */
 export async function listProjectPdfs(
   client: DbClient,
   projectId: string,
@@ -462,7 +475,7 @@ export async function listProjectPdfs(
     .from('source_file')
     .select(PDF_SCALE_COLUMNS)
     .eq('project_id', projectId)
-    .eq('kind', 'pdf')
+    .in('kind', [...UNDERLAY_KINDS])
     .not('uploaded_at', 'is', null)
     .order('uploaded_at', { ascending: false })
     .order('id', { ascending: true })

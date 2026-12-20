@@ -20,6 +20,10 @@
 // the architect reference's overlay row. `reference` is whether the project has a drawn reference (the editor's
 // reference part sets it); its eye starts on, belongs to the device session as the other overlay eyes and hides the
 // reference drawing and its snaps. No model object is in it, and the reference has no lock (it is always read only).
+// EZD-3073 (AC-EZD-3073-3 "can be hidden with the ... underlay eye"; vault/build/assumptions/EZD-3073.md): the plan
+// underlay's overlay row. `underlay` is whether a scaled PDF or plan image is drawn under the plan (the editor's
+// underlay part sets it); its eye starts on, belongs to the device session as the other overlay eyes and hides the
+// underlay only. No model object is in it and it has no lock (the underlay is never picked).
 import { PLUMBING_LOCATION_TYPE, type ObjectStatus } from '@ezdraft/geometry';
 import type { PhaseEyes, PhaseFilter, PhaseView } from '../../lib/plan/phase-view';
 import { viewShowsType } from '../plan/phase-filter';
@@ -45,6 +49,8 @@ export type LayerState = Readonly<{
   dimensionsEye: boolean;
   reference: boolean;
   referenceEye: boolean;
+  underlay: boolean;
+  underlayEye: boolean;
   locks: LayerLocks;
 }>;
 
@@ -124,6 +130,8 @@ export type LayerSetting = PhaseFilter &
     setDimensionsEye(on: boolean): void;
     setReference(present: boolean): void;
     setReferenceEye(on: boolean): void;
+    setUnderlay(present: boolean): void;
+    setUnderlayEye(on: boolean): void;
     setLock(layer: LayerId, on: boolean): void;
     // What selection reads: shown and not locked.
     readonly selectable: PhaseFilter & Listenable;
@@ -147,6 +155,8 @@ export function createLayerSetting(phase: LayerPhase): LayerSetting {
     dimensionsEye: true,
     reference: false,
     referenceEye: true,
+    underlay: false,
+    underlayEye: true,
     locks: UNLOCKED,
   });
   let own = 0;
@@ -214,6 +224,14 @@ export function createLayerSetting(phase: LayerPhase): LayerSetting {
     setReferenceEye(on) {
       if (state.referenceEye === on) return;
       change({ ...state, referenceEye: on });
+    },
+    setUnderlay(present) {
+      if (state.underlay === present) return;
+      change({ ...state, underlay: present });
+    },
+    setUnderlayEye(on) {
+      if (state.underlayEye === on) return;
+      change({ ...state, underlayEye: on });
     },
     setLock(layer, on) {
       if (state.locks[layer] === undefined || state.locks[layer] === on) return;

@@ -8,5 +8,12 @@ export {
   UNDERLAY_MAX_PX,
   type PdfPage,
 } from './pdf-page';
+// EZD-3073: a plan image (JPEG or PNG) opened as a page, and the opener for either underlay kind.
+export {
+  imagePage,
+  openImagePage,
+  openUnderlayPage,
+  type UnderlayFileKind,
+} from './image-page';
 export { ScaleCalibrationDialog, type ScaleCalibrationProps } from './ScaleCalibrationDialog';
 export { PdfUnderlayPart, type PdfUnderlayPartProps, type UnderlayPdf } from './PdfUnderlayPart';

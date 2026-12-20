@@ -93,6 +93,7 @@ describe('EZD-132 storage library', () => {
       'panel_photo',
       'field_measure',
       'engineer_letter',
+      'plan_image', // EZD-3073
     ]);
   });
 

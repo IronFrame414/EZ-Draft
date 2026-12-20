@@ -251,7 +251,7 @@ export function ProjectEditor({
   const canEdit = mayEdit;
   const planShown = showPlan && !covered;
 
-  const pdfUnderlay = usePdfUnderlay({ projectId, plan, canEdit: mayEdit });
+  const pdfUnderlay = usePdfUnderlay({ projectId, plan, canEdit: mayEdit, layers });
   const refreshUnderlay = pdfUnderlay.refresh;
   useEffect(() => page.filesChanged.add(refreshUnderlay), [page, refreshUnderlay]);
 

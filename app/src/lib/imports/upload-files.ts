@@ -3,6 +3,9 @@
 // (browsers report DXF and GLB as empty or application/octet-stream), and must be one the sources bucket takes.
 // A DWG is refused with the DXF prompt (Round 21; v1 accepts DXF only). Each kind takes only its own content types
 // (Q-0517: order reports PDF only, field measure files the photo types). No React, no Supabase.
+// EZD-3073 (2.5D build spec "Starting a model" item 2; AC-EZD-3073-1): the Plan image tag, a scanned floor plan drawn
+// under the plan, takes JPEG and PNG only (the browser decodes both; HEIC would need its decoder in the editor). An
+// image is still auto-tagged a supplier rendering; the user picks Plan image (vault/build/assumptions/EZD-3073.md).
 import {
   SOURCE_MAX_BYTES,
   type SourceContentType,
@@ -13,6 +16,7 @@ const DXF: SourceContentType = 'image/vnd.dxf';
 const GLB: SourceContentType = 'model/gltf-binary';
 const PDF: SourceContentType = 'application/pdf';
 const PHOTO_TYPES: readonly SourceContentType[] = ['image/jpeg', 'image/png', 'image/heic'];
+const PLAN_IMAGE_TYPES: readonly SourceContentType[] = ['image/jpeg', 'image/png'];
 
 // The content types each kind takes (Q-0513, Q-0517).
 export const KIND_CONTENT_TYPES: Readonly<Record<SourceFileKind, readonly SourceContentType[]>> = {
@@ -28,6 +32,7 @@ export const KIND_CONTENT_TYPES: Readonly<Record<SourceFileKind, readonly Source
   field_measure: PHOTO_TYPES,
   // EZD-215 (AC-EZD-215-4 "an optional PDF or image"): not an Upload step kind.
   engineer_letter: [PDF, ...PHOTO_TYPES],
+  plan_image: PLAN_IMAGE_TYPES,
 };
 
 export function kindTakes(kind: SourceFileKind, contentType: string): boolean {
@@ -44,6 +49,7 @@ export const UPLOAD_KINDS = [
   'order_report',
   'photo',
   'image',
+  'plan_image',
 ] as const satisfies readonly SourceFileKind[];
 
 export type UploadKind = (typeof UPLOAD_KINDS)[number];

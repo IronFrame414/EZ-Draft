@@ -28,6 +28,8 @@ export type PdfPage = {
   toPdf(scale: number, x: number, y: number): PdfPoint;
   toImage(scale: number, p: PdfPoint): { x: number; y: number };
   close(): Promise<void>;
+  /** EZD-3073: the most image pixels per point the plan underlay draws at (a plan image is never enlarged). */
+  maxDrawScale?: number;
 };
 
 let workerReady = false;
@@ -103,7 +105,10 @@ export async function drawUnderlay(
   page: PdfPage,
   cal: ScaleCalibration,
 ): Promise<{ image: HTMLCanvasElement; corners: UnderlayQuad['corners'] }> {
-  const scale = UNDERLAY_MAX_PX / Math.max(page.widthPt, page.heightPt);
+  const scale = Math.min(
+    page.maxDrawScale ?? Infinity,
+    UNDERLAY_MAX_PX / Math.max(page.widthPt, page.heightPt),
+  );
   const canvas = document.createElement('canvas');
   await page.draw(canvas, scale);
   const quad = underlayQuad(
