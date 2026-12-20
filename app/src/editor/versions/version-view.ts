@@ -5,11 +5,13 @@
 // store is told once, with every id whose value differs between the two.
 // EZD-139 (Q-0220; Q-0700 05; Q-0703; AC-EZD-139-1 to -3): while a version is open, its diff against the working copy
 // (version-diff.ts), read again when the working copy changes, and the Show changes switch, on by default.
+// EZD-3092 (AC-EZD-3092-1 to -3): the diff is the version compare (added, removed, moved and changed), and the state
+// carries the working copy too, so added and moved items can be drawn and named from it.
 import { fetchVersion, type VersionRow } from '../../lib/versions/versions';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import { createModelStore, type ModelState, type ModelStore } from '../model/model-store';
 import type { RoutedStore } from '../model/routed-store';
-import { versionDiff, type VersionDiff } from './version-diff';
+import { compareVersions, type VersionCompare } from './version-diff';
 import { createListeners } from '../shared/value-store';
 
 export type VersionViewState = {
@@ -19,7 +21,9 @@ export type VersionViewState = {
   failed: boolean;
   // EZD-139: the open version's objects and its diff against the working copy; null when none is open.
   objects: ModelState['objects'] | null;
-  diff: VersionDiff | null;
+  diff: VersionCompare | null;
+  // EZD-3092: the working copy the diff was read against; null when none is open.
+  working: ModelState['objects'] | null;
   showChanges: boolean;
 };
 
@@ -38,6 +42,7 @@ const IDLE: VersionViewState = {
   failed: false,
   objects: null,
   diff: null,
+  working: null,
   showChanges: true,
 };
 
@@ -110,14 +115,15 @@ export function createVersionView(o: {
       unwatch = o.base.subscribe((s) => {
         if (s.objects === seen || state.objects === null) return;
         seen = s.objects;
-        set({ ...state, diff: versionDiff(state.objects, seen) });
+        set({ ...state, diff: compareVersions(state.objects, seen), working: seen });
       });
       set({
         viewing: row,
         opening: null,
         failed: false,
         objects,
-        diff: versionDiff(objects, seen),
+        diff: compareVersions(objects, seen),
+        working: seen,
         showChanges: true,
       });
     },

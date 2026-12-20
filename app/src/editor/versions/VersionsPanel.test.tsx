@@ -7,9 +7,9 @@
 // and time, author, cause, parent; Name snapshot on working rows only); S20 Permissions (controls the user lacks are
 // hidden); S20 "opens the version read-only". Rendered in the real office catalog, English, in UTC.
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { ReactElement } from 'react';
+import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
-import { MessagesProvider } from '../../lib/messages';
+import { createT, MessagesProvider } from '../../lib/messages';
 import type { VersionRow } from '../../lib/versions/versions';
 import { catalogFor } from '../../server/messages/catalog';
 import { elements, textOf } from '../../../test-harness/projects-markup';
@@ -17,7 +17,22 @@ import { createModelStore } from '../model/model-store';
 import { createRoutedStore } from '../model/routed-store';
 import { createVersionView } from './version-view';
 import { groupVersions } from './versions-list';
-import { VersionInspector, VersionsPanel, VersionsStatus } from './VersionsPanel';
+import {
+  CompareList,
+  VersionInspector,
+  VersionsPanel,
+  VersionsStatus,
+  showItemOnPlan,
+} from './VersionsPanel';
+import { compareGroups } from '../../lib/versions/compare-items';
+import {
+  DOOR_ID,
+  DOOR_NEW_Y,
+  oldVersion,
+  workingCopy,
+} from './compare-fixture.test-helpers';
+import { compareVersions } from './version-diff';
+import type { PlanView } from '../plan/view';
 
 const UTC = 'UTC';
 
@@ -301,6 +316,7 @@ describe('EZD-122 Versions panel', () => {
       failed: true,
       objects: null,
       diff: null,
+      working: null,
       showChanges: true,
     });
     expect(routed.getState().objects).toBe(base.getState().objects);
@@ -339,7 +355,7 @@ describe('EZD-139 visual diff of an old version', () => {
     });
     await view.open(row({ cause: 'stop_editing' }));
     const s = view.getState();
-    expect(s.diff).toEqual({ changed: ['w4'], removed: ['w5'], added: ['w9'] });
+    expect(s.diff).toEqual({ changed: ['w4'], removed: ['w5'], added: ['w9'], moved: [] });
     expect(s.showChanges).toBe(true);
     // Neither version changes.
     expect(base.getState().objects).toBe(working);
@@ -349,7 +365,7 @@ describe('EZD-139 visual diff of an old version', () => {
 
     // A change to the working copy while the version is open reads the diff again.
     base.applyRemote([{ id: 'w4', value: wall(0) }] as never);
-    expect(view.getState().diff).toEqual({ changed: [], removed: ['w5'], added: ['w9'] });
+    expect(view.getState().diff).toEqual({ changed: [], removed: ['w5'], added: ['w9'], moved: [] });
 
     view.setShowChanges(false);
     expect(view.getState().showChanges).toBe(false);
@@ -367,7 +383,7 @@ describe('EZD-139 visual diff of an old version', () => {
       fetchImpl: fetchOf([{ id: 'w4', ...wall(0) }]),
     });
     await view.open(row({ cause: 'stop_editing' }));
-    expect(view.getState().diff).toEqual({ changed: [], removed: [], added: [] });
+    expect(view.getState().diff).toEqual({ changed: [], removed: [], added: [], moved: [] });
     const h = html(
       <VersionsStatus
         rows={[]}
@@ -413,3 +429,110 @@ describe('EZD-139 visual diff of an old version', () => {
     expect(elements(idle, 'versions-show-changes')).toHaveLength(0);
   });
 });
+
+// EZD-3092 V1-V3 (AC-EZD-3092-3). Expected values from the AC fixture (compare-fixture.test-helpers.ts) and the
+// wording rows of vault/build/assumptions/EZD-3092.md: groups Added, Removed, Moved and Changed, each with its count
+// and items ("Cabinet B15", "Receptacle", "Door 1", "Wall 1"); choosing the moved door fits the plan to the door at its
+// new place, centred on y = 72 (60 + 12).
+describe('EZD-3092 Versions panel compare list', () => {
+  const old = oldVersion();
+  const now = workingCopy();
+  const compare = compareVersions(old, now);
+  const viewingId = '00000000-0000-4000-8000-0000000000aa';
+
+  it('V1 lists the groups with their counts and item names while a version is open (AC-EZD-3092-3)', () => {
+    const h = html(
+      <VersionsPanel
+        rows={[]}
+        failed={false}
+        openFailed={false}
+        viewingId={viewingId}
+        openingId={null}
+        cleanupAgeDays={30}
+        onOpen={() => {}}
+        onBack={() => {}}
+        timeZone={UTC}
+        compare={compare}
+        objects={old}
+        working={now}
+      />,
+    );
+    const group = (kind: string) => {
+      const inner = elements(h, `versions-compare-${kind}`)[0]!.inner;
+      return {
+        head: textOf(inner.split('data-testid="versions-compare-count"')[0]!.replace(/<[^>]*$/, '')),
+        count: textOf(elements(inner, 'versions-compare-count')[0]!.inner),
+        items: elements(inner, 'versions-compare-item').map((e) => textOf(e.inner)),
+      };
+    };
+    expect(group('added')).toEqual({ head: 'Added', count: '1', items: ['Cabinet B15'] });
+    expect(group('removed')).toEqual({ head: 'Removed', count: '1', items: ['Receptacle'] });
+    expect(group('moved')).toEqual({ head: 'Moved', count: '1', items: ['Door 1'] });
+    expect(group('changed')).toEqual({ head: 'Changed', count: '1', items: ['Wall 1'] });
+    expect(elements(h, 'versions-compare-item')).toHaveLength(4);
+  });
+
+  it('V2 no list with no version open; "No changes" when the version matches the working copy', () => {
+    expect(elements(panel([]), 'versions-compare')).toHaveLength(0);
+    const h = html(
+      <VersionsPanel
+        rows={[]}
+        failed={false}
+        openFailed={false}
+        viewingId={viewingId}
+        openingId={null}
+        cleanupAgeDays={30}
+        onOpen={() => {}}
+        onBack={() => {}}
+        compare={compareVersions(old, old)}
+        objects={old}
+        working={old}
+      />,
+    );
+    expect(elements(h, 'versions-compare-none')).toHaveLength(1);
+    expect(elements(h, 'versions-compare-item')).toHaveLength(0);
+  });
+
+  it('V3 choosing the moved door zooms the plan to it at its new place (AC-EZD-3092-3)', () => {
+    // A 800 x 600 px region: the view's top left (0, 300) at 2 px per inch puts the centre at (200, 150).
+    const views: PlanView[] = [];
+    const handle = {
+      getView: (): PlanView => ({ x: 0, y: 300, ppi: 2 }),
+      getViewCenter: () => ({ x: 200, y: 150 }),
+      getScale: () => 0.5 as const,
+      setView: (v: PlanView) => {
+        views.push(v);
+      },
+    };
+    const t = createT('en', catalogFor('office', 'en') as never);
+    const list = CompareList({
+      groups: compareGroups(compare, old, now),
+      t: t as never,
+      onShowItem: showItemOnPlan({ handle }, old, now),
+    });
+    const door = findElement(list, (p) => p['data-item-id'] === DOOR_ID);
+    (door.props as { onClick: () => void }).onClick();
+    expect(views).toHaveLength(1);
+    const v = views[0]!;
+    const centre = { x: v.x + 400 / v.ppi, y: v.y - 300 / v.ppi };
+    expect(centre.y).toBeCloseTo(DOOR_NEW_Y, 6);
+    expect(v.ppi).toBeGreaterThan(2);
+  });
+});
+
+function findElement(
+  node: ReactNode,
+  match: (props: Record<string, unknown>) => boolean,
+): ReactElement<Record<string, unknown>> {
+  const all: ReactElement<Record<string, unknown>>[] = [];
+  const walk = (n: ReactNode) => {
+    if (Array.isArray(n)) n.forEach(walk);
+    else if (isValidElement<Record<string, unknown>>(n)) {
+      if (match(n.props)) all.push(n);
+      walk(n.props.children as ReactNode);
+    }
+  };
+  walk(node);
+  expect(all).toHaveLength(1);
+  return all[0]!;
+}

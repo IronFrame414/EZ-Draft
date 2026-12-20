@@ -207,11 +207,15 @@ test.describe('EZD-122 Versions panel', () => {
 
     // Row 1: the wall moves 6" in the working copy; the old version highlights it.
     // The diff is against the working copy in the browser, so no save is waited for.
+    // EZD-3092 (2.5D build spec "Versions"): a wall whose geometry alone differs is moved, outlined at its new place on
+    // the moved path and listed under Moved; the chip counts it with the changed.
     await edit(6);
     await id(page, 'version-row').click();
     await expect(id(page, 'versions-diff-counts')).toHaveText('1 changed · 0 removed · 0 added since');
-    await expect(id(page, 'diff-changed')).toHaveAttribute('d', /^M /);
+    await expect(id(page, 'diff-moved')).toHaveAttribute('d', /^M /);
+    await expect(id(page, 'diff-changed')).toHaveAttribute('d', '');
     await expect(id(page, 'diff-removed')).toHaveAttribute('d', '');
+    await expect(id(page, 'versions-compare-moved').getByTestId('versions-compare-item')).toHaveCount(1);
     // The diff changes neither version: the working copy still has the wall at 6".
     await id(page, 'versions-show-changes').click();
     await expect(id(page, 'versions-show-changes')).toHaveAttribute('aria-checked', 'false');

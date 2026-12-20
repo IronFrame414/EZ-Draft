@@ -22,8 +22,8 @@ export const NO_DIFF: VersionDiff = Object.freeze({
   added: Object.freeze([]) as readonly string[],
 });
 
-// Deep equality of stored values; object key order does not count.
-function same(a: unknown, b: unknown): boolean {
+// Deep equality of stored values; object key order does not count. EZD-3092: exported for version-compare.ts.
+export function same(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
   if (Array.isArray(a) !== Array.isArray(b)) return false;

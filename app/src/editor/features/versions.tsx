@@ -13,6 +13,9 @@
 //   user with Edit model; Save choices shows only to the lock holder, Later closes it.
 // - EZD-139 (Q-0220; Q-0700 05; Q-0703): while a version is open, the diff layer outlines what changed since (amber)
 //   and what was removed since (red dashed) over the canvas, and the status bar shows its counts and Show changes.
+// - EZD-3092 (2.5D build spec "Versions"; AC-EZD-3092-1 to -3): the diff is the version compare; added (green) and
+//   moved (cobalt, at the new place) are drawn too, and the Versions tab lists Added, Removed, Moved and Changed with
+//   their items; choosing one fits the plan to it.
 // Places, as ProjectEditor gave them: the header subtitle's middle; the cleanup sheet after the Send dialogs; the
 // left panel's tab and Versions tab; the plan's inspector place before every mode's; the diff layer after the
 // Assistant preview; the status text at 800.
@@ -78,6 +81,7 @@ const NOT_VIEWING: VersionViewState = {
   failed: false,
   objects: null,
   diff: null,
+  working: null,
   showChanges: true,
 };
 
@@ -356,6 +360,14 @@ export const feature: EditorFeature = {
             onOpen={(row) => void versionView.open(row)}
             onBack={versionView.back}
             historyHref={`/projects/${encodeURIComponent(ctx.projectId)}/history`}
+            compare={view.diff}
+            objects={view.objects}
+            working={view.working}
+            plan={
+              ctx.ready === undefined
+                ? null
+                : { handle: ctx.ready.controllers.plan.handle, floors: ctx.ready.controllers.floors }
+            }
           />
         ) : undefined,
     };

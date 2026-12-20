@@ -9,6 +9,9 @@
 //   Revert to this (Edit model and the lock). Controls the user lacks are hidden (S20 Permissions).
 // EZD-2036 (Q-0915; S20 Entry points): a Project history link at the foot of the tab opens the project's read-only
 // history page; every member who sees the tab has View projects, the page's permission.
+// EZD-3092 (2.5D build spec "Versions"; AC-EZD-3092-3): while a version is open, the compare list under the Working
+// copy row: Added, Removed, Moved and Changed, each with its count and its items by name (compare-items.ts). Choosing
+// an item fits the plan to it (DiffLayer zoomToDiffItem): an added or moved item at its place in the working copy.
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { useT } from '../../lib/messages';
@@ -23,8 +26,16 @@ import {
   type Text,
 } from './versions-list';
 import styles from './VersionsPanel.module.css';
-import type { VersionDiff } from './version-diff';
+import type { VersionDiff, VersionCompare } from './version-diff';
 import { PanelButton } from '../../components/panel/PanelParts';
+import {
+  compareGroups,
+  type CompareGroup,
+  type CompareItem,
+} from '../../lib/versions/compare-items';
+import type { ObjectValue } from '../../lib/outbox/model-api';
+import type { FloorChoice } from '../floors/floors';
+import { zoomToDiffItem } from './DiffLayer';
 
 // EZD-139: the diff layer loads with this module, when the Versions tab or a version first shows.
 export { DiffLayer } from './DiffLayer';
@@ -53,7 +64,90 @@ export type VersionsPanelProps = {
   onShowChanges?: (on: boolean) => void;
   // EZD-2036: the Project history page's address; no link without it.
   historyHref?: string;
+  // EZD-3092: the open version's objects and the working copy, which name the compare list's items, and what
+  // choosing one does.
+  compare?: VersionCompare | null;
+  objects?: ReadonlyMap<string, ObjectValue> | null;
+  working?: ReadonlyMap<string, ObjectValue> | null;
+  onShowItem?: (item: CompareItem) => void;
+  // EZD-3092: the plan a chosen item is shown on, when no onShowItem is given.
+  plan?: { handle: ZoomHandle; floors?: FloorChoice | null } | null;
 };
+
+type ZoomHandle = Parameters<typeof zoomToDiffItem>[0];
+
+// EZD-3092: choosing a listed item fits the plan to it, on the chosen floor.
+export function showItemOnPlan(
+  plan: { handle: ZoomHandle; floors?: FloorChoice | null },
+  objects: ReadonlyMap<string, ObjectValue> | null,
+  working: ReadonlyMap<string, ObjectValue> | null,
+): (item: CompareItem) => void {
+  return (item) => {
+    if (objects === null) return;
+    zoomToDiffItem(plan.handle, item, objects, working, plan.floors?.getState().chosenId ?? null);
+  };
+}
+
+const GROUP_KEY = {
+  added: 'office.versions.compare.added',
+  removed: 'office.versions.compare.removed',
+  moved: 'office.versions.compare.moved',
+  changed: 'office.versions.compare.changed',
+} as const;
+
+const GROUP_CLASS = {
+  added: styles.cmpAdded,
+  removed: styles.cmpRemoved,
+  moved: styles.cmpMoved,
+  changed: styles.cmpChanged,
+} as const;
+
+// EZD-3092: the compare list. A plain function of its groups and t, so a test can press an item.
+export function CompareList({
+  groups,
+  t,
+  onShowItem,
+}: {
+  groups: readonly CompareGroup[];
+  t: TFn;
+  onShowItem?: (item: CompareItem) => void;
+}): ReactElement {
+  const none = groups.every((g) => g.items.length === 0);
+  return (
+    <div className={styles.compare} data-testid="versions-compare">
+      <span className={`${styles.lbl} ${styles.lblRule}`}>{t('office.versions.compare.title')}</span>
+      {none ? (
+        <p className={styles.note} data-testid="versions-compare-none">
+          {t('office.versions.compare.none')}
+        </p>
+      ) : (
+        groups.map((g) => (
+          <div key={g.kind} className={styles.cmpGroup} data-testid={`versions-compare-${g.kind}`}>
+            <div className={styles.cmpHead}>
+              <span className={`${styles.cmpDot} ${GROUP_CLASS[g.kind]}`} aria-hidden="true" />
+              <span className={styles.cmpName}>{t(GROUP_KEY[g.kind])}</span>
+              <span className={styles.cmpCount} data-testid="versions-compare-count">
+                {g.items.length}
+              </span>
+            </div>
+            {g.items.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`${styles.cmpItem} ${touch.target}`}
+                data-testid="versions-compare-item"
+                data-item-id={item.id}
+                onClick={() => onShowItem?.(item)}
+              >
+                {textOf(t, item.name)}
+              </button>
+            ))}
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
 
 function Row({
   row,
@@ -111,6 +205,11 @@ export function VersionsPanel({
   onBack,
   timeZone,
   historyHref,
+  compare = null,
+  objects = null,
+  working = null,
+  onShowItem,
+  plan = null,
 }: VersionsPanelProps): ReactElement {
   const t = useT();
   const groups = rows === null ? null : groupVersions(rows);
@@ -143,6 +242,13 @@ export function VersionsPanel({
           </span>
         </button>
       </div>
+      {viewingId !== null && compare !== null ? (
+        <CompareList
+          groups={compareGroups(compare, objects, working)}
+          t={t}
+          onShowItem={onShowItem ?? (plan === null ? undefined : showItemOnPlan(plan, objects, working))}
+        />
+      ) : null}
       {failed ? (
         <p className={styles.note} role="alert">
           {t('office.versions.load_failed')}
@@ -329,7 +435,7 @@ export type VersionsStatusProps = {
   onBack: () => void;
   timeZone?: string;
   // EZD-139 (Q-0703): the open version's diff against the working copy and the Show changes switch.
-  diff?: VersionDiff | null;
+  diff?: (VersionDiff & { readonly moved?: readonly string[] }) | null;
   showChanges?: boolean;
   onShowChanges?: (on: boolean) => void;
 };
@@ -367,7 +473,8 @@ export function VersionsStatus({
             <>
               <span className={styles.diffChip} data-testid="versions-diff-counts">
                 {t('office.versions.diff_counts', {
-                  changed: diff.changed.length,
+                  // EZD-3092: a moved item is a change too; the chip's words stay as Q-0703 gave them.
+                  changed: diff.changed.length + (diff.moved?.length ?? 0),
                   removed: diff.removed.length,
                   added: diff.added.length,
                 })}
