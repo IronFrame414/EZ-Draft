@@ -1010,7 +1010,8 @@
     "EZD-2201",
     "EZD-3002",
     "EZD-3025",
-    "EZD-3035"
+    "EZD-3035",
+    "EZD-3027"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6472,6 +6473,14 @@
       "ts": "2026-12-20T05:38:08Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3027",
+      "title": "Catalog item view data: shape, symbols per sheet, elevation symbol, default size and mounting height, discipline and layer",
+      "commit": "055e86831",
+      "ts": "2026-12-20T06:18:46Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -7540,27 +7549,6 @@
     }
   },
   "running": {
-    "EZD-3027": {
-      "lane": 2,
-      "title": "Catalog item view data: shape, symbols per sheet, elevation symbol, default size and mounting height, discipline and layer",
-      "started": "2026-12-20T01:11:18Z",
-      "develop": "959ae7e89",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 13294,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 63988,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 64017,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3093": {
       "lane": 4,
       "title": "Trial: edge projection library on the sample kitchen",
@@ -7584,11 +7572,28 @@
         {
           "pgid": 62906,
           "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 98695,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3042": {
+      "lane": 1,
+      "title": "Same ten layers in 3D",
+      "started": "2026-12-20T05:39:19Z",
+      "develop": "ad7e92fbd",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 25678,
+          "boot": "2026-12-18T14:23:06Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-19T23:02:43Z",
+  "advisories_checked_at": "2026-12-20T05:38:16Z",
   "hold": {},
   "perf_trend_at": "2026-12-19T23:53:38Z",
   "set_aside_history": [
