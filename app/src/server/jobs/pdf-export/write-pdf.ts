@@ -27,6 +27,7 @@ import {
   SHEET_NOTE_PT,
   SHEET_PEN_IN,
   SHEET_REFERENCE_INK,
+  SHEET_GRAY_INK,
   sheetDash,
   SHEET_TEXT_MIN_PT,
   REVISION_SCALLOP_PAPER_IN,
@@ -213,9 +214,10 @@ export function tagged(doc: SheetDoc, tag: string, draw: () => void): void {
 export type ItemTint = { color: string; dashed: boolean };
 export type TintOf = (item: DrawingItem) => ItemTint | null;
 
-function pen(doc: Doc, role: LineWeightRole, layer?: DrawingLayer, tint?: ItemTint | null): void {
-  // EZD-912: the architect reference copy in a detail prints light gray.
-  const ink = layer === 'reference' ? SHEET_REFERENCE_INK : INK;
+function pen(doc: Doc, role: LineWeightRole, layer?: DrawingLayer, tint?: ItemTint | null, gray?: 'gray'): void {
+  // EZD-912: the architect reference copy in a detail prints light gray. EZD-3074: a visible layer that is not dark
+  // on its sheet prints in the gray pen.
+  const ink = gray === 'gray' ? SHEET_GRAY_INK : layer === 'reference' ? SHEET_REFERENCE_INK : INK;
   doc.lineWidth(pt(SHEET_PEN_IN[role])).lineCap('round').strokeColor(tint?.color ?? ink);
   // EZD-804: the role's dash pattern (hidden, center; demo as hidden); a tinted removed item dashes as hidden.
   const pattern = tint?.dashed ? SHEET_HIDDEN_DASH_IN : sheetDash(role, layer);
@@ -264,11 +266,11 @@ function drawList(doc: Doc, list: DrawingList, scale: number, area: SheetArea, t
 function drawItem(doc: Doc, item: DrawingItem, P: (p: Point) => Xy, tint: ItemTint | null): void {
   switch (item.kind) {
     case 'line':
-      pen(doc, item.role, item.layer, tint);
+      pen(doc, item.role, item.layer, tint, item.pen);
       doc.moveTo(...P(item.from)).lineTo(...P(item.to)).stroke();
       return;
     case 'arc':
-      pen(doc, item.role, item.layer, tint);
+      pen(doc, item.role, item.layer, tint, item.pen);
       drawArc(doc, item, P);
       doc.stroke();
       return;
@@ -283,7 +285,7 @@ function drawItem(doc: Doc, item: DrawingItem, P: (p: Point) => Xy, tint: ItemTi
     }
     case 'hatch':
       if (item.segments.length === 0) return;
-      pen(doc, item.role, item.layer, tint);
+      pen(doc, item.role, item.layer, tint, item.pen);
       for (const s of item.segments) doc.moveTo(...P(s.from)).lineTo(...P(s.to));
       doc.stroke();
       return;
@@ -296,7 +298,10 @@ function drawItem(doc: Doc, item: DrawingItem, P: (p: Point) => Xy, tint: ItemTi
         spacingPt: item.font === 'instrument-sans-600' ? item.letterSpacingPt : 0,
         rotationDeg: item.rotationDeg,
         // EZD-912: the architect reference copy's text prints light gray.
-        color: tint?.color ?? (item.layer === 'reference' ? SHEET_REFERENCE_INK : undefined),
+        // EZD-3074: and a gray-pen item's text prints in the gray pen.
+        color:
+          tint?.color ??
+          (item.pen === 'gray' ? SHEET_GRAY_INK : item.layer === 'reference' ? SHEET_REFERENCE_INK : undefined),
       });
       return;
   }

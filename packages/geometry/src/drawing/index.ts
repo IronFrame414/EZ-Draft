@@ -22,3 +22,5 @@ export * from './detail-hatch';
 export * from './detail-annotations';
 // EZD-3035: the ten model layers Plan, Elevation and 3D share, and the layer of each object.
 export * from './model-layers';
+// EZD-3074: each plan sheet's visible and dark layers, and the filter that applies them to a drawing list.
+export * from './sheet-layers';

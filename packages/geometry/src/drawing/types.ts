@@ -12,7 +12,9 @@ export type LineWeightRole = 'cut' | 'beyond' | 'hidden' | 'center' | 'dimension
 export type DrawingLayer = 'existing' | 'demo' | 'new' | 'rooms' | 'dimensions' | 'flagged' | 'reference';
 export type Segment = { from: Point; to: Point };
 
-type ItemBase = { layer: DrawingLayer; objectId: string };
+// EZD-3074: `pen: 'gray'` marks an item a sheet prints in the gray pen (SHEET_GRAY_INK), a visible layer that is not
+// dark (sheet-layers.ts). Absent, the item prints in the layer's own ink.
+type ItemBase = { layer: DrawingLayer; objectId: string; pen?: 'gray' };
 export type DrawingItem =
   | (ItemBase & { kind: 'line'; role: LineWeightRole; from: Point; to: Point })
   | (ItemBase & {
