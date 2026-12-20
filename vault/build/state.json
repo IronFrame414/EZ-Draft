@@ -1018,7 +1018,8 @@
     "EZD-3042",
     "EZD-3028",
     "EZD-3003",
-    "EZD-3029"
+    "EZD-3029",
+    "EZD-3072"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6544,6 +6545,14 @@
       "ts": "2026-12-20T15:42:55Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3072",
+      "title": "3D: finishes toggle, line style with hidden edges removed, shaded gray",
+      "commit": "eb95f8a6e",
+      "ts": "2026-12-20T16:56:10Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -7626,35 +7635,6 @@
     }
   },
   "running": {
-    "EZD-3072": {
-      "lane": 1,
-      "title": "3D: finishes toggle, line style with hidden edges removed, shaded gray",
-      "started": "2026-12-20T11:17:54Z",
-      "develop": "e9692a342",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 14960,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 77126,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 34928,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 22968,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 23029,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3004": {
       "lane": 3,
       "title": "Wall cabinet heights: base height and wall-cabinet top per wall",
@@ -7685,6 +7665,27 @@
       "groups": [
         {
           "pgid": 94157,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 64312,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 64951,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-2203": {
+      "lane": 2,
+      "title": "Fix: the iPad Cabinets touch-target test reads run-header controls as covered while the header is still moving into place",
+      "started": "2026-12-20T15:43:07Z",
+      "develop": "6a3606a98",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 49334,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
