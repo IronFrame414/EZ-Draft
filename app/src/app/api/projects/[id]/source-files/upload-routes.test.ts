@@ -250,6 +250,7 @@ describe('EZD-304 project PDFs', () => {
       {
         id: F1,
         projectId: P,
+        kind: 'pdf' as const,
         originalName: 'plan.pdf',
         scaleCalibration: null,
         uploadedAt: '2026-11-18T00:00:00.000Z',

@@ -121,6 +121,8 @@ describe('EZD-1001c 3D cabinets, tops, fixtures and devices', () => {
       store: createModelStore({ objects: kitchen() }),
       finishes: catalog.finishes,
     });
+    // EZD-3072: selections show only with finishes on.
+    scene.display.setFinishes(true);
     const invalidate = vi.fn();
     scene.setInvalidate(invalidate);
     // Each catalog item is asked for once, and every object is already drawn, untextured.

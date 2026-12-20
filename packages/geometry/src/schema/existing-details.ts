@@ -22,6 +22,7 @@ import {
   unitVectorSchema,
 } from './common';
 import { circuitProtectionSchema } from './electrical';
+import { deviceHostSchema } from './device-host';
 
 const rectGeometry = z.strictObject({ center: pointSchema, axis: unitVectorSchema });
 
@@ -170,7 +171,10 @@ export const FIXTURE_TYPE_DEVICE_KINDS = [
 /** EZD-515: a fan with no blade span set reads as 52" (board S05Ceiling "F Fan 52""). */
 export const DEFAULT_FAN_BLADE_SPAN_IN = 52;
 export const deviceDataSchema = z.strictObject({
-  geometry: z.strictObject({ point: pointSchema }),
+  // EZD-3008 (device-host.ts): an optional host. Absent reads as a free plan point, as before. The point stays on
+  // every device so every reader keeps working; EZD-3013 works it out for wall and run-side devices. Optional, so
+  // every stored device stays valid and the version stays.
+  geometry: z.strictObject({ point: pointSchema, host: z.optional(deviceHostSchema) }),
   status: objectStatusSchema,
   level: levelSchema,
   // EZD-601 (S06 Devices tab "device type, circuit, GFCI/AFCI"; 03f "receptacles (GFCI/AFCI, height, circuit)"):
@@ -216,6 +220,9 @@ export const deviceDataSchema = z.strictObject({
     // (disconnectServes), as a utility point's does.
     servesObjectId: z.optional(z.nullable(z.uuid())),
     lockable: z.optional(z.nullable(z.boolean())),
+    // EZD-3008 (2.5D build spec Device table "sourceCabinetId | id or empty | Set when an appliance or cabinet creates
+    // the item"): absent or null reads as made by hand. Optional, so the version stays.
+    sourceCabinetId: z.optional(z.nullable(z.uuid())),
   }),
 }).check(
   z.refine((d) => {
@@ -223,6 +230,9 @@ export const deviceDataSchema = z.strictObject({
     const given = (k: string) => a[k] !== undefined && a[k] !== null;
     if (d.attributes.kind !== 'ev_charger' && EV_CHARGER_FIELDS.some(given)) return false;
     if (d.attributes.kind !== 'disconnect' && DISCONNECT_FIELDS.some(given)) return false;
+    // EZD-3008: a hosted device may not also carry attributes.height; a wall or run-side device's height is its
+    // host's, and a floor or ceiling device has none.
+    if (d.geometry.host !== undefined && given('height')) return false;
     return true;
   }),
 );

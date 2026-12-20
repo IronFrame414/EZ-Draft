@@ -9,6 +9,8 @@
 // EZD-304 (S01 PDF: scale calibration "After upload, PDF only"; Q-0203 never blocks): once the files are sent, each
 // PDF (kind pdf) gets the set-scale step through setScale, from its local bytes. Whatever it answers, or a failure,
 // the import goes on; the scale can be set later.
+// EZD-3073 (2.5D build spec "Starting a model" item 2; AC-EZD-3073-2): a plan image (kind plan_image) gets the same
+// set-scale step; nothing is imported from it (the import reads no plan image).
 // EZD-921 (R31; vault/build/assumptions/EZD-921.md Settled "Where the letter is typed"): chooseLayers also answers the
 // drawing's architect revision letter, converted or reference only; the letters go with the import (dxfRevLabels).
 import { dxfTooLargeLimit } from '../defaults/dxf-limits';
@@ -61,7 +63,13 @@ export type UploadRunOptions = {
   // and (EZD-921) the architect's revision letter.
   chooseLayers?: (file: { name: string; layers: string[] }) => Promise<DxfImportChoice>;
   // EZD-304: the set-scale step of one PDF; its answer never stops the import.
-  setScale?: (file: { name: string; sourceFileId: string; source: Blob }) => Promise<unknown>;
+  setScale?: (file: {
+    name: string;
+    sourceFileId: string;
+    source: Blob;
+    /** EZD-3073: a plan image is scaled as a plan PDF is. */
+    kind: 'pdf' | 'plan_image';
+  }) => Promise<unknown>;
 };
 
 /** EZD-307 (S02 Entry points): Import review of one import. */
@@ -126,9 +134,11 @@ export async function uploadAndStartImport(
   }
   const sourceFileIds = items.map((i) => opts.done.get(i.id) as string);
   for (const item of items) {
-    if (item.kind !== 'pdf' || !opts.setScale) continue;
+    if ((item.kind !== 'pdf' && item.kind !== 'plan_image') || !opts.setScale) continue;
     const sourceFileId = opts.done.get(item.id) as string;
-    await opts.setScale({ name: item.name, sourceFileId, source: item.file }).catch(() => null);
+    await opts
+      .setScale({ name: item.name, sourceFileId, source: item.file, kind: item.kind })
+      .catch(() => null);
   }
   const dxfLayers: { sourceFileId: string; layers: DxfLayerChoice[] }[] = [];
   const dxfRevLabels: { sourceFileId: string; revLabel: string }[] = [];

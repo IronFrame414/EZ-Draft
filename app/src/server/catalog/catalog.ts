@@ -26,6 +26,8 @@ import type { Database, Json } from '../db/database.types';
 import { VIEW_DATA_SELECT, viewDataColumns, type ViewDataEdit } from './view-data';
 import { utilityDataOf, UTILITY_DATA_COLUMNS, type UtilityDataRow } from '../../lib/catalog/utility-data';
 import { UTILITY_DATA_SELECT, utilityDataColumns, type UtilityDataEdit } from './utility-data';
+import { createsDataOf, CREATES_DATA_COLUMNS, type CreatesDataRow } from '../../lib/catalog/creates-takeoff';
+import { CREATES_DATA_SELECT, createsDataColumns, type CreatesDataEdit } from './creates-takeoff';
 
 export const CATALOG_COLUMNS =
   'id, category, subcategory, line, name, brand, model, width, depth, height, finish';
@@ -300,7 +302,8 @@ export type NewItemInput = {
   installSpecs: Record<string, unknown>;
   aiConfidence: Record<string, unknown>;
 } & ViewDataEdit &
-  UtilityDataEdit;
+  UtilityDataEdit &
+  CreatesDataEdit;
 
 // S09 Decision 4 (EZD-1608 moved it to lib/catalog/price-check.ts, shared with the price check list).
 export { sellFrom };
@@ -386,6 +389,8 @@ export async function createCatalogItem(
       ...viewDataColumns(input),
       // EZD-3028: the electrical and plumbing data the card sent (none: the columns stay null).
       ...utilityDataColumns(input),
+      // EZD-3029: the created items and takeoff items the card sent (none: the columns stay null).
+      ...createsDataColumns(input),
     })
     .select(columns)
     .single()
@@ -409,8 +414,9 @@ export type MoneySwitches = { seeCosts: boolean; seeSell: boolean };
 // EZD-2117: spec_sheet_path, for the item detail's Open link.
 // EZD-3027: the view data (shape, plan symbols per sheet role, elevation symbol, mounting height, discipline, layer).
 // EZD-3028: the electrical and plumbing data.
+// EZD-3029: the created items and takeoff items.
 const DETAIL_COLUMNS =
-  `${DRAWER_COLUMNS}, supplier, lead_time_text, allowance_category, source_url, install_specs, ai_confidence, texture_path, spec_sheet_path, ${VIEW_DATA_SELECT}, ${UTILITY_DATA_SELECT}`;
+  `${DRAWER_COLUMNS}, supplier, lead_time_text, allowance_category, source_url, install_specs, ai_confidence, texture_path, spec_sheet_path, ${VIEW_DATA_SELECT}, ${UTILITY_DATA_SELECT}, ${CREATES_DATA_SELECT}`;
 // The whole row the save compares against (money included; never answered as read here).
 const SAVE_COLUMNS = `${DETAIL_COLUMNS}, unit_cost, markup_pct, sell_price`;
 
@@ -427,7 +433,8 @@ type DetailRow = DrawerRow & {
   spec_sheet_path?: string | null;
   markup_pct?: number | string | null;
 } & ViewDataRow &
-  UtilityDataRow;
+  UtilityDataRow &
+  CreatesDataRow;
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -483,6 +490,7 @@ async function toItemDetail(
     specSheetUrl,
     ...viewDataOf(row),
     ...utilityDataOf(row),
+    ...createsDataOf(row),
   };
 }
 
@@ -536,12 +544,18 @@ const EDIT_COLUMNS = {
   ...VIEW_DATA_COLUMNS,
   // EZD-3028.
   ...UTILITY_DATA_COLUMNS,
+  // EZD-3029.
+  ...CREATES_DATA_COLUMNS,
 } as const satisfies Record<keyof ItemEdit, string>;
 
-// Values compared as saved: numerics arrive as strings or numbers, specs as objects with any key order.
+// Values compared as saved: numerics arrive as strings or numbers, specs as objects with any key order, lists (EZD-3029)
+// entry by entry in order.
 function same(a: unknown, b: unknown): boolean {
   if (a === null || a === undefined || b === null || b === undefined) return (a ?? null) === (b ?? null);
   if (typeof a === 'number' || typeof b === 'number') return Number(a) === Number(b);
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => same(v, b[i]));
+  }
   if (isObject(a) && isObject(b)) {
     const ka = Object.keys(a).sort();
     const kb = Object.keys(b).sort();

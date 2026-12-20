@@ -4,7 +4,16 @@
 import { describe, expect, it } from 'vitest';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import { baseObjects, uid, withWalls } from '../tools/test-utils/fixtures';
-import { versionDiff } from './version-diff';
+import { compareVersions, versionDiff } from './version-diff';
+import {
+  B15,
+  DOOR_ID,
+  RECEPTACLE,
+  RUN,
+  WALL,
+  oldVersion,
+  workingCopy,
+} from './compare-fixture.test-helpers';
 
 // Wall n running north 8' at x.
 const wallAt = (objects: Map<string, ObjectValue>, n: number, x: number) =>
@@ -78,5 +87,71 @@ describe('EZD-139 version diff (09p Visual diff)', () => {
     expect([snapshot(old), snapshot(working)]).toEqual(before);
     expect(old.size).toBe(3);
     expect(working.size).toBe(3);
+  });
+});
+
+// EZD-3092 C1-C5 (AC-EZD-3092-1). Expected values from the AC and the ticket's spec text: "an object in both versions
+// whose position differs (its geometry, or its host and offset) and nothing else" is moved; "an object with other
+// differences stays changed"; one cabinet added, one receptacle deleted, one door moved 12" along its wall and one
+// wall's height changed give added 1, removed 1, moved 1 and changed 1, each id in exactly one list.
+type Data = Record<string, unknown>;
+
+describe('EZD-3092 version compare', () => {
+  it('C1 cabinet added, receptacle deleted, door moved 12", wall height changed → 1 / 1 / 1 / 1 (AC-EZD-3092-1)', () => {
+    const c = compareVersions(oldVersion(), workingCopy());
+    expect(c.added).toEqual([B15]);
+    expect(c.removed).toEqual([RECEPTACLE]);
+    expect(c.moved).toEqual([DOOR_ID]);
+    expect(c.changed).toEqual([WALL]);
+    const all = [...c.added, ...c.removed, ...c.moved, ...c.changed];
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it('C2 identical versions → every list empty', () => {
+    expect(compareVersions(oldVersion(), oldVersion())).toEqual({
+      changed: [],
+      removed: [],
+      added: [],
+      moved: [],
+    });
+  });
+
+  it('C3 a moved object that also changed something else stays changed', () => {
+    const working = workingCopy();
+    const door = working.get(DOOR_ID)!;
+    const attributes = door.data.attributes as Data;
+    working.set(DOOR_ID, { ...door, data: { ...door.data, attributes: { ...attributes, width: 32 } } });
+    const c = compareVersions(oldVersion(), working);
+    expect(c.moved).toEqual([]);
+    expect(c.changed).toEqual([WALL, DOOR_ID]);
+  });
+
+  it('C4 a new host is a move: the door taken off its wall, with nothing else different', () => {
+    const working = oldVersion();
+    const door = working.get(DOOR_ID)!;
+    const geometry = door.data.geometry as Data;
+    const off: ObjectValue = {
+      ...door,
+      data: { ...door.data, geometry: { ...geometry, hostWallId: null } },
+    };
+    working.set(DOOR_ID, off);
+    expect(compareVersions(oldVersion(), working)).toEqual({
+      changed: [],
+      removed: [],
+      added: [],
+      moved: [DOOR_ID],
+    });
+  });
+
+  it('C5 the plain diff is unchanged: a moved door and the run that gained a member still count as changed there', () => {
+    const d = versionDiff(oldVersion(), workingCopy());
+    expect([...d.changed].sort()).toEqual([WALL, DOOR_ID, RUN].sort());
+  });
+});
+
+describe('EZD-3092 the compare reads 09p "Visual diff" row 1 as moved (assumptions EZD-3092)', () => {
+  it('C6 wall 4 at x = 0 in the old version, at x = 6" in the working copy → 1 moved, 0 changed', () => {
+    const c = compareVersions(wallAt(baseObjects(), 4, 0), wallAt(baseObjects(), 4, 6));
+    expect(c).toEqual({ changed: [], removed: [], added: [], moved: [uid(4)] });
   });
 });

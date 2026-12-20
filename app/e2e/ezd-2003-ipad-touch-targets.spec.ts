@@ -790,6 +790,16 @@ test.describe('EZD-2003 touch targets of at least 44 px on iPad', () => {
 
       // The inspector footer's More, and the menu it opens.
       await expect(tid(page, 'inspector-more')).toBeVisible();
+      // EZD-2203: the inspector's 3D preview stays hidden until its first still is drawn (EZD-1017, about 300 ms
+      // after the selection settles, once the lazy 3D scene is in), then opens 180 px tall above the footer. Scrolled
+      // into view before that, the footer was pushed off the bottom ("More" outside viewport, top 909, under load).
+      // So the footer is scrolled into view once the preview has drawn. A browser with no WebGL never draws the
+      // preview, so its box never opens and there is nothing to wait for.
+      const webgl = await page.evaluate(
+        () => document.createElement('canvas').getContext('webgl2') !== null,
+      );
+      if (webgl)
+        await expect(tid(page, 'inspector-preview-3d')).toHaveAttribute('data-state', 'drawn');
       await tid(page, 'inspector-more').evaluate((el) => el.scrollIntoView({ block: 'center' }));
       await expectTouchTargets(page, tid(page, 'inspector-more').locator('xpath=..'));
       await tid(page, 'inspector-more').click();

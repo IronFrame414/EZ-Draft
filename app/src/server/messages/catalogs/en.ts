@@ -1063,6 +1063,7 @@ export const en = {
   'office.scene3d.display.shaded': 'Shaded',
   'office.scene3d.display.lines': 'Lines',
   'office.scene3d.display.xray': 'X-ray',
+  'office.scene3d.finishes': 'Finishes',
   // EZD-1003 (S07 Controls "Walk", "Look up", "Control hint strip"; board S07ThreeD; assumptions EZD-1003): in the 3D
   // screen's lazy slice (scene3d_layers prefix, loaded with the scene), so the editor page sends none of them.
   'office.scene3d_layers.cam.orbit': 'Orbit',
@@ -3334,6 +3335,8 @@ export const en = {
   'office.upload.kind_order_report': 'Supplier order report',
   'office.upload.kind_photo': 'Site photo',
   'office.upload.kind_image': 'Supplier rendering',
+  // EZD-3073: the Plan image tag (wording for Josh, vault/build/assumptions/EZD-3073.md).
+  'office.upload.kind_plan_image': 'Plan image',
   'office.upload.uploading': 'Uploading file {index} of {total}',
   'office.upload.failed': "Couldn't upload {name}. Try again.",
   'office.upload.not_authorized': "You don't have permission to upload {name}.",
@@ -3541,6 +3544,9 @@ export const en = {
   'office.pdf_scale.open_failed': "Couldn't open {name}.",
   'office.pdf_scale.banner': '{name} has no scale yet. Set it to trace over the PDF.',
   'office.pdf_scale.banner_action': 'Set scale',
+  // EZD-3073: a plan image's banner and the Underlay overlay row (wording for Josh, vault/build/assumptions/EZD-3073.md).
+  'office.pdf_scale.banner_image': '{name} has no scale yet. Set it to trace over the image.',
+  'office.pdf_scale.underlay': 'Underlay',
   // EZD-307 Import review (S02; board S02). Board text is decided; the rest is listed in vault/build/assumptions.md.
   'office.review.subtitle': 'Importing Polycam scan · {files}',
   'office.review.steps': 'Import steps',
@@ -5171,6 +5177,29 @@ export const en = {
   // EZD-139 (Q-0703): the visual diff chip and its switch.
   'office.versions.diff_counts': '{changed} changed · {removed} removed · {added} added since',
   'office.versions.show_changes': 'Show changes',
+  // EZD-3092: the versions panel's compare list (wording for Josh, vault/build/assumptions/EZD-3092.md).
+  'office.versions.compare.title': 'Since this version',
+  'office.versions.compare.added': 'Added',
+  'office.versions.compare.removed': 'Removed',
+  'office.versions.compare.moved': 'Moved',
+  'office.versions.compare.changed': 'Changed',
+  'office.versions.compare.none': 'No changes since this version.',
+  'office.versions.item.wall': 'Wall {number}',
+  'office.versions.item.wall_unnumbered': 'Wall',
+  'office.versions.item.door': 'Door {number}',
+  'office.versions.item.door_unnumbered': 'Door',
+  'office.versions.item.window': 'Window {number}',
+  'office.versions.item.window_unnumbered': 'Window',
+  'office.versions.item.opening': 'Opening',
+  'office.versions.item.room': 'Room',
+  'office.versions.item.cabinet_run': 'Cabinet run',
+  'office.versions.item.cabinet': 'Cabinet',
+  'office.versions.item.cabinet_code': 'Cabinet {code}',
+  'office.versions.item.receptacle': 'Receptacle',
+  'office.versions.item.switch': 'Switch',
+  'office.versions.item.device': 'Device',
+  'office.versions.item.fixture': 'Fixture',
+  'office.versions.item.other': 'Item',
   'office.versions.open_failed': "Couldn't open that version. Try again.",
   'office.versions.load_failed': "Couldn't load versions. Try again.",
   'office.versions.action_failed': "Couldn't do that. Try again.",

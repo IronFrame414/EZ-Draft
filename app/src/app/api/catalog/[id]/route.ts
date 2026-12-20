@@ -21,6 +21,7 @@ import {
 } from '../../../../server/catalog/catalog';
 import { viewDataFields } from '../../../../server/catalog/view-data';
 import { utilityDataFields } from '../../../../server/catalog/utility-data';
+import { createsDataFields } from '../../../../server/catalog/creates-takeoff';
 import { reportError } from '../../../../server/errors/report';
 import { reportRouteFailure } from '../../../../server/errors/route-failure';
 import { emit } from '../../../../server/events';
@@ -128,6 +129,8 @@ const editSchema = z
     ...viewDataFields,
     // EZD-3028: the electrical and plumbing data (a value the database would refuse is invalid_input).
     ...utilityDataFields,
+    // EZD-3029: the created items and takeoff items (an entry outside the shapes, or a list too long, is invalid_input).
+    ...createsDataFields,
   })
   .partial();
 

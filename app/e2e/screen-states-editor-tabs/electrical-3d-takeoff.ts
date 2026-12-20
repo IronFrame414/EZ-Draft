@@ -641,6 +641,8 @@ const s07: Case[] = [
       await openEditor(page, ids.P1);
       await kitchen(page);
       await open3dTab(page);
+      // EZD-3072: selections show only with finishes on.
+      await tid(page, 'scene-3d-finishes').click();
       // Geometry first: the walls are drawn while the textures' reads are out (EZD-1001c).
       expect((await stats3d(page)).walls).toBeGreaterThan(0);
       expect((await stats3d(page)).textured).toBe(0);

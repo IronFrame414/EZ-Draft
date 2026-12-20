@@ -3,11 +3,29 @@
    cards with the pressed button in cobalt tint; and the section plane's round cobalt arrow handle over the viewport.
    Colours, radii and type are tokens; lengths are plain px. */
 
-.toolbar,
-.modes {
+/* EZD-3072: the toolbar and the display group in one row across the canvas's top; when both do not fit, the display
+   group wraps to a second line at the left (justify-content: space-between puts a line's one card at its start), so
+   it never covers the toolbar or the view cube at the top right. The row passes pointer events through between
+   the cards. */
+.bar {
   position: absolute;
   top: 12px;
+  left: 12px;
+  right: 20px;
   z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toolbar,
+.modes {
+  position: relative;
+  pointer-events: auto;
+  flex: none;
   display: flex;
   gap: 2px;
   padding: 4px;
@@ -15,14 +33,6 @@
   border: 1px solid var(--ez-border);
   border-radius: var(--ez-radius-12);
   box-shadow: var(--ez-shadow-card);
-}
-
-.toolbar {
-  left: 12px;
-}
-
-.modes {
-  right: 20px;
 }
 
 .tool {
@@ -50,6 +60,12 @@
   .tool:hover {
     background: var(--ez-surface-sunken);
   }
+}
+
+/* EZD-3072: the toolbar buttons' keyboard focus ring (the same cobalt ring as the Projects search box). */
+.tool:focus-visible {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 2px;
 }
 
 .tool[aria-pressed='true'] {

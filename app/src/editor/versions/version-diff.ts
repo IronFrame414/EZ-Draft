@@ -8,3 +8,10 @@ export {
   versionDiff,
   type VersionDiff,
 } from '../../lib/versions/version-diff';
+// EZD-3092: the version compare (added, removed, moved and changed), which the open version's state carries.
+export {
+  NO_COMPARE,
+  compareVersions,
+  onlyPositionDiffers,
+  type VersionCompare,
+} from '../../lib/versions/version-compare';

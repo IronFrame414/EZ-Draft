@@ -85,6 +85,8 @@ describe('EZD-218 layer store', () => {
       dimensionsEye: true, // EZD-216: the Dimensions eye starts on
       reference: false, // EZD-902: no reference until the editor draws one
       referenceEye: true, // EZD-902: the Architect DXF eye starts on
+      underlay: false, // EZD-3073: no underlay until the editor draws one
+      underlayEye: true, // EZD-3073: the Underlay eye starts on
       locks: UNLOCKED,
     });
     expect(layers.eyes()).toEqual({ existing: true, demo: true, new: false });

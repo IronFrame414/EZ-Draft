@@ -3,6 +3,7 @@
 // the grouping by category and line. Browser and server.
 import type { MessageKey } from '../../server/messages/catalog';
 import type { CatalogUtilityData } from './utility-data';
+import type { CatalogCreatesData } from './creates-takeoff';
 import type { CatalogViewData } from './view-data';
 
 // S09 Decision 1: Cabinets, Countertops, Tile, Plumbing fixtures, Lighting, Appliances, Hardware, Paint, Windows
@@ -214,7 +215,8 @@ export type ItemDetail = DrawerItem & {
   // spec sheet (the item detail's Open link); null when the item has none.
   specSheetUrl?: string | null;
 } & Partial<CatalogViewData> &
-  Partial<CatalogUtilityData>;
+  Partial<CatalogUtilityData> &
+  Partial<CatalogCreatesData>;
 
 // The fields an item detail save may change (PATCH /api/catalog/[id]); money keys only as the member's switches allow.
 export type ItemEdit = {
@@ -238,7 +240,8 @@ export type ItemEdit = {
   installSpecs?: Record<string, unknown>;
   isStandardSpec?: boolean;
 } & Partial<CatalogViewData> &
-  Partial<CatalogUtilityData>;
+  Partial<CatalogUtilityData> &
+  Partial<CatalogCreatesData>;
 
 // The DrawerItem part of an item detail (the drawer's grid keeps only these).
 export function drawerItemOf(detail: ItemDetail): DrawerItem {
@@ -262,9 +265,12 @@ export function drawerItemOf(detail: ItemDetail): DrawerItem {
     // EZD-3028: the electrical and plumbing data stay on the detail.
     electrical: _el,
     plumbing: _pl,
+    // EZD-3029: the created items and takeoff items stay on the detail.
+    creates: _cr,
+    takeoffItems: _ti,
     ...item
   } = detail;
-  void [_s, _l, _a, _u, _i, _c, _m, _x, _p, _sh, _ps, _es, _mh, _d, _ly, _el, _pl];
+  void [_s, _l, _a, _u, _i, _c, _m, _x, _p, _sh, _ps, _es, _mh, _d, _ly, _el, _pl, _cr, _ti];
   return item;
 }
 

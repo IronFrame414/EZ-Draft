@@ -265,6 +265,22 @@
   stroke-dasharray: 6 4;
 }
 
+/* EZD-3092 (AC-EZD-3092-2): added since is drawn from the working copy, green as the reference compare's added;
+   moved is drawn at its new place, cobalt. Both solid 2 px outlines, each in its own token. */
+.diffAdded {
+  fill: none;
+  stroke: var(--ez-green);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+
+.diffMoved {
+  fill: none;
+  stroke: var(--ez-cobalt);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+
 .diffChip {
   display: inline-flex;
   align-items: center;
@@ -342,5 +358,82 @@
   .input {
     box-sizing: border-box;
     min-height: var(--ez-touch-target);
+  }
+}
+
+/* EZD-3092 (AC-EZD-3092-3): the compare list under the Working copy row while a version is open: a head per group
+   (a dot in the group's outline color, its name, its count), then its items, each a full-width row that fits the
+   plan to the item. */
+.compare {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 4px;
+}
+
+.cmpGroup {
+  display: flex;
+  flex-direction: column;
+  padding: 0 8px 4px;
+}
+
+.cmpHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  color: var(--ez-slate-700);
+}
+
+.cmpName {
+  flex: 1;
+}
+
+.cmpCount {
+  color: var(--ez-slate-500);
+  font-variant-numeric: tabular-nums;
+}
+
+.cmpDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.cmpAdded {
+  background: var(--ez-green);
+}
+
+.cmpRemoved {
+  background: var(--ez-red);
+}
+
+.cmpMoved {
+  background: var(--ez-cobalt);
+}
+
+.cmpChanged {
+  background: var(--ez-amber);
+}
+
+.cmpItem {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 4px 6px 4px 20px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ez-slate-700);
+  font: 400 var(--ez-text-12) var(--ez-font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .cmpItem:hover {
+    background: var(--ez-hover);
   }
 }

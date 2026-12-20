@@ -138,6 +138,7 @@ import {
   type Camera,
   type MeshLambertMaterial,
   type Object3D,
+  type Texture,
   type WebGLRenderer,
 } from 'three';
 import type { Objects } from '../../editor/model/patches';
@@ -209,6 +210,12 @@ export type DisplayMode = 'shaded' | 'lines' | 'xray';
 export const DISPLAY_MODES: readonly DisplayMode[] = ['shaded', 'lines', 'xray'];
 // X-ray draws every surface at this opacity (assumptions Settled "Lines and X-ray").
 export const XRAY_OPACITY = 0.3;
+// EZD-3072 (2.5D build spec "3D view": "line drawing (white faces with edges, hidden edges removed)", "shaded gray",
+// "Selections and colors show only when the user turns on finishes"; vault/build/assumptions/EZD-3072.md): with
+// finishes off every surface is drawn in the one neutral gray; in Lines every surface is opaque white, so the depth
+// test hides an edge behind a nearer face.
+export const NEUTRAL_GRAY_TOKEN = '--ez-border';
+export const LINES_WHITE_TOKEN = '--ez-surface';
 // The section frame reaches this far past the model on the plane, in inches.
 const SECTION_FRAME_MARGIN_IN = 12;
 // EZD-1022: the Defaults wall height (registry wall_height, 96") until the editor gives the company's.
@@ -292,6 +299,9 @@ export type Scene3d = {
   display: {
     mode(): DisplayMode;
     set(mode: DisplayMode): void;
+    // EZD-3072: whether selections and colors are shown (off when the scene is made, so for each session).
+    finishes(): boolean;
+    setFinishes(on: boolean): void;
     subscribe(listener: () => void): () => void;
   };
   // EZD-1005: the layer rows and what each draws.
@@ -673,9 +683,13 @@ export function createScene3d(o: {
 
   // EZD-1004: every surface material with the opacity it has in Shaded; the display mode and the section plane are
   // put on all of them (`applyLook`). A finish material joins when its texture arrives.
-  const surfaces = new Map<MeshLambertMaterial, { opacity: number; transparent: boolean }>();
+  // EZD-3072: and its own colour and texture, which it shows only with finishes on and not in Lines.
+  type SurfaceLook = { opacity: number; transparent: boolean; color: Color; map: Texture | null };
+  const surfaces = new Map<MeshLambertMaterial, SurfaceLook>();
   const addSurface = (m: MeshLambertMaterial) =>
-    surfaces.set(m, { opacity: m.opacity, transparent: m.transparent });
+    surfaces.set(m, { opacity: m.opacity, transparent: m.transparent, color: m.color.clone(), map: m.map });
+  const neutralGray = rgb(NEUTRAL_GRAY_TOKEN);
+  const linesWhite = rgb(LINES_WHITE_TOKEN);
   for (const m of [
     wallMaterial,
     floorMaterial,
@@ -734,9 +748,11 @@ export function createScene3d(o: {
   const shownRow = (layer: LayerId | null, floor: string | null, id: string) =>
     shownLayer(layer) && shownFloor(floor) && !hiddenIds.has(id);
   let mode: DisplayMode = 'shaded';
+  // EZD-3072: finishes off for each session (the scene is made once a session).
+  let finishesOn = false;
+  // Whether a selection's texture or an object's own colour is drawn now.
+  const finishesShown = () => finishesOn && mode !== 'lines';
   const modeListeners = new Set<() => void>();
-  // The frame probe's material while the surface materials are not drawn (Lines); made the first time.
-  let probeLinesMaterial: MeshLambertMaterial | null = null;
   // The section frame: the plane's outline around the model.
   const frameMaterial = new LineBasicMaterial({ color: rgb('--ez-cobalt'), toneMapped: false });
   const sectionFrame = new LineSegments(finishLines(new Array<number>(24).fill(0)), frameMaterial);
@@ -930,9 +946,10 @@ export function createScene3d(o: {
     const key = rowKey(layer, floor);
     let copy = mine.get(key);
     if (copy === undefined) {
-      copy = sceneSurfaceMaterial(base.color.clone());
-      copy.map = base.map;
-      surfaces.set(copy, { ...surfaces.get(base)! });
+      const look = surfaces.get(base)!;
+      copy = sceneSurfaceMaterial(look.color.clone());
+      copy.map = look.map;
+      surfaces.set(copy, { ...look });
       rowOfMaterial.set(copy, { layer, floor });
       dress(copy);
       mine.set(key, copy);
@@ -1024,15 +1041,27 @@ export function createScene3d(o: {
         ? 1
         : (owner.layer === null ? 1 : layerState.get(owner.layer)!.opacity) *
           (owner.floor === null ? 1 : floorStateOf(owner.floor).opacity);
-    const transparent = xray || base.transparent || factor < 1;
+    // EZD-3072: Lines draws every face opaque white; with finishes off every face is the neutral gray.
+    const lines = mode === 'lines';
+    const transparent = xray || (!lines && base.transparent) || factor < 1;
     if (m.transparent !== transparent) {
       m.transparent = transparent;
       // The shader is built for an opaque or a see-through material.
       m.needsUpdate = true;
     }
-    m.opacity = (xray ? XRAY_OPACITY : base.opacity) * factor;
+    m.color.copy(lines ? linesWhite : finishesOn ? base.color : neutralGray);
+    const map = finishesShown() ? base.map : null;
+    if (m.map !== map) {
+      m.map = map;
+      // The shader is built with or without a texture.
+      m.needsUpdate = true;
+    }
+    m.opacity = (xray ? XRAY_OPACITY : lines ? 1 : base.opacity) * factor;
     m.depthWrite = !xray && factor === 1;
-    m.visible = mode !== 'lines';
+    // The faces stand a hair behind their own edge lines in the depth buffer, so an edge on a face is not hidden by it.
+    m.polygonOffset = lines;
+    m.polygonOffsetFactor = lines ? 1 : 0;
+    m.polygonOffsetUnits = lines ? 1 : 0;
     m.clippingPlanes = section.on() ? clip : null;
   }
   // The edge lines of every mesh while a mode draws them; made once per mesh.
@@ -1050,6 +1079,12 @@ export function createScene3d(o: {
         edgesOf.set(mesh, lines);
       });
     for (const lines of edgesOf.values()) lines.visible = show;
+  };
+  // EZD-3072: the wall face skins (selections) are drawn only while finishes are shown.
+  const syncSkins = () => {
+    const shown = finishesShown();
+    for (const e of walls.values())
+      for (const c of e.mesh?.children ?? []) if (c.userData.face !== undefined) c.visible = shown;
   };
   // The plane's outline: the model's box seen along the plane's normal, a margin larger, on the plane.
   const syncFrame = () => {
@@ -1107,10 +1142,7 @@ export function createScene3d(o: {
     edgeMaterial.clippingPlanes = section.on() ? clip : null;
     tileLineMaterial.clippingPlanes = section.on() ? clip : null;
     tileCutMaterial.clippingPlanes = section.on() ? clip : null;
-    if (mode === 'lines') {
-      probeLinesMaterial ??= sceneSurfaceMaterial(rgb('--ez-surface'));
-      probe.material = probeLinesMaterial;
-    } else probe.material = wallMaterial;
+    syncSkins();
     syncEdges();
     syncFrame();
     invalidate?.();
@@ -1370,6 +1402,8 @@ export function createScene3d(o: {
             const skin = new Mesh(wallFaceGeometry(solid, face), worn);
             skin.name = `${id}:${face}`;
             skin.userData.face = face;
+            // EZD-3072: a face's selection is drawn only while finishes are shown.
+            skin.visible = finishesShown();
             mesh.add(skin);
             built += 1;
           }
@@ -1625,7 +1659,7 @@ export function createScene3d(o: {
     if (surface === 'left' || surface === 'right') {
       const mesh = walls.get(id)?.mesh;
       const skin = mesh?.children.find((c) => c.userData.face === surface) as Mesh | undefined;
-      return skin !== undefined && textured(skin.material);
+      return skin !== undefined && skin.visible && textured(skin.material);
     }
     const mesh = (surface === 'floor' ? floors : ceilings).get(id)?.mesh;
     return mesh != null && textured(mesh.material);
@@ -1797,9 +1831,9 @@ export function createScene3d(o: {
         copy.dispose();
       }
       copies.delete(m);
+      (surfaces.get(m)?.map ?? m.map)?.dispose();
       surfaces.delete(m);
       rowOfMaterial.delete(m);
-      m.map?.dispose();
       m.dispose();
     }
     if (scanObject !== null) {
@@ -1945,6 +1979,13 @@ export function createScene3d(o: {
         applyLook();
         for (const l of [...modeListeners]) l();
       },
+      finishes: () => finishesOn,
+      setFinishes(on) {
+        if (on === finishesOn) return;
+        finishesOn = on;
+        applyLook();
+        for (const l of [...modeListeners]) l();
+      },
       subscribe(listener) {
         modeListeners.add(listener);
         return () => modeListeners.delete(listener);
@@ -2008,7 +2049,8 @@ export function createScene3d(o: {
       };
       for (const t of things.values()) {
         count[STAT_OF_KIND[t.kind]] += 1;
-        if (t.textured) count.textured += 1;
+        // EZD-3072: a texture counts only while finishes are shown.
+        if (t.textured && finishesShown()) count.textured += 1;
       }
       return {
         walls: meshCount(walls),
@@ -2104,7 +2146,7 @@ export function createScene3d(o: {
       for (const m of [...Object.values(kindMaterial), glassMaterial, glassBlockMaterial]) m.dispose();
       for (const f of finishes.values()) {
         if (f === 'loading' || f.material === null) continue;
-        f.material.map?.dispose();
+        (surfaces.get(f.material)?.map ?? f.material.map)?.dispose();
         f.material.dispose();
       }
       finishes.clear();
@@ -2118,7 +2160,6 @@ export function createScene3d(o: {
       edgeMaterial.dispose();
       tileLineMaterial.dispose();
       tileCutMaterial.dispose();
-      probeLinesMaterial?.dispose();
       modeListeners.clear();
       // EZD-1005: the rows' copies and the scan mesh.
       for (const mine of copies.values()) for (const m of mine.values()) m.dispose();

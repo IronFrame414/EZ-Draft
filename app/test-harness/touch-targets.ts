@@ -27,18 +27,54 @@ export async function expectTouchTargets(
       // moving: no running animation or transition in it (or on an element that holds it, or on whatever lies
       // over a control's center), and the same boxes on two frames in a row. An animation that repeats forever (a
       // spinner) can never end and is not waited for; the boxes still have to hold still.
-      const snapshot = (): { boxes: string; running: number } => {
+      // EZD-2203: what lies over a control is part of what has to hold still. Each control's box is followed by
+      // what its center finds: itself, nothing, or another element (by a number kept for the whole wait). Every
+      // element once found over a control keeps being followed by its box for the rest of the wait, also after it
+      // has left the center (a bar sliding off still covers the control's edge), so a cover moved by script, or
+      // replaced by another one, counts as movement.
+      const coverIds = new Map<Element, number>();
+      const coverId = (el: Element): number => {
+        let id = coverIds.get(el);
+        if (id === undefined) {
+          id = coverIds.size + 1;
+          coverIds.set(el, id);
+        }
+        return id;
+      };
+      const box = (r: DOMRect): string => `${r.left},${r.top},${r.width},${r.height}`;
+      // EZD-2203: a screen loaded on demand can draw before its stylesheets have arrived (the Cabinets screen on
+      // the iPad drew its run header unstyled, under the edit bar, and moved 92 px down when the last of its seven
+      // sheets applied). Its boxes hold still on two frames while the sheets load, so the region is not settled
+      // while any stylesheet link of the page has not loaded yet (its `sheet` is still null).
+      const loadingSheets = (): number =>
+        Array.from(document.querySelectorAll('link')).filter(
+          (l) =>
+            l.relList.contains('stylesheet') &&
+            !l.relList.contains('alternate') &&
+            !l.disabled &&
+            l.sheet === null,
+        ).length;
+      const snapshot = (): { boxes: string; running: number; sheets: number } => {
         const controls = Array.from(rootEl.querySelectorAll(selector));
         const covers: Element[] = [];
         const boxes = [rootEl, ...controls]
           .map((el) => {
             const r = el.getBoundingClientRect();
+            let over = '';
             if (el !== rootEl && r.width > 0 && r.height > 0) {
               const found = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-              if (found !== null && !el.contains(found)) covers.push(found);
+              if (found === null) over = ' none';
+              else if (el.contains(found)) over = ' self';
+              else {
+                covers.push(found);
+                over = ` by ${coverId(found)}`;
+              }
             }
-            return `${r.left},${r.top},${r.width},${r.height}`;
+            return box(r) + over;
           })
+          .join(';');
+        const coverBoxes = Array.from(coverIds.keys())
+          .map((c) => (c.isConnected ? box(c.getBoundingClientRect()) : 'gone'))
           .join(';');
         const running = document.getAnimations().filter((a) => {
           if (a.playState !== 'running') return false;
@@ -52,7 +88,7 @@ export async function expectTouchTargets(
             covers.some((c) => target.contains(c))
           );
         }).length;
-        return { boxes, running };
+        return { boxes: `${boxes} | over ${coverBoxes}`, running, sheets: loadingSheets() };
       };
       // The next frame; a timer stands in when the page draws no frames (a tab in the background).
       const nextFrame = (): Promise<void> =>
@@ -68,7 +104,14 @@ export async function expectTouchTargets(
       for (;;) {
         await nextFrame();
         const now = snapshot();
-        if (last.running === 0 && now.running === 0 && last.boxes === now.boxes) break;
+        if (
+          last.running === 0 &&
+          now.running === 0 &&
+          last.sheets === 0 &&
+          now.sheets === 0 &&
+          last.boxes === now.boxes
+        )
+          break;
         if (performance.now() - start >= settleMs) {
           return {
             failures: [],
@@ -76,7 +119,8 @@ export async function expectTouchTargets(
             unsettled:
               `the region did not stop moving within ${settleMs} ms ` +
               `(${now.running} running animation${now.running === 1 ? '' : 's'}, boxes ` +
-              `${last.boxes === now.boxes ? 'steady' : 'still changing'} on the last two frames)`,
+              `${last.boxes === now.boxes ? 'steady' : 'still changing'} on the last two frames, ` +
+              `${now.sheets} stylesheet${now.sheets === 1 ? '' : 's'} still loading)`,
           };
         }
         last = now;

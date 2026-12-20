@@ -4,6 +4,8 @@
 // useScaleCalibration gives the Upload step's hosts and the editor a setScale and the set-scale dialog to render
 // while it waits. The dialog and pdf.js load together through lazyModule (11 Budgets; 11 Performance rule 7); a PDF
 // pdf.js cannot open is passed over with no prompt.
+// EZD-3073 (AC-EZD-3073-2): a plan image (kind plan_image) opens through the module's image page, decoded by the
+// browser, and takes the same dialog.
 import { useCallback, useRef, useState, type ReactElement } from 'react';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import type { ScaleCalibration } from '../../lib/imports/scale-calibration';
@@ -11,7 +13,13 @@ import type { PdfPage } from '../../lazy/pdf-underlay';
 
 export const pdfModule = lazyModule(() => import('../../lazy/pdf-underlay'));
 
-export type ScaleFile = { name: string; sourceFileId: string; source: Blob | string };
+export type ScaleFile = {
+  name: string;
+  sourceFileId: string;
+  source: Blob | string;
+  /** EZD-3073: a PDF when not given. */
+  kind?: 'pdf' | 'plan_image';
+};
 
 type Pending = {
   seq: number;
@@ -32,7 +40,7 @@ export function useScaleCalibration(opts: { fetchImpl?: typeof fetch } = {}): {
     let mod: Pending['mod'];
     try {
       mod = await pdfModule.load();
-      page = await mod.openPdfPage(file.source);
+      page = await mod.openUnderlayPage(file.source, file.kind ?? 'pdf');
     } catch {
       // Q-0203: a PDF that cannot be read never blocks; it stays without a scale.
       return null;

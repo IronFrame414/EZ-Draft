@@ -5,6 +5,8 @@
 // a malformed id, a file the caller's client cannot read (RLS: another company, an unlisted project), a file that is
 // not a PDF or not finished uploading, 400 for an unreadable body or a calibration that cannot measure; any other
 // failure is 500 after reportRouteFailure.
+// EZD-3073 (AC-EZD-3073-2, -4): a plan image (kind plan_image) is scaled and linked the same way; another company's
+// image is not found and gets no link.
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
 import { reportRouteFailure } from '../../../../../server/errors/route-failure';

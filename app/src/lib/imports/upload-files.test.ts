@@ -80,11 +80,12 @@ describe('EZD-301 upload files', () => {
       'order_report',
       'photo',
       'image',
+      'plan_image',
     ]);
     expect(kindOptions('image/vnd.dxf')).toEqual(['polycam_dxf', 'dxf']);
     expect(kindOptions('application/pdf')).toEqual(['pdf', 'supplier_pdf', 'order_report']);
     expect(kindOptions('model/gltf-binary')).toEqual(['polycam_glb']);
-    expect(kindOptions('image/png')).toEqual(['photo', 'image']);
+    expect(kindOptions('image/png')).toEqual(['photo', 'image', 'plan_image']);
   });
 
   it('EZD-301 U6 auto tag follows the source and the mesh; images are supplier renderings', () => {
