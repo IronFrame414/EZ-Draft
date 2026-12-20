@@ -20,3 +20,5 @@ export * from './detail-shapes';
 export * from './detail-hatch';
 // EZD-805: a detail's annotations (text, keynotes, leaders that follow their shape, dimensions, breaks).
 export * from './detail-annotations';
+// EZD-3035: the ten model layers Plan, Elevation and 3D share, and the layer of each object.
+export * from './model-layers';
