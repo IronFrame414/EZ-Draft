@@ -1016,7 +1016,8 @@
     "EZD-3074",
     "EZD-3067",
     "EZD-3042",
-    "EZD-3028"
+    "EZD-3028",
+    "EZD-3003"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6526,6 +6527,14 @@
       "ts": "2026-12-20T12:15:51Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3003",
+      "title": "Project defaults: wall height, mounting heights, island height",
+      "commit": "4a4367186",
+      "ts": "2026-12-20T13:37:40Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -7601,31 +7610,6 @@
     }
   },
   "running": {
-    "EZD-3003": {
-      "lane": 3,
-      "title": "Project defaults: wall height, mounting heights, island height",
-      "started": "2026-12-20T09:33:05Z",
-      "develop": "644d05738",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 27677,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 84819,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 47474,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 47548,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3092": {
       "lane": 4,
       "title": "Version compare lists and highlights added, removed and moved items",
@@ -7639,6 +7623,14 @@
         },
         {
           "pgid": 60769,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 59184,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 59207,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
@@ -7656,6 +7648,23 @@
         },
         {
           "pgid": 77126,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 34928,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3029": {
+      "lane": 2,
+      "title": "Catalog items that create other items, and the takeoff items an item adds",
+      "started": "2026-12-20T12:34:59Z",
+      "develop": "9d265b216",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 58971,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
