@@ -32197,6 +32197,27 @@
    "acs_source": "overwatch 2026-12-19 (develop run 50532721958)"
   },
   {
+   "id": "EZD-2203",
+   "phase": 10,
+   "title": "Fix: the iPad Cabinets touch-target test reads run-header controls as covered while the header is still moving into place",
+   "depends_raw": "",
+   "spec_ref": "Lost try on EZD-3042 (2026-12-20 10:10Z, re-check after merging develop with EZD-3067, load 25 to 37): app/e2e/ezd-2003-ipad-touch-targets.spec.ts:541 EZD-2040 Cabinets @ipad [ipad-landscape] reported four run-header controls as covered by edit-bar/plan-input at y about 107, while the failure screenshot shows the header at y about 200 with nothing over it (vault/plans/EZD-3042.md, Attempt 1). EZD-3042 changes only the lazy 3D chunk and a store used by scene-3d; this test stays on the Plan Cabinets screen. The same test failed earlier at :537 on EZD-638 (vault/plans/EZD-638.md: count check, expected 15, received 16, at the box inspector step), EZD-669 and one more ticket (vault/build/loop.log, three check red lines naming :537). Lead, not proven: the header moves between the scroll the helper does and its measurement; the EZD-2092 wait in app/test-harness/touch-targets.ts (region stopped moving, TOUCH_TARGET_SETTLE_MS) judges the region but not what lies over it, or is passed before a late layout shift (the EZD-3067 status bar may add one). Read app/test-harness/touch-targets.ts, the narrow() helper and seedRun in the spec, and EZD-2092 and EZD-2040 first. Fix the wait on the real condition; never loosen or skip an assertion, add a retry or lengthen a timeout.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2203-1",
+    "AC-EZD-2203-2",
+    "AC-EZD-2203-3"
+   ],
+   "acs_source": "overwatch 2026-12-20 (EZD-3042 lost try 1 to this test; fourth ticket it failed on)"
+  },
+  {
    "id": "EZD-3001",
    "phase": 59,
    "title": "Sample kitchen fixture model",
