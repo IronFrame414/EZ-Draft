@@ -6575,7 +6575,7 @@
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -6752,7 +6752,8 @@
     "EZD-2189": 1,
     "EZD-2182": 3,
     "EZD-3042": 1,
-    "EZD-3092": 1
+    "EZD-3092": 1,
+    "EZD-3004": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -7650,31 +7651,15 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-3004": {
+      "ts": "2026-12-20T19:43:28Z",
+      "reason": "develop kept moving: 3 merge rounds",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-3004": {
-      "lane": 3,
-      "title": "Wall cabinet heights: base height and wall-cabinet top per wall",
-      "started": "2026-12-20T13:38:16Z",
-      "develop": "47816d366",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 44904,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 44379,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 44433,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
     "EZD-3073": {
       "lane": 1,
       "title": "Scanned image or PDF under the plan, scaled from one known dimension",
@@ -7717,6 +7702,19 @@
         },
         {
           "pgid": 31487,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-2205": {
+      "lane": 4,
+      "title": "Fix: the GitHub check no longer runs on every push to develop; it runs on the release pull request and by hand",
+      "started": "2026-12-20T19:28:17Z",
+      "develop": "d899a106f",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 41044,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
@@ -8142,5 +8140,11 @@
     }
   ],
   "backups_checked_at": "2026-12-19T23:01:40Z",
-  "interrupted": {}
+  "interrupted": {},
+  "carried": {
+    "EZD-3004": {
+      "ts": "2026-12-20T19:43:53.670Z",
+      "reason": "develop kept moving: 3 merge rounds"
+    }
+  }
 }
