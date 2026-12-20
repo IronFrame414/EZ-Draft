@@ -377,4 +377,16 @@ describe('EZD-167 import boundaries path alias', () => {
     const cfg = await (await eslint()).calculateConfigForFile('app/src/app/(office)/page.tsx');
     assert.deepEqual(cfg.rules[RULE][1].aliases, b.PATH_ALIASES);
   });
+
+  // EZD-3093 (AC-EZD-3093-5; ticket: "imported only from a lazy module or worker, never a first load").
+  test('EZD-3093 three-edge-projection and clipper2-js are lazy-only', async () => {
+    for (const s of ['three-edge-projection', 'clipper2-js']) {
+      for (const f of ['app/src/app/(office)/page.tsx', 'app/src/editor/canvas/C.tsx', 'app/src/lib/x.ts']) {
+        reported(await lint(imp(s), f), 'heavyPackage', `${f} ${s}`);
+      }
+      for (const place of ['app/src/lazy/edge-projection/index.ts', 'app/src/workers/x.worker.ts']) {
+        allowed(await lint(imp(s), place), `${place} ${s}`);
+      }
+    }
+  });
 });

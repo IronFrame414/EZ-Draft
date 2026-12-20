@@ -16,10 +16,12 @@
 // `ceiling: null`, a flat ceiling at its wall height.
 // EZD-1022 (Q-0776; vault/build/assumptions/EZD-1022.md Settled "Floor-to-floor height storage"): v7 to v8 gives
 // every floor `heightToNext: null`, no floor-to-floor height typed (the floor's tallest wall).
+// EZD-3003 (2.5D build spec "Project and levels"; audit decision 8 "Only test data"): v8 to v9 carries every object
+// over unchanged; the later phase 60 tickets add their fields under version 9 as optional fields.
 import { coordsEqual } from '../tolerance';
 import type { StoredObject } from './index';
 
-export const CURRENT_SCHEMA_VERSION = 8;
+export const CURRENT_SCHEMA_VERSION = 9;
 
 // Takes an object at `schema_version` n and returns a new object at n + 1; never mutates its input.
 export type MigrateStep = (obj: Readonly<StoredObject>) => StoredObject;
@@ -154,6 +156,9 @@ const migrateV7ToV8: MigrateStep = (obj) => {
   return { id: obj.id, type: obj.type, schema_version: 8, data };
 };
 
+// Carries every object over unchanged; `data` is shared by reference.
+const migrateV8ToV9: MigrateStep = (obj) => ({ id: obj.id, type: obj.type, schema_version: 9, data: obj.data });
+
 export const MIGRATIONS: Readonly<Record<number, MigrateStep>> = {
   1: migrateV1ToV2,
   2: migrateV2ToV3,
@@ -162,6 +167,7 @@ export const MIGRATIONS: Readonly<Record<number, MigrateStep>> = {
   5: migrateV5ToV6,
   6: migrateV6ToV7,
   7: migrateV7ToV8,
+  8: migrateV8ToV9,
 };
 
 // null when the version is not an integer in 1..CURRENT_SCHEMA_VERSION or a step is missing; an object already

@@ -9,14 +9,17 @@ import { DEFAULTS_REGISTRY, PER_PROJECT_KEYS, STORABLE_KEYS } from './registry';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const migrations = path.join(here, '../../../../supabase/migrations');
-const sql = readFileSync(path.join(migrations, '20261115120000_create_tenant_defaults.sql'), 'utf8');
 // EZD-134: later migrations replace private.defaults_key_type; the newest definition is the one in force.
-const keyTypeSql = readdirSync(migrations)
-  .filter((f) => f.endsWith('.sql'))
-  .sort()
-  .map((f) => readFileSync(path.join(migrations, f), 'utf8'))
-  .filter((text) => /function private\.defaults_key_type\(/.test(text))
-  .at(-1) as string;
+// EZD-3003: the same for private.check_project_defaults (20261220130000 replaces the 20261115120000 one).
+const newest = (fn: RegExp): string =>
+  readdirSync(migrations)
+    .filter((f) => f.endsWith('.sql'))
+    .sort()
+    .map((f) => readFileSync(path.join(migrations, f), 'utf8'))
+    .filter((text) => fn.test(text))
+    .at(-1) as string;
+const sql = newest(/function private\.check_project_defaults\(/);
+const keyTypeSql = newest(/function private\.defaults_key_type\(/);
 
 const listAfter = (marker: RegExp): string[] => {
   const m = marker.exec(sql);

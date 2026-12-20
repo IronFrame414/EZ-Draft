@@ -1011,7 +1011,13 @@
     "EZD-3002",
     "EZD-3025",
     "EZD-3035",
-    "EZD-3027"
+    "EZD-3027",
+    "EZD-3093",
+    "EZD-3074",
+    "EZD-3067",
+    "EZD-3042",
+    "EZD-3028",
+    "EZD-3003"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6481,6 +6487,54 @@
       "ts": "2026-12-20T06:18:46Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3093",
+      "title": "Trial: edge projection library on the sample kitchen",
+      "commit": "4c280cae7",
+      "ts": "2026-12-20T07:23:40Z",
+      "kind": "ticket",
+      "lane": 4
+    },
+    {
+      "id": "EZD-3074",
+      "title": "Sheet layer table: visible layers and dark or gray pens per sheet",
+      "commit": "87d2041a3",
+      "ts": "2026-12-20T08:29:33Z",
+      "kind": "ticket",
+      "lane": 4
+    },
+    {
+      "id": "EZD-3067",
+      "title": "Status bar model counts, and the live length in the hint bar",
+      "commit": "561817e41",
+      "ts": "2026-12-20T09:32:57Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-3042",
+      "title": "Same ten layers in 3D",
+      "commit": "8efbc72d4",
+      "ts": "2026-12-20T11:17:21Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3028",
+      "title": "Catalog electrical and plumbing data",
+      "commit": "2ed612627",
+      "ts": "2026-12-20T12:15:51Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-3003",
+      "title": "Project defaults: wall height, mounting heights, island height",
+      "commit": "4a4367186",
+      "ts": "2026-12-20T13:37:40Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -6660,7 +6714,9 @@
     "EZD-2178": 3,
     "EZD-2180": 1,
     "EZD-2189": 1,
-    "EZD-2182": 3
+    "EZD-2182": 3,
+    "EZD-3042": 1,
+    "EZD-3092": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -7546,54 +7602,78 @@
       "reason": "could not create worktree",
       "try": 3,
       "model": "claude-opus-5-5"
+    },
+    "EZD-3042": {
+      "ts": "2026-12-20T10:08:38Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
+    },
+    "EZD-3092": {
+      "ts": "2026-12-20T14:06:27Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-3093": {
-      "lane": 4,
-      "title": "Trial: edge projection library on the sample kitchen",
-      "started": "2026-12-20T04:25:37Z",
-      "develop": "3c6905815",
+    "EZD-3072": {
+      "lane": 1,
+      "title": "3D: finishes toggle, line style with hidden edges removed, shaded gray",
+      "started": "2026-12-20T11:17:54Z",
+      "develop": "e9692a342",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 90466,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
-    "EZD-3067": {
-      "lane": 3,
-      "title": "Status bar model counts, and the live length in the hint bar",
-      "started": "2026-12-20T05:01:28Z",
-      "develop": "a9501be5c",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 62906,
+          "pgid": 14960,
           "boot": "2026-12-18T14:23:06Z"
         },
         {
-          "pgid": 98695,
+          "pgid": 77126,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 34928,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
     },
-    "EZD-3042": {
-      "lane": 1,
-      "title": "Same ten layers in 3D",
-      "started": "2026-12-20T05:39:19Z",
-      "develop": "ad7e92fbd",
+    "EZD-3029": {
+      "lane": 2,
+      "title": "Catalog items that create other items, and the takeoff items an item adds",
+      "started": "2026-12-20T12:34:59Z",
+      "develop": "9d265b216",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 25678,
+          "pgid": 58971,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 89651,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 89684,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3004": {
+      "lane": 3,
+      "title": "Wall cabinet heights: base height and wall-cabinet top per wall",
+      "started": "2026-12-20T13:38:16Z",
+      "develop": "47816d366",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 44904,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-20T05:38:16Z",
+  "advisories_checked_at": "2026-12-20T11:38:56Z",
   "hold": {},
   "perf_trend_at": "2026-12-19T23:53:38Z",
   "set_aside_history": [

@@ -27,7 +27,14 @@ export const toolContext = (c: DrawingCore, level: string): ToolContext => ({
   newId: c.newId,
   objects: c.models,
   status: newStatus(c),
+  // EZD-3003: new walls stand at the project's wall height.
+  ...wallHeightOf(c),
 });
+
+const wallHeightOf = (c: DrawingCore): { wallHeight?: number } => {
+  const h = c.wallHeight();
+  return typeof h === 'number' && Number.isFinite(h) && h > 0 ? { wallHeight: h } : {};
+};
 
 // One pointer event as tool input: a touch presses and releases on the lift, mouse and pen on press and release.
 export function chainPointer(

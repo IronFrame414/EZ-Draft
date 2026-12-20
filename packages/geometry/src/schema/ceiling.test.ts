@@ -115,16 +115,16 @@ describe('EZD-501 ceiling data per room', () => {
   });
 
   it('v6 → v7 gives a room no stored ceiling, leaves other objects as they were, and keeps the input', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(8);
+    expect(CURRENT_SCHEMA_VERSION).toBe(9); // EZD-3003: the v8 to v9 step
     const room = deepFreeze(v6Room());
     const m = migrateStoredObject(room);
-    expect(m?.schema_version).toBe(8);
+    expect(m?.schema_version).toBe(9);
     expect((m?.data as { attributes: Rec }).attributes).toEqual({
       ...((room.data as { attributes: Rec }).attributes as Rec),
       ceiling: null,
     });
     const wall = deepFreeze(objectsOf(v6).find((o) => o.type === 'wall')!);
-    expect(migrateStoredObject(wall)).toEqual({ ...wall, schema_version: 8 });
+    expect(migrateStoredObject(wall)).toEqual({ ...wall, schema_version: 9 });
   });
 
   it('v7.json is v6.json one step on, then a vaulted room; it parses whole', () => {

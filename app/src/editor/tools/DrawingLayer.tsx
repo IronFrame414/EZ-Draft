@@ -28,6 +28,7 @@ import { TypedEntryLayer } from '../typed-entry/TypedEntryLayer';
 import type { DrawingController, DrawingFrame, DrawingUi } from './drawing-controller';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { GapBoxes } from './GapBoxes';
+import { wallLiveLength } from './live-length';
 import { entryTool } from './entry-tool';
 import { DRAWING_TOOLS, type DrawingToolId, type TypedDrawingToolId } from './tool-defs';
 import { layerParts } from './parts/index.generated';
@@ -281,6 +282,12 @@ export function DrawingLayer({ controller, handle, canEdit, onCancel }: DrawingL
   // D20: under Select the typed bar is the handle drag's or chip entry's; an Esc that closes its box ends the
   // entry (D14, S03:76; round 2).
   const entryTyped = useMemo(() => (ui.entry ? entryTool(ui.entry) : null), [ui.entry]);
+  // EZD-3067: with the Wall tool the bar shows the segment being drawn.
+  const wallTool = ui.tool === 'wall';
+  const liveLength = useMemo(
+    () => (wallTool ? wallLiveLength(controller) : undefined),
+    [wallTool, controller],
+  );
 
   const lastValues: Readonly<Record<string, number>> =
     ui.tool === null
@@ -419,6 +426,7 @@ export function DrawingLayer({ controller, handle, canEdit, onCancel }: DrawingL
           }}
           openOnMount={ui.entry?.kind === 'chip'}
           onEscape={ui.tool === null ? controller.cancelEntry : undefined}
+          liveLength={liveLength}
         />
       ) : null}
     </div>

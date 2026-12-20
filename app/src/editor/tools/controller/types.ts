@@ -142,6 +142,8 @@ export type DrawingDeps = {
   floors?: FloorChoice;
   // EZD-222 (S15d Keyboard shortcuts): the company key map in force, read on every key; the default map without it.
   keys?: () => ShortcutBindings;
+  // EZD-3003: the project's Defaults wall height, read when a wall is made; null or absent makes 96" walls.
+  wallHeight?: () => number | null;
   // EZD-2037 (Q-0916): sketch strokes are saved with the project on the markup layer; without it they stay on the
   // page only (tests).
   sketchSave?: SketchSave;

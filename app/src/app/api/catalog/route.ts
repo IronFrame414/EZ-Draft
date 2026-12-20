@@ -31,6 +31,7 @@ import {
   loadDrawerCatalog,
 } from '../../../server/catalog/catalog';
 import { viewDataFields } from '../../../server/catalog/view-data';
+import { utilityDataFields } from '../../../server/catalog/utility-data';
 import { reportError } from '../../../server/errors/report';
 import { reportRouteFailure } from '../../../server/errors/route-failure';
 import { emit } from '../../../server/events';
@@ -133,6 +134,8 @@ const itemSchema = z.strictObject({
   ),
   // EZD-3027: the view data (optional; an unknown sheet role in planSymbols is invalid_input).
   ...viewDataFields,
+  // EZD-3028: the electrical and plumbing data (a value the database would refuse is invalid_input).
+  ...utilityDataFields,
 });
 
 const bodySchema = z

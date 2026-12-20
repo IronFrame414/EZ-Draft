@@ -29,6 +29,9 @@ export type SolidKind =
   | 'skylight'
   | 'garage_door'
   | 'glass_block'
+  // EZD-3042: an ordinary door's leaf and window's pane (code-object-solids.ts openingLeafSolid).
+  | 'door'
+  | 'window'
   | 'fireplace'
   | 'appliance'
   | 'pool';

@@ -438,7 +438,7 @@ test.describe('EZD-207a plan canvas', () => {
     await expect(
       page.locator('[data-shell-region="rail"] [data-rail="bottom"] [data-rail-tool]').nth(1),
     ).toHaveAttribute('data-rail-tool', 'help');
-    await expect(page.locator('[data-status-item]')).toHaveCount(6);
+    await expect(page.locator('[data-status-item]')).toHaveCount(7); // EZD-3067: plus the model counts
     await expect(page.getByTestId('disclaimer')).toBeVisible();
   });
 

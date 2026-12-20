@@ -42,6 +42,8 @@ export const HEAVY_PACKAGES = [
   { match: ['three'], category: 'three', allowed: [...LAZY_PLACES, 'app/src/editor/'] },
   { match: ['three-bvh-csg'], category: 'heavy', allowed: [...LAZY_PLACES] },
   { match: ['three-gpu-pathtracer'], category: 'heavy', allowed: [...LAZY_PLACES] },
+  // EZD-3093: the edge projection trial's library and its polygon clipper (app/src/lazy/edge-projection/).
+  { match: ['three-edge-projection', 'clipper2-js'], category: 'heavy', allowed: [...LAZY_PLACES] },
   { match: ['pdfjs-dist'], category: 'heavy', allowed: [...LAZY_PLACES, 'app/src/server/jobs/'] },
   { match: ['dxf-parser'], category: 'heavy', allowed: [...LAZY_PLACES, 'app/src/server/jobs/'] },
   { match: ['heic-to'], category: 'heavy', allowed: [...LAZY_PLACES] },

@@ -97,7 +97,8 @@ const REQUIRED_HEADINGS = [
   '## Machine checks',
 ];
 
-const EXACT_VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
+// EZD-3093: or a GitHub source pinned to one full 40-hex commit (a package not on npm under its name).
+const EXACT_VERSION = /^(?:\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?|github:[\w.-]+\/[\w.-]+#[0-9a-f]{40})$/;
 const EMPTY_CHOICE = /^(|TBD|TODO|\?)$/i;
 
 const sorted = (a) => [...a].sort();

@@ -15,7 +15,7 @@ import {
 import v1 from '../schema/samples/v1.json';
 import v3 from '../schema/samples/v3.json';
 import v4 from '../schema/samples/v4.json';
-import v8 from '../schema/samples/v8.json';
+import v9 from '../schema/samples/v9.json';
 import { deepFreeze, ID, LEVEL_1, roomWalls } from '../walls/test-utils/fixtures';
 import {
   autoRoughOpening,
@@ -35,8 +35,8 @@ const V1 = (v1 as unknown as Doc).objects;
 const V3 = (v3 as unknown as Doc).objects;
 const V4 = (v4 as unknown as Doc).objects;
 // EZD-234: v5.json is v4.json one step on, followed by the phase 10 sample objects; EZD-218: v6.json is v5.json one
-// step on; EZD-501: v7.json is v6.json one step on; EZD-1022: v8.json is v7.json one step on.
-const V5_FIRST_16 = (v8 as unknown as Doc).objects.slice(0, 16);
+// step on; EZD-501: v7.json is v6.json one step on; EZD-1022: v8.json is v7.json one step on; EZD-3003: v9.json is v8.json one step on.
+const V5_FIRST_16 = (v9 as unknown as Doc).objects.slice(0, 16);
 
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
@@ -168,7 +168,7 @@ describe('EZD-204a opening data v4', () => {
       return {
         id: o.id,
         type: 'opening',
-        schema_version: 8,
+        schema_version: 9,
         data: {
           ...data,
           geometry: { ...data.geometry, axis: null },
@@ -197,12 +197,12 @@ describe('EZD-204a opening data v4', () => {
     expect(parseStoredObject(win).ok).toBe(true);
 
     const mNull = migrateStoredObject(nullData);
-    expect(mNull?.schema_version).toBe(8);
+    expect(mNull?.schema_version).toBe(9);
     expect(mNull?.data).toBeNull();
 
     expect(door).toEqual(v3Door);
     expect(win).toEqual(v3Window);
-    expect(CURRENT_SCHEMA_VERSION).toBe(8);
+    expect(CURRENT_SCHEMA_VERSION).toBe(9); // EZD-3003: the v8 to v9 step
     expect(V3.map((o) => migrateStoredObject(o))).toEqual(V5_FIRST_16);
     expect(V1.map((o) => migrateStoredObject(o))).toEqual(V5_FIRST_16);
   });

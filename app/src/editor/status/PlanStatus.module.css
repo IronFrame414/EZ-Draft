@@ -198,3 +198,15 @@
     min-height: var(--ez-touch-target);
   }
 }
+
+/* EZD-3067: the model counts cell. Under 1024 px wide (an iPad held upright) the bar has room only for Floor, View,
+   Scale, Snap, Cursor and Zoom (EZD-2031), so the counts are not shown there. */
+.counts {
+  display: contents;
+}
+
+@media (width < 1024px) {
+  .counts {
+    display: none;
+  }
+}

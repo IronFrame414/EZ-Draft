@@ -47,7 +47,7 @@ const numberIn = (o: Like): unknown => (o.data as { attributes: Rec }).attribute
 
 describe('EZD-294 numbers', () => {
   test('EZD-294 G1 wall number in the schema', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(8);
+    expect(CURRENT_SCHEMA_VERSION).toBe(9); // EZD-3003: the v8 to v9 step
     expect(NUMBER_KEYS).toEqual(['wall', 'door', 'window']);
     const wall = sample('wall');
     const kept = parseStoredObject(withNumber(wall, 3));

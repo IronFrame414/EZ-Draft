@@ -42,6 +42,9 @@ export function createWallData(input: {
   thicknessSide?: ThicknessSide;
   // EZD-214: the phase view's status for a new wall (S03 Status bar "View"); Existing when not given.
   status?: ObjectStatus;
+  // EZD-3003 (2.5D build spec "Project and levels": defaultWallHeight): the project's wall height; 96" when not
+  // given or not a positive number.
+  height?: number;
 }):
   | { ok: true; data: WallData }
   | { ok: false; reason: 'invalid_point' | 'zero_length' | 'too_long' } {
@@ -62,7 +65,10 @@ export function createWallData(input: {
       attributes: {
         thickness: wallThickness(layers),
         thicknessSide: input.thicknessSide ?? 'right',
-        height: DEFAULT_WALL_HEIGHT_IN,
+        height:
+          typeof input.height === 'number' && Number.isFinite(input.height) && input.height > 0
+            ? input.height
+            : DEFAULT_WALL_HEIGHT_IN,
         topCutToCeiling: false,
         bearing: false,
         layers,

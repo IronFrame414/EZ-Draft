@@ -179,6 +179,15 @@ describe('EZD-116 registry (AC-EZD-116-2)', () => {
         'overhang_against_wall',
         'cabinet_autofill_increment',
         'countertop_increment',
+        // EZD-3003: the wall height, the island base height and the six mounting heights.
+        'wall_height',
+        'island_base_height',
+        'mounting_receptacle',
+        'mounting_receptacle_over_counter',
+        'mounting_switch',
+        'mounting_dedicated_receptacle',
+        'mounting_wall_sconce',
+        'mounting_ice_maker_box',
       ].sort(),
     );
   });
@@ -290,6 +299,15 @@ describe('EZD-116 copy at creation (AC-EZD-116-7; 09o Copy at creation)', () => 
       overhang_against_wall: 0,
       cabinet_autofill_increment: 3,
       countertop_increment: 0.5,
+      // EZD-3003 (2.5D build spec "Project and levels"; "Device mounting defaults").
+      wall_height: 96,
+      island_base_height: 34.5,
+      mounting_receptacle: 16,
+      mounting_receptacle_over_counter: 6,
+      mounting_switch: 48,
+      mounting_dedicated_receptacle: 48,
+      mounting_wall_sconce: 66,
+      mounting_ice_maker_box: 12,
     });
   });
 });

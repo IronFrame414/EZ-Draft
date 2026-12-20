@@ -25,11 +25,12 @@ import v5 from './samples/v5.json';
 import v6 from './samples/v6.json';
 import v7 from './samples/v7.json';
 import v8 from './samples/v8.json';
+import v9 from './samples/v9.json';
 
 type Doc = { objects: StoredObject[] };
 type Rec = Record<string, unknown>;
 
-const current = (): Doc => JSON.parse(JSON.stringify(v8)) as Doc;
+const current = (): Doc => JSON.parse(JSON.stringify(v9)) as Doc;
 const copy = (o: StoredObject): StoredObject => JSON.parse(JSON.stringify(o)) as StoredObject;
 const attrsOf = (o: StoredObject): Rec => (o.data as Rec).attributes as Rec;
 function sampleOf(type: string, kindKey: string, kind: string): StoredObject {
@@ -154,7 +155,7 @@ describe('EZD-665 electrical object types', () => {
   });
 
   test('AC-EZD-665-2: every committed sample of every version still parses after migration', () => {
-    const samples: Doc[] = [v1, v2, v3, v4, v5, v6, v7, v8] as unknown as Doc[];
+    const samples: Doc[] = [v1, v2, v3, v4, v5, v6, v7, v8, v9] as unknown as Doc[];
     for (const [i, doc] of samples.entries())
       for (const obj of doc.objects) {
         const migrated = migrateStoredObject(obj);
@@ -164,7 +165,7 @@ describe('EZD-665 electrical object types', () => {
   });
 
   test('AC-EZD-665-2: CURRENT_SCHEMA_VERSION is 8, as before this ticket', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(8);
+    expect(CURRENT_SCHEMA_VERSION).toBe(9); // EZD-3003: the v8 to v9 step
   });
 
   test('AC-EZD-665-3: a mount on a fixture other than a microwave is refused', () => {

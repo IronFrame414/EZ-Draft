@@ -4,6 +4,7 @@
 // drawing detaches selection, edit, selection, scale listener, scale, phase, drawing, plan. The caller disposes the
 // session itself after `dispose`.
 import { bindingsOf } from '../../lib/defaults/shortcut-keys';
+import { wallHeightOf } from '../../lib/defaults/wall-height';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { DEFAULT_PLAN_SCALE, isPlanScale, savePlanScale } from '../../lib/plan/plan-scale';
 import { phaseViewOf, savePhaseView } from '../../lib/plan/phase-view';
@@ -120,6 +121,8 @@ export function createControllers({
       ipadDrawing: () => session.model.viewer.ipadDrawing ?? 'finger',
       floors,
       keys: shortcutKeys,
+      // EZD-3003: new walls take the project's wall height (its own value, else the company's), read per wall.
+      wallHeight: () => wallHeightOf(session.defaults.get()),
       // EZD-2037 (Q-0916): sketch strokes are saved with the project on the markup layer.
       sketchSave: { projectId, lockEpoch: () => session.model.lockEpoch },
     },

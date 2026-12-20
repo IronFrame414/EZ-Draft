@@ -56,8 +56,8 @@ import {
   PhaseFailedBanner,
   PlanScaleFailedBanner,
   PlanStatusEnd,
-  PlanStatusStart,
 } from './status/PlanStatus';
+import { PlanStatusStartWithCounts } from './status/PlanCounts';
 import { LeftPanel } from './layers/LeftPanel';
 import { deviceSnapSettings } from './status/view-settings';
 // EZD-1918: the rail before the layer, the order DrawingTools.tsx loaded their styles in.
@@ -577,7 +577,7 @@ export function ProjectEditor({
                 planStart:
                   scale !== null && phase !== null
                     ? () => (
-                        <PlanStatusStart scale={scale} snap={deviceSnapSettings} phase={phase} />
+                        <PlanStatusStartWithCounts scale={scale} snap={deviceSnapSettings} phase={phase} store={session?.store} floors={floors} />
                       )
                     : null,
               })}

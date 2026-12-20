@@ -17,6 +17,7 @@ import v5 from './samples/v5.json';
 import v6 from './samples/v6.json';
 import v7 from './samples/v7.json';
 import v8 from './samples/v8.json';
+import v9 from './samples/v9.json';
 
 const STORED_SAMPLES: Record<number, { objects: StoredObject[] }> = {
   1: v1 as unknown as { objects: StoredObject[] },
@@ -27,6 +28,7 @@ const STORED_SAMPLES: Record<number, { objects: StoredObject[] }> = {
   6: v6 as unknown as { objects: StoredObject[] },
   7: v7 as unknown as { objects: StoredObject[] },
   8: v8 as unknown as { objects: StoredObject[] },
+  9: v9 as unknown as { objects: StoredObject[] },
 };
 
 const keys = (r: Record<number, unknown>) => Object.keys(r).map(Number);
@@ -43,7 +45,7 @@ describe('EZD-202 schema migration', () => {
       }
       expect(sample).toEqual(before);
     }
-    expect(CURRENT_SCHEMA_VERSION).toBe(8);
+    expect(CURRENT_SCHEMA_VERSION).toBe(9);
     expect(
       migrationChainProblems(CURRENT_SCHEMA_VERSION, keys(MIGRATIONS), keys(STORED_SAMPLES)),
     ).toEqual([]);
@@ -68,5 +70,33 @@ describe('EZD-202 schema migration', () => {
       data: { ...(floor.data as object), heightToNext: null },
     });
     expect(MIGRATIONS[7]!(wall)).toEqual({ ...wall, schema_version: 8 });
+  });
+
+  // EZD-3003 (audit decision 8 "Only test data"): v8 to v9 carries every object over unchanged.
+  test('EZD-3003 v8 to v9: every object keeps its data, only the version moves', () => {
+    for (const obj of (v8 as unknown as { objects: StoredObject[] }).objects) {
+      expect(MIGRATIONS[8]!(obj)).toEqual({ ...obj, schema_version: 9 });
+    }
+  });
+
+  // AC-EZD-3003-3: CURRENT_SCHEMA_VERSION is 9 and every earlier sample migrates and parses (the G8 chain test above,
+  // which holds v1 to v9); samples/v9.json parses as stored.
+  test('AC-EZD-3003-3 CURRENT_SCHEMA_VERSION is 9, earlier samples migrate and parse, samples/v9.json parses', () => {
+    expect(CURRENT_SCHEMA_VERSION).toBe(9);
+    for (const [v, s] of Object.entries(STORED_SAMPLES)) {
+      if (Number(v) === 9) continue;
+      for (const obj of s.objects) {
+        const migrated = migrateStoredObject(obj);
+        expect(migrated?.schema_version, `v${v} ${obj.id}`).toBe(9);
+        expect(parseStoredObject(migrated as StoredObject).ok, `v${v} ${obj.id}`).toBe(true);
+      }
+    }
+    const sample = v9 as unknown as { objects: StoredObject[] };
+    expect(sample.objects.length).toBeGreaterThan(0);
+    for (const obj of sample.objects) {
+      expect(obj.schema_version).toBe(9);
+      expect(migrateStoredObject(obj)).toBe(obj);
+      expect(parseStoredObject(obj).ok).toBe(true);
+    }
   });
 });

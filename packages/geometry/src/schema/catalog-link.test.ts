@@ -24,7 +24,7 @@ const withLink = (o: Sample, link: unknown): Sample => ({
 
 describe('EZD-1602 catalog link on fixtures and openings', () => {
   it('the version stays 7', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(8);
+    expect(CURRENT_SCHEMA_VERSION).toBe(9); // EZD-3003: the v8 to v9 step
   });
 
   for (const type of ['fixture', 'opening']) {

@@ -3,8 +3,10 @@
 // Not mounted in the real editor: EZD-210 mounts it with the first real tools.
 // EZD-211b Build step 7 (vault/plans/EZD-211b.md Decided "openAt"; Q-0634): `openAt` opens the box at a field.
 // EZD-212c (vault/plans/EZD-212c.md D15-D17): the tablet bar's Next field and Cancel, `openOnMount`.
+// EZD-3067 (AC-EZD-3067-2, -3): `liveLength` shows the segment being drawn in the bar, written through a ref on each
+// frame (never React state); while a length is typed the typed text shows in its place.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent, Ref } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, ReactElement, Ref } from 'react';
 import { PLAN_DISPLAY_DENOMINATOR, formatLength } from '@ezdraft/geometry';
 import { Icon } from '../../components/icon/Icon';
 import { LengthInput } from '../../components/panel/LengthInput';
@@ -21,6 +23,23 @@ import {
   type TypedValues,
 } from './typed-entry';
 import styles from './TypedEntryLayer.module.css';
+import { formatLiveLength, typedLiveText, type LiveLength } from './live-length';
+
+// EZD-3067: the live length: the typed text when there is one, else the measured span the layer writes.
+function LiveReadout({
+  typed,
+  measuredRef,
+}: {
+  typed: string | null;
+  measuredRef?: Ref<HTMLSpanElement>;
+}): ReactElement {
+  return (
+    <span className={styles.live} data-testid="typed-bar-length">
+      {typed !== null ? <span data-testid="typed-bar-typed">{typed}</span> : null}
+      <span ref={measuredRef} data-testid="typed-bar-measured" hidden={typed !== null} />
+    </span>
+  );
+}
 
 export function TypedBar({
   tool,
@@ -30,6 +49,8 @@ export function TypedBar({
   coarse,
   onNext,
   onCancel,
+  live,
+  measuredRef,
 }: {
   tool: TypedTool;
   state: TypedEntryState;
@@ -38,10 +59,19 @@ export function TypedBar({
   coarse?: boolean;
   onNext?: () => void;
   onCancel?: () => void;
+  live?: boolean;
+  measuredRef?: Ref<HTMLSpanElement>;
 }) {
   const t = useT();
   const field = tool.fields[state.active] ?? tool.fields[0];
   const last = lastValues[field.id];
+  const readout =
+    live === true ? (
+      <LiveReadout
+        typed={typedLiveText(state.open, field.kind, state.texts[state.active])}
+        measuredRef={measuredRef}
+      />
+    ) : null;
   const chip = (
     <button
       type="button"
@@ -64,6 +94,7 @@ export function TypedBar({
     return (
       <div className={`${styles.bar} ${styles.coarse}`} data-testid="typed-bar" data-coarse="true">
         {chip}
+        {readout}
         {state.error !== null ? (
           <span className={styles.error} role="alert" data-testid="typed-bar-error">
             {t(state.error)}
@@ -90,6 +121,7 @@ export function TypedBar({
   return (
     <div className={styles.bar} data-testid="typed-bar">
       {chip}
+      {readout}
       {state.error !== null ? (
         <span className={styles.error} role="alert" data-testid="typed-bar-error">
           {t(state.error)}
@@ -160,6 +192,7 @@ type LayerProps = {
   onCancel?: () => void;
   openOnMount?: boolean;
   onEscape?: () => void;
+  liveLength?: LiveLength;
 };
 
 export function TypedEntryLayer(props: LayerProps) {
@@ -178,6 +211,7 @@ function LayerInner({
   onCancel,
   openOnMount,
   onEscape,
+  liveLength,
 }: LayerProps & { tool: TypedTool }) {
   const [state, setState] = useState<TypedEntryState>(() =>
     openOnMount === true
@@ -192,6 +226,7 @@ function LayerInner({
   const rootRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const measuredRef = useRef<HTMLSpanElement>(null);
   const getCursorRef = useRef(getCursor);
   const onCommitRef = useRef(onCommit);
   const onCancelRef = useRef(onCancel);
@@ -212,6 +247,15 @@ function LayerInner({
     },
     [tool],
   );
+
+  // EZD-3067: each frame writes the measured length straight onto its span.
+  useEffect(() => {
+    if (liveLength === undefined) return;
+    return liveLength((inches) => {
+      const el = measuredRef.current;
+      if (el !== null) el.textContent = inches === null ? '' : formatLiveLength(inches);
+    });
+  }, [liveLength]);
 
   const seen = useRef(openAt?.seq ?? null);
   const openSeq = openAt?.seq;
@@ -317,6 +361,8 @@ function LayerInner({
         coarse={coarse}
         onNext={onNext}
         onCancel={onCancelPress}
+        live={liveLength !== undefined}
+        measuredRef={measuredRef}
       />
       {state.open ? (
         <InlineBox

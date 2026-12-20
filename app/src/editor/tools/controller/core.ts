@@ -112,6 +112,8 @@ export type DrawingCore = {
   readonly ipadDrawing: () => IpadDrawing;
   readonly clock: () => number;
   readonly keys: () => ShortcutBindings;
+  // EZD-3003: the project's wall height for new walls (null: the 96" default).
+  readonly wallHeight: () => number | null;
   readonly phase: PhaseSource | null;
   // The open floor's objects, read on every store change and floor switch.
   objects: Objects;
@@ -192,6 +194,7 @@ export function createCore(deps: DrawingDeps): DrawingCore {
     ipadDrawing: deps.ipadDrawing ?? (() => 'finger' as const),
     clock: deps.clock ?? (() => performance.now()),
     keys: deps.keys ?? (() => DEFAULT_BINDINGS),
+    wallHeight: deps.wallHeight ?? (() => null),
     phase,
     objects,
     level,

@@ -41,6 +41,16 @@ const INK = '#000000';
  * layer's stroke, the S11 board's reference stroke.
  */
 export const SHEET_REFERENCE_INK = '#b4bac3';
+/**
+ * EZD-3074 (spec "Flattened plan sheets": "visible layers that aren't dark print gray"; vault/build/assumptions/
+ * EZD-3074.md): the gray pen, for items marked `pen: 'gray'`. One constant for the sheet SVG and the PDF writer.
+ */
+export const SHEET_GRAY_INK = '#808080';
+/** The ink an item prints in: the gray pen, the reference gray, or black. */
+export function sheetInk(item: { layer: DrawingLayer; pen?: 'gray' }): string {
+  if (item.pen === 'gray') return SHEET_GRAY_INK;
+  return item.layer === 'reference' ? SHEET_REFERENCE_INK : INK;
+}
 const POCHE = '#c8c8c8';
 const FONT_FAMILY: Record<string, string> = {
   'dm-mono-400': "'DM Mono', monospace",
@@ -123,10 +133,10 @@ export function drawingListBounds(
   return Number.isFinite(minX) ? { minX, minY, maxX, maxY } : null;
 }
 
-function stroke(role: LineWeightRole, layer?: DrawingLayer): string {
-  const pattern = sheetDash(role, layer);
+function stroke(role: LineWeightRole, item: { layer: DrawingLayer; pen?: 'gray' }): string {
+  const pattern = sheetDash(role, item.layer);
   const dash = pattern === null ? '' : ` stroke-dasharray="${pattern.map(num).join(' ')}"`;
-  const ink = layer === 'reference' ? SHEET_REFERENCE_INK : INK;
+  const ink = sheetInk(item);
   return `fill="none" stroke="${ink}" stroke-width="${num(SHEET_PEN_IN[role])}" stroke-linecap="round"${dash}`;
 }
 
@@ -152,7 +162,7 @@ export function sheetSvg(list: DrawingList, options: SheetSvgOptions): SheetSvg 
   for (const item of list.items) {
     if (item.kind === 'line') {
       out.push(
-        `<line x1="${X(item.from)}" y1="${Y(item.from)}" x2="${X(item.to)}" y2="${Y(item.to)}" ${stroke(item.role, item.layer)}${tags(item, item.role)}/>`,
+        `<line x1="${X(item.from)}" y1="${Y(item.from)}" x2="${X(item.to)}" y2="${Y(item.to)}" ${stroke(item.role, item)}${tags(item, item.role)}/>`,
       );
     } else if (item.kind === 'arc') {
       let sweep = item.endAngle - item.startAngle;
@@ -171,7 +181,7 @@ export function sheetSvg(list: DrawingList, options: SheetSvgOptions): SheetSvg 
         d += ` A ${rr} ${rr} 0 ${to - from > 180 ? 1 : 0} 0 ${xy(pointAt(to))}`;
         from = to;
       }
-      out.push(`<path d="${d}" ${stroke(item.role, item.layer)}${tags(item, item.role)}/>`);
+      out.push(`<path d="${d}" ${stroke(item.role, item)}${tags(item, item.role)}/>`);
     } else if (item.kind === 'fill') {
       if (!FILLED.has(item.layer) || item.points.length < 3) continue;
       out.push(
@@ -180,7 +190,7 @@ export function sheetSvg(list: DrawingList, options: SheetSvgOptions): SheetSvg 
     } else if (item.kind === 'hatch') {
       if (item.segments.length === 0) continue;
       const d = item.segments.map((s) => `M ${xy(s.from)} L ${xy(s.to)}`).join(' ');
-      out.push(`<path d="${d}" ${stroke(item.role, item.layer)}${tags(item, item.role)}/>`);
+      out.push(`<path d="${d}" ${stroke(item.role, item)}${tags(item, item.role)}/>`);
     } else {
       // Text keeps its printed size at any scale; a model angle counter-clockwise is a negative SVG rotation.
       const size = num(Math.max(item.sizePt, SHEET_TEXT_MIN_PT) / 72);
@@ -190,7 +200,7 @@ export function sheetSvg(list: DrawingList, options: SheetSvgOptions): SheetSvg 
         item.rotationDeg === 0 ? '' : ` transform="rotate(${num(-item.rotationDeg)} ${X(item.at)} ${Y(item.at)})"`;
       const baseline = item.layer === 'dimensions' ? 'text-after-edge' : 'central';
       out.push(
-        `<text x="${X(item.at)}" y="${Y(item.at)}" font-family="${escapeXml(FONT_FAMILY[item.font] ?? 'sans-serif')}" font-size="${size}"${spacing} text-anchor="middle" dominant-baseline="${baseline}" fill="${item.layer === 'reference' ? SHEET_REFERENCE_INK : INK}"${rotate}${tags(item, null)}>${escapeXml(item.text)}</text>`,
+        `<text x="${X(item.at)}" y="${Y(item.at)}" font-family="${escapeXml(FONT_FAMILY[item.font] ?? 'sans-serif')}" font-size="${size}"${spacing} text-anchor="middle" dominant-baseline="${baseline}" fill="${sheetInk(item)}"${rotate}${tags(item, null)}>${escapeXml(item.text)}</text>`,
       );
     }
   }

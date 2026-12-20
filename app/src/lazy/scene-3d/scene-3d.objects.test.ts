@@ -141,7 +141,9 @@ describe('EZD-1001c 3D cabinets, tops, fixtures and devices', () => {
     expect(meshesOf(scene.meshOf(B36))[0]!.geometry.getAttribute('uv').count).toBe(36);
     // Without one: the generic material, the same one as before.
     expect(materialOf(scene.meshOf(SB36))).toBe(generic);
-    expect(materialOf(scene.meshOf(TALL))).toBe(generic);
+    // EZD-3042: a tall cabinet is on Tall cabinets, so it draws that row's copy of the generic material.
+    expect(materialOf(scene.meshOf(TALL)).map).toBeNull();
+    expect(materialOf(scene.meshOf(TALL)).color.equals(generic.color)).toBe(true);
     expect(materialOf(scene.meshOf(SINK)).map).toBeNull();
     // A catalog item with no picture: the generic material at the item's size (the range is 40" high).
     expect(materialOf(scene.meshOf(RANGE)).map).toBeNull();
