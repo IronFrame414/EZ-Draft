@@ -32241,6 +32241,30 @@
    "acs_source": "overwatch 2026-12-20 (merge turns near 60 min; EZD-3004 waited 38 min for a slot while holding the turn)"
   },
   {
+   "id": "EZD-2205",
+   "phase": 10,
+   "title": "Fix: the GitHub check no longer runs on every push to develop; it runs on the release pull request and by hand",
+   "depends_raw": "",
+   "spec_ref": "Josh 2026-12-20 (chat, to \"Should I have the build session file a ticket to switch off the per-push GitHub check?\": \"File the ticket\"). This replaces his H7 decision of 2026-11-01 (vault/spec/decisions/process.md: CI on every push to develop), and it is the authority for this ticket to edit .github/workflows/ci.yml, which docs/architecture.md otherwise calls Josh-owned. Why: .github/workflows/ci.yml runs on every push to develop, on the pull request to main and by hand. Nothing reads the push run: vault/tools/overwatch-check.mjs and scripts/release/github-ops.mjs read only the release pull request's checks, and the perf trend is measured on the Mac. In five days there were 150 push runs of about 21 minutes each (69 cancelled by a newer push, 59 passed, 22 failed). Every ticket already passes a full re-check on the Mac before it merges, and the release pull request check runs several times a day. Wanted: remove only the `push` trigger from ci.yml. Keep `pull_request` to main (the required \"gate\" check), `workflow_dispatch`, the concurrency group, every job and every step. Do not touch release.yml, supabase-dev.yml or the backup workflows. Update what records the old rule: the ci.yml header comment (its first \"Runs:\" line and \"A newer push cancels an older run\"), docs/architecture.md (\"When CI runs\", near line 1947), and the workflow rule in scripts/ci/__tests__/ci.test.mjs (the allowed-push list near line 412, the H7 block near line 429, and any test or fixture that expects a push trigger on ci.yml, for example case s12 near line 539). New rule: ci.yml has no push trigger at all. Changing those existing tests needs the one-line reason in the commit message (CLAUDE.md rule 3). Record the decision as a new row in vault/spec/decisions/process.md, next to how H7 is recorded at line 110; do not reword the H7 row.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2205-1",
+    "AC-EZD-2205-2",
+    "AC-EZD-2205-3",
+    "AC-EZD-2205-4",
+    "AC-EZD-2205-5",
+    "AC-EZD-2205-6"
+   ],
+   "acs_source": "Josh 2026-12-20 (chat: \"File the ticket\"); replaces H7 of 2026-11-01"
+  },
+  {
    "id": "EZD-3001",
    "phase": 59,
    "title": "Sample kitchen fixture model",
