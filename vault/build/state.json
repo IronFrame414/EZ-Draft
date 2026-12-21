@@ -1032,7 +1032,8 @@
     "EZD-3150",
     "EZD-2206",
     "EZD-3005",
-    "EZD-3022"
+    "EZD-3022",
+    "EZD-3151"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6670,6 +6671,14 @@
       "ts": "2026-12-21T06:20:24Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-3151",
+      "title": "Solve an accurate layout from the written dimensions",
+      "commit": "19694f7aa",
+      "ts": "2026-12-21T07:14:34Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -7784,27 +7793,6 @@
         }
       ]
     },
-    "EZD-3151": {
-      "lane": 3,
-      "title": "Solve an accurate layout from the written dimensions",
-      "started": "2026-12-21T04:41:44Z",
-      "develop": "c8d61ebc2",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 40218,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 47794,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 47830,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3006": {
       "lane": 2,
       "title": "Cabinets hosted on a wall at an offset, with group, counter flag and height override",
@@ -7814,6 +7802,27 @@
       "groups": [
         {
           "pgid": 39787,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 93399,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 93425,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3010": {
+      "lane": 4,
+      "title": "One ceiling record per room: flat, soffit, tray, vaulted",
+      "started": "2026-12-21T06:21:32Z",
+      "develop": "24ca0950b",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 41778,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
