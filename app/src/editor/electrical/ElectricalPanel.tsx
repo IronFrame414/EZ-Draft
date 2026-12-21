@@ -157,7 +157,13 @@ const DEVICE_LABEL: Readonly<Record<(typeof DEVICE_KINDS)[number], MessageKey>> 
   doorbell: 'office.fixtures.detail.doorbell',
   // EZD-665 (Q-0791): the EV charger and the disconnect.
   ev_charger: 'office.fixtures.detail.ev_charger',
-  disconnect: 'office.fixtures.detail.disconnect',
+  disconnect: 'office.fixtures.detail.disconnect',  // EZD-3009: the new receptacles, lights and the ice maker box.
+  receptacle_gfci: 'office.fixtures.detail.receptacle_gfci',
+  receptacle_dedicated: 'office.fixtures.detail.receptacle_dedicated',
+  receptacle_floor: 'office.fixtures.detail.receptacle_floor',
+  wall_sconce: 'office.fixtures.detail.wall_sconce',
+  pendant: 'office.fixtures.detail.pendant',
+  ice_maker_box: 'office.fixtures.detail.ice_maker_box',
 };
 
 const PROTECTION_LABEL: Readonly<Record<CircuitProtection, MessageKey>> = {

@@ -4,3 +4,5 @@ export * from './load-calc';
 export * from './load-calc-cases';
 // EZD-673: the loads and floor area read from the drawn objects.
 export * from './drawn-loads';
+// EZD-3009: each device kind's discipline and hosts, and the GFCI read at the device.
+export * from './device-kinds';

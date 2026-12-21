@@ -1,18 +1,16 @@
 name: CI
 # Runs:
-#  - on every push to develop, so a red develop shows the same day (H7, Josh 2026-11-01)
-#  - on the phase PR (develop -> main), which branch protection requires ("gate")
+#  - on the release PR (develop -> main), which branch protection requires ("gate")
 #  - by hand from the Actions tab (Run workflow)
+#  - never on a push to any branch (Josh 2026-12-20, EZD-2205; replaces H7 of 2026-11-01)
 # Build v3 (2026-11-13): the gate is `node scripts/check.mjs` (app checks only), the same script the build loop runs locally.
 # EZD-1993 (2026-11-25): one job ran the whole check in 43 min, then hit the 45-minute limit. The check now runs in
 # parallel jobs, each one part of it (scripts/loop/check-steps.mjs): `checks` (typecheck, lint, unit and database
 # tests, scripts tests) and `e2e`, whose browser tests run as four device shards plus the perf project alone
 # (app/test-harness/e2e/e2e-part.ts). Every step and test still runs. The job named gate is the required check:
 # it always runs and fails unless every part succeeded.
-# A newer push cancels an older run.
+# A newer run on the same pull request cancels an older one.
 on:
-  push:
-    branches: [develop]
   pull_request:
     branches: [main]
   workflow_dispatch:

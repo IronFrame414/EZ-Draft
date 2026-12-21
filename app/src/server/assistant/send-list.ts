@@ -82,6 +82,9 @@ export const SEND_CLASSIFICATION: Readonly<Record<string, 'send' | 'never'>> = {
   // EZD-1007: the catalog finishes of a wall's faces and a room's floor and ceiling are ids, and ids are never sent.
   'wall.attributes.finishItemId.left': 'never',
   'wall.attributes.finishItemId.right': 'never',
+  // EZD-3004: a wall's cabinet heights are for the cabinet model; the Assistant draws walls, openings and rooms only.
+  'wall.attributes.cabinetHeights.base': 'never',
+  'wall.attributes.cabinetHeights.wallTop': 'never',
   'room.attributes.floorFinishItemId': 'never',
   'room.attributes.ceilingFinishItemId': 'never',
   'opening.geometry.center.x': 'send',

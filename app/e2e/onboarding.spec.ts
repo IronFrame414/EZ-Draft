@@ -123,7 +123,14 @@ test.describe('EZD-1713 onboarding a new company', () => {
     await expect(page).toHaveURL(/\/onboarding$/);
     await expect(tid(page, 'onboarding')).toHaveAttribute('data-step', 'company');
 
+    // The phone input is controlled: a fill before React hydrates it is reset to '' and the step saves no phone.
+    // Wait until React owns the input, then check the value stuck before continuing.
+    await page.waitForFunction(() => {
+      const el = document.querySelector('[data-testid="onboarding-company-phone"]');
+      return !!el && Object.keys(el).some((k) => k.startsWith('__reactProps'));
+    });
     await tid(page, 'onboarding-company-phone').fill('555-0100');
+    await expect(tid(page, 'onboarding-company-phone')).toHaveValue('555-0100');
     await tid(page, 'onboarding-continue').click();
 
     // Step 2: Invite your team, which can be skipped. A reload resumes here.

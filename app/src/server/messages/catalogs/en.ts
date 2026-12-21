@@ -5624,6 +5624,13 @@ export const en = {
   // EZD-665 (Q-0791; assumptions EZD-668 and EZD-671 wording rows).
   'office.fixtures.detail.ev_charger': 'EV charger',
   'office.fixtures.detail.disconnect': 'Disconnect',
+  // EZD-3009 (assumptions EZD-3009 wording rows).
+  'office.fixtures.detail.receptacle_gfci': 'GFCI receptacle',
+  'office.fixtures.detail.receptacle_dedicated': 'Dedicated receptacle',
+  'office.fixtures.detail.receptacle_floor': 'Floor receptacle',
+  'office.fixtures.detail.wall_sconce': 'Wall sconce',
+  'office.fixtures.detail.pendant': 'Pendant',
+  'office.fixtures.detail.ice_maker_box': 'Ice maker box',
   // EZD-412 (S04b): the Countertops tool and its screen; board text "Trace cabinets", "Draw outline".
   'office.tool.countertops': 'Countertops',
   'office.countertops.region': 'Countertops',

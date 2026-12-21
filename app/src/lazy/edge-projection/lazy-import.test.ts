@@ -1,7 +1,7 @@
 // EZD-3093 (AC-EZD-3093-5 "No first-load chunk of any route contains three-edge-projection or clipper2-js, and no
 // download budget is raised"; ticket: "The library must be imported only from a lazy module or worker, never a first
 // load. No app feature is added here"; CLAUDE.md rule 11). The source side of AC-5: the library and its clipper are
-// imported only in this folder, nothing loads the folder yet, the bundle contents check counts both as heavy (so the
+// imported only in this folder, only the hidden-line worker's job loads the folder (EZD-3094, AC-EZD-3094-4), the bundle contents check counts both as heavy (so the
 // gate fails a first-load chunk holding either), and the build points the library at three's source modules.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -51,15 +51,26 @@ describe('EZD-3093 the edge projection library stays out of first loads', () => 
     expect(found).toEqual([]);
   });
 
-  it('AC-EZD-3093-5 nothing loads the edge projection module yet (no app feature is added)', () => {
-    const found: string[] = [];
+  it('AC-EZD-3094-4 only the hidden-line worker’s job loads the edge projection module, and only its worker loads the job', () => {
+    // EZD-3094 replaces EZD-3093's "nothing loads the edge projection module yet": the hidden-line job is its one
+    // reader, and the job is read only by its worker, so the function and the library load in the worker's chunk.
+    const JOB = path.join(SRC, 'workers', 'hidden-line-job.ts');
+    const WORKER = path.join(SRC, 'workers', 'hidden-line.worker.ts');
+    const isJob = (from: string, spec: string) =>
+      spec.startsWith('.') && path.resolve(path.dirname(from), spec).replace(/\.ts$/, '') === JOB.replace(/\.ts$/, '');
+    const readers: string[] = [];
+    const jobReaders: string[] = [];
     for (const f of outside) {
       const text = fs.readFileSync(f, 'utf8');
       for (const m of [...text.matchAll(STATIC), ...text.matchAll(DYNAMIC)]) {
-        if (isHere(f, m[1]!)) found.push(`${path.relative(SRC, f)}: ${m[1]}`);
+        if (isHere(f, m[1]!)) readers.push(path.relative(SRC, f));
+        if (isJob(f, m[1]!)) jobReaders.push(path.relative(SRC, f));
       }
     }
-    expect(found).toEqual([]);
+    expect([...new Set(readers)]).toEqual([path.relative(SRC, JOB)]);
+    expect([...new Set(jobReaders)]).toEqual([path.relative(SRC, WORKER)]);
+    // The worker is a module worker serving the job, the takeoff worker's pattern.
+    expect(fs.readFileSync(WORKER, 'utf8')).toMatch(/serveJobs\(self as unknown as JobScope, \{ \[HIDDEN_LINE_JOB\]/);
   });
 
   it('AC-EZD-3093-5 both libraries are heavy, allowed only in lazy modules and workers', () => {

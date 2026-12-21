@@ -267,7 +267,14 @@ export function existingDetailItems(
         startAngle: 0,
         endAngle: 360,
       });
-      if (kind === 'recessed_light') {
+      // EZD-3009 (assumptions EZD-3009 "Plan marks"): the sconce, pendant and ice maker box draw as a plain circle, as
+      // the recessed light does, until their own symbols are ticketed.
+      if (
+        kind === 'recessed_light' ||
+        kind === 'wall_sconce' ||
+        kind === 'pendant' ||
+        kind === 'ice_maker_box'
+      ) {
         out.push(circle(DETECTOR_RADIUS_IN));
         continue;
       }
@@ -283,7 +290,13 @@ export function existingDetailItems(
         }
         continue;
       }
-      if (kind === 'receptacle_duplex') {
+      // EZD-3009: the GFCI, dedicated and floor receptacles draw the duplex symbol for now.
+      if (
+        kind === 'receptacle_duplex' ||
+        kind === 'receptacle_gfci' ||
+        kind === 'receptacle_dedicated' ||
+        kind === 'receptacle_floor'
+      ) {
         // EZD-602: the duplex receptacle symbol, a circle crossed by two parallel lines a third of its radius apart.
         out.push(circle(DETECTOR_RADIUS_IN));
         const r = DETECTOR_RADIUS_IN * 1.5;

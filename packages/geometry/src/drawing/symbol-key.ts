@@ -139,6 +139,13 @@ const DEVICE_LABEL: Record<(typeof DEVICE_KINDS)[number], string> = {
   // EZD-665 (assumptions EZD-668 and EZD-671 wording rows).
   ev_charger: 'EV charger',
   disconnect: 'Disconnect',
+  // EZD-3009 (assumptions EZD-3009 wording rows).
+  receptacle_gfci: 'GFCI receptacle',
+  receptacle_dedicated: 'Dedicated receptacle',
+  receptacle_floor: 'Floor receptacle',
+  wall_sconce: 'Wall sconce',
+  pendant: 'Pendant',
+  ice_maker_box: 'Ice maker box',
 };
 
 const DEVICE_GROUP: Record<(typeof DEVICE_KINDS)[number], SymbolGroup> = {
@@ -160,6 +167,13 @@ const DEVICE_GROUP: Record<(typeof DEVICE_KINDS)[number], SymbolGroup> = {
   doorbell: 'low_voltage',
   ev_charger: 'electrical',
   disconnect: 'electrical',
+  // EZD-3009: lights with the ceiling lights, the ice maker box with plumbing (its discipline, electrical/device-kinds).
+  receptacle_gfci: 'electrical',
+  receptacle_dedicated: 'electrical',
+  receptacle_floor: 'electrical',
+  wall_sconce: 'ceiling',
+  pendant: 'ceiling',
+  ice_maker_box: 'plumbing',
 };
 
 // EZD-2043 (Q-0920; AC-EZD-2043-3): one row per utility point symbol, drawn as the plan draws it
@@ -220,6 +234,10 @@ function deviceGlyph(kind: (typeof DEVICE_KINDS)[number]): SymbolGlyph {
   if (kind === 'ev_charger') return { kind: 'outline' };
   // EZD-668 (Settled "Disconnect symbol"): the plan's box with one diagonal.
   if (kind === 'disconnect') return { kind: 'register', diagonals: 1 };
+  // EZD-3009 (assumptions EZD-3009 "Symbol key glyphs"): glyphs the key already has until the plan symbols ticket; the
+  // label tells them apart.
+  if (kind === 'receptacle_gfci' || kind === 'receptacle_dedicated' || kind === 'receptacle_floor') return { kind: 'duplex' };
+  if (kind === 'wall_sconce' || kind === 'pendant' || kind === 'ice_maker_box') return { kind: 'circle', text: null };
   return { kind: 'circle', text: DEVICE_KEY_TEXT[kind] };
 }
 

@@ -409,7 +409,9 @@ function checkWorkflow(fileName, text) {
   }
   if ('push' in triggers) {
     const t = triggers.push;
-    if (!['release.yml', 'supabase-dev.yml', 'ci.yml'].includes(fileName)) add('b', 'push trigger not allowed');
+    // EZD-2205 (Josh 2026-12-20, replaces H7): ci.yml has no push trigger at all.
+    if (fileName === 'ci.yml') add('b', 'ci.yml has a push trigger (EZD-2205: none at all)');
+    else if (!['release.yml', 'supabase-dev.yml'].includes(fileName)) add('b', 'push trigger not allowed');
     if (t.form !== 'block' || t.rest !== '') add('c', 'push must use the block form');
     if (readKey(lines, t.lineIdx, 'branches-ignore') !== null) add('c', 'branches-ignore');
     const branches = readKey(lines, t.lineIdx, 'branches');
@@ -424,13 +426,6 @@ function checkWorkflow(fileName, text) {
       if (JSON.stringify(branches) !== JSON.stringify(['develop'])) add('e', 'push branches must be exactly develop');
       if (JSON.stringify(readKey(lines, t.lineIdx, 'paths')) !== JSON.stringify(['supabase/migrations/**'])) {
         add('e', 'push paths must be exactly supabase/migrations/**');
-      }
-    }
-    if (fileName === 'ci.yml') {
-      // H7 (Josh 2026-11-01): CI runs on every push to develop and on no other branch.
-      if (JSON.stringify(branches) !== JSON.stringify(['develop'])) add('b', 'ci.yml push branches must be exactly develop');
-      for (const k of ['tags', 'tags-ignore', 'paths', 'paths-ignore']) {
-        if (readKey(lines, t.lineIdx, k) !== null) add('b', `ci.yml push has ${k}`);
       }
     }
   }
@@ -1549,4 +1544,59 @@ test('EZD-300 done when: every actions/checkout step in .github/workflows sets p
   await t.test('T5 text js-yaml refuses is refused, fail closed (AC-EZD-300-1)', () => {
     assert.deepEqual(checkoutCredentialProblems('on: ['), ['workflow text is not valid YAML']);
   });
+});
+
+// ---------- EZD-2205 ----------
+// Josh 2026-12-20 (chat: "File the ticket"), replacing H7 of 2026-11-01: ci.yml runs on the release
+// pull request to main and by hand, never on a push to any branch.
+test('EZD-2205 T1 ci.yml runs on the pull request to main and by hand, never on a push (AC-EZD-2205-1, AC-EZD-2205-2)', () => {
+  const text = readFileSync(path.join(workflowsDir, 'ci.yml'), 'utf8');
+  const doc = yaml.load(text);
+  assert.deepEqual(Object.keys(doc.on).sort(), ['pull_request', 'workflow_dispatch'], 'triggers');
+  assert.deepEqual(doc.on.pull_request, { branches: ['main'] }, 'pull_request to main only');
+  assert.equal(doc.on.workflow_dispatch, null, 'workflow_dispatch with no inputs');
+  assert.deepEqual(doc.concurrency, { group: 'ci-${{ github.ref }}', 'cancel-in-progress': true }, 'concurrency group');
+  assert.deepEqual(doc.permissions, { contents: 'read' }, 'permissions');
+  assert.deepEqual(Object.keys(doc.jobs), ['checks', 'e2e', 'gate'], 'jobs');
+  assert.deepEqual(doc.jobs.gate.needs, ['checks', 'e2e'], 'gate needs every part');
+  assert.equal(doc.jobs.gate.if, 'always()', 'gate always runs');
+  assert.deepEqual(show(checkWorkflow('ci.yml', text)), [], 'the real ci.yml passes the workflow rule');
+});
+
+test('EZD-2205 T2 the workflow rule fails any push trigger on ci.yml (AC-EZD-2205-3)', () => {
+  const job = 'jobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n';
+  const withPush = (push) => `on:\n  push:\n${push}  pull_request:\n    branches: [main]\n  workflow_dispatch:\n${job}`;
+  for (const [id, push] of [
+    ['develop', '    branches: [develop]\n'],
+    ['main', '    branches: [main]\n'],
+    ['develop with paths', '    branches: [develop]\n    paths: [app/**]\n'],
+  ]) {
+    const P = checkWorkflow('ci.yml', withPush(push));
+    assert.ok(P.some((p) => p.rule === 'b' && p.msg.startsWith('ci.yml has a push trigger')), `${id}: ci.yml push caught by (b), got ${show(P)}`);
+  }
+  // The other files' push rules are unchanged.
+  const release = checkWorkflow('release.yml', withPush('    branches: [main]\n'));
+  assert.ok(!release.some((p) => ['b', 'c', 'd'].includes(p.rule)), `release.yml push to main allowed: ${show(release)}`);
+  const releaseDev = checkWorkflow('release.yml', withPush('    branches: [develop]\n'));
+  assert.ok(releaseDev.some((p) => p.rule === 'd'), `release.yml push to develop caught by (d): ${show(releaseDev)}`);
+  const dev = checkWorkflow('supabase-dev.yml', withPush("    branches: [develop]\n    paths: ['supabase/migrations/**']\n"));
+  assert.ok(!dev.some((p) => ['b', 'c', 'e'].includes(p.rule)), `supabase-dev.yml migrations push allowed: ${show(dev)}`);
+  const devAny = checkWorkflow('supabase-dev.yml', withPush('    branches: [develop]\n'));
+  assert.ok(devAny.some((p) => p.rule === 'e'), `supabase-dev.yml push without paths caught by (e): ${show(devAny)}`);
+  const other = checkWorkflow('x.yml', withPush('    branches: [develop]\n'));
+  assert.ok(other.some((p) => p.rule === 'b' && p.msg === 'push trigger not allowed'), `x.yml push caught by (b): ${show(other)}`);
+});
+
+test('EZD-2205 T3 the ci.yml header and architecture say it never runs on a push (AC-EZD-2205-4)', () => {
+  const header = readLines(path.join(workflowsDir, 'ci.yml')).filter((l) => l.startsWith('#'));
+  assert.ok(header.some((l) => l.includes('on the release PR (develop -> main)')), 'header: release PR');
+  assert.ok(header.some((l) => l.includes('by hand from the Actions tab')), 'header: by hand');
+  assert.ok(header.some((l) => l.includes('never on a push to any branch') && l.includes('2026-12-20')), 'header: never on a push');
+  assert.ok(!header.some((l) => /^#\s+-\s+on every push/.test(l)), 'header: no "on every push" run line');
+  assert.ok(!header.some((l) => l.includes('A newer push cancels')), 'header: no push cancelling');
+  const arch = readLines(path.join(repo, 'docs', 'architecture.md')).filter((l) => l.startsWith('- **When CI runs:**'));
+  assert.equal(arch.length, 1, 'one "When CI runs" line');
+  assert.ok(arch[0].includes('never on a push to any branch'), 'architecture: never on a push');
+  assert.ok(arch[0].includes('2026-12-20'), 'architecture: names the 2026-12-20 decision');
+  assert.ok(!/on every push to `develop`,/.test(arch[0]), 'architecture: no longer runs on every push to develop');
 });

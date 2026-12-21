@@ -1024,7 +1024,11 @@
     "EZD-3008",
     "EZD-3073",
     "EZD-2204",
-    "EZD-3092"
+    "EZD-3092",
+    "EZD-2205",
+    "EZD-3009",
+    "EZD-3004",
+    "EZD-3094"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6598,6 +6602,38 @@
       "ts": "2026-12-20T22:45:38Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-2205",
+      "title": "Fix: the GitHub check no longer runs on every push to develop; it runs on the release pull request and by hand",
+      "commit": "45c0a4caa",
+      "ts": "2026-12-21T00:36:57Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3009",
+      "title": "New device types: GFCI and dedicated receptacles, sconce, pendant, ice maker box, floor receptacle",
+      "commit": "e663b33ee",
+      "ts": "2026-12-21T01:06:13Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-3004",
+      "title": "Wall cabinet heights: base height and wall-cabinet top per wall",
+      "commit": "441ccb6d0",
+      "ts": "2026-12-21T01:40:55Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-3094",
+      "title": "Hidden-line vector drawing of a 3D view, computed in a worker",
+      "commit": "985ea61e6",
+      "ts": "2026-12-21T02:20:11Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -7687,63 +7723,59 @@
     }
   },
   "running": {
-    "EZD-2205": {
+    "EZD-3150": {
       "lane": 1,
-      "title": "Fix: the GitHub check no longer runs on every push to develop; it runs on the release pull request and by hand",
-      "started": "2026-12-20T21:23:41Z",
-      "develop": "b8473952c",
+      "title": "Read a hand-drawn layout: walls, openings and written dimensions",
+      "started": "2026-12-21T00:37:52Z",
+      "develop": "eee11b401",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 50607,
+          "pgid": 3551,
           "boot": "2026-12-18T14:23:06Z"
         },
         {
-          "pgid": 43738,
+          "pgid": 32757,
           "boot": "2026-12-18T14:23:06Z"
         },
         {
-          "pgid": 43771,
+          "pgid": 95845,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 95869,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
     },
-    "EZD-3004": {
-      "lane": 2,
-      "title": "Wall cabinet heights: base height and wall-cabinet top per wall",
-      "started": "2026-12-20T21:23:41Z",
-      "develop": "b8473952c",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 50609,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 93052,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
-    "EZD-3009": {
+    "EZD-2206": {
       "lane": 3,
-      "title": "New device types: GFCI and dedicated receptacles, sconce, pendant, ice maker box, floor receptacle",
-      "started": "2026-12-20T21:23:41Z",
-      "develop": "b8473952c",
+      "title": "Fix: a check restores its lane database from a saved copy instead of replaying every migration each time",
+      "started": "2026-12-21T01:06:58Z",
+      "develop": "1fa1f63ac",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 50611,
+          "pgid": 41394,
           "boot": "2026-12-18T14:23:06Z"
-        },
+        }
+      ]
+    },
+    "EZD-3005": {
+      "lane": 2,
+      "title": "Openings stored as an offset from wall start, and the cased opening kind",
+      "started": "2026-12-21T01:41:24Z",
+      "develop": "d1c2b0d5b",
+      "model": "claude-opus-5-5",
+      "groups": [
         {
-          "pgid": 93137,
+          "pgid": 350,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-20T18:22:54Z",
+  "advisories_checked_at": "2026-12-21T00:37:05Z",
   "hold": {
     "EZD-3005": {
       "holders": [
@@ -7753,7 +7785,7 @@
       "why": "needs a file held by EZD-3004"
     }
   },
-  "perf_trend_at": "2026-12-19T23:53:38Z",
+  "perf_trend_at": "2026-12-21T00:37:05Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
@@ -8162,7 +8194,7 @@
       "by": "josh"
     }
   ],
-  "backups_checked_at": "2026-12-19T23:01:40Z",
+  "backups_checked_at": "2026-12-20T23:01:57Z",
   "interrupted": {},
   "carried": {}
 }
