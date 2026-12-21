@@ -10,7 +10,7 @@ import type {
   Point,
 } from '../schema';
 import type { WallObject } from '../walls/wall';
-import { wallOffsetOf } from './offsets';
+import { offsetOfPoint } from '../walls/frame';
 
 export type OpeningObject = Extract<ModelObject, { type: 'opening' }>;
 
@@ -60,7 +60,7 @@ export function createOpeningData(input: {
       center: { x: input.center.x, y: input.center.y },
       hostWallId: input.host.id,
       axis: null,
-      offset: wallOffsetOf(input.host, input.center),
+      offset: offsetOfPoint(input.host, input.center),
     },
     status: input.status ?? 'existing',
     level: input.host.data.level,

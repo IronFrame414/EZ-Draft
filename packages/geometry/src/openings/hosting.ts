@@ -8,8 +8,8 @@
 // stands. An opening stored with no offset (before EZD-3005) is judged as before and gets no offset.
 import type { DoorSwing, Point } from '../schema';
 import { COMPARISON_TOLERANCE_IN } from '../tolerance';
-import { wallLength, type WallObject } from '../walls';
-import { openingOnWall, openingSpan, wallOffsetOf, withWallOffset } from './offsets';
+import { offsetOfPoint, wallLength, type WallObject } from '../walls';
+import { openingOnWall, openingSpan, withWallOffset } from './offsets';
 import type { OpeningObject } from './opening';
 
 const tol = COMPARISON_TOLERANCE_IN;
@@ -74,7 +74,7 @@ export function openingHostUpdates(input: {
       // EZD-3005: the centre is where the opening stands; its offset is read back from it.
       const stored = o.data.geometry.offset;
       if (typeof stored === 'number') {
-        const offset = wallOffsetOf(host, o.data.geometry.center);
+        const offset = offsetOfPoint(host, o.data.geometry.center);
         if (Math.abs(offset - stored) > NOISE) out.push(withWallOffset(o, host, offset));
       }
       continue;
@@ -108,7 +108,7 @@ export function openingHostUpdates(input: {
     // EZD-3005: re-hosted, an opening takes the offset of where it stands; off every wall, offset null. One stored
     // with no offset keeps none.
     const tracked = g.offset !== undefined;
-    const offset = !tracked ? undefined : wall === undefined ? null : wallOffsetOf(wall, g.center);
+    const offset = !tracked ? undefined : wall === undefined ? null : offsetOfPoint(wall, g.center);
     const sameOffset = !tracked || (offset === null ? g.offset === null : g.offset === offset);
     if (hostWallId === g.hostWallId && sameAxis(axis, g.axis) && swing === a.swing && sameOffset) continue;
     const placed: OpeningObject = {

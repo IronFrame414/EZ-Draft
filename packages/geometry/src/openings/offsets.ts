@@ -7,7 +7,15 @@
 // from the wall's start (the stored inside-face line) to its centre. Every opening write path goes through it.
 import type { OpeningData, Point } from '../schema';
 import { COMPARISON_TOLERANCE_IN } from '../tolerance';
-import { findWallJoins, wallFaceLines, wallLength, type WallObject } from '../walls';
+import {
+  findWallJoins,
+  offsetOfPoint,
+  pointAtOffset,
+  wallDirection,
+  wallFaceLines,
+  wallLength,
+  type WallObject,
+} from '../walls';
 import { isVerticalLine, leftEndIsLow } from './line-ends';
 import type { OpeningObject } from './opening';
 
@@ -46,12 +54,11 @@ function firstId(ids: readonly string[]): string | null {
   return best;
 }
 
-// Unit start->end direction and length of a wall; null when the wall is zero length (1/64").
+// Unit start->end direction (walls/frame.ts wallDirection, EZD-3015) and length of a wall; null when the wall is
+// zero length (1/64").
 function direction(w: WallObject): { d: Point; L: number } | null {
-  const { start, end } = w.data.geometry;
-  const L = wallLength(w.data.geometry);
-  if (L <= tol) return null;
-  return { d: { x: (end.x - start.x) / L, y: (end.y - start.y) / L }, L };
+  const d = wallDirection(w);
+  return d === null ? null : { d, L: wallLength(w.data.geometry) };
 }
 
 export function openingSpan(
@@ -201,24 +208,17 @@ export type OpeningGeometry = OpeningData['geometry'];
  * has no direction, so the centre is its start.
  */
 export function atWallOffset(host: WallObject, offset: number): OpeningGeometry {
-  const start = host.data.geometry.start;
-  const dir = direction(host);
-  const d = dir === null ? { x: 0, y: 0 } : dir.d;
   return {
-    center: { x: start.x + d.x * offset, y: start.y + d.y * offset },
+    // EZD-3015: on the wall's stored line (walls/frame.ts pointAtOffset).
+    center: pointAtOffset(host, offset),
     hostWallId: host.id,
     axis: null,
     offset,
   };
 }
 
-/** EZD-3005: the offset of point `p` on `host`: inches along the wall from its start to `p`'s foot; 0 on a zero-length wall. */
-export function wallOffsetOf(host: WallObject, p: Point): number {
-  const dir = direction(host);
-  if (dir === null) return 0;
-  const start = host.data.geometry.start;
-  return (p.x - start.x) * dir.d.x + (p.y - start.y) * dir.d.y;
-}
+/** EZD-3005: the offset of point `p` on `host`: inches along the wall from its start to `p`'s foot; 0 on a zero-length wall. EZD-3015: walls/frame.ts offsetOfPoint. */
+export const wallOffsetOf: (host: WallObject, p: Point) => number = offsetOfPoint;
 
 /** EZD-3005: `o` hosted on `host` at `offset` (atWallOffset); a new object, the input is never mutated. */
 export function withWallOffset(o: OpeningObject, host: WallObject, offset: number): OpeningObject {
