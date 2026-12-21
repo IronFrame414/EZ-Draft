@@ -1034,7 +1034,8 @@
     "EZD-3005",
     "EZD-3022",
     "EZD-3151",
-    "EZD-3006"
+    "EZD-3006",
+    "EZD-3010"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6688,6 +6689,14 @@
       "ts": "2026-12-21T08:42:41Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3010",
+      "title": "One ceiling record per room: flat, soffit, tray, vaulted",
+      "commit": "6205734cd",
+      "ts": "2026-12-21T09:20:52Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -7784,27 +7793,6 @@
     }
   },
   "running": {
-    "EZD-3010": {
-      "lane": 4,
-      "title": "One ceiling record per room: flat, soffit, tray, vaulted",
-      "started": "2026-12-21T06:21:32Z",
-      "develop": "24ca0950b",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 41778,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 53083,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 53117,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3015": {
       "lane": 3,
       "title": "Wall frame functions: direction, inside normal, inside length, offset from wall start",
@@ -7835,6 +7823,19 @@
       "groups": [
         {
           "pgid": 83013,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3152": {
+      "lane": 2,
+      "title": "Review the detected layout: confirm, correct, and see what could not be resolved",
+      "started": "2026-12-21T08:43:08Z",
+      "develop": "63781c9d5",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 63166,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
