@@ -7,3 +7,5 @@ export * from './wall-top';
 export * from './act-grid';
 // EZD-514: Framing known's keep-clear check.
 export * from './keep-clear';
+// EZD-3010: the one ceiling record per room.
+export * from './record';
