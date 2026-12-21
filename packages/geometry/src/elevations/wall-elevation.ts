@@ -248,9 +248,10 @@ export function elevationDrawingList(
       const [x0, x1] = span(c.x, c.width);
       rect(runId, runLayer, 'beyond', x0, c.bottom, x1, c.top);
     }
-    if (layout.toeKick !== null) {
-      const [x0, x1] = span(layout.toeKick.x, layout.toeKick.width);
-      line(runId, runLayer, 'beyond', { x: x0, y: layout.toeKick.height }, { x: x1, y: layout.toeKick.height });
+    // EZD-3012b: one toe kick line per stretch of butted base members, none across a gap between hosted cabinets.
+    for (const k of layout.toeKicks) {
+      const [x0, x1] = span(k.x, k.width);
+      line(runId, runLayer, 'beyond', { x: x0, y: k.height }, { x: x1, y: k.height });
     }
   };
   const title = (objectId: string, x: number) => {

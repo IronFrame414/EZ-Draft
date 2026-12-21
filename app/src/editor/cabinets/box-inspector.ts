@@ -7,11 +7,9 @@
 // the run's row lists (its order) never change: a swapped box keeps its place in the run.
 import {
   CURRENT_SCHEMA_VERSION,
-  cabinetBoxPosition,
   cabinetCodeForWidth,
   cabinetRowOf,
   isCabinetRunMember,
-  objectLookup,
   resizeCabinetMember,
   type CabinetBoxType,
   type CabinetFaceLayout,
@@ -22,6 +20,7 @@ import {
   type ModelObject,
   type ObjectStatus,
 } from '@ezdraft/geometry';
+import { cabinetRunBoxPosition } from '@ezdraft/geometry/cabinets';
 import type { CatalogItem } from '../../lib/catalog/catalog';
 import type { Change } from '../model/patches';
 import { idKey } from '../shared/ids';
@@ -36,7 +35,8 @@ export type BoxInspectorView = {
   // The box type (S04 Data shown "type"); null for a filler, panel, corner or shelf.
   boxType: CabinetBoxType | null;
   row: CabinetRow;
-  // "Box 3 of 5": among the boxes of its row (cabinetBoxPosition); null for a filler, panel, corner or shelf.
+  // "Box 3 of 5": among the boxes of its row in x order in the run view (cabinetRunBoxPosition, EZD-3012b); null for a
+  // filler, panel, corner or shelf.
   position: { n: number; of: number } | null;
   runName: string;
   status: ObjectStatus;
@@ -129,7 +129,7 @@ export function boxInspectorView(
   const m = row === null ? null : memberById(objects, id);
   if (row === null || m === null) return null;
   const a = m.data.attributes;
-  const pos = cabinetBoxPosition(view.run, m.id, objectLookup(objects));
+  const pos = cabinetRunBoxPosition(view.run, m.id, objects);
   const face =
     m.type === 'cabinet_box'
       ? {

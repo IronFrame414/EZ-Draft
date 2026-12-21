@@ -6,6 +6,7 @@
 // (EZD-1611a); Existing walls and rooms are used to measure; Demo is never counted. Count lines carry a key (piece
 // label, cabinet code, fixture kind, device kind, circuit id), never display text; the Takeoff screen (EZD-1613)
 // names them. Pure: no DOM, no Node API.
+import { cabinetRunRowPlaces, cabinetRunViewsByLevel } from '../cabinets/run-view';
 import { countertopScheduleRows } from '../countertops/schedule';
 import { pointInRing } from '../rooms/area';
 import type { DeviceKind, ModelObject, Point } from '../schema';
@@ -451,26 +452,18 @@ export function countTakeoff(
   });
 
   // Cabinets: New boxes and fillers by code (EZD-409's grouping: trimmed, case ignored), in the room holding the
-  // middle of the member's footprint (its depth off the run line, to the side that is inside a room).
+  // middle of the member's footprint (its depth off the run line, to the side that is inside a room). EZD-3012b: each
+  // member stands at its x in the run view (cabinetRunRowPlaces), so a hosted cabinet beside a gap counts in the room
+  // it truly stands in.
+  const viewsOn = cabinetRunViewsByLevel(objects);
   for (const run of objects) {
     if (run.type !== 'cabinet_run') continue;
     const { start, axis } = run.data.geometry;
-    for (const row of [run.data.attributes.base, run.data.attributes.upper]) {
-      let at = 0;
-      for (const id of row) {
-        const m = byId.get(key(id));
-        if (
-          m === undefined ||
-          (m.type !== 'cabinet_box' &&
-            m.type !== 'cabinet_filler' &&
-            m.type !== 'cabinet_panel' &&
-            m.type !== 'cabinet_corner' &&
-            m.type !== 'cabinet_shelf')
-        )
-          continue;
+    const views = viewsOn(run.data.level);
+    for (const row of ['base', 'upper'] as const) {
+      for (const { member: m, x } of cabinetRunRowPlaces(run, row, objects, views)) {
         const { width, depth } = m.data.attributes;
-        const s = at + width / 2;
-        at += width;
+        const s = x + width / 2;
         if ((m.type !== 'cabinet_box' && m.type !== 'cabinet_filler') || !isNew(m)) continue;
         const mid = { x: start.x + axis.x * s, y: start.y + axis.y * s };
         const left = { x: mid.x - (axis.y * depth) / 2, y: mid.y + (axis.x * depth) / 2 };

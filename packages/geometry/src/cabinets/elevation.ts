@@ -63,6 +63,10 @@ export type CabinetRunLayout = {
   chain: CabinetChainLink[];
   total: number;
   toeKick: (CabinetSpan & { height: number }) | null;
+  // EZD-3012b: the toe kick under each stretch of base members that butt together, so a gap between hosted cabinets
+  // has none. `toeKick` is their overall extent, first member to last (from the run start, the run total wide, for a
+  // row with no host).
+  toeKicks: (CabinetSpan & { height: number })[];
   countertops: (CabinetSpan & { bottom: number; top: number })[];
   heights: CabinetHeightDim[];
   windows: CabinetWindow[];
@@ -242,6 +246,14 @@ export function cabinetRunLayout(
   }
 
   const total = cabinetRunTotal(run, lookup);
+  const toeKicks: CabinetRunLayout['toeKicks'] = [];
+  for (const s of base) {
+    const last = toeKicks[toeKicks.length - 1];
+    if (last !== undefined && Math.abs(last.x + last.width - s.x) < 1e-9) last.width += s.width;
+    else toeKicks.push({ x: s.x, width: s.width, height: toeKick });
+  }
+  const kickFrom = Math.min(...toeKicks.map((k) => k.x));
+  const kickTo = Math.max(...toeKicks.map((k) => k.x + k.width));
   const heights: CabinetHeightDim[] = [];
   if (counterBase.length > 0) heights.push({ kind: 'base', from: 0, to: counterTop });
   if (upper.length > 0) {
@@ -293,7 +305,8 @@ export function cabinetRunLayout(
     upper,
     chain: base.map((s) => ({ id: s.id, x: s.x, width: s.width })),
     total,
-    toeKick: base.length > 0 ? { x: 0, width: total, height: toeKick } : null,
+    toeKick: base.length > 0 ? { x: kickFrom, width: kickTo - kickFrom, height: toeKick } : null,
+    toeKicks,
     countertops,
     heights,
     windows,

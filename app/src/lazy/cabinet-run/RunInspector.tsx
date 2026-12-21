@@ -7,7 +7,8 @@
 // step). The live 3D preview is EZD-1017; the status pill, size fields and More are not part of this ticket.
 import { InlineDialog } from '../../a11y/InlineDialog';
 import { useMemo, useState, type ReactElement } from 'react';
-import { cabinetRowMembers, objectLookup, type ModelObject } from '@ezdraft/geometry';
+import type { ModelObject } from '@ezdraft/geometry';
+import { cabinetRunRowMembers, cabinetRunViews } from '@ezdraft/geometry/cabinets';
 import { CatalogPickerView } from '../../components/catalog/CatalogPicker';
 import type { CatalogCategory, CatalogItem } from '../../lib/catalog/catalog';
 import { useT } from '../../lib/messages';
@@ -51,11 +52,11 @@ export function RunInspector({
   const run = useMemo(() => runInspectorView(view, objects), [view, objects]);
   // EZD-1017: the run and its boxes and panels in the 3D preview.
   const previewIds = useMemo(() => {
-    const lookup = objectLookup(objects);
+    const views = cabinetRunViews(objects, view.run.data.level);
     return [
       view.run.id,
       ...(['base', 'upper'] as const).flatMap((row) =>
-        cabinetRowMembers(view.run, row, lookup).map((m) => m.id),
+        cabinetRunRowMembers(view.run, row, objects, views).map((m) => m.id),
       ),
     ];
   }, [view, objects]);

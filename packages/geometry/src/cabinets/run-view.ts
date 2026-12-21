@@ -164,3 +164,49 @@ export function cabinetRunRowPlaces(
     .sort((a, b) => a.p.x - b.p.x || a.i - b.i)
     .map(({ p }) => p);
 }
+
+// EZD-3012b (ticket spec_ref "Switch every reader of cabinetRowMembers and cabinetBoxPosition to the view"): a row's
+// members as the run view places them, in x order (cabinetRunRowPlaces). A member with no host keeps its list place.
+export function cabinetRunRowMembers(
+  run: CabinetRun,
+  row: CabinetRow,
+  objects: readonly ModelObject[],
+  views: readonly CabinetRunView[] = cabinetRunViews(objects, run.data.level),
+): CabinetRunMember[] {
+  return cabinetRunRowPlaces(run, row, objects, views).map((p) => p.member);
+}
+
+// "Box 3 of 5" read from the run view: the box's place among the boxes of its row in x order (fillers, panels and
+// the other row are not counted); null when the id is not a box in this run.
+export function cabinetRunBoxPosition(
+  run: CabinetRun,
+  boxId: string,
+  objects: readonly ModelObject[],
+  views: readonly CabinetRunView[] = cabinetRunViews(objects, run.data.level),
+): { row: CabinetRow; n: number; of: number } | null {
+  const key = lower(boxId);
+  for (const row of ['base', 'upper'] as const) {
+    const boxes = cabinetRunRowMembers(run, row, objects, views).filter(
+      (o) => o.type === 'cabinet_box',
+    );
+    const i = boxes.findIndex((o) => lower(o.id) === key);
+    if (i >= 0) return { row, n: i + 1, of: boxes.length };
+  }
+  return null;
+}
+
+// The run views of each level, built once per level on first ask (for readers that walk every run of the model).
+export function cabinetRunViewsByLevel(
+  objects: readonly ModelObject[],
+): (level: string) => readonly CabinetRunView[] {
+  const cache = new Map<string, CabinetRunView[]>();
+  return (level) => {
+    const key = lower(level);
+    let views = cache.get(key);
+    if (views === undefined) {
+      views = cabinetRunViews(objects, level);
+      cache.set(key, views);
+    }
+    return views;
+  };
+}
