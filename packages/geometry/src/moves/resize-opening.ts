@@ -1,7 +1,7 @@
 // EZD-212a Build step 6 (vault/plans/EZD-212a.md section 1, Decided "`resizeOpening`"; 09k Door resize; Q-0657 (b);
 // Q-0630 rows 1, 14; Q-0640 row 1; AC-EZD-211-13): a door or window width changes with one jamb kept; the offset on
 // the kept side stays. Reads and returns only the changed opening; never mutates its input.
-import { openingOffsets, placeAtOffset } from '../openings/offsets';
+import { openingOffsets, placeAtOffset, withWallOffset } from '../openings/offsets';
 import {
   autoRoughOpening,
   isOpeningFlagged,
@@ -94,6 +94,6 @@ export function resizeOpening(
     ignoreId: o.id,
   });
   if (!r.ok) return { ok: false, reason: r.reason, id: o.id };
-  // (5) The one changed opening.
-  return { ok: true, changed: [resized(o, r.center, width)] };
+  // (5) The one changed opening, at its new offset from the wall's start (EZD-3005).
+  return { ok: true, changed: [withWallOffset(resized(o, r.center, width), host, r.offset)] };
 }

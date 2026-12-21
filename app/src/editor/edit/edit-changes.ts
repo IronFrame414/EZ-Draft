@@ -280,6 +280,8 @@ export function pasteChanges(
         const own = geometry.axis as Point | null | undefined;
         geometry.hostWallId = null;
         geometry.axis = (typeof hostId === 'string' ? oldHostAxis(hostId) : null) ?? own ?? X_AXIS;
+        // EZD-3005: an opening with no host wall has offset null (a copied host keeps it: the wall moved with it).
+        if (geometry.offset !== undefined) geometry.offset = null;
       }
     }
     return parse(newIds[i]!, { ...item.value, data });

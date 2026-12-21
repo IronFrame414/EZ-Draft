@@ -28,6 +28,7 @@ import { moveRamp, type RampObject } from '../fixtures/ramp-drawing';
 import { moveLoft, type LoftObject } from '../fixtures/loft-drawing';
 import type { SkylightObject } from '../drawing/skylight-drawing';
 import { moveFireplace, type FireplaceObject } from '../fireplaces/fireplace-symbol';
+import { wallOffsetOf, withWallOffset } from '../openings/offsets';
 import type { OpeningObject } from '../openings/opening';
 import type { ModelObject, Point } from '../schema';
 import { COMPARISON_TOLERANCE_IN, pointsEqual } from '../tolerance';
@@ -214,6 +215,11 @@ export function moveSelection(
     if (hostId !== null && !selectedWalls.has(lower(hostId)) && hostAfter !== undefined) {
       const c = placeOnWall(o, hostAfter, after, target);
       next = c === null || pointsEqual(c, center) ? null : c;
+      // EZD-3005: slid along its wall, it takes the offset of its new spot.
+      if (next !== null && o.data.geometry.offset !== undefined) {
+        openings.push(withWallOffset(o, hostAfter, wallOffsetOf(hostAfter, next)));
+        continue;
+      }
     }
     if (next === null) continue;
     openings.push({

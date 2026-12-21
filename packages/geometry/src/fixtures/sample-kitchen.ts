@@ -260,9 +260,16 @@ export function sampleKitchenModel(): StoredObject[] {
   };
   push('room', room);
 
-  const opening = (center: Point, hostWallId: string, attributes: OpeningData['attributes']) => {
+  // EZD-3005: each opening stores its offset from its wall's start (the west wall runs south to north from the
+  // origin, the north wall west to east from x 0), so the offset is the centre's y or x.
+  const opening = (
+    center: Point,
+    offset: number,
+    hostWallId: string,
+    attributes: OpeningData['attributes'],
+  ) => {
     const data: OpeningData = {
-      geometry: { center, hostWallId, axis: null },
+      geometry: { center, hostWallId, axis: null, offset },
       status: 'existing',
       level,
       attributes: { ...attributes, roughOpening: { ...attributes.roughOpening } },
@@ -270,8 +277,8 @@ export function sampleKitchenModel(): StoredObject[] {
     push('opening', data);
   };
   const at = SAMPLE_KITCHEN_PROTOTYPE_OFFSETS;
-  opening({ x: 0, y: at.doorCentre }, west, DOOR);
-  opening({ x: at.windowCentre, y: D }, north, WINDOW);
+  opening({ x: 0, y: at.doorCentre }, at.doorCentre, west, DOOR);
+  opening({ x: at.windowCentre, y: D }, at.windowCentre, north, WINDOW);
 
   const box = (b: Box): string => {
     const data: CabinetBoxData = {

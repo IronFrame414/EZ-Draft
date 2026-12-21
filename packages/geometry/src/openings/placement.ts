@@ -14,7 +14,7 @@ import {
   leftEndIsLow,
   type OpeningObject,
 } from './opening';
-import { hostCorners, placeAtOffset } from './offsets';
+import { atWallOffset, hostCorners, placeAtOffset } from './offsets';
 import { clamp } from '../vec';
 
 export const DOOR_TARGET_PX = 22;
@@ -85,10 +85,14 @@ export function openingPreview(
   const height = defaultOpeningSize(i.kind).height;
   return {
     ok: true,
-    data: withOpeningSize(createOpeningData({ kind: i.kind, host, center: r.center, swing }), {
-      width,
-      height,
-    }),
+    // EZD-3005: placed at its offset from the wall's start (atWallOffset).
+    data: withOpeningSize(
+      {
+        ...createOpeningData({ kind: i.kind, host, center: r.center, swing }),
+        geometry: atWallOffset(host, r.offset),
+      },
+      { width, height },
+    ),
   };
 }
 

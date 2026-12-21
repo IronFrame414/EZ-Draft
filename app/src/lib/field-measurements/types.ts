@@ -9,7 +9,8 @@ export type MeasurementStatus = 'pending' | 'approved' | 'rejected';
 /** What was measured, for its name (lib/field-measurements/label.ts). */
 export type MeasuredObjectRef =
   | { kind: 'wall'; number: number | null }
-  | { kind: 'opening'; opening: 'door' | 'window' | 'garage_door'; number: number | null }
+  // EZD-3005: and a cased opening.
+  | { kind: 'opening'; opening: 'door' | 'window' | 'garage_door' | 'cased_opening'; number: number | null }
   | { kind: 'cabinet'; code: string | null }
   | { kind: 'fixture'; fixture: string }
   /** The measurement names no object, or one the model no longer has. */

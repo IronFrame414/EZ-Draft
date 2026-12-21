@@ -211,7 +211,7 @@ describe('EZD-204a opening data v4', () => {
     const [w1] = roomWalls(144, 120);
     const doorData = createOpeningData({ kind: 'door', host: w1, center: { x: 72, y: 0 } });
     const expectedDoor = {
-      geometry: { center: { x: 72, y: 0 }, hostWallId: ID.W1, axis: null },
+      geometry: { center: { x: 72, y: 0 }, hostWallId: ID.W1, axis: null, offset: 72 },
       status: 'existing',
       level: LEVEL_1,
       attributes: {
@@ -249,7 +249,7 @@ describe('EZD-204a opening data v4', () => {
       swing: 'right',
     });
     expect(windowData).toEqual({
-      geometry: { center: { x: 72, y: 0 }, hostWallId: ID.W1, axis: null },
+      geometry: { center: { x: 72, y: 0 }, hostWallId: ID.W1, axis: null, offset: 72 },
       status: 'existing',
       level: LEVEL_1,
       attributes: {

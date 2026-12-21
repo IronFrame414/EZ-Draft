@@ -181,7 +181,8 @@ describe('EZD-5604a apply and check', () => {
     expect(door.changes).toHaveLength(1);
     expect(door.added).toEqual([id]);
     expect(dataOf(door, id)).toEqual({
-      geometry: { center: { x: 100, y: 0 }, hostWallId: REFS.w2, axis: null },
+      // EZD-3005: w2 runs (0, 0) to (120, 0), so the door centred at x 100 is 100" from its start.
+      geometry: { center: { x: 100, y: 0 }, hostWallId: REFS.w2, axis: null, offset: 100 },
       status: 'existing',
       level: FLOOR1,
       attributes: {

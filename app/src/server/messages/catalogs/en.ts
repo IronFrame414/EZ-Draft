@@ -4393,6 +4393,9 @@ export const en = {
   // EZD-650: a garage door takes the door number series (Settled "Garage door number and schedule").
   'office.conflicts.object.garage_door': 'Garage door {number}',
   'office.conflicts.object.garage_door_unnumbered': 'Garage door',
+  // EZD-3005: a cased opening (wording for Josh, vault/build/assumptions/EZD-3005.md).
+  'office.conflicts.object.cased_opening': 'Cased opening {number}',
+  'office.conflicts.object.cased_opening_unnumbered': 'Cased opening',
   // EZD-650 (Settled wording "Code: Glazed, Design pressure, Product approval number, Automatic opener").
   'office.inspector.garage_door.glazed': 'Glazed',
   'office.inspector.garage_door.design_pressure': 'Design pressure',

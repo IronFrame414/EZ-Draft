@@ -2,6 +2,7 @@
 // openings"; Q-0630 row 12; 09k Typed length; 09j Absorbing row 2; Q-0570; Q-0598 (b)): a wall end handle and a typed
 // length move one end; the far end stays and the walls joined at the moved corner follow. Reads and returns only
 // changed wall and opening objects; never mutates its input.
+import { withWallOffset } from '../openings/offsets';
 import type { OpeningObject } from '../openings/opening';
 import type { ModelObject, Point } from '../schema';
 import { COMPARISON_TOLERANCE_IN, pointsEqual } from '../tolerance';
@@ -113,13 +114,20 @@ export function resizeWall(
       return { ok: false, reason: 'join_lost', wallId: wall.id };
     walls = [resized];
   }
-  // (6) Offsets from the start corner never shift: a moved start carries the wall's openings.
+  // (6) Offsets from the start corner never shift: a moved start carries the wall's openings. EZD-3005: an opening
+  // with a stored offset is placed from the resized wall's start by it (atWallOffset).
   const openings: OpeningObject[] = [];
+  const resizedWall = walls.find((w) => sameId(w.id, wall.id)) ?? wall;
   if (end === 'start') {
     for (const o of objects) {
       if (!isOpening(o)) continue;
       const host = o.data.geometry.hostWallId;
       if (host === null || !sameId(host, wall.id)) continue;
+      const offset = o.data.geometry.offset;
+      if (typeof offset === 'number') {
+        openings.push(withWallOffset(o, resizedWall, offset));
+        continue;
+      }
       const c = o.data.geometry.center;
       openings.push({
         ...o,
