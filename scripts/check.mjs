@@ -19,6 +19,7 @@ import { sendSignal, signalLogPath } from './loop/signal-log.mjs';
 import { partArg, selectPart } from './loop/check-steps.mjs';
 import { databaseFailureText, isDatabaseStage } from './loop/failure-lines.mjs';
 import { LANE_DOWN_PREFIX, LANE_RETRY_LINE, STACK_DOWN, laneDatabaseCause } from './e2e/lane-database.mjs';
+import { MODE_PREFIX } from './db/db-copy.mjs';
 
 const args = process.argv.slice(2);
 const fast = args.includes('--fast');
@@ -88,6 +89,8 @@ function run(name, cmd, argv) {
     const keyLines = [];
     // EZD-2047: the first line carrying the Playwright config's "Local Supabase is not running" error, from any line.
     let laneCause = null;
+    // EZD-2206: db:up's `Lane database:` line (restored from the saved copy, or a full reset, with its seconds).
+    let dbMode = null;
     // EZD-1965: each step runs in its own process group, so a stopped check can kill the step's whole tree.
     const p = spawn(cmd, argv, { cwd: dir, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
     if (p.pid) groups.add(p.pid);
@@ -97,6 +100,7 @@ function run(name, cmd, argv) {
         const line = raw.replace(/\x1b\[[0-9;]*m/g, '');
         if (!line.trim() || /^\s*✓/.test(line)) continue;
         if (laneCause === null && line.includes(STACK_DOWN)) laneCause = laneDatabaseCause(line);
+        if (line.startsWith(MODE_PREFIX)) dbMode = line.slice(MODE_PREFIX.length).trim();
         tail.push(line); if (tail.length > 400) tail.shift();
         // node:test TAP: a passing `ok N - ...` line or a `# Subtest:` header can name a failure case; skip both.
         if (/^\s*(ok \d|# Subtest:)/.test(line)) continue;
@@ -109,9 +113,9 @@ function run(name, cmd, argv) {
       // An ended step whose group is empty is forgotten: the OS may reuse its id for a process this check does not
       // own. A group with a leftover process stays recorded (its id cannot be reused while it lives) and is killed.
       if (p.pid && !groupAlive(p.pid)) groups.delete(p.pid);
-      resolve({ code, secs: Math.round((Date.now() - started) / 1000), tail, keyLines, laneCause });
+      resolve({ code, secs: Math.round((Date.now() - started) / 1000), tail, keyLines, laneCause, dbMode });
     });
-    p.on('error', (e) => resolve({ code: 1, secs: 0, tail: [String(e)], keyLines: [], laneCause: null }));
+    p.on('error', (e) => resolve({ code: 1, secs: 0, tail: [String(e)], keyLines: [], laneCause: null, dbMode: null }));
   });
 }
 
@@ -280,6 +284,8 @@ for (const [name, cmd, argv] of steps) {
     if (e.status === 0) { try { Object.assign(env, JSON.parse(e.stdout.trim())); } catch {} }
   }
   if (name === 'e2e') dropHeavy();
+  // EZD-2206: whether the database step restored the saved copy or did the full reset, with the seconds.
+  if (r.dbMode) { const m = `${name}: ${r.dbMode}`; console.log(m); log.write(`\n${m}\n`); }
   console.log(`${r.code === 0 ? 'ok  ' : 'FAIL'} ${name} (${r.secs}s)`);
   if (r.code !== 0) {
     if (isDatabaseStage(name)) writeFileSync(failPath, databaseFailureText({ step: name, command: `${cmd} ${argv.join(' ')}`, logPath, keyLines: r.keyLines || [], tail: r.tail }));
