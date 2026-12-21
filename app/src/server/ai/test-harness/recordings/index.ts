@@ -8,8 +8,10 @@
 // EZD-920 adds Suggested finishes (suggest-finishes.ts).
 // EZD-1103 adds the stub image model (stub.ts) and the render purpose.
 // EZD-1502 adds the Spanish drafting (server/jobs/handlers/translation-draft-recording.ts).
+// EZD-3150 adds the sketch read (server/jobs/ai-purposes/sketch-read-recording.ts).
 import { panelRecordings } from '../../../jobs/ai-purposes/panel-read-recording';
 import { appraiserRecordings } from '../../../jobs/ai-purposes/property-appraiser-recording';
+import { sketchRecordings } from '../../../jobs/ai-purposes/sketch-read-recording';
 import { fieldTaskRecordings } from '../../../jobs/handlers/field-task-draft-recording';
 import { translationRecordings } from '../../../jobs/handlers/translation-draft-recording';
 import type { Recording } from '../recorded-fetch';
@@ -37,4 +39,5 @@ export const BUILT_IN_RECORDINGS: Record<string, Recording> = {
   ...readCodesRecordings,
   ...suggestFinishesRecordings,
   ...translationRecordings,
+  ...sketchRecordings,
 };
