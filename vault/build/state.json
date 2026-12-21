@@ -1028,7 +1028,8 @@
     "EZD-2205",
     "EZD-3009",
     "EZD-3004",
-    "EZD-3094"
+    "EZD-3094",
+    "EZD-3150"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6634,6 +6635,14 @@
       "ts": "2026-12-21T02:20:11Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-3150",
+      "title": "Read a hand-drawn layout: walls, openings and written dimensions",
+      "commit": "7e6ceaf1a",
+      "ts": "2026-12-21T03:05:03Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -7723,31 +7732,6 @@
     }
   },
   "running": {
-    "EZD-3150": {
-      "lane": 1,
-      "title": "Read a hand-drawn layout: walls, openings and written dimensions",
-      "started": "2026-12-21T00:37:52Z",
-      "develop": "eee11b401",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 3551,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 32757,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 95845,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 95869,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-2206": {
       "lane": 3,
       "title": "Fix: a check restores its lane database from a saved copy instead of replaying every migration each time",
@@ -7770,6 +7754,19 @@
       "groups": [
         {
           "pgid": 350,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3022": {
+      "lane": 4,
+      "title": "Default mounting height per device type, editable",
+      "started": "2026-12-21T02:20:41Z",
+      "develop": "7fa4880a4",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 81372,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
