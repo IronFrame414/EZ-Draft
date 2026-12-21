@@ -1042,7 +1042,8 @@
     "EZD-3007",
     "EZD-3024",
     "EZD-2208",
-    "EZD-3015"
+    "EZD-3015",
+    "EZD-3012a"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6760,11 +6761,19 @@
       "ts": "2026-12-21T18:50:06Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-3012a",
+      "title": "Run view from hosted cabinets, read by the cabinet elevation layout",
+      "commit": "da8f69445",
+      "ts": "2026-12-21T19:43:53Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -7877,27 +7886,6 @@
     }
   },
   "running": {
-    "EZD-3012a": {
-      "lane": 2,
-      "title": "Run view from hosted cabinets, read by the cabinet elevation layout",
-      "started": "2026-12-21T15:55:39Z",
-      "develop": "465c8abb4",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 37757,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 16327,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 16916,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3014a": {
       "lane": 3,
       "title": "Reseed database seed and bootstrap projects in the new model shapes",
@@ -7917,7 +7905,8 @@
           "pgid": 80117,
           "boot": "2026-12-18T14:23:06Z"
         }
-      ]
+      ],
+      "merge_turn_taken": true
     },
     "EZD-2209": {
       "lane": 1,
@@ -7928,6 +7917,44 @@
       "groups": [
         {
           "pgid": 96550,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 94273,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 94300,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3011": {
+      "lane": 4,
+      "title": "Room line object for open plans",
+      "started": "2026-12-21T18:50:40Z",
+      "develop": "5e2f9d947",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 33466,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 9079,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3084": {
+      "lane": 2,
+      "title": "Stacked symbols: 10\" spacing and leaders",
+      "started": "2026-12-21T19:44:36Z",
+      "develop": "da8f69445",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 901,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
@@ -8346,5 +8373,33 @@
   ],
   "backups_checked_at": "2026-12-20T23:01:57Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-3014a",
+    "since": "2026-12-21T19:43:53Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(build): EZD-3012a merged",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-3012a",
+        "ts": "2026-12-21T19:44:00Z"
+      },
+      {
+        "msg": "docs(build): assumptions index after EZD-3012a",
+        "files": [
+          "vault/build/assumptions/EZD-3012a.md",
+          "vault/build/assumptions.md"
+        ],
+        "owner": "EZD-3012a",
+        "ts": "2026-12-21T19:44:00Z"
+      }
+    ],
+    "handed": true
+  }
 }
