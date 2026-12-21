@@ -1030,7 +1030,8 @@
     "EZD-3004",
     "EZD-3094",
     "EZD-3150",
-    "EZD-2206"
+    "EZD-2206",
+    "EZD-3005"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6652,6 +6653,14 @@
       "ts": "2026-12-21T04:41:34Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-3005",
+      "title": "Openings stored as an offset from wall start, and the cased opening kind",
+      "commit": "06fb1ac26",
+      "ts": "2026-12-21T05:32:47Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -7741,27 +7750,6 @@
     }
   },
   "running": {
-    "EZD-3005": {
-      "lane": 2,
-      "title": "Openings stored as an offset from wall start, and the cased opening kind",
-      "started": "2026-12-21T01:41:24Z",
-      "develop": "d1c2b0d5b",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 350,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 77013,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 77073,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3022": {
       "lane": 4,
       "title": "Default mounting height per device type, editable",
@@ -7779,6 +7767,14 @@
         },
         {
           "pgid": 6346,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 93536,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 93561,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
@@ -7799,18 +7795,23 @@
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
+    },
+    "EZD-3151": {
+      "lane": 3,
+      "title": "Solve an accurate layout from the written dimensions",
+      "started": "2026-12-21T04:41:44Z",
+      "develop": "c8d61ebc2",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 40218,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
     }
   },
   "advisories_checked_at": "2026-12-21T00:37:05Z",
-  "hold": {
-    "EZD-3005": {
-      "holders": [
-        "EZD-3004"
-      ],
-      "ts": "2026-12-20T19:28:07Z",
-      "why": "needs a file held by EZD-3004"
-    }
-  },
+  "hold": {},
   "perf_trend_at": "2026-12-21T00:37:05Z",
   "set_aside_history": [
     {
