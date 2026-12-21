@@ -6,7 +6,9 @@
 // EZD-116 (AC-EZD-116-8): the session re-reads the defaults on the project channel resync.
 // EZD-1401 (11 Offline): the model load goes through the project cache (stored online, read-only from the copy
 // offline). EZD-1912: the controllers are built and disposed in session/create-controllers.ts.
+// EZD-3024: Delete asks through the page's confirm dialog.
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useConfirm } from '../../components/states/ConfirmProvider';
 import type { createProjectCache } from '../../lib/pwa/project-cache';
 import type { MessageKey } from '../../server/messages/catalog';
 import {
@@ -46,6 +48,8 @@ export function useEditorOpen({
   const [attempt, setAttempt] = useState(0);
   const openDepsRef = useRef(openDeps);
   const onSessionRef = useRef(onSession);
+  // The provider's confirm is the same function for its whole life, so it never reopens the session.
+  const confirm = useConfirm();
   useEffect(() => {
     openDepsRef.current = openDeps;
     onSessionRef.current = onSession;
@@ -69,6 +73,7 @@ export function useEditorOpen({
           projectId,
           session: result.session,
           onMessage: (key) => messageRef.current(key),
+          confirm,
           ...page.controllerDeps,
         });
         dispose = () => {
@@ -86,7 +91,7 @@ export function useEditorOpen({
       live = false;
       dispose?.();
     };
-  }, [projectId, attempt, page, projectCache, messageRef]);
+  }, [projectId, attempt, page, projectCache, messageRef, confirm]);
 
   // Retry and a feature's reopen: a new session (it only sets state, so it is the same function on every render).
   const retry = useCallback(() => {

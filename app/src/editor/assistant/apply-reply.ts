@@ -53,7 +53,7 @@ import { assistantChangeSchema, type AssistantChange } from '../../lib/assistant
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import { MAX_CHANGES_PER_SAVE } from '../../lib/outbox/outbox';
 import { withBearingNotes } from '../edit/bearing-rule';
-import { deleteChanges } from '../edit/edit-changes';
+import { wallDeleteChanges } from '../edit/wall-delete';
 import { levelModelObjects } from '../inspector/inspector-edits';
 import { applyEditTo, makeEdit, type Change, type Objects } from '../model/patches';
 import {
@@ -622,7 +622,8 @@ class Pass {
   private remove(c: Extract<AssistantChange, { op: 'remove' }>) {
     const key = this.lookup(c.ref, c.type, false);
     this.used.add(c.ref);
-    this.apply(deleteChanges(this.scratch, this.floor, [key], this.input.newId));
+    // EZD-3024: a removed wall takes what it hosts, as the Delete key does (Q-0638).
+    this.apply(wallDeleteChanges(this.scratch, this.floor, [key], this.input.newId));
   }
 }
 

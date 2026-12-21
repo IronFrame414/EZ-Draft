@@ -14,6 +14,7 @@ import {
   type AssistantLoader,
   type AssistantSessionModule,
 } from '../assistant/assistant-loader';
+import type { ConfirmChoice, ConfirmOptions } from '../../components/states/confirm-controller';
 import type { SurfaceSetting } from '../ceiling/surface';
 import { createModelDerived, type ModelDerived } from '../derived/model-derived';
 import { createEditController, type EditController } from '../edit/edit-controller';
@@ -72,6 +73,8 @@ export type CreateControllersDeps = {
   onMessage: (key: MessageKey) => void;
   // EZD-5604b: the Assistant session loads with the panel's lazy module on the first press.
   loadAssistant: () => Promise<AssistantSessionModule>;
+  // EZD-3024: the page's confirm dialog; Delete of a wall that hosts items asks through it first.
+  confirm?: (options: ConfirmOptions) => Promise<ConfirmChoice>;
 };
 
 export function createControllers({
@@ -80,6 +83,7 @@ export function createControllers({
   surface,
   onMessage,
   loadAssistant,
+  confirm,
 }: CreateControllersDeps): { controllers: EditorControllers; dispose: () => void } {
   const loaded = session.model.project.planScale;
   const scale = createScaleSetting({
@@ -156,6 +160,7 @@ export function createControllers({
     newStatus: () => phase.newObjectStatus(),
     floors,
     keys: shortcutKeys,
+    confirm,
   });
   // EZD-5603a Decided "Editor wiring": one Assistant session per page load, editors only. Made after the
   // controllers, which read Adjust through it.

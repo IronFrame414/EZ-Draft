@@ -4,12 +4,19 @@
 // its beams is centred on the room's centre (120, 96) by symmetry; a paste at (130, 100) moves the copy by (10, 4)
 // (Decided "pasteChanges": the clip's centre lands on the paste point). A real model store.
 import { CURRENT_SCHEMA_VERSION, type BeamData, type Point } from '@ezdraft/geometry';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { editMenuModule } from '../shared/edit-menu-module';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import { createModelStore } from '../model/model-store';
 import { baseObjects, F1, roomValue, uid, withWalls } from '../tools/test-utils/fixtures';
 import { clipCenter, copyItems, deleteChanges, pasteChanges } from './edit-changes';
 import { createEditController } from './edit-controller';
+
+// EZD-3024: Delete waits for the edit menu module (the wall cascade) until it has loaded; the editor fetches it once
+// something is selected. It is loaded before these tests, which select before the controller exists.
+beforeAll(async () => {
+  await editMenuModule.load();
+});
 
 const P = (x: number, y: number): Point => ({ x, y });
 const ROOM_ID = uid(60);

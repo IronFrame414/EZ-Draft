@@ -17,7 +17,7 @@ import type { AssistantChange } from '../../lib/assistant/changes';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import { parseAssistantReply } from '../../server/assistant/assistant';
 import { ASSISTANT_RECORDINGS } from '../../server/ai/test-harness/recordings/anthropic';
-import { deleteChanges } from '../edit/edit-changes';
+import { wallDeleteChanges } from '../edit/wall-delete';
 import type { Objects } from '../model/patches';
 import { baseObjects, F1, idSeq, uid, withWalls } from '../tools/test-utils/fixtures';
 import {
@@ -380,8 +380,9 @@ describe('EZD-5604a apply and check', () => {
 
   it('A9 remove acts as Delete', () => {
     const p = ok(run([{ op: 'remove', type: 'wall', ref: 'w2' }]));
-    expect(p.changes).toEqual(deleteChanges(V4, FLOOR1, [REFS.w2], idSeq(100)));
-    expect(geometryOf(p, REFS.o2).hostWallId).toBeNull();
+    expect(p.changes).toEqual(wallDeleteChanges(V4, FLOOR1, [REFS.w2], idSeq(100)));
+    // EZD-3024: the opening the wall hosts goes with it, as with the Delete key.
+    expect(p.removed).toContain(REFS.o2);
     expect(p.removed).toContain(REFS.w2);
   });
 

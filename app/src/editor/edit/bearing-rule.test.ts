@@ -3,7 +3,8 @@
 // the wall's line, the wall's level); RC-015 test text. A real model store; Delete, Set status, the inspector and
 // Paste through their own controllers; a placed door through the opening tool's change (`openingChange`).
 import { CURRENT_SCHEMA_VERSION } from '@ezdraft/geometry';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { editMenuModule } from '../shared/edit-menu-module';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import { commitInspectorEdits } from '../inspector/inspector-input';
 import { createModelStore } from '../model/model-store';
@@ -13,6 +14,12 @@ import { statusChanges } from './arrange-changes';
 import { withBearingNotes } from './bearing-rule';
 import { createEditController } from './edit-controller';
 import { DOOR, F1, F2, ROOM, dataOf, idSeq, p, uid, withOpenings } from './test-utils/fixtures';
+
+// EZD-3024: Delete waits for the edit menu module (the wall cascade) until it has loaded; the editor fetches it once
+// something is selected. It is loaded before these tests, which select before the controller exists.
+beforeAll(async () => {
+  await editMenuModule.load();
+});
 
 const bearing = (objects: Objects, ...walls: number[]): Map<string, ObjectValue> => {
   const next = new Map(objects);

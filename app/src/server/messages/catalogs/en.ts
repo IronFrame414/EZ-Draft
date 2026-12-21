@@ -4211,6 +4211,12 @@ export const en = {
   'office.selection.duplicate': 'Duplicate',
   'office.selection.copy': 'Copy',
   'office.selection.paste': 'Paste',
+  // EZD-3024: Delete of a wall that hosts openings, cabinets or devices asks first (wording for Josh to confirm).
+  'office.selection.delete_hosted_title': 'Delete wall?',
+  'office.selection.delete_hosted_message': {
+    one: 'This wall hosts {count} item. It will be deleted too.',
+    other: 'This wall hosts {count} items. They will be deleted too.',
+  },
   // EZD-233: the context menu, the inspector More menu, Save as group and the Fixtures panel's Saved section.
   'office.edit.menu': 'Object actions',
   'office.edit.more': 'More',

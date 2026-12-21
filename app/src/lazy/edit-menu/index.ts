@@ -7,3 +7,5 @@ export type { EditMenuRequest, EditMenusProps, SaveResult } from './EditMenu';
 export { SaveGroupDialog } from './EditMenu';
 // EZD-301: the Upload files dialog for an existing project rides in this module so the editor gains no chunk entry.
 export { UploadFilesDialog } from './UploadFilesDialog';
+// EZD-3024: Delete of walls that host items (the cascade and its question) rides here too, for the same reason.
+export { deleteWalls } from '../../editor/edit/wall-delete';

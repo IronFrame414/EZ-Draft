@@ -13,7 +13,8 @@
 // inspector/kinds/DuctRunPanel.test.tsx, overlay.test.ts and the geometry package's selection/duct-run-shape.test.ts,
 // and its e2e step runs e2e/duct-run-edit.spec.ts and e2e/duct-runs.spec.ts against the real editor page.
 import { NO_NUMBERS, type ModelObject, type Point } from '@ezdraft/geometry';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { editMenuModule } from '../shared/edit-menu-module';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import { createEditController } from '../edit/edit-controller';
 import { ductRunItems } from '../mechanical/duct-drawing';
@@ -25,6 +26,12 @@ import { ductRunChange, mechanicalOn, moveEditChanges } from './model-changes';
 import { clickOutcome } from './move-tool';
 import { fixedPoint, resizeByPoint, resizeHandles } from './selection-edit';
 import { applyChanges, baseObjects, F1, idSeq, uid, WHEN, WHO } from './test-utils/fixtures';
+
+// EZD-3024: Delete waits for the edit menu module (the wall cascade) until it has loaded; the editor fetches it once
+// something is selected. It is loaded before these tests, which select before the controller exists.
+beforeAll(async () => {
+  await editMenuModule.load();
+});
 
 const AH = uid(1);
 const REG = uid(2);
