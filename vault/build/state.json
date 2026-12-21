@@ -1045,7 +1045,8 @@
     "EZD-3015",
     "EZD-3012a",
     "EZD-3014a",
-    "EZD-2209"
+    "EZD-2209",
+    "EZD-3084"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6789,11 +6790,19 @@
       "kind": "ticket",
       "lane": 1,
       "group": "EZD-3014a"
+    },
+    {
+      "id": "EZD-3084",
+      "title": "Stacked symbols: 10\" spacing and leaders",
+      "commit": "25109e777",
+      "ts": "2026-12-21T22:04:45Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -7907,37 +7916,75 @@
   },
   "running": {
     "EZD-3011": {
-      "lane": 4,
+      "lane": 1,
       "title": "Room line object for open plans",
-      "started": "2026-12-21T18:50:40Z",
-      "develop": "5e2f9d947",
+      "started": "2026-12-21T20:21:05Z",
+      "develop": "989c76426",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 33466,
+          "pgid": 86002,
           "boot": "2026-12-18T14:23:06Z"
         },
         {
-          "pgid": 9079,
+          "pgid": 12886,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 12917,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ],
+      "merge_turn_taken": true
+    },
+    "EZD-2210": {
+      "lane": 3,
+      "title": "Fix: a failed check names the failing tests in its own output, so a failed GitHub check can be read from the job log",
+      "started": "2026-12-21T20:21:05Z",
+      "develop": "989c76426",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 86006,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 39211,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 39234,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
     },
-    "EZD-3084": {
-      "lane": 2,
-      "title": "Stacked symbols: 10\" spacing and leaders",
-      "started": "2026-12-21T19:44:36Z",
-      "develop": "da8f69445",
+    "EZD-3155": {
+      "lane": 4,
+      "title": "Layout import states: unreadable drawing, missing dimensions, no AI key, cost line",
+      "started": "2026-12-21T20:21:06Z",
+      "develop": "989c76426",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 901,
+          "pgid": 86008,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 30699,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 70112,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 70141,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-21T13:14:46Z",
+  "advisories_checked_at": "2026-12-21T20:20:27Z",
   "hold": {},
   "perf_trend_at": "2026-12-21T00:37:05Z",
   "set_aside_history": [
@@ -8350,5 +8397,32 @@
   ],
   "backups_checked_at": "2026-12-20T23:01:57Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-3011",
+    "since": "2026-12-21T22:04:45Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(build): EZD-3084 merged",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-3084",
+        "ts": "2026-12-21T22:04:55Z"
+      },
+      {
+        "msg": "docs(build): assumptions index after EZD-3084",
+        "files": [
+          "vault/build/assumptions.md"
+        ],
+        "owner": "EZD-3084",
+        "ts": "2026-12-21T22:04:55Z"
+      }
+    ],
+    "handed": true
+  }
 }
