@@ -32265,6 +32265,32 @@
    "acs_source": "Josh 2026-12-20 (chat: \"File the ticket\"); replaces H7 of 2026-11-01"
   },
   {
+   "id": "EZD-2206",
+   "phase": 10,
+   "title": "Fix: a check restores its lane database from a saved copy instead of replaying every migration each time",
+   "depends_raw": "",
+   "spec_ref": "Josh 2026-12-21 (chat: \"are these extra databases being deleted? can they be saved and updated to save time and spare harddrive wear and tear?\"; offered a ticket to restore the test database from a saved copy, he answered \"put this ticket next in line\"). Today `pnpm db:up` (scripts/db/local.mjs up) keeps the lane stack running but always runs `supabase db reset --local`, which replays all 296 files in supabase/migrations plus the seed, and scripts/check.mjs runs it twice per check (the steps `database` and `database again`). On the GitHub runner those steps take about 100 s and 30 s (run 50677249774: database 105 s; run 50681680166: database 114 s, database again 33 s). Local seconds are not recorded: check.log has no per-step seconds, so the builder measures the baseline on the Mac before changing anything. Wanted: restore the lane database from a saved copy when nothing it is built from has changed, and do the full reset only when the migrations, seed or supabase/config.toml changed or the copy is missing or damaged. After db reset, db:up today runs clearLaneStorageAfterReset (EZD-2081), storeLocalGateSecret, ensureApiGateInForce, ensureRealtimeBroadcastStream; all of that stays. Read scripts/db/local.mjs, scripts/db/lane.mjs, scripts/db/storage-cleanup.mjs, scripts/db/api-gate-ready.mjs, scripts/db/realtime-warmup.mjs, the database-step handling in scripts/check.mjs (lines near 59, 70, 210 to 290) and the tests in scripts/db/__tests__ first. Never run `supabase db push` or `supabase link`. Tests use only the local lane stack. The mechanism is the builder's choice.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2206-1",
+    "AC-EZD-2206-2",
+    "AC-EZD-2206-3",
+    "AC-EZD-2206-4",
+    "AC-EZD-2206-5",
+    "AC-EZD-2206-6",
+    "AC-EZD-2206-7",
+    "AC-EZD-2206-8"
+   ],
+   "acs_source": "Josh 2026-12-21 (chat: \"put this ticket next in line\")"
+  },
+  {
    "id": "EZD-3001",
    "phase": 59,
    "title": "Sample kitchen fixture model",
