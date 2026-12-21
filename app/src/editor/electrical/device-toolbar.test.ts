@@ -4,6 +4,8 @@
 // TV, doorbell, speakers", "Smoke/CO, Fan | Places detectors and fans | Same objects as RCP"; phase-06 EZD-602 "low
 // voltage (data, TV, doorbell, speakers, cameras, Wi-Fi APs)"; "right-click (assign circuit, GFCI/AFCI, delete)".
 import { describe, expect, it } from 'vitest';
+import { MOUNTING_DEFAULTS } from '@ezdraft/geometry/electrical';
+import { effectiveDefaults } from '../../lib/defaults/values';
 import { createModelStore } from '../model/model-store';
 import { F1, idSeq, uid } from '../tools/test-utils/fixtures';
 import {
@@ -33,6 +35,16 @@ const SPEC_KINDS: readonly (readonly [DeviceToolbarItem, readonly string[]])[] =
   ['disconnect', ['disconnect']],
 ];
 
+// EZD-3022: the spec table's heights to centre, by toolbar kind (receptacle 16, 240 V as a dedicated receptacle 48,
+// switches 48); the other toolbar kinds have none.
+const SPEC_HEIGHT: Readonly<Record<string, number>> = {
+  receptacle_duplex: 16,
+  receptacle_240v: 48,
+  switch_single: 48,
+  switch_3way: 48,
+  switch_dimmer: 48,
+};
+
 const place = (
   item: DeviceToolbarItem,
   kind: string,
@@ -59,7 +71,13 @@ describe('EZD-602 device toolbar placement', () => {
         expect(c!.value).toEqual({
           type: 'device',
           schemaVersion: 9,
-          data: { geometry: { point: AT }, status: 'new', level: F1, attributes: { kind } },
+          // EZD-3022: a kind with a default mounting height stores it (spec "Device mounting defaults").
+          data: {
+            geometry: { point: AT },
+            status: 'new',
+            level: F1,
+            attributes: SPEC_HEIGHT[kind] === undefined ? { kind } : { kind, height: SPEC_HEIGHT[kind] },
+          },
         });
       }
   });
@@ -67,17 +85,19 @@ describe('EZD-602 device toolbar placement', () => {
   it('AC-1: a receptacle places with its GFCI/AFCI', () => {
     for (const p of ['gfci', 'afci', 'dual'] as const) {
       const c = place('receptacle', 'receptacle_duplex', p);
-      expect(c!.value!.data.attributes).toEqual({ kind: 'receptacle_duplex', protection: p });
+      expect(c!.value!.data.attributes).toEqual({ kind: 'receptacle_duplex', protection: p, height: 16 });
     }
     expect(place('receptacle', 'receptacle_240v', 'gfci')!.value!.data.attributes).toEqual({
       kind: 'receptacle_240v',
       protection: 'gfci',
+      height: 48,
     });
   });
 
   it('only a receptacle takes the toolbar GFCI/AFCI', () => {
     expect(place('switch', 'switch_single', 'gfci')!.value!.data.attributes).toEqual({
       kind: 'switch_single',
+      height: 48,
     });
   });
 
@@ -110,7 +130,7 @@ describe('EZD-602 device toolbar placement', () => {
       geometry: { point: AT },
       status: 'demo',
       level: F1,
-      attributes: { kind: 'switch_3way' },
+      attributes: { kind: 'switch_3way', height: 48 },
     });
     expect(selected).toEqual([[uid(950)]]);
     store.undo(); // one undo removes it
@@ -155,5 +175,65 @@ describe('EZD-602 right-click edits', () => {
 
   it('delete removes the devices only', () => {
     expect(deleteDeviceChanges(objects, [DEV, uid(202)])).toEqual([{ id: DEV, value: null }]);
+  });
+});
+
+// EZD-3022 AC-EZD-3022-2 and AC-EZD-3022-3: the project's mounting_switch (a per-project Defaults row, EZD-3003) is the height a
+// switch placed in that project stores; another project of the same company keeps the spec's 48". Expected numbers:
+// the AC's 44 and the spec's 48.
+describe('EZD-3022 placed devices store the project default height', () => {
+  const company = {};
+  const placeSwitch = (mounting: () => Readonly<Record<string, unknown>>, id: number) => {
+    const store = createModelStore({ objects: electricalObjects() });
+    const toolbar = createElectricalToolbar();
+    const receive = toolbarDeviceReceiver({
+      store,
+      toolbar,
+      chosenFloor: () => F1,
+      newStatus: () => 'new',
+      newId: idSeq(id),
+      select: () => {},
+      onMessage: () => {},
+      mounting,
+    });
+    toolbar.press('switch');
+    receive({ kind: 'click', model: AT, screen: AT } as never);
+    return store;
+  };
+  const heightOf = (store: ReturnType<typeof createModelStore>, id: number) =>
+    (store.getState().objects.get(uid(id))!.data.attributes as { height?: number }).height;
+
+  it('AC-EZD-3022-2: mounting_switch 44 in one project; the other project of the same company stays at 48', () => {
+    const a = effectiveDefaults(company, { mounting_switch: 44 });
+    const b = effectiveDefaults(company, {});
+    expect(heightOf(placeSwitch(() => a, 960), 960)).toBe(44);
+    expect(heightOf(placeSwitch(() => b, 970), 970)).toBe(48);
+  });
+
+  it('AC-EZD-3022-3: changing the default after placing leaves the placed device’s height', () => {
+    let current = effectiveDefaults(company, { mounting_switch: 44 });
+    const store = createModelStore({ objects: electricalObjects() });
+    const toolbar = createElectricalToolbar();
+    const receive = toolbarDeviceReceiver({
+      store,
+      toolbar,
+      chosenFloor: () => F1,
+      newStatus: () => 'new',
+      newId: idSeq(980),
+      select: () => {},
+      onMessage: () => {},
+      mounting: () => current,
+    });
+    toolbar.press('switch');
+    receive({ kind: 'click', model: AT, screen: AT } as never);
+    current = effectiveDefaults(company, { mounting_switch: 50 });
+    receive({ kind: 'click', model: AT, screen: AT } as never);
+    expect(heightOf(store, 980)).toBe(44);
+    expect(heightOf(store, 981)).toBe(50);
+  });
+
+  it('the registry rows start at the numbers the lookup falls back to', () => {
+    const none = effectiveDefaults({}, {});
+    for (const [key, inches] of Object.entries(MOUNTING_DEFAULTS)) expect(none[key], key).toBe(inches);
   });
 });

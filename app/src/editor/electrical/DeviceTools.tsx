@@ -34,9 +34,11 @@ export type DeviceToolsProps = {
     screenToModel(p: Point): Point;
   };
   selection: Parameters<typeof deviceMenuAt>[1];
+  // EZD-3022: the open project's Defaults, whose mounting heights a placed device stores.
+  defaults?: { get(): Readonly<Record<string, unknown>> } | null;
 };
 
-export function DeviceTools({ slot, paused, handle, selection }: DeviceToolsProps): ReactElement {
+export function DeviceTools({ slot, paused, handle, selection, defaults }: DeviceToolsProps): ReactElement {
   const [toolbar] = useState(createElectricalToolbar);
   // EZD-604: 'circuit' is the Circuit tool; any other armed item places devices.
   const readArmed = () => {
@@ -105,10 +107,10 @@ export function DeviceTools({ slot, paused, handle, selection }: DeviceToolsProp
                   select: base.select,
                   onMessage: base.onMessage,
                 })
-              : toolbarDeviceReceiver({ ...base, toolbar }),
+              : toolbarDeviceReceiver({ ...base, toolbar, mounting: () => defaults?.get() ?? null }),
     });
     return () => slot.setState({ tool: null });
-  }, [paused, armed, base, slot, toolbar, selection, picking]);
+  }, [paused, armed, base, slot, toolbar, selection, picking, defaults]);
 
   useEffect(() => {
     if (paused || base === null) return;

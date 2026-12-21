@@ -7,9 +7,11 @@
 import {
   CURRENT_SCHEMA_VERSION,
   parseStoredObject,
+  type DeviceKind,
   type ObjectStatus,
   type Point,
 } from '@ezdraft/geometry';
+import { defaultMountingHeight } from '@ezdraft/geometry/electrical';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import type { MessageKey } from '../../server/messages/catalog';
 import type { ModelStore } from '../model/model-store';
@@ -21,17 +23,30 @@ import { chosenKind, TOOLBAR_KINDS, type DeviceToolbarItem } from './toolbar-ite
 import type { ElectricalToolbarState, ToolbarProtection } from './toolbar-state';
 import { sameId } from '../shared/ids';
 
-/** The change one placement makes, or null when the item and kind do not make a valid device. */
+/**
+ * The change one placement makes, or null when the item and kind do not make a valid device.
+ * EZD-3022: a kind with a default mounting height stores it (the project's Defaults at the click, `ctx.mounting`;
+ * the spec's number while there are none), so a later change to the Defaults leaves the placed device as it is. The
+ * toolbar places a free plan point (no host), so the height is the EZD-603 attributes.height (assumptions EZD-3022).
+ */
 export function placeToolbarDevice(
   item: DeviceToolbarItem,
   kind: string,
   at: Point,
-  ctx: { level: string; newId: () => string; status: ObjectStatus; protection: ToolbarProtection },
+  ctx: {
+    level: string;
+    newId: () => string;
+    status: ObjectStatus;
+    protection: ToolbarProtection;
+    mounting?: Readonly<Record<string, unknown>> | null;
+  },
 ): Change | null {
   if (!TOOLBAR_KINDS[item].includes(kind)) return null;
   const attributes: Record<string, unknown> = { kind };
   // Only a receptacle is placed with GFCI/AFCI (S06 Receptacle attributes); a device starts on no circuit.
   if (item === 'receptacle' && ctx.protection !== null) attributes.protection = ctx.protection;
+  const height = defaultMountingHeight(kind as DeviceKind, ctx.mounting);
+  if (height !== null) attributes.height = height;
   const id = ctx.newId();
   const data = {
     geometry: { point: { x: at.x, y: at.y } },
@@ -57,6 +72,8 @@ export type ToolbarReceiverDeps = {
   newId: () => string;
   select: (ids: readonly string[]) => void;
   onMessage: (key: MessageKey) => void;
+  // EZD-3022: the open project's effective Defaults, read at each click (absent: the spec's mounting heights).
+  mounting?: () => Readonly<Record<string, unknown>> | null;
 };
 
 /** The armed toolbar item's receiver: each click places one device of its chosen kind and selects it. */
@@ -74,6 +91,7 @@ export function toolbarDeviceReceiver(deps: ToolbarReceiverDeps): PlanPointerRec
       newId: deps.newId,
       status: deps.newStatus(),
       protection: s.protection,
+      mounting: deps.mounting?.() ?? null,
     });
     if (change === null) {
       deps.onMessage('office.ceiling.device.place_failed');
