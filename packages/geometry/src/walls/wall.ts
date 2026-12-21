@@ -19,6 +19,23 @@ export const DEFAULT_WALL_LAYERS: readonly WallLayer[] = Object.freeze([
 
 export const DEFAULT_WALL_HEIGHT_IN = 96;
 
+// EZD-3004 (2.5D build spec "Model data > Wall": cabinetHeights.base default 34 1/2, cabinetHeights.wallTop default
+// 84): the one reader of a wall's cabinet heights. createWallData does not write the field, so stored walls stay small.
+export const DEFAULT_BASE_CABINET_HEIGHT_IN = 34.5;
+export const DEFAULT_WALL_CABINET_TOP_IN = 84;
+
+export function wallCabinetHeights(wall: { data: WallData } | WallData): {
+  base: number;
+  wallTop: number;
+} {
+  const data = 'data' in wall ? wall.data : wall;
+  const stored = data.attributes.cabinetHeights;
+  return {
+    base: stored?.base ?? DEFAULT_BASE_CABINET_HEIGHT_IN,
+    wallTop: stored?.wallTop ?? DEFAULT_WALL_CABINET_TOP_IN,
+  };
+}
+
 export function wallThickness(layers: readonly WallLayer[]): number {
   return layers.reduce((sum, layer) => sum + layer.thickness, 0);
 }

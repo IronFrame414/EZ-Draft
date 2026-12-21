@@ -38,6 +38,15 @@ export type WallLengthSource = (typeof WALL_LENGTH_SOURCES)[number];
 const finishId = z.nullable(z.uuid());
 export type WallFaceFinish = { left: string | null; right: string | null };
 
+// EZD-3004 (2.5D build spec "Model data > Wall": cabinetHeights.base, cabinetHeights.wallTop): the box height of base
+// cabinets on this wall and the top of its wall cabinets, in inches, both positive. Optional under schema version 9;
+// absent reads as 34 1/2 and 84 through wallCabinetHeights (walls/wall.ts), so every stored wall stays valid.
+export const wallCabinetHeightsSchema = z.strictObject({
+  base: z.number().check(z.positive()),
+  wallTop: z.number().check(z.positive()),
+});
+export type WallCabinetHeights = z.infer<typeof wallCabinetHeightsSchema>;
+
 export const wallLayerSchema = z.strictObject({
   material: z.enum(WALL_MATERIALS),
   thickness: z.number().check(z.positive()),
@@ -63,6 +72,8 @@ export const wallDataSchema = z
       glassBlockUnit: z.optional(z.nullable(glassBlockUnitSchema)),
       // EZD-1007: the finish on each face; absent is none.
       finishItemId: z.optional(z.strictObject({ left: finishId, right: finishId })),
+      // EZD-3004: base cabinet height and wall-cabinet top on this wall; absent reads as the defaults.
+      cabinetHeights: z.optional(wallCabinetHeightsSchema),
     }),
   })
   .check(
