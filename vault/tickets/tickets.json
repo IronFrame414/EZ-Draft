@@ -32291,6 +32291,55 @@
    "acs_source": "Josh 2026-12-21 (chat: \"put this ticket next in line\")"
   },
   {
+   "id": "EZD-2207",
+   "phase": 10,
+   "title": "Fix: reviewed tickets waiting for the merge turn merge as one checked group instead of one at a time",
+   "depends_raw": "",
+   "spec_ref": "Josh 2026-12-21 (chat, to \"Should I have that ticket filed and put next in line — file it, or not yet?\": \"File it, next in line\"). Evidence, overnight 2026-12-21 00:40Z to 11:06Z on 4 lanes with heavy_slots 2 (vault/build/loop.log): 11 merges in 10.4 hours. Every merge turn ran 34 to 48 minutes (EZD-3004 35, EZD-3150 44, EZD-3005 48, EZD-3151 47, EZD-3006 48); EZD-3095 and EZD-3015 each lost a try inside their turn to an unrelated browser test. The cause is that each ticket takes in develop and runs its own full check, one ticket at a time (scripts/loop.mjs merge rounds near lines 817 to 890, scripts/loop/merge-turn.mjs), while one or two reviewed tickets usually wait behind the holder. Wanted: the holder and the reviewed tickets waiting behind it are combined, checked once, and merged one after another as separate commits. Safeguards stay exactly as they are (scripts/loop/lanes.mjs drift and claims, scripts/loop/merge-files.mjs keepDevelopOwned, orderMigrations, regenerateTypes, settleGeneratedConflicts; merge_rounds and merge_turn_max_min in scripts/loop.mjs; EZD-2060 merge turn, EZD-2204 slot order). Read scripts/loop.mjs (the merge section and awaitTurn), scripts/loop/merge-turn.mjs, scripts/loop/merge-files.mjs, scripts/loop/heavy-lock.mjs and their tests in scripts/loop/__tests__ first. This changes the loop itself: when it merges the loop restarts itself, so running tickets must keep their work across the restart as they do today. The mechanism is the builder's choice.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2207-1",
+    "AC-EZD-2207-2",
+    "AC-EZD-2207-3",
+    "AC-EZD-2207-4",
+    "AC-EZD-2207-5",
+    "AC-EZD-2207-6",
+    "AC-EZD-2207-7",
+    "AC-EZD-2207-8"
+   ],
+   "acs_source": "Josh 2026-12-21 (chat: \"File it, next in line\")"
+  },
+  {
+   "id": "EZD-2208",
+   "phase": 10,
+   "title": "Fix: the resumable-upload storage test runs out its 15 s limit on a busy Mac though Storage answers quickly",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-21 (vault/build/loop.log, vault/plans/EZD-3007.md Attempt 1). EZD-3007 lost try 1 at 11:45Z on lane 3: after merging newer develop, the test stage failed one test of 13,332, app/src/server/storage/storage.db.test.ts:507 \"EZD-132 T13 an interrupted real upload resumes from the stored offset\", which timed out at 15 s (its afterAll hook too). EZD-3007 changes only packages/geometry. The loop's note lists the same test failing on EZD-2032, EZD-2049, EZD-2151, EZD-722 and EZD-738: six tickets. EZD-2071 already changed this test once (it waits for Storage to hold the upload at the stored offset before resuming). Evidence from the lane 3 Storage container log for 11:32Z to 11:46Z: Storage restarted cleanly at 11:32:18Z to 11:32:20Z with the database step, then answered 3,538 requests with none slower than 3 s and no connection errors; the resumable POST and PATCH calls took 4 to 33 ms. So the 15 s went on the test's side of the wire, not in Storage. Load average was 22 to 29 with four lanes running. Rules, as for EZD-2203: wait on the real condition; never loosen or skip an assertion; no retry; no longer timeout. Read app/src/server/storage/storage.db.test.ts (T13 near line 507 and its helpers waitForResumableUploadOffset, caught, startSourceFileUpload), the upload code it calls (uploadFile) and vault/plans/EZD-2071.md if it exists first. Tests use only the local lane stack.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2208-1",
+    "AC-EZD-2208-2",
+    "AC-EZD-2208-3",
+    "AC-EZD-2208-4",
+    "AC-EZD-2208-5"
+   ],
+   "acs_source": "overwatch 2026-12-21 (storage.db.test.ts T13 timed out on a sixth ticket, EZD-3007)"
+  },
+  {
    "id": "EZD-3001",
    "phase": 59,
    "title": "Sample kitchen fixture model",
