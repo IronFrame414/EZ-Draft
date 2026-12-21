@@ -5,13 +5,16 @@
 // on the wall's location line or one of its faces, its axis runs along the wall (either way), and its rows share some
 // length with the wall. A run longer or shorter than its wall is still on it: that is the fit chip's mismatch. A run
 // with no host is a freestanding (island) run: a wall move never clears a host, so it is never flagged.
-import type {
-  CabinetGroup,
-  CabinetHost,
-  CabinetHostSide,
-  CabinetRow,
-  ModelObject,
-  Point,
+import {
+  effectiveCabinetRunKind,
+  type CabinetGroup,
+  type CabinetHost,
+  type CabinetHostSide,
+  type CabinetRow,
+  type CabinetRunKind,
+  type CabinetRunOverhang,
+  type ModelObject,
+  type Point,
 } from '../schema';
 import { COMPARISON_TOLERANCE_IN } from '../tolerance';
 import { wallFaceOffsets, wallLength, type WallObject } from '../walls/wall';
@@ -128,3 +131,25 @@ export function cabinetsOnWall(
   }
   return found.sort((a, b) => a.offset - b.offset);
 }
+
+// EZD-3007 (2.5D build spec "Model data > Island or peninsula run"; AC-EZD-3007-2): readers of a run's kind, base
+// height and overhang with their defaults. The project's island_base_height lives in the app's defaults registry
+// (EZD-3003), so the caller passes it in; absent it is the registry's seeded 34 1/2".
+export const ISLAND_BASE_HEIGHT_DEFAULT = 34.5;
+
+export const cabinetRunKind = (run: CabinetRun): CabinetRunKind =>
+  effectiveCabinetRunKind(run.data.attributes.kind, run.data.geometry.hostWallId);
+
+// The run's own base height, else the project's island_base_height. A wall run with none reads the same project
+// value (assumptions/EZD-3007.md), which the seeded 34 1/2" wall base height equals.
+export const cabinetRunBaseHeight = (
+  run: CabinetRun,
+  islandBaseHeight: number = ISLAND_BASE_HEIGHT_DEFAULT,
+): number => run.data.attributes.baseHeight ?? islandBaseHeight;
+
+export const cabinetRunOverhang = (run: CabinetRun): CabinetRunOverhang => {
+  const o = run.data.attributes.overhang;
+  return o === undefined
+    ? { front: 0, back: 0, left: 0, right: 0 }
+    : { front: o.front, back: o.back, left: o.left, right: o.right };
+};

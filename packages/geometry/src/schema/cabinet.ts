@@ -89,10 +89,24 @@ export const cabinetHostSchema = z.discriminatedUnion('kind', [
 ]);
 export type CabinetHost = z.infer<typeof cabinetHostSchema>;
 
-export const cabinetMemberGeometrySchema = z.strictObject({
-  host: cabinetHostSchema,
-  offset: z.number().check(z.gte(0)),
-});
+// EZD-3007 (2.5D build spec "Model data > Island or peninsula run"; AC-EZD-3007-3; assumptions/EZD-3007.md): a member
+// hosted on a run may carry its own plan place: `position` is the centre of its footprint in plan, `rotation` the
+// degrees counter-clockwise from +x that its width runs along, its front on that direction's left (a run's front side).
+// Optional under version 9; a wall-hosted member's place comes from its wall and offset, so both are refused there.
+export const CABINET_ROTATION_MAX = 360;
+
+export const cabinetMemberGeometrySchema = z
+  .strictObject({
+    host: cabinetHostSchema,
+    offset: z.number().check(z.gte(0)),
+    position: z.optional(pointSchema),
+    rotation: z.optional(z.number().check(z.gte(0), z.lt(CABINET_ROTATION_MAX))),
+  })
+  .check(
+    z.refine(
+      (g) => g.host.kind !== 'wall' || (g.position === undefined && g.rotation === undefined),
+    ),
+  );
 export type CabinetMemberGeometry = z.infer<typeof cabinetMemberGeometrySchema>;
 
 const member = <A extends z.core.$ZodLooseShape>(attributes: A) =>
@@ -179,6 +193,30 @@ export type CabinetTrimData = z.infer<typeof cabinetTrimDataSchema>;
 
 const rowSchema = z.array(z.uuid()).check(z.maxLength(CABINET_RUN_ROW_MAX));
 
+// EZD-3007 (2.5D build spec "Model data > Island or peninsula run"; audit "Island and peninsula runs with base height,
+// overhang, attached wall"; AC-EZD-3007-1/-2): what a run is. Absent reads 'island' when the run has no host wall,
+// else 'wall' (cabinets/hosting.ts cabinetRunKind). `baseHeight` is inches to the top of the run's base boxes; absent
+// reads the project's island_base_height. `overhang` is the counter overhang past the boxes on each side in inches,
+// in the run's frame (front is the axis's left); absent reads 0 on every side. `attachedWallId` is the wall a
+// peninsula's end meets, and only a peninsula carries one. All optional under version 9.
+export const CABINET_RUN_KINDS = ['wall', 'island', 'peninsula'] as const;
+export type CabinetRunKind = (typeof CABINET_RUN_KINDS)[number];
+
+const overhangSide = z.number().check(z.gte(0));
+export const cabinetRunOverhangSchema = z.strictObject({
+  front: overhangSide,
+  back: overhangSide,
+  left: overhangSide,
+  right: overhangSide,
+});
+export type CabinetRunOverhang = z.infer<typeof cabinetRunOverhangSchema>;
+
+// The kind a run reads as: its own, or 'island' off every wall and 'wall' on one.
+export const effectiveCabinetRunKind = (
+  kind: CabinetRunKind | undefined,
+  hostWallId: string | null,
+): CabinetRunKind => kind ?? (hostWallId === null ? 'island' : 'wall');
+
 // `start` is the run's left end at the wall face; the run goes along `axis`. A run off every wall has no host.
 // An id appears at most once across both rows.
 export const cabinetRunDataSchema = z
@@ -193,6 +231,10 @@ export const cabinetRunDataSchema = z
       name: z.string().check(z.trim(), z.minLength(1), z.maxLength(CABINET_RUN_NAME_MAX)),
       base: rowSchema,
       upper: rowSchema,
+      kind: z.optional(z.enum(CABINET_RUN_KINDS)),
+      baseHeight: z.optional(length),
+      overhang: z.optional(cabinetRunOverhangSchema),
+      attachedWallId: z.optional(z.uuid()),
     }),
   })
   .check(
@@ -200,5 +242,10 @@ export const cabinetRunDataSchema = z
       const ids = [...d.attributes.base, ...d.attributes.upper].map((id) => id.toLowerCase());
       return new Set(ids).size === ids.length;
     }),
+    z.refine(
+      (d) =>
+        d.attributes.attachedWallId === undefined ||
+        effectiveCabinetRunKind(d.attributes.kind, d.geometry.hostWallId) === 'peninsula',
+    ),
   );
 export type CabinetRunData = z.infer<typeof cabinetRunDataSchema>;

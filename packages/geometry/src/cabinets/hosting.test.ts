@@ -11,7 +11,10 @@ import { moveWall } from '../walls/move';
 import {
   cabinetGroup,
   cabinetHost,
+  cabinetRunBaseHeight,
   cabinetRunHostProblem,
+  cabinetRunKind,
+  cabinetRunOverhang,
   cabinetsOnWall,
   isCabinetRunOffWall,
   type CabinetOnWall,
@@ -302,5 +305,87 @@ describe('EZD-3006 cabinets hosted on a wall at an offset', () => {
     tall.data.attributes = { ...tall.data.attributes, group: 'tall' };
     expect(cabinetGroup(tall, 'base')).toBe('tall');
     expect(cabinetGroup(tall, 'upper')).toBe('tall');
+  });
+});
+
+// EZD-3007 (2.5D build spec "Model data > Island or peninsula run"; AC-EZD-3007-2, AC-EZD-3007-3): a run's kind, base
+// height and overhang with their defaults (island_base_height seeded 34 1/2", EZD-3003), and the sample kitchen's
+// island hosted on its run.
+describe('EZD-3007 island and peninsula run readers', () => {
+  const island = (attributes: Partial<CabinetRun['data']['attributes']> = {}): CabinetRun => {
+    const run = runOf(boardRun({ hostWallId: null }));
+    return { ...run, data: { ...run.data, attributes: { ...run.data.attributes, ...attributes } } };
+  };
+
+  it('AC-EZD-3007-2: a run with no kind and no host wall reads as an island, 34 1/2" high, no overhang', () => {
+    const run = island();
+    expect(run.data.attributes.kind).toBeUndefined();
+    expect(cabinetRunKind(run)).toBe('island');
+    expect(cabinetRunBaseHeight(run)).toBe(34.5);
+    expect(cabinetRunOverhang(run)).toEqual({ front: 0, back: 0, left: 0, right: 0 });
+  });
+
+  it("AC-EZD-3007-2: with the project's island_base_height at 36 it reads 36", () => {
+    expect(cabinetRunBaseHeight(island(), 36)).toBe(36);
+    // The run's own base height wins over the project's.
+    expect(cabinetRunBaseHeight(island({ baseHeight: 30 }), 36)).toBe(30);
+  });
+
+  it('a run with no kind on a wall reads as a wall run; an own kind and overhang are read as stored', () => {
+    expect(cabinetRunKind(runOf(boardRun()))).toBe('wall');
+    const p = island({ kind: 'peninsula', overhang: { front: 12, back: 0, left: 0, right: 0 } });
+    expect(cabinetRunKind(p)).toBe('peninsula');
+    expect(cabinetRunOverhang(p)).toEqual({ front: 12, back: 0, left: 0, right: 0 });
+  });
+
+  it("AC-EZD-3007-3: the sample kitchen's island has B24, DB24 and B24 hosted on one island run", () => {
+    const objects = sampleKitchenModel().map((o) => {
+      const r = parseStoredObject(o);
+      if (!r.ok) throw new Error(`${o.id} ${r.issue.issue}`);
+      return r.object;
+    });
+    const islands = objects.filter(
+      (o): o is CabinetRun => o.type === 'cabinet_run' && cabinetRunKind(o) === 'island',
+    );
+    expect(islands).toHaveLength(1);
+    const run = islands[0]!;
+    expect(run.data.attributes.kind).toBe('island');
+    expect(run.data.geometry.hostWallId).toBeNull();
+    const lookup = objectLookup(objects);
+    const members = run.data.attributes.base.map((id) => lookup(id)!);
+    expect(
+      members.map((m) => (m.type === 'cabinet_box' ? m.data.attributes.code : m.type)),
+    ).toEqual(['B24', 'DB24', 'B24']);
+    // Prototype centres (49 3/4", 73 3/4", 97 3/4") east and 75 3/4" south of the north wall: y = 169 1/2 - 75 3/4.
+    const geometry = members.map((m) => (m.type === 'cabinet_box' ? m.data.geometry : undefined));
+    expect(geometry).toEqual([
+      {
+        host: { kind: 'run', runId: run.id },
+        offset: 0,
+        position: { x: 49.75, y: 93.75 },
+        rotation: 0,
+      },
+      {
+        host: { kind: 'run', runId: run.id },
+        offset: 24,
+        position: { x: 73.75, y: 93.75 },
+        rotation: 0,
+      },
+      {
+        host: { kind: 'run', runId: run.id },
+        offset: 48,
+        position: { x: 97.75, y: 93.75 },
+        rotation: 0,
+      },
+    ]);
+    for (const m of members)
+      expect(cabinetHost(m as never)).toEqual({ kind: 'run', runId: run.id });
+    // No box hosted on the island run stands on any wall.
+    const runHosted = objects.filter(
+      (o) =>
+        'geometry' in o.data &&
+        (o.data.geometry as { host?: { kind: string } } | undefined)?.host?.kind === 'run',
+    );
+    expect(runHosted.map((o) => o.id)).toEqual(run.data.attributes.base);
   });
 });

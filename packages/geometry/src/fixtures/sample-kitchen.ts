@@ -306,7 +306,14 @@ export function sampleKitchenModel(): StoredObject[] {
     const data: CabinetBoxData = {
       ...(geometry === undefined
         ? {}
-        : { geometry: { host: { ...geometry.host }, offset: geometry.offset } }),
+        : {
+            geometry: {
+              host: { ...geometry.host },
+              offset: geometry.offset,
+              ...(geometry.position === undefined ? {} : { position: { ...geometry.position } }),
+              ...(geometry.rotation === undefined ? {} : { rotation: geometry.rotation }),
+            },
+          }),
       status: 'new',
       level,
       attributes: {
@@ -376,8 +383,29 @@ export function sampleKitchenModel(): StoredObject[] {
     upper: [],
   });
   // Off every wall the front is the axis's left side (north here); boxes centred at prototype y 75 3/4", 24" deep.
+  // EZD-3007: the island run is kind 'island' and its boxes are hosted on it, each at its offset from the run's start,
+  // its footprint centre and rotation 0 (width along +x, as the run's axis). The boxes are pushed before the run, so
+  // the run's id is the one after theirs.
   const islandBack = D - 75.75 - 12;
-  run('Island', null, { x: 49.75 - 12, y: islandBack }, { x: 1, y: 0 }, ISLAND, []);
+  const islandStart = { x: 49.75 - 12, y: islandBack };
+  const islandRunId = sampleKitchenObjectId(objects.length + ISLAND.length + 1);
+  let islandAt = 0;
+  const islandIds = ISLAND.map((b) => {
+    const offset = islandAt;
+    islandAt += b.width;
+    return box(b, {
+      host: { kind: 'run', runId: islandRunId },
+      offset,
+      position: { x: islandStart.x + offset + b.width / 2, y: islandBack + b.depth / 2 },
+      rotation: 0,
+    });
+  });
+  const islandRun: CabinetRunData = {
+    geometry: { hostWallId: null, start: { ...islandStart }, axis: { x: 1, y: 0 } },
+    level,
+    attributes: { name: 'Island', base: islandIds, upper: [], kind: 'island' },
+  };
+  if (push('cabinet_run', islandRun) !== islandRunId) throw new Error('sample_kitchen_island_id');
 
   const device = (kind: DeviceKind, point: Point, height: number | null, gfci: boolean) => {
     const data: DeviceData = {
