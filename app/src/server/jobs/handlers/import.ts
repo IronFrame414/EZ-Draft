@@ -27,6 +27,11 @@
 // EZD-1702 (11 Performance "DXF size limits"): a Polycam or DXF drawing with more entities than the company's Defaults
 // allow is not read; its session is failed with code too_many_entities and summary { entities, limit }.
 // EZD-2182 (audit 2026-12-17 N11): with import.ready the member who started the import gets an in-app notification.
+// EZD-3152 (decision "Spec Q3. Layout import": automatic detection, then "a review step where the user confirms or
+// corrects before it becomes the model"): a plan image (kind plan_image, EZD-3073) is read with the sketch read
+// (layout.read_sketch, EZD-3150); its session's source_kind is layout and its items are the read's corners, walls,
+// openings and written dimensions (lib/imports/layout-review.ts layoutItems). A read that answers unreadable gives a
+// failed session with code sketch_unreadable. import.ready counts its walls and openings.
 import { z } from 'zod';
 import {
   DXF_LAYER_NAME_MAX,
@@ -41,6 +46,8 @@ import { DxfReadError, readDxf } from '../polycam-dxf/read-dxf';
 import { detectPdfWalls } from '../pdf-walls/detect';
 import { PdfReadError, readPdfPage, readPdfPages } from '../pdf-walls/read-pdf';
 import { readOrderReport } from '../order-report/read';
+import { sketchReadPurpose } from '../ai-purposes/sketch-read';
+import { layoutItems } from '../../../lib/imports/layout-review';
 import { detectSupplierPdf, type SupplierDetection } from '../supplier-pdf/detect';
 import { readObject } from '../../storage/objects';
 import { readJobPdfCalibration, readJobSourceFiles } from '../../storage/source-files';
@@ -128,7 +135,7 @@ export const importHandler: JobHandler<ImportPayload, never, ImportResult> = {
     // Each file to detect, with the layer map it is read with (undefined: the Polycam layer names).
     const scans: Array<{
       file: (typeof files)[number];
-      sourceKind: 'scan' | 'dxf' | 'pdf' | 'supplier';
+      sourceKind: 'scan' | 'dxf' | 'pdf' | 'supplier' | 'layout';
       layerMap?: LayerMap;
       orderReport?: true;
       reference?: ImportReference;
@@ -141,6 +148,7 @@ export const importHandler: JobHandler<ImportPayload, never, ImportResult> = {
       if (file.kind === 'pdf') scans.push({ file, sourceKind: 'pdf' });
       if (file.kind === 'supplier_pdf') scans.push({ file, sourceKind: 'supplier' });
       if (file.kind === 'order_report') scans.push({ file, sourceKind: 'supplier', orderReport: true });
+      if (file.kind === 'plan_image') scans.push({ file, sourceKind: 'layout' });
       const chosen = choices.get(id.toLowerCase());
       if (file.kind === 'dxf' && reference && reference.sourceFileId.toLowerCase() === id.toLowerCase()) {
         scans.push({ file, sourceKind: 'dxf', reference });
@@ -170,14 +178,30 @@ export const importHandler: JobHandler<ImportPayload, never, ImportResult> = {
         continue;
       }
 
-      const bytes = await readObject(db, { bucket: 'sources', path: file.storagePath });
       let row: {
         status: 'ready' | 'failed';
         items: unknown[];
         summary: object;
         error: string | null;
       };
-      if (!bytes) {
+      // EZD-3152: the sketch read opens the stored image itself (inside the job's company and project).
+      const bytes =
+        sourceKind === 'layout'
+          ? null
+          : await readObject(db, { bucket: 'sources', path: file.storagePath });
+      if (sourceKind === 'layout') {
+        const read = await sketchReadPurpose.run(ctx, {
+          image: { bucket: 'sources', path: file.storagePath },
+        });
+        if (read.status === 'unreadable') {
+          row = { status: 'failed', items: [], summary: {}, error: 'sketch_unreadable' };
+        } else {
+          const c = { walls: read.walls.length, openings: read.openings.length, rooms: 0 };
+          counts.walls += c.walls;
+          counts.openings += c.openings;
+          row = { status: 'ready', items: layoutItems(read), summary: c, error: null };
+        }
+      } else if (!bytes) {
         row = { status: 'failed', items: [], summary: {}, error: 'source_missing' };
       } else if (ref) {
         const placed = await readJobReferenceAlignment(db, { tenantId, projectId }, ref);

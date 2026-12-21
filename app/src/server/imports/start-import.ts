@@ -8,6 +8,8 @@
 // EZD-305: pdfIds are the PDF drawings (kind pdf) among them, the ones the import job reads for walls.
 // EZD-915: supplierPdfIds are the supplier PDFs (kind supplier_pdf) among them, read for walls and cabinets.
 // EZD-916: orderReportIds are the order reports (kind order_report) among them, read for their lines.
+// EZD-3152: layoutIds are the plan images (kind plan_image, EZD-3073) among them, read for a layout (layout.read_sketch)
+// that the user confirms or corrects in Import review.
 import type { DbClient } from '../storage';
 import { readSourceFileRefs } from '../storage/source-files';
 
@@ -21,6 +23,7 @@ export type StartImportResult =
       pdfIds?: string[];
       supplierPdfIds?: string[];
       orderReportIds?: string[];
+      layoutIds?: string[];
     }
   | { ok: false; code: 'project_not_found' | 'source_file_not_found' | 'upload_missing' };
 
@@ -43,6 +46,7 @@ export async function checkImportFiles(
   const pdfIds: string[] = [];
   const supplierPdfIds: string[] = [];
   const orderReportIds: string[] = [];
+  const layoutIds: string[] = [];
   for (const id of sourceFileIds) {
     const ref = refs.get(id.toLowerCase());
     if (ref === undefined || ref.projectId !== projectId) {
@@ -55,6 +59,7 @@ export async function checkImportFiles(
     if (ref.kind === 'pdf') pdfIds.push(id);
     if (ref.kind === 'supplier_pdf') supplierPdfIds.push(id);
     if (ref.kind === 'order_report') orderReportIds.push(id);
+    if (ref.kind === 'plan_image') layoutIds.push(id);
   }
   return {
     ok: true,
@@ -65,5 +70,6 @@ export async function checkImportFiles(
     ...(pdfIds.length > 0 ? { pdfIds } : {}),
     ...(supplierPdfIds.length > 0 ? { supplierPdfIds } : {}),
     ...(orderReportIds.length > 0 ? { orderReportIds } : {}),
+    ...(layoutIds.length > 0 ? { layoutIds } : {}),
   };
 }

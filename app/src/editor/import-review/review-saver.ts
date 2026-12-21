@@ -6,10 +6,13 @@
 // hides, what is marked is sent at once with keepalive.
 import type { ReviewMode } from '../../lib/imports/review';
 import type { ReviewChange } from '../../lib/imports/review-fix';
+import type { LayoutChange } from '../../lib/imports/layout-review';
 
 export const SAVE_EVERY_MS = 2000;
 
-export type SaveBody = { mode: ReviewMode | null; changes: ReviewChange[] };
+// EZD-3152: a layout import's corrections (lib/imports/layout-review.ts) go out the same way, as their own fixes.
+export type SavedChange = ReviewChange | LayoutChange;
+export type SaveBody = { mode: ReviewMode | null; changes: SavedChange[] };
 export type SendResult = 'saved' | 'retry' | { refused: number };
 
 export type ReviewSaver = {

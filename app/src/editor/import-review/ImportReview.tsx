@@ -42,8 +42,22 @@
 // the edit lock the editor's lock banner shows with Request edit (review-lock.ts); without Edit model the note
 // shows. Either way the review is read-only: every review action, Finish import and Cancel import are disabled and
 // nothing is saved. A wall the import read as bearing carries a Bearing flag in its row and in the inspector.
+// EZD-3152 (decision "Spec Q3. Layout import"; AC-EZD-3152-1..4): an import read from a plan image carries `layout`;
+// its review is LayoutReview.tsx, loaded on demand (so its code is in no first load), and the header's primary button
+// is Confirm, enabled only when nothing in the layout is unresolved. Confirm sends what the save queue holds and
+// finishes the import (EZD-3153 writes the layout to the model); Cancel is Cancel import, as for every import.
 import { appNavigate } from '../../lib/nav/app-navigate';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactElement,
+} from 'react';
+import type { LayoutReviewData } from '../../lib/imports/layout-review';
 import { ConfirmDialog } from '../../components/states/ConfirmDialog';
 import type { ConfirmChoice, ConfirmRequest } from '../../components/states/confirm-controller';
 import { HeaderCard } from '../../components/shell/HeaderCard';
@@ -134,6 +148,9 @@ import { useReviewLock } from './review-lock';
 
 export const POLL_MS = 1500;
 
+// EZD-3152: the layout review, loaded only when an import is a layout.
+const LayoutReview = lazy(() => import('./LayoutReview'));
+
 export type ImportReviewData = {
   jobId: string;
   projectId: string;
@@ -159,6 +176,8 @@ export type ImportReviewData = {
   canEdit?: boolean;
   /** EZD-314: the viewer's app user id, to tell a lock another user holds. */
   viewerId?: string;
+  /** EZD-3152: the layout read from a plan image, with its saved corrections (a layout import only). */
+  layout?: LayoutReviewData;
 };
 
 type Load =
@@ -446,7 +465,13 @@ export function ImportReview({
             disabled={finishDisabled}
             onClick={() => void finish()}
           >
-            {busy === 'finish' ? t('office.review.finishing') : t('office.review.finish')}
+            {review?.layout
+              ? busy === 'finish'
+                ? t('office.review.confirming')
+                : t('office.review.confirm')
+              : busy === 'finish'
+                ? t('office.review.finishing')
+                : t('office.review.finish')}
           </HeaderButton>
         </div>
       </HeaderCard>
@@ -473,7 +498,27 @@ export function ImportReview({
           {t('office.review.read_only')}
         </div>
       ) : null}
-      {review?.status === 'ready' ? (
+      {review?.status === 'ready' && review.layout ? (
+        <Suspense
+          fallback={
+            <div className={styles.messageBox}>
+              <div className={styles.message} role="status" data-testid="layout-review-loading">
+                {t('office.review.detecting')}
+              </div>
+            </div>
+          }
+        >
+          <LayoutReview
+            projectId={review.projectId}
+            jobId={review.jobId}
+            layout={review.layout}
+            fetchImpl={fetchImpl}
+            onBlocked={setBlocked}
+            onControl={setControl}
+            readOnly={readOnly}
+          />
+        </Suspense>
+      ) : review?.status === 'ready' ? (
         <ReadyBody
           review={review}
           fetchImpl={fetchImpl}
