@@ -62,14 +62,18 @@ export function waitsFor(s, id, opts = {}) {
 // A ticket at the merge step: waits while another ticket holds the turn. Logs once per wait. Ends an expired or
 // abandoned turn itself (through finish, which flushes the held commits). Returns the holder it waited for, or null.
 // Never touches the caller's round count.
-export async function awaitTurn(s, id, { now, maxMin, sleep, log = () => {}, finish = () => {}, pollMs = POLL_MS } = {}) {
+// EZD-2207 (scripts/loop/merge-group.mjs): onWait(holder) is called each time the ticket starts waiting for a holder;
+// while hold() is true (the holder has taken it into a merge group) it keeps waiting even after the turn ends; once
+// done() is true (the group merged it) it returns at once. Without them it behaves as before.
+export async function awaitTurn(s, id, { now, maxMin, sleep, log = () => {}, finish = () => {}, pollMs = POLL_MS, onWait = () => {}, hold = () => false, done = () => false } = {}) {
   let waited = null;
   for (;;) {
+    if (done()) return waited;
     const why = turnEnd(s, { now, maxMin });
     if (why) finish(why);
     const h = waitsFor(s, id, { now, maxMin });
-    if (!h) return waited;
-    if (h !== waited) { log(`${id} waits for ${h}'s merge turn`); waited = h; }
+    if (!h && !hold()) return waited;
+    if (h && h !== waited) { log(`${id} waits for ${h}'s merge turn`); waited = h; onWait(h); }
     await sleep(pollMs);
   }
 }
