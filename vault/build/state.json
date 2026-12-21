@@ -1038,7 +1038,8 @@
     "EZD-3010",
     "EZD-3095",
     "EZD-3152",
-    "EZD-2207"
+    "EZD-2207",
+    "EZD-3007"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6724,6 +6725,14 @@
       "ts": "2026-12-21T14:39:14Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3007",
+      "title": "Island and peninsula runs: base height, overhang, attached wall, cabinet position and rotation",
+      "commit": "180e4d054",
+      "ts": "2026-12-21T15:55:05Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -7841,57 +7850,28 @@
     }
   },
   "running": {
-    "EZD-3007": {
-      "lane": 3,
-      "title": "Island and peninsula runs: base height, overhang, attached wall, cabinet position and rotation",
-      "started": "2026-12-21T11:45:50Z",
-      "develop": "920804f3f",
+    "EZD-2208": {
+      "lane": 1,
+      "title": "Fix: the resumable-upload storage test runs out its 15 s limit on a busy Mac though Storage answers quickly",
+      "started": "2026-12-21T14:39:28Z",
+      "develop": "7f97063af",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 50516,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 43127,
+          "pgid": 73991,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
     },
     "EZD-3024": {
-      "lane": 4,
+      "lane": 3,
       "title": "Deleting a wall deletes what it hosts, after a warning with the count",
-      "started": "2026-12-21T11:50:48Z",
-      "develop": "e2a5e1ee5",
+      "started": "2026-12-21T14:39:28Z",
+      "develop": "7f97063af",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 54967,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 96474,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 96571,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
-    "EZD-2208": {
-      "lane": 2,
-      "title": "Fix: the resumable-upload storage test runs out its 15 s limit on a busy Mac though Storage answers quickly",
-      "started": "2026-12-21T13:05:05Z",
-      "develop": "89b6d47ae",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 1073,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 48610,
+          "pgid": 73995,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
