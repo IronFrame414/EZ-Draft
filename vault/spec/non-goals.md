@@ -33,7 +33,7 @@ Updated from Q-0220 and Q-0236 (Josh 2026-10-20; D5 (a), Josh 2026-11-01). In v1
 - No MCP servers in the build repo.
 - No change to `vault/PROCESS.md` without Josh's yes in chat.
 - No edit to a signed-off spec file; changes go in `vault/spec/decisions/`.
-- No CI run on a push to any branch but `develop`; CI runs on every push to `develop`, on the PR to `main` and by hand (H7, Josh 2026-11-01).
+- No CI run on a push to any branch; CI runs on the release PR to `main` and by hand (Josh 2026-12-20, EZD-2205, replacing H7 of 2026-11-01).
 - No production deploy except from `main`, which is reached only through the phase PR; it merges when the CI `gate` check passes (auto-merge, Q-0261) until Josh turns that off, then by Josh's hand.
 - No code text from a code book stored in the app or the repo; rules carry the app's own wording, section numbers and a link (spec: Calculations and rules · Code check engine).
 - No second copy of the spec, tickets or mockups outside `vault/`; the claude.ai documents are frozen (Q-0008).
