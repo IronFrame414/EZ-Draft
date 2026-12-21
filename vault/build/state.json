@@ -1037,7 +1037,8 @@
     "EZD-3006",
     "EZD-3010",
     "EZD-3095",
-    "EZD-3152"
+    "EZD-3152",
+    "EZD-2207"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6715,6 +6716,14 @@
       "ts": "2026-12-21T13:04:05Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2207",
+      "title": "Fix: reviewed tickets waiting for the merge turn merge as one checked group instead of one at a time",
+      "commit": "abc98ce6b",
+      "ts": "2026-12-21T14:39:14Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -7832,23 +7841,6 @@
     }
   },
   "running": {
-    "EZD-2207": {
-      "lane": 1,
-      "title": "Fix: reviewed tickets waiting for the merge turn merge as one checked group instead of one at a time",
-      "started": "2026-12-21T11:10:13Z",
-      "develop": "b966ea986",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 79317,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 94283,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3007": {
       "lane": 3,
       "title": "Island and peninsula runs: base height, overhang, attached wall, cabinet position and rotation",
@@ -7858,6 +7850,10 @@
       "groups": [
         {
           "pgid": 50516,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 43127,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
@@ -7872,11 +7868,36 @@
         {
           "pgid": 54967,
           "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 96474,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 96571,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-2208": {
+      "lane": 2,
+      "title": "Fix: the resumable-upload storage test runs out its 15 s limit on a busy Mac though Storage answers quickly",
+      "started": "2026-12-21T13:05:05Z",
+      "develop": "89b6d47ae",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 1073,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 48610,
+          "boot": "2026-12-18T14:23:06Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-21T07:14:46Z",
+  "advisories_checked_at": "2026-12-21T13:14:46Z",
   "hold": {},
   "perf_trend_at": "2026-12-21T00:37:05Z",
   "set_aside_history": [
