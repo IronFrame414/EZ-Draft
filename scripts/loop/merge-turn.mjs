@@ -1,6 +1,7 @@
 // Merge turn (EZD-2060, overwatch 2026-12-02). With four lanes merging, a ticket whose full re-check takes longer than
 // the gap between other merges lost every merge round ('develop kept moving') and a whole try with it. A ticket that
-// has lost one merge round (develop moved during its re-check) takes the merge turn: one ticket at a time, kept in
+// has lost one merge round (develop moved during its re-check) takes the merge turn (EZD-2209: and so does the first
+// ticket to take in develop while no ticket holds it, takeFirstTurn): one ticket at a time, kept in
 // state.json as `merge_turn`. While it holds the turn, every other ticket that reaches the merge step waits before
 // taking in develop (logged once, "<T> waits for <H>'s merge turn"); the wait is not a merge round and not a failure.
 // The loop's own vault commits on develop (Attempt notes, aside and merged records, the assumptions index, tickets.json
@@ -36,11 +37,24 @@ export function turnEnd(s, { now, maxMin } = {}) {
 // not a lost round). A ticket takes the turn once per try (running[id].merge_turn_taken), and only while it is free.
 // Returns true when id took it now.
 export function takeTurn(s, id, round, { now } = {}) {
-  if (round < 1 || turnOf(s)) return false;
+  if (round < 1) return false;
+  return take(s, id, round, nowMs(now));
+}
+
+// EZD-2209: the ticket about to take in develop for the first time (round 0) takes the turn when no ticket holds it,
+// so at most one merge re-check runs at a time and tickets reaching the merge step meanwhile wait for it (and join
+// its merge group). Before, only a lost round took the turn, and two tickets reviewed close together each ran a full
+// re-check side by side. Once per try, as takeTurn. Returns true when id took it now.
+export function takeFirstTurn(s, id, { now } = {}) {
+  return take(s, id, 0, nowMs(now), { first: true });
+}
+
+function take(s, id, round, ms, extra = {}) {
+  if (turnOf(s)) return false;
   const run = s.running?.[id];
   if (!run || run.merge_turn_taken) return false;
   run.merge_turn_taken = true;
-  s.merge_turn = { ticket: id, since: iso(nowMs(now)), round, held: [] };
+  s.merge_turn = { ticket: id, since: iso(ms), round, held: [], ...extra };
   return true;
 }
 

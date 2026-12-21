@@ -4,6 +4,9 @@
 // re-check, gathers the reviewed tickets waiting for its turn (up to merge_group_max, holder first, then in the order
 // they began waiting), builds one combined candidate (develop, then each member's branch in that order), runs ONE full
 // check on it, and on a pass lands each member on develop in that order as its own commit with its own message.
+// EZD-2209: the first ticket to take in develop holds the turn (takeFirstTurn), gathers again right before its check
+// starts (tickets that reached the merge step after its take-in), and when any turn ends the waiting tickets form the
+// next group (passTurn), so tickets reviewed close together no longer re-check side by side.
 //
 // How it is built: in the holder's worktree on a detached HEAD (its branch t/<H> is never moved, so a restart finds
 // the holder's own work as before and a dropped group leaves every branch as it was). For each member, in order:
@@ -73,16 +76,27 @@ export function formGroup(c, holder, waiters) {
   return ids.length >= 2 ? ids : null;
 }
 
-// When a holder merges and two or more reviewed tickets wait for its turn, the turn passes to the oldest of them, so
-// it gathers the others at its take-in of develop instead of all of them re-checking alone. Returns the new holder or
-// ''. With grouping off, or fewer than two waiting, nothing changes (the turn ends as today).
+// When a holder's turn ends and reviewed tickets wait for it, the turn passes to the oldest of them, so it gathers the
+// others at its take-in of develop instead of all of them re-checking alone. Returns the new holder or ''. With
+// grouping off (or a cap of one), or no one waiting, nothing changes (the turn ends as today).
+// EZD-2209: also with one ticket waiting, and whatever ended the turn (merge, requeue, set-aside, time limit); before,
+// only a merge with two or more waiting handed it on.
 export function handOn(s, c, waiters, { now = Date.now() } = {}) {
-  if (!groupOn(c) || groupMax(c) < 2 || waiters.length < 2 || s.merge_turn?.ticket) return '';
+  if (!groupOn(c) || groupMax(c) < 2 || !waiters.length || s.merge_turn?.ticket) return '';
   const next = waiters.find((w) => s.running?.[w.id]);
   if (!next) return '';
   s.running[next.id].merge_turn_taken = true;
   s.merge_turn = { ticket: next.id, since: new Date(now).toISOString().replace(/\.\d+Z$/, 'Z'), round: 0, held: [], handed: true };
   return next.id;
+}
+
+// EZD-2209: after a turn ended (endTurn) for `ended`, the tickets waiting for it form the next group: handOn gives the
+// oldest the turn and the others now wait for it. Returns { next, waiters } (next '' when the turn simply ended).
+export function passTurn(s, c, board, ended, opts = {}) {
+  const waiters = board.waitersFor(ended);
+  const next = handOn(s, c, waiters, opts);
+  if (next) for (const w of waiters) w.holder = next;
+  return { next, waiters };
 }
 
 // A tree with one file set to a blob (or removed when blob is empty), through a temporary index. Synchronous.

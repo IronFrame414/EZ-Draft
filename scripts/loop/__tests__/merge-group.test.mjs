@@ -328,13 +328,13 @@ test('AC-EZD-2207-6: with grouping off the turn ends and waiting tickets go on e
       assert.equal(s.running['EZD-B'].merge_turn_taken, true);
     }
   }
-  // One waiter only: no hand-on (a group of one goes as today).
+  // One waiter only: EZD-2209 hands the turn on to it as well (it holds the turn while it re-checks alone).
   const s = { running: { 'EZD-B': {} } };
   const b = createBoard();
   waiting(b, 'EZD-H', ['EZD-B']);
-  assert.equal(handOn(s, {}, b.waitersFor('EZD-H')), '');
-  // The loop asks only when the holder merged, and forms a group only for the turn holder.
-  assert.match(LOOP, /if \(why === 'merged'\) \{\n\s*const waiters = GROUPS\.waitersFor\(e\.ticket\);\n\s*const next = handOn\(s, cfg\(\), waiters\);/);
+  assert.equal(handOn(s, {}, b.waitersFor('EZD-H')), 'EZD-B');
+  // The loop asks whenever a turn ends (EZD-2209: whatever ended it), and forms a group only for the turn holder.
+  assert.match(LOOP, /const \{ next, waiters \} = passTurn\(s, cfg\(\), GROUPS, e\.ticket\);/);
   assert.match(LOOP, /const group = turnOf\(s\)\?\.ticket === t\.id \? formGroup\(cfg\(\), t\.id, GROUPS\.waitersFor\(t\.id\)\) : null;\n\s*if \(group\) \{/);
 });
 
