@@ -30,6 +30,8 @@
 // EZD-644 (Q-0789): the code-rule object types `stair`, `guard`, `ramp`, `loft`, `skylight`, `fireplace`, `pool` and
 // `valve`, one file each; new types holding no file ids, so the version stays.
 // EZD-3008: a device's optional host (device-host.ts) and sourceCabinetId; optional fields, so the version stays.
+// EZD-3011: the `room_line` type (room-line.ts), a non-wall line closing a room in an open plan; a new type, so the
+// version stays.
 import * as z from 'zod/mini';
 import { actGridDataSchema, type ActGridData } from './act-grid';
 import { beamDataSchema, type BeamData } from './beam';
@@ -100,6 +102,7 @@ import { skylightDataSchema, type SkylightData } from './skylight';
 import { fireplaceDataSchema, type FireplaceData } from './fireplace';
 import { poolDataSchema, type PoolData } from './pool';
 import { valveDataSchema, type ValveData } from './valve';
+import { roomLineDataSchema, type RoomLineData } from './room-line';
 
 export * from './act-grid';
 export * from './beam';
@@ -139,6 +142,7 @@ export * from './skylight';
 export * from './fireplace';
 export * from './pool';
 export * from './valve';
+export * from './room-line';
 
 export const OBJECT_TYPES = [
   'floor',
@@ -189,6 +193,7 @@ export const OBJECT_TYPES = [
   'pool',
   'valve',
   'detail_callout',
+  'room_line',
 ] as const;
 export type ObjectType = (typeof OBJECT_TYPES)[number];
 
@@ -243,6 +248,7 @@ type DataByType = {
   pool: PoolData;
   valve: ValveData;
   detail_callout: DetailCalloutData;
+  room_line: RoomLineData;
 };
 // EZD-620: a code data value is a yes/no, a number or a short text; keys are code-check/needs-fields.ts field keys.
 export const CODE_VALUE_KEY = /^[a-z][a-z0-9_]{0,63}$/;
@@ -352,6 +358,7 @@ const DATA_SCHEMAS: { [T in ObjectType]: z.ZodMiniType<DataByType[T]> } = {
   pool: poolDataSchema,
   valve: valveDataSchema,
   detail_callout: detailCalloutDataSchema,
+  room_line: roomLineDataSchema,
 };
 
 // EZD-620: the type's own schema reads the data without `code`; `code` is read by codeValuesSchema and put back.
@@ -440,6 +447,8 @@ const FILE_REFS: { [T in ObjectType]: (data: DataByType[T]) => FileRef[] } = {
   pool: none,
   valve: none,
   detail_callout: none,
+  // EZD-3011: a room line holds no file ids.
+  room_line: none,
 };
 
 /** EZD-644 (AC-EZD-644-4): the types FILE_REFS covers, for the test that it covers every type in OBJECT_TYPES. */

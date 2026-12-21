@@ -123,8 +123,10 @@ describe('EZD-644 code-rule object types', () => {
       expect(parseModelDocument(doc).ok, `v${i + 1} document`).toBe(true);
     });
     // Every type has a sample at the current version, so "every earlier type" is every type.
+    // EZD-3011: but room_line, new at version 9; its sample is in v9.json (room-line.test.ts).
     const sampled = new Set((v7 as unknown as Doc).objects.map((o) => o.type));
-    for (const type of OBJECT_TYPES) expect(sampled.has(type), type).toBe(true);
+    for (const type of OBJECT_TYPES.filter((t) => t !== 'room_line'))
+      expect(sampled.has(type), type).toBe(true);
   });
 
   test('AC-EZD-644-3: a garage door parses with swing and hand null and is refused with a swing', () => {

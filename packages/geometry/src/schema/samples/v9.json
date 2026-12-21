@@ -2796,6 +2796,24 @@
           "roughOpeningMode": "auto"
         }
       }
+    },
+    {
+      "id": "6a44e644-0011-4e00-8a00-000000003011",
+      "type": "room_line",
+      "schema_version": 9,
+      "data": {
+        "geometry": {
+          "start": {
+            "x": 0,
+            "y": 96
+          },
+          "end": {
+            "x": 120,
+            "y": 96
+          }
+        },
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b"
+      }
     }
   ]
 }
