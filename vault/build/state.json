@@ -6861,7 +6861,8 @@
     "EZD-2182": 3,
     "EZD-3042": 1,
     "EZD-3092": 1,
-    "EZD-3004": 1
+    "EZD-3004": 1,
+    "EZD-3095": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -7765,34 +7766,15 @@
       "reason": "develop kept moving: 3 merge rounds",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-3095": {
+      "ts": "2026-12-21T07:49:29Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-3095": {
-      "lane": 1,
-      "title": "Place a 3D line drawing on a sheet",
-      "started": "2026-12-21T03:05:43Z",
-      "develop": "4599bb29a",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 79105,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 17220,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 91517,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 91828,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3006": {
       "lane": 2,
       "title": "Cabinets hosted on a wall at an offset, with group, counter flag and height override",
@@ -7826,9 +7808,22 @@
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
+    },
+    "EZD-3015": {
+      "lane": 3,
+      "title": "Wall frame functions: direction, inside normal, inside length, offset from wall start",
+      "started": "2026-12-21T07:15:27Z",
+      "develop": "2733a5160",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 4027,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
     }
   },
-  "advisories_checked_at": "2026-12-21T00:37:05Z",
+  "advisories_checked_at": "2026-12-21T07:14:46Z",
   "hold": {},
   "perf_trend_at": "2026-12-21T00:37:05Z",
   "set_aside_history": [
