@@ -22,7 +22,10 @@ export const SHEET_SET_SHEETS_MAX = 500;
 // schema version stays (migrate.ts rule); a sheet whose viewports were never changed shows its default viewports
 // (app/src/lib/sheets/viewport.ts). A plan viewport draws one floor (`level`, null for the lowest) in one view; an
 // elevation viewport draws nothing until the elevations sheet (EZD-707).
-export const VIEWPORT_KINDS = ['plan', 'elevation'] as const;
+// EZD-3095 (spec additions 2026-12-19-model-2-5d-build-spec.md "Export": "A 3D line drawing can be placed on a sheet as
+// true vector lines with hidden lines removed"; AC-EZD-3095-1): a '3d' viewport draws the hidden-line drawing of one
+// saved 3D view (camera_view, by `savedView`). Only the reference is stored, never the linework (spec "Storage").
+export const VIEWPORT_KINDS = ['plan', 'elevation', '3d'] as const;
 export type ViewportKind = (typeof VIEWPORT_KINDS)[number];
 export const SHEET_VIEWS = ['existing', 'demo', 'proposed'] as const;
 export type SheetView = (typeof SHEET_VIEWS)[number];
@@ -43,7 +46,10 @@ export const viewportSchema = z.strictObject({
   // its floor generates (the elevations sheet, packages/geometry elevations/wall-elevation.ts), in the order added.
   // Optional, so every stored viewport stays valid and the schema version stays.
   walls: z.optional(z.array(z.uuid()).check(z.maxLength(SHEET_SET_VIEWPORTS_MAX))),
-});
+  // EZD-3095: the saved 3D view (camera_view id) a '3d' viewport draws; only a '3d' viewport carries one, and it always
+  // does. Optional, so every stored viewport stays valid and the schema version stays (migrate.ts rule).
+  savedView: z.optional(z.uuid()),
+}).check(z.refine((v) => (v.kind === '3d') === (v.savedView !== undefined)));
 export type Viewport = z.infer<typeof viewportSchema>;
 
 // EZD-708c (S06 Controls "Add to E2.0 | Inspector, bottom | Places/updates panel schedule and load calc on sheet

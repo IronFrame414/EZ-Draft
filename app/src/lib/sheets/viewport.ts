@@ -57,8 +57,9 @@ export function sheetScaleLabel(viewports: readonly Pick<SheetViewport, 'scale'>
   return viewportScaleLabel([...scales][0]!);
 }
 
-// 09h "Scales per viewport: 1/4\" = 1'-0\" plans, 1/2\" = 1'-0\" elevations".
-export const DEFAULT_SCALE: Readonly<Record<ViewportKind, ViewportScale>> = { plan: '1/4', elevation: '1/2' };
+// 09h "Scales per viewport: 1/4\" = 1'-0\" plans, 1/2\" = 1'-0\" elevations". EZD-3095: a 3D line drawing is fitted
+// to its area (ticket "scaled to fit the viewport area"), so it is not to scale.
+export const DEFAULT_SCALE: Readonly<Record<ViewportKind, ViewportScale>> = { plan: '1/4', elevation: '1/2', '3d': 'nts' };
 
 // Which stored statuses a view shows (09h numbering: A1.0 Existing, A2.0 Demo, A3.0 Proposed; AC-EZD-703-1 "A1.0
 // shows existing only and A2.0 shows demo"; 09m row 4 "Existing wall set to Demo: Shown" in the Existing view):
@@ -208,9 +209,19 @@ export function newViewport(sheet: string): Omit<Viewport, 'id'> {
   return { sheet, kind: 'plan', level: null, view: 'proposed', scale: DEFAULT_SCALE.plan };
 }
 
+// EZD-3095 (AC-EZD-3095-2): the 3D line drawing Place adds: the saved view's drawing of the lowest floor, fitted (NTS).
+// Its view stays Proposed; the drawing leaves demo items out, as the 3D view does (vault/build/assumptions/EZD-3095.md).
+export function new3dViewport(sheet: string, savedView: string, level: string | null = null): Omit<Viewport, 'id'> {
+  return { sheet, kind: '3d', level, view: 'proposed', scale: DEFAULT_SCALE['3d'], savedView };
+}
+
 export type ViewportChange =
   | { kind: 'add'; viewport: Omit<Viewport, 'id'> }
-  | { kind: 'update'; index: number; patch: Partial<Pick<Viewport, 'kind' | 'level' | 'view' | 'scale' | 'walls'>> }
+  | {
+      kind: 'update';
+      index: number;
+      patch: Partial<Pick<Viewport, 'kind' | 'level' | 'view' | 'scale' | 'walls' | 'savedView'>>;
+    }
   | { kind: 'remove'; index: number };
 
 // The set's stored viewport fields after one change to `sheet`'s viewports (index is within that sheet's list). The
@@ -234,6 +245,9 @@ export function changeViewports(
       // A kind change takes that kind's default scale unless the same change sets a scale.
       if (change.patch.kind !== undefined && change.patch.kind !== old.kind && change.patch.scale === undefined)
         next.scale = DEFAULT_SCALE[change.patch.kind];
+      // EZD-3095: only a 3D line drawing names a saved view; one changed to a plan or elevation drops it.
+      if (next.kind !== '3d') delete next.savedView;
+      if (next.kind === '3d' && next.savedView === undefined) return null;
       mine = mine.map((v, i) => (i === change.index ? next : v));
     }
   }

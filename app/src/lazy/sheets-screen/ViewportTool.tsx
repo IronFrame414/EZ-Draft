@@ -10,6 +10,10 @@
 // adds that wall's elevation to the sheet.
 // EZD-2146 (S13 Rail: Viewport "Add or edit a viewport"; AC-EZD-2146-2): Viewport on the sheet rail starts this tool:
 // each press brings the section into view and puts the focus on Add viewport (on the section when it has none).
+// EZD-3095 (spec additions 2026-12-19-model-2-5d-build-spec.md "Export"; AC-EZD-3095-2, -4): with Edit model and the
+// lock, Add 3D line drawing opens a small form (PlaceForm.tsx View3dPlaceForm) choosing one of the project's saved 3D
+// views; Place adds it to the open sheet as a '3d' viewport. A 3D viewport's row shows its saved view (a picker with
+// the lock) and its floor; a deleted saved view is said so in the row while the viewport draws empty.
 import { useEffect, useRef, type ReactElement } from 'react';
 import {
   SHEET_VIEWS,
@@ -21,6 +25,7 @@ import {
 } from '@ezdraft/geometry';
 import { useT } from '../../lib/messages';
 import { newViewport, viewportScaleLabel } from '../../lib/sheets/viewport';
+import { View3dPlaceForm } from './PlaceForm';
 import type { MessageKey } from '../../server/messages/catalog';
 import type { SheetsScreen } from './sheets-screen-store';
 import { useSheetsScreen } from './use-sheets-screen';
@@ -29,7 +34,10 @@ import styles from './SheetsScreen.module.css';
 const KIND_KEYS: Record<ViewportKind, MessageKey> = {
   plan: 'office.sheets.add.plan',
   elevation: 'office.sheets.add.elevation',
+  '3d': 'office.sheets.add.3d',
 };
+// The kinds a plan or elevation viewport can change to: a 3D line drawing is added with its saved view instead.
+const MODEL_KINDS = VIEWPORT_KINDS.filter((k) => k !== '3d');
 
 const VIEW_KEYS: Record<SheetView, MessageKey> = {
   existing: 'office.sheets.viewport.view.existing',
@@ -67,23 +75,60 @@ export function ViewportTool({ screen, canEdit }: { screen: SheetsScreen; canEdi
       {state.viewports.length === 0 ? <p className={styles.note}>{t('office.sheets.viewport.none')}</p> : null}
       {state.viewports.map((vp, i) => {
         const floor = state.floors.some((f) => f.id === vp.level) ? vp.level! : lowest;
+        const is3d = vp.kind === '3d';
+        const views = state.savedViews.views;
+        const missing =
+          is3d &&
+          vp.savedView !== undefined &&
+          state.savedViews.status === 'ready' &&
+          !views.some((v) => v.id.toLowerCase() === vp.savedView!.toLowerCase());
         return (
           <div key={vp.id ?? `default-${i}`} className={styles.viewport} data-testid={`sheet-viewport-${i}`}>
             <label className={styles.viewportField}>
               <span>{t('office.sheets.viewport.kind')}</span>
               <select
                 value={vp.kind}
-                disabled={!canEdit}
+                disabled={!canEdit || is3d}
                 data-testid={`sheet-viewport-${i}-kind`}
                 onChange={(e) => screen.editViewport({ kind: 'update', index: i, patch: { kind: e.target.value as ViewportKind } })}
               >
-                {VIEWPORT_KINDS.map((k) => (
+                {(is3d ? (['3d'] as const) : MODEL_KINDS).map((k) => (
                   <option key={k} value={k}>
                     {t(KIND_KEYS[k])}
                   </option>
                 ))}
               </select>
             </label>
+            {is3d ? (
+              <label className={styles.viewportField}>
+                <span>{t('office.sheets.viewport.saved_view')}</span>
+                <select
+                  value={vp.savedView ?? ''}
+                  disabled={!canEdit}
+                  data-testid={`sheet-viewport-${i}-saved-view`}
+                  onChange={(e) =>
+                    screen.editViewport({ kind: 'update', index: i, patch: { savedView: e.target.value } })
+                  }
+                >
+                  {missing || !views.some((v) => v.id === vp.savedView) ? (
+                    <option value={vp.savedView ?? ''} disabled>
+                      {missing ? t('office.sheets.viewport.saved_view_missing') : '—'}
+                    </option>
+                  ) : null}
+                  {views.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            {missing ? (
+              <p className={styles.note} role="status" data-testid={`sheet-viewport-${i}-missing`}>
+                {t('office.sheets.viewport.saved_view_missing')}
+              </p>
+            ) : null}
+            {is3d ? null : (
             <label className={styles.viewportField}>
               <span>{t('office.sheets.viewport.view')}</span>
               <select
@@ -99,6 +144,7 @@ export function ViewportTool({ screen, canEdit }: { screen: SheetsScreen; canEdi
                 ))}
               </select>
             </label>
+            )}
             {state.floors.length > 1 ? (
               <label className={styles.viewportField}>
                 <span>{t('office.sheets.viewport.floor')}</span>
@@ -116,6 +162,7 @@ export function ViewportTool({ screen, canEdit }: { screen: SheetsScreen; canEdi
                 </select>
               </label>
             ) : null}
+            {is3d ? null : (
             <label className={styles.viewportField}>
               <span>{t('office.sheets.viewport.scale')}</span>
               <select
@@ -131,6 +178,7 @@ export function ViewportTool({ screen, canEdit }: { screen: SheetsScreen; canEdi
                 ))}
               </select>
             </label>
+            )}
             {canEdit && i === firstElevation ? (
               <label className={styles.viewportField}>
                 <span>{t('office.sheets.viewport.add_elevation')}</span>
@@ -176,6 +224,24 @@ export function ViewportTool({ screen, canEdit }: { screen: SheetsScreen; canEdi
         >
           {t('office.sheets.viewport.add')}
         </button>
+      ) : null}
+      {canEdit && !state.place3d ? (
+        <button
+          type="button"
+          className={styles.add}
+          data-testid="sheet-viewport-add-3d"
+          onClick={() => screen.startPlace3d()}
+        >
+          {t('office.sheets.viewport.add_3d')}
+        </button>
+      ) : null}
+      {canEdit && state.place3d ? (
+        <View3dPlaceForm
+          status={state.savedViews.status}
+          views={state.savedViews.views}
+          onPlace={(id) => screen.place3d(id)}
+          onCancel={() => screen.cancelPlace3d()}
+        />
       ) : null}
     </section>
   );

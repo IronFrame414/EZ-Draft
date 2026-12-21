@@ -1142,3 +1142,11 @@
     min-height: var(--ez-touch-target);
   }
 }
+
+/* EZD-3095: the Add 3D line drawing form sits in the viewport tool, in the flow of the panel (not at a press). */
+.placeForm.place3d {
+  position: static;
+  width: auto;
+  margin: 8px;
+  box-shadow: none;
+}
