@@ -6890,7 +6890,8 @@
     "EZD-3092": 1,
     "EZD-3004": 1,
     "EZD-3095": 1,
-    "EZD-3015": 1
+    "EZD-3015": 1,
+    "EZD-3007": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -7806,6 +7807,12 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-3007": {
+      "ts": "2026-12-21T11:45:04Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
@@ -7840,18 +7847,26 @@
         {
           "pgid": 99397,
           "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 20935,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 20961,
+          "boot": "2026-12-18T14:23:06Z"
         }
       ]
     },
-    "EZD-3007": {
-      "lane": 3,
-      "title": "Island and peninsula runs: base height, overhang, attached wall, cabinet position and rotation",
-      "started": "2026-12-21T09:57:23Z",
-      "develop": "a371b4f64",
+    "EZD-2207": {
+      "lane": 1,
+      "title": "Fix: reviewed tickets waiting for the merge turn merge as one checked group instead of one at a time",
+      "started": "2026-12-21T11:10:13Z",
+      "develop": "b966ea986",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 23265,
+          "pgid": 79317,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
