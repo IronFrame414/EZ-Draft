@@ -191,10 +191,13 @@ export function wallGeometries(w: WallSolid): BufferGeometry[] {
 /**
  * The 3D solids of one floor's objects as meshes in model space: each wall (openings cut out, from wallSolid) and
  * each object solid's boxes, glass and slab (from objectSolids).
+ * EZD-3094: `keep` picks the objects whose solids are drawn; the solids are still worked from every object (a run
+ * placed on its wall, an opening cut in its wall), as the 3D view works them before it hides a row.
  */
 export function modelGeometries(
   objects: readonly StoredObject[],
   ctx: SolidContext,
+  keep: (object: StoredObject) => boolean = () => true,
 ): BufferGeometry[] {
   const out: BufferGeometry[] = [];
   const hosted = new Map<string, { data: OpeningData }[]>();
@@ -208,7 +211,7 @@ export function modelGeometries(
     hosted.set(host.toLowerCase(), list);
   }
   for (const o of objects) {
-    if (o.type !== 'wall') continue;
+    if (o.type !== 'wall' || !keep(o)) continue;
     const solid = wallSolid({ data: o.data as WallData }, hosted.get(o.id.toLowerCase()) ?? []);
     if (solid !== null && solid.thickness > 0 && solid.height > 0)
       out.push(...wallGeometries(solid));
@@ -217,7 +220,10 @@ export function modelGeometries(
     objects.map((o) => ({ id: o.id, type: o.type, data: o.data })),
     ctx,
   );
-  for (const s of solids.values()) {
+  const byId = new Map(objects.map((o) => [o.id, o]));
+  for (const [id, s] of solids) {
+    const o = byId.get(id);
+    if (o !== undefined && !keep(o)) continue;
     for (const b of [...s.boxes, ...s.glass]) out.push(boxGeometry(b));
     if (s.slab !== null) out.push(slabGeometry(s.slab));
   }
