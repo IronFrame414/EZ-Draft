@@ -12,7 +12,7 @@ import type {
 } from '../schema';
 import { coordsEqual, COMPARISON_TOLERANCE_IN } from '../tolerance';
 import type { WallObject } from '../walls/wall';
-import { openingOffsets, placeAtOffset } from './offsets';
+import { openingOffsets, placeAtOffset, withWallOffset } from './offsets';
 import { autoRoughOpening, type OpeningObject } from './opening';
 
 export type OpeningEditReason =
@@ -157,18 +157,6 @@ export function setOpeningOffsetLeft(
     ignoreId: o.id,
   });
   if (!r.ok) return { ok: false, reason: r.reason, id: openingId };
-  // (4) The one changed opening.
-  const moved = withAttributes(o, {});
-  return {
-    ok: true,
-    changed: [
-      {
-        ...moved,
-        data: {
-          ...moved.data,
-          geometry: { ...moved.data.geometry, center: { x: r.center.x, y: r.center.y } },
-        },
-      },
-    ],
-  };
+  // (4) The one changed opening, at its new offset from the wall's start (EZD-3005).
+  return { ok: true, changed: [withWallOffset(withAttributes(o, {}), host, r.offset)] };
 }

@@ -35,7 +35,7 @@ function withGeometry(
 }
 
 const flagged = (host: WallObject, center: Point): OpeningObject =>
-  withGeometry(door(host, center), { hostWallId: null, axis: X1 });
+  withGeometry(door(host, center), { hostWallId: null, axis: X1, offset: null });
 
 function replaceW1(walls: WallObject[], start: Point, end: Point): WallObject[] {
   const w1 = wallObj(ID.W1, start, end, { thicknessSide: 'right' });
@@ -60,7 +60,7 @@ describe('EZD-204b hosting', () => {
     expect(got).toHaveLength(1);
     expect(got[0]).toEqual({
       ...d,
-      data: { ...d.data, geometry: { center: P(72, 0), hostWallId: null, axis: X1 } },
+      data: { ...d.data, geometry: { center: P(72, 0), hostWallId: null, axis: X1, offset: null } },
     });
 
     const list = buildDrawingList(
@@ -77,9 +77,11 @@ describe('EZD-204b hosting', () => {
     const walls = deepFreeze(roomWalls(144, 120));
     const d = door(walls[0]!, P(72, 0));
     const slid = replaceW1(walls, P(6, 0), P(150, 0));
-    expect(updates({ level: LEVEL_1, walls: slid, previousWalls: walls, openings: [d] })).toEqual(
-      [],
-    );
+    // EZD-3005: still hosted where it stands; only its offset from the wall's new start (72 - 6) is written.
+    const kept = updates({ level: LEVEL_1, walls: slid, previousWalls: walls, openings: [d] });
+    expect(kept).toEqual([
+      { ...d, data: { ...d.data, geometry: { center: P(72, 0), hostWallId: ID.W1, axis: null, offset: 66 } } },
+    ]);
     const nudged = replaceW1(walls, P(0, -0.015625), P(144, -0.015625));
     expect(updates({ level: LEVEL_1, walls: nudged, previousWalls: walls, openings: [d] })).toEqual(
       [],

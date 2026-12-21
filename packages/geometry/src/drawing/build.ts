@@ -309,6 +309,9 @@ export function buildDrawingList(
     if (a.kind === 'door') {
       // EZD-204b door symbol: hinge end from hand, leaf side from swing.
       symbols.push(...doorItems(base, f, sc, w, a.hand!, a.swing!));
+    } else if (a.kind === 'cased_opening') {
+      // EZD-3005 (2.5D build spec "Model data > Opening"): a cased opening is the wall gap alone: no leaf, no arc.
+      continue;
     } else {
       if (a.infill === 'glass_block') glassBlockHatch(base, f, sc - w / 2, sc + w / 2);
       // EZD-650 (AC-EZD-650-1; vault/build/assumptions/EZD-650.md Settled "Garage door symbol"): a garage door is the

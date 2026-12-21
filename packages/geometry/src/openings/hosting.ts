@@ -2,10 +2,14 @@
 // Q-0633 G12; 04 Selection, undo and flags; EZD-204a Decided `axis`, Swing meaning): after a wall edit, the openings
 // of one level that went off every wall (Not on a wall, left where they stand) and the flagged ones a wall touches
 // again (re-hosted, first id wins). Pure; returns new objects for the changed openings only and never mutates input.
+// EZD-3005 (2.5D build spec "Model data > Opening"; vault/build/assumptions/EZD-3005.md): the centre is where an
+// opening stands (AC-EZD-204-1: a moved wall leaves it put), so an opening still on its host has its offset read
+// back from its centre; one that goes off every wall has offset null; one re-hosted takes the offset of where it
+// stands. An opening stored with no offset (before EZD-3005) is judged as before and gets no offset.
 import type { DoorSwing, Point } from '../schema';
 import { COMPARISON_TOLERANCE_IN } from '../tolerance';
 import { wallLength, type WallObject } from '../walls';
-import { openingOnWall, openingSpan } from './offsets';
+import { openingOnWall, openingSpan, wallOffsetOf, withWallOffset } from './offsets';
 import type { OpeningObject } from './opening';
 
 const tol = COMPARISON_TOLERANCE_IN;
@@ -27,6 +31,9 @@ const toggle = (s: DoorSwing): DoorSwing => (s === 'left' ? 'right' : 'left');
 
 const sameAxis = (a: Point | null, b: Point | null): boolean =>
   a === null || b === null ? a === b : a.x === b.x && a.y === b.y;
+
+// Float noise only: a re-read offset this close is the same one.
+const NOISE = 1e-9;
 
 export function openingHostUpdates(input: {
   level: string;
@@ -52,6 +59,7 @@ export function openingHostUpdates(input: {
   };
 
   // Pass 1: openings still on their host stay; every other one is off, with the direction it last had.
+  const out: OpeningObject[] = [];
   const off: [OpeningObject, Point][] = [];
   for (const o of openings) {
     const hostId = o.data.geometry.hostWallId;
@@ -60,16 +68,22 @@ export function openingHostUpdates(input: {
       continue;
     }
     const host = find(walls, hostId);
+    const before = find(previous, hostId);
     if (host !== undefined && openingOnWall(o, host)) {
       take(host, o);
+      // EZD-3005: the centre is where the opening stands; its offset is read back from it.
+      const stored = o.data.geometry.offset;
+      if (typeof stored === 'number') {
+        const offset = wallOffsetOf(host, o.data.geometry.center);
+        if (Math.abs(offset - stored) > NOISE) out.push(withWallOffset(o, host, offset));
+      }
       continue;
     }
-    const last = find(previous, hostId) ?? host;
+    const last = before ?? host;
     off.push([o, last === undefined ? X_AXIS : wallDir(last)]);
   }
 
   // Pass 2: each off opening takes the first wall it lies on whose taken spans leave room for it.
-  const out: OpeningObject[] = [];
   for (const [o, oldDir] of off) {
     const wall = walls.find((w) => {
       if (!openingOnWall(o, w)) return false;
@@ -91,15 +105,24 @@ export function openingHostUpdates(input: {
       if (swing !== null && d.x * oldDir.x + d.y * oldDir.y < 0) swing = toggle(swing);
       take(wall, o);
     }
-    if (hostWallId === g.hostWallId && sameAxis(axis, g.axis) && swing === a.swing) continue;
-    out.push({
+    // EZD-3005: re-hosted, an opening takes the offset of where it stands; off every wall, offset null. One stored
+    // with no offset keeps none.
+    const tracked = g.offset !== undefined;
+    const offset = !tracked ? undefined : wall === undefined ? null : wallOffsetOf(wall, g.center);
+    const sameOffset = !tracked || (offset === null ? g.offset === null : g.offset === offset);
+    if (hostWallId === g.hostWallId && sameAxis(axis, g.axis) && swing === a.swing && sameOffset) continue;
+    const placed: OpeningObject = {
       ...o,
       data: {
         ...o.data,
         geometry: { center: { x: g.center.x, y: g.center.y }, hostWallId, axis },
         attributes: { ...a, swing },
       },
-    });
+    };
+    if (!tracked) out.push(placed);
+    else if (wall === undefined || offset === null || offset === undefined)
+      out.push({ ...placed, data: { ...placed.data, geometry: { ...placed.data.geometry, offset: null } } });
+    else out.push(withWallOffset(placed, wall, offset));
   }
   return byFirstId(out);
 }

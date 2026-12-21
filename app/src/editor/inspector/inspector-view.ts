@@ -109,7 +109,8 @@ export type InspectorView =
       kind: 'opening';
       id: string;
       // EZD-650: and garage_door (no swing; its Code values in GarageDoorPanel.tsx).
-      openingKind: 'door' | 'window' | 'garage_door';
+      // EZD-3005: and cased_opening (no swing or hand, sill 0).
+      openingKind: 'door' | 'window' | 'garage_door' | 'cased_opening';
       number: number | null;
       rooms: string[];
       host: { number: number | null } | null;

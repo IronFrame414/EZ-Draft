@@ -2,7 +2,10 @@
 // "hostCorners", "openingOffsets", "placeAtOffset", "Door across a tee face"; Q-0630 rows 1, 5, 14; Q-0636; Q-0640;
 // Q-0641 row 1; 09k On a wall, Offset, Exact fit, Tee; 03g): an opening's span on its wall, the corners that bound
 // it, its left and right offsets, and placing an opening at a typed offset. Model inches; 1/64" inclusive compares.
-import type { Point } from '../schema';
+// EZD-3005 (2.5D build spec "Model data > Opening"; audit decision row 1 "Keep inside-face"): `atWallOffset` is the one
+// place a hosted opening's `center` and `axis` are worked out from its stored `offset`, the inches along its host wall
+// from the wall's start (the stored inside-face line) to its centre. Every opening write path goes through it.
+import type { OpeningData, Point } from '../schema';
 import { COMPARISON_TOLERANCE_IN } from '../tolerance';
 import { findWallJoins, wallFaceLines, wallLength, type WallObject } from '../walls';
 import { isVerticalLine, leftEndIsLow } from './line-ends';
@@ -31,7 +34,7 @@ export type PlaceAtOffsetInput = {
 };
 
 export type PlaceAtOffsetResult =
-  | { ok: true; center: Point }
+  | { ok: true; center: Point; offset: number }
   | { ok: false; reason: 'invalid_input' | 'past_corner' | 'overlap' };
 
 const lower = (id: string) => id.toLowerCase();
@@ -187,5 +190,37 @@ export function placeAtOffset(input: PlaceAtOffsetInput): PlaceAtOffsetResult {
     if (Math.min(hi, span.hi) - Math.max(lo, span.lo) > tol) return { ok: false, reason: 'overlap' };
   }
   const mid = (lo + hi) / 2;
-  return { ok: true, center: { x: start.x + d.x * mid, y: start.y + d.y * mid } };
+  return { ok: true, center: { x: start.x + d.x * mid, y: start.y + d.y * mid }, offset: mid };
+}
+
+export type OpeningGeometry = OpeningData['geometry'];
+
+/**
+ * EZD-3005: a hosted opening's geometry from its wall and its offset: centre = wall start + offset x the wall's unit
+ * start->end direction, axis null (a hosted opening runs along its wall), host the wall. A zero-length wall (1/64")
+ * has no direction, so the centre is its start.
+ */
+export function atWallOffset(host: WallObject, offset: number): OpeningGeometry {
+  const start = host.data.geometry.start;
+  const dir = direction(host);
+  const d = dir === null ? { x: 0, y: 0 } : dir.d;
+  return {
+    center: { x: start.x + d.x * offset, y: start.y + d.y * offset },
+    hostWallId: host.id,
+    axis: null,
+    offset,
+  };
+}
+
+/** EZD-3005: the offset of point `p` on `host`: inches along the wall from its start to `p`'s foot; 0 on a zero-length wall. */
+export function wallOffsetOf(host: WallObject, p: Point): number {
+  const dir = direction(host);
+  if (dir === null) return 0;
+  const start = host.data.geometry.start;
+  return (p.x - start.x) * dir.d.x + (p.y - start.y) * dir.d.y;
+}
+
+/** EZD-3005: `o` hosted on `host` at `offset` (atWallOffset); a new object, the input is never mutated. */
+export function withWallOffset(o: OpeningObject, host: WallObject, offset: number): OpeningObject {
+  return { ...o, data: { ...o.data, geometry: atWallOffset(host, offset) } };
 }

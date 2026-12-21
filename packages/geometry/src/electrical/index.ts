@@ -6,3 +6,5 @@ export * from './load-calc-cases';
 export * from './drawn-loads';
 // EZD-3009: each device kind's discipline and hosts, and the GFCI read at the device.
 export * from './device-kinds';
+// EZD-3022: each device kind's default mounting height, from the project's Defaults.
+export * from './mounting';

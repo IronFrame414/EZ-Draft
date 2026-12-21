@@ -12,6 +12,9 @@ import {
   type CabinetBoxType,
   type CabinetFaceLayout,
   type CabinetFinishedEnds,
+  type CabinetGroup,
+  type CabinetHostSide,
+  type CabinetMemberGeometry,
   type CabinetHingeSide,
   type CabinetRunData,
   type DeviceData,
@@ -47,6 +50,9 @@ type Box = {
   faceLayout: CabinetFaceLayout;
   hingeSide: CabinetHingeSide;
   finishedEnds?: CabinetFinishedEnds;
+  // EZD-3006: the catalog's group and whether the box carries countertop.
+  group: CabinetGroup;
+  counter: boolean;
 };
 
 const base = (code: string, width: number): Box => ({
@@ -57,6 +63,8 @@ const base = (code: string, width: number): Box => ({
   height: 34.5,
   faceLayout: 'drawer_door_1',
   hingeSide: 'left',
+  group: 'base',
+  counter: true,
 });
 const wallBox = (
   code: string,
@@ -71,6 +79,8 @@ const wallBox = (
   height,
   faceLayout,
   hingeSide: faceLayout === 'doors_2' ? 'pair' : 'left',
+  group: 'wall',
+  counter: false,
 });
 
 // The prototype's boxes: depths 24" base, drawer base, sink base, dishwasher and tall, 26" RNG30, 30" REF36, 12" wall;
@@ -85,6 +95,8 @@ const RNG30: Box = {
   height: 34.5,
   faceLayout: 'open',
   hingeSide: 'none',
+  group: 'appliance',
+  counter: false,
 };
 const DW24: Box = {
   code: 'DW24',
@@ -94,6 +106,8 @@ const DW24: Box = {
   height: 34.5,
   faceLayout: 'open',
   hingeSide: 'none',
+  group: 'appliance',
+  counter: true,
 };
 const SB36: Box = {
   code: 'SB36',
@@ -103,6 +117,8 @@ const SB36: Box = {
   height: 34.5,
   faceLayout: 'false_drawer_doors_2',
   hingeSide: 'pair',
+  group: 'base',
+  counter: true,
 };
 const DB24: Box = {
   code: 'DB24',
@@ -112,6 +128,8 @@ const DB24: Box = {
   height: 34.5,
   faceLayout: 'drawers_3',
   hingeSide: 'none',
+  group: 'base',
+  counter: true,
 };
 const REF36: Box = {
   code: 'REF36',
@@ -121,6 +139,8 @@ const REF36: Box = {
   height: 70,
   faceLayout: 'open',
   hingeSide: 'none',
+  group: 'appliance',
+  counter: false,
 };
 const T2484: Box = {
   code: 'T2484',
@@ -130,6 +150,8 @@ const T2484: Box = {
   height: 84,
   faceLayout: 'doors_2',
   hingeSide: 'pair',
+  group: 'tall',
+  counter: false,
 };
 const W1830 = wallBox('W1830', 18, 30, 'door_1');
 const W2430 = wallBox('W2430', 24, 30, 'doors_2');
@@ -137,8 +159,8 @@ const W3615 = wallBox('W3615', 36, 15, 'doors_2');
 
 /**
  * The prototype's places, in inches along each run from its start. Today's run members stand end to end, so the
- * gaps in the north upper row (over the range and the sink) cannot be stored yet; the cabinet offset ticket reads
- * these to place them.
+ * gaps in the north upper row (over the range and the sink) cannot be stored in the run's list; EZD-3006 stores
+ * them as each box's own offset from its wall's start.
  */
 export const SAMPLE_KITCHEN_PROTOTYPE_OFFSETS = Object.freeze({
   northBase: Object.freeze([0, 18, 48, 66, 90, 126] as const),
@@ -260,9 +282,16 @@ export function sampleKitchenModel(): StoredObject[] {
   };
   push('room', room);
 
-  const opening = (center: Point, hostWallId: string, attributes: OpeningData['attributes']) => {
+  // EZD-3005: each opening stores its offset from its wall's start (the west wall runs south to north from the
+  // origin, the north wall west to east from x 0), so the offset is the centre's y or x.
+  const opening = (
+    center: Point,
+    offset: number,
+    hostWallId: string,
+    attributes: OpeningData['attributes'],
+  ) => {
     const data: OpeningData = {
-      geometry: { center, hostWallId, axis: null },
+      geometry: { center, hostWallId, axis: null, offset },
       status: 'existing',
       level,
       attributes: { ...attributes, roughOpening: { ...attributes.roughOpening } },
@@ -270,11 +299,14 @@ export function sampleKitchenModel(): StoredObject[] {
     push('opening', data);
   };
   const at = SAMPLE_KITCHEN_PROTOTYPE_OFFSETS;
-  opening({ x: 0, y: at.doorCentre }, west, DOOR);
-  opening({ x: at.windowCentre, y: D }, north, WINDOW);
+  opening({ x: 0, y: at.doorCentre }, at.doorCentre, west, DOOR);
+  opening({ x: at.windowCentre, y: D }, at.windowCentre, north, WINDOW);
 
-  const box = (b: Box): string => {
+  const box = (b: Box, geometry?: CabinetMemberGeometry): string => {
     const data: CabinetBoxData = {
+      ...(geometry === undefined
+        ? {}
+        : { geometry: { host: { ...geometry.host }, offset: geometry.offset } }),
       status: 'new',
       level,
       attributes: {
@@ -288,11 +320,16 @@ export function sampleKitchenModel(): StoredObject[] {
         finishedEnds: b.finishedEnds ?? 'none',
         catalogItemId: null,
         finish: null,
+        group: b.group,
+        counter: b.counter,
       },
     };
     return push('cabinet_box', data);
   };
   // A run's start is the end of its back where its first member stands; members stand end to end along `axis`.
+  // EZD-3006: a wall run's members also carry their own host (the wall's inside face) and offset from the wall's
+  // start; `offsets` lists them in row order, base then upper.
+  type WallPlace = { side: CabinetHostSide; base: readonly number[]; upper: readonly number[] };
   const run = (
     name: string,
     hostWallId: string | null,
@@ -300,9 +337,17 @@ export function sampleKitchenModel(): StoredObject[] {
     axis: Point,
     baseRow: readonly Box[],
     upperRow: readonly Box[],
+    place?: WallPlace,
   ) => {
-    const baseIds = baseRow.map(box);
-    const upperIds = upperRow.map(box);
+    const placed = (offsets: readonly number[] | undefined) => (b: Box, i: number) =>
+      box(
+        b,
+        hostWallId === null || place === undefined || offsets === undefined
+          ? undefined
+          : { host: { kind: 'wall', wallId: hostWallId, side: place.side }, offset: offsets[i]! },
+      );
+    const baseIds = baseRow.map(placed(place?.base));
+    const upperIds = upperRow.map(placed(place?.upper));
     const data: CabinetRunData = {
       geometry: { hostWallId, start: { ...start }, axis: { ...axis } },
       level,
@@ -310,9 +355,26 @@ export function sampleKitchenModel(): StoredObject[] {
     };
     push('cabinet_run', data);
   };
-  run('North wall', north, { x: 0, y: D }, { x: 1, y: 0 }, NORTH_BASE, NORTH_UPPER);
-  run('Refrigerator', east, { x: W, y: D - at.eastRef36 }, { x: 0, y: -1 }, [REF36], [W3615]);
-  run('Pantry', east, { x: W, y: D - at.eastT2484 }, { x: 0, y: -1 }, [T2484], []);
+  // The north wall runs west to east with its thickness to the left (outside), so the room is on its right face; the
+  // east wall runs south to north with its thickness to the right, so the room is on its left face. An east-wall box's
+  // near edge to the wall's start (its south end) is D - (prototype offset from the north end) - its width.
+  run('North wall', north, { x: 0, y: D }, { x: 1, y: 0 }, NORTH_BASE, NORTH_UPPER, {
+    side: 'right',
+    base: at.northBase,
+    upper: at.northUpper,
+  });
+  const ref36 = D - at.eastRef36 - REF36.width;
+  const t2484 = D - at.eastT2484 - T2484.width;
+  run('Refrigerator', east, { x: W, y: D - at.eastRef36 }, { x: 0, y: -1 }, [REF36], [W3615], {
+    side: 'left',
+    base: [ref36],
+    upper: [ref36],
+  });
+  run('Pantry', east, { x: W, y: D - at.eastT2484 }, { x: 0, y: -1 }, [T2484], [], {
+    side: 'left',
+    base: [t2484],
+    upper: [],
+  });
   // Off every wall the front is the axis's left side (north here); boxes centred at prototype y 75 3/4", 24" deep.
   const islandBack = D - 75.75 - 12;
   run('Island', null, { x: 49.75 - 12, y: islandBack }, { x: 1, y: 0 }, ISLAND, []);

@@ -2763,6 +2763,39 @@
           "kind": "ice_maker_box"
         }
       }
+    },
+    {
+      "id": "6a44e644-0009-4e00-8a00-000000003005",
+      "type": "opening",
+      "schema_version": 9,
+      "data": {
+        "geometry": {
+          "center": {
+            "x": 60,
+            "y": 96
+          },
+          "hostWallId": "09b59d6e-533b-46c4-8bb8-16d36a317520",
+          "axis": null,
+          "offset": 60
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "cased_opening",
+          "width": 36,
+          "height": 80,
+          "roughOpening": {
+            "width": 38,
+            "height": 82.5
+          },
+          "sillHeight": 0,
+          "swing": null,
+          "hand": null,
+          "impactRating": "not_rated",
+          "shutterType": null,
+          "roughOpeningMode": "auto"
+        }
+      }
     }
   ]
 }

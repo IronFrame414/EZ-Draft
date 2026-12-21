@@ -7,6 +7,7 @@
 // EZD-1608: the price check (Refresh prices), registered in production too.
 // EZD-918: Read codes on a supplier rendering (supplier.read_codes), registered in production too.
 // EZD-920: Suggested finishes on a supplier rendering (supplier.suggest_finishes), registered in production too.
+// EZD-3150: the hand-drawn layout read (layout.read_sketch), registered in production too.
 import type { ZodType } from 'zod';
 import type { ZodMiniType } from 'zod/mini';
 import type { AiJobContext } from '../../ai';
@@ -22,6 +23,7 @@ import { panelDirectoryPurpose, panelLabelPurpose } from './panel-read';
 import { appraiserReadPurpose } from './property-appraiser-read';
 import { appraiserScreenshotPurpose } from './property-appraiser-screenshot';
 import { appraiserTextPurpose } from './property-appraiser-text';
+import { sketchReadPurpose } from './sketch-read';
 import { testEchoPurpose } from './test-echo';
 
 export type AiPurpose<I, O> = {
@@ -46,6 +48,7 @@ export function getAiPurposes(): Record<string, AiPurpose<unknown, unknown>> {
     catalogCheckPricePurpose,
     readCodesPurpose,
     suggestFinishesPurpose,
+    sketchReadPurpose,
   ]) {
     purposes[p.purpose] = p as unknown as AiPurpose<unknown, unknown>;
   }

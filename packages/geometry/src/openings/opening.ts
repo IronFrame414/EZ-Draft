@@ -10,6 +10,7 @@ import type {
   Point,
 } from '../schema';
 import type { WallObject } from '../walls/wall';
+import { wallOffsetOf } from './offsets';
 
 export type OpeningObject = Extract<ModelObject, { type: 'opening' }>;
 
@@ -24,16 +25,21 @@ export const DEFAULT_WINDOW_SILL_IN = 36;
 // EZD-650 (phase-57 EZD-650 "A 16 ft garage door"; vault/build/assumptions/EZD-650.md): 16 ft by 7 ft, from the floor.
 export const DEFAULT_GARAGE_DOOR_SIZE: Readonly<Size> = Object.freeze({ width: 192, height: 84 });
 
-/** The kind's starting size: a door's, a window's or a garage door's. */
+/** The kind's starting size: a door's, a window's or a garage door's; a cased opening starts at a door's (EZD-3005). */
 export function defaultOpeningSize(kind: OpeningKind): Readonly<Size> {
-  return kind === 'door' ? DEFAULT_DOOR_SIZE : kind === 'garage_door' ? DEFAULT_GARAGE_DOOR_SIZE : DEFAULT_WINDOW_SIZE;
+  return kind === 'door' || kind === 'cased_opening'
+    ? DEFAULT_DOOR_SIZE
+    : kind === 'garage_door'
+      ? DEFAULT_GARAGE_DOOR_SIZE
+      : DEFAULT_WINDOW_SIZE;
 }
 
 // EZD-650 (vault/build/assumptions/EZD-650.md): a garage door is made to the opening, so its rough opening is its size
 // (replaces EZD-644's window allowance).
 export function autoRoughOpening(kind: OpeningKind, size: Size): Size {
   if (kind === 'garage_door') return { width: size.width, height: size.height };
-  return kind === 'door'
+  // EZD-3005 (vault/build/assumptions/EZD-3005.md): a cased opening is framed as a door is.
+  return kind === 'door' || kind === 'cased_opening'
     ? { width: size.width + 2, height: size.height + 2.5 }
     : { width: size.width + 0.5, height: size.height + 0.5 };
 }
@@ -49,10 +55,12 @@ export function createOpeningData(input: {
   const door = input.kind === 'door';
   const size = defaultOpeningSize(input.kind);
   return {
+    // EZD-3005: the centre as given and its offset along the host from the host's start.
     geometry: {
       center: { x: input.center.x, y: input.center.y },
       hostWallId: input.host.id,
       axis: null,
+      offset: wallOffsetOf(input.host, input.center),
     },
     status: input.status ?? 'existing',
     level: input.host.data.level,
@@ -75,13 +83,13 @@ const toggle = (side: 'left' | 'right'): 'left' | 'right' => (side === 'left' ? 
 
 export function flipSwing(o: OpeningObject): OpeningObject | null {
   const a = o.data.attributes;
-  if (a.kind === 'window' || a.swing === null) return null;
+  if (a.kind !== 'door' || a.swing === null) return null;
   return { ...o, data: { ...o.data, attributes: { ...a, swing: toggle(a.swing) } } };
 }
 
 export function flipHand(o: OpeningObject): OpeningObject | null {
   const a = o.data.attributes;
-  if (a.kind === 'window' || a.hand === null) return null;
+  if (a.kind !== 'door' || a.hand === null) return null;
   return { ...o, data: { ...o.data, attributes: { ...a, hand: toggle(a.hand) } } };
 }
 

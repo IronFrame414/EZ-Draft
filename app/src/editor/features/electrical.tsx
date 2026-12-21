@@ -85,6 +85,8 @@ function deviceTools(ctx: EditorFeatureContext): ReactNode {
       paused={!ctx.mayEdit}
       handle={ready.controllers.plan.handle}
       selection={ready.controllers.selection}
+      // EZD-3022: the Defaults whose mounting heights a placed device stores.
+      defaults={ctx.defaults}
     />
   );
 }

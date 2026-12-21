@@ -262,6 +262,7 @@ describe('EZD-204b opening hosting', () => {
       center: { x: 72, y: 0 },
       hostWallId: null,
       axis: { x: 1, y: 0 },
+      offset: null, // EZD-3005: off every wall, no offset
     });
 
     const store = createModelStore({ objects });

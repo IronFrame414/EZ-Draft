@@ -1,5 +1,6 @@
 // EZD-004a Step 4 (vault/plans/EZD-004a.md): local Supabase stack helper. Node 22 built-ins only.
-//   node scripts/db/local.mjs up   status -> start if not running -> db reset --local (always); exit 0 / 1
+//   node scripts/db/local.mjs up   status -> start if not running -> restore the saved copy, or db reset --local and save
+//                                  a copy (EZD-2206, scripts/db/db-copy.mjs); exit 0 / 1
 //   node scripts/db/local.mjs env  one JSON object with the app's local variable names, SUPABASE_API_GATE_SECRET
 //                                  included; exit 1 when down or when the gate secret file is missing or blank
 // Runs the pinned CLI from the repo root's node_modules/.bin so it works under plain `node` and `pnpm run`.
@@ -24,6 +25,8 @@ import { forceLaneZero, laneZeroHolders, newestMigrationFile, probeGatedRpc, ref
 import { checkTemplates, dockerCli } from './stack-templates.mjs';
 // EZD-2081: the reset leaves the lane's stored test files behind; delete the ones no storage.objects row points to.
 import { clearLaneStorageAfterReset } from './storage-cleanup.mjs';
+// EZD-2206: restore the lane database from its saved copy when nothing it is built from changed; else full reset + save.
+import { cliVersion, copyKey, dockerRunner, laneDb, migrationVersions, modeLine, restoreCopy, saveCopy } from './db-copy.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const supabaseBin = path.join(repo, 'node_modules', '.bin', 'supabase');
@@ -121,8 +124,13 @@ async function up(lane) {
   if (stack.outcome === 'failed') fail(stack.step, stack.result);
   if (stack.outcome === 'restarted') process.stdout.write('Local Supabase config changed: stack restarted\n');
   if (stack.outcome === 'templates_restarted') process.stdout.write('Local Supabase email templates were stale: stack restarted\n');
-  const reset = cli(['db', 'reset', '--local'], { inherit: true });
-  if (!reset.ok) fail('db reset --local', reset);
+  // EZD-2206: a restore leaves what the reset leaves; anything short of that falls through to the reset below.
+  const copy = restoreLaneCopy(lane, workdir ?? repo);
+  if (!copy.restored) {
+    const reset = cli(['db', 'reset', '--local'], { inherit: true });
+    if (!reset.ok) fail('db reset --local', reset);
+    saveLaneCopy(copy);
+  }
   // EZD-2081: this lane's storage volume only; a failed cleanup prints a warning and `up` goes on.
   clearLaneStorageAfterReset({ projectId: projectId(), lane });
   const secret = await storeLocalGateSecret();
@@ -142,6 +150,35 @@ async function up(lane) {
   }
   process.stdout.write('Realtime broadcast stream ready\n');
   return { secret, status: s };
+}
+
+// EZD-2206: the copy key, the restore attempt and its seconds. Restore problems are reasons for the full reset, never exits.
+function restoreLaneCopy(lane, root) {
+  const started = Date.now();
+  const docker = dockerRunner();
+  const db = laneDb(docker, projectId(), lane);
+  const key = db ? copyKey({ supabaseDir: path.join(repo, 'supabase'), image: db.image, cli: cliVersion(repo) }) : '';
+  const r = restoreCopy({ docker, db, key, versions: migrationVersions(path.join(root, 'supabase', 'migrations')) });
+  const secs = Math.round((Date.now() - started) / 1000);
+  if (r.restored) process.stdout.write(`${modeLine({ restored: true, secs })}\n`);
+  else process.stdout.write(`No restore from a saved copy: ${r.reason}; running the full reset\n`);
+  return { ...r, started, lane };
+}
+
+// EZD-2206: after a full reset, save the copy for the next run. A failed save is a warning; a db that did not come
+// back is a failure.
+function saveLaneCopy(copy) {
+  const docker = dockerRunner();
+  const db = laneDb(docker, projectId(), copy.lane);
+  const key = db ? copyKey({ supabaseDir: path.join(repo, 'supabase'), image: db.image, cli: cliVersion(repo) }) : '';
+  const saved = saveCopy({ docker, db, key });
+  for (const old of saved.removed) process.stdout.write(`Removed the older saved copy ${old}\n`);
+  const secs = Math.round((Date.now() - copy.started) / 1000);
+  process.stdout.write(`${modeLine({ restored: false, secs, reason: copy.reason, saved })}\n`);
+  if (saved.down) {
+    process.stderr.write(`The lane database did not start again after saving its copy (${saved.detail}): run pnpm db:stop, then pnpm db:up.\n`);
+    process.exit(1);
+  }
 }
 
 // A fresh local gate secret per `up`: its hash goes to the database, the secret to the ignored file.

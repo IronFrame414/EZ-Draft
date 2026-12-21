@@ -147,3 +147,78 @@ describe('EZD-402 cabinet object schema', () => {
     }
   });
 });
+
+// EZD-3006 (2.5D build spec "Model data > Cabinet": host, offset, group, heightOverride, counter; AC-EZD-3006-1,
+// AC-EZD-3006-3). The box is v6.json's SB36 with the AC's values typed in.
+const WALL_ID = '9b1f7a0e-2c4d-4e8f-9a6b-1c2d3e4f5a6b';
+const RUN_ID = '7c2e8b1f-3d5e-4f90-8b7c-2d3e4f5a6b7c';
+const hosted = (change: (d: Data) => void = () => {}) =>
+  withData('cabinet_box', (d) => {
+    d.geometry = { host: { kind: 'wall', wallId: WALL_ID, side: 'left' }, offset: 18 };
+    d.attributes.group = 'base';
+    d.attributes.counter = true;
+    d.attributes.heightOverride = null;
+    change(d);
+  });
+
+describe('EZD-3006 cabinet host, offset, group, counter and height override', () => {
+  it('AC-EZD-3006-1: a wall-hosted box at 18" with group base, counter and no height override round-trips', () => {
+    const o = hosted();
+    const r = parseStoredObject(o);
+    expect(r.ok).toBe(true);
+    if (!r.ok || r.object.type !== 'cabinet_box') throw new Error('refused');
+    expect(r.object.data.geometry).toEqual({
+      host: { kind: 'wall', wallId: WALL_ID, side: 'left' },
+      offset: 18,
+    });
+    expect(r.object.data.attributes.group).toBe('base');
+    expect(r.object.data.attributes.counter).toBe(true);
+    expect(r.object.data.attributes.heightOverride).toBeNull();
+    expect(r.object.data).toEqual(o.data);
+    const again = parseStoredObject({
+      id: r.object.id,
+      type: r.object.type,
+      schema_version: CURRENT_SCHEMA_VERSION,
+      data: JSON.parse(JSON.stringify(r.object.data)),
+    });
+    expect(again.ok && again.object.data).toEqual(o.data);
+  });
+
+  it('AC-EZD-3006-1: the right face, a run host and a 6" height override parse', () => {
+    expect(ok(hosted((d) => ((d.geometry.host as Rec).side = 'right')))).toBe(true);
+    expect(ok(hosted((d) => (d.geometry.host = { kind: 'run', runId: RUN_ID })))).toBe(true);
+    expect(ok(hosted((d) => (d.attributes.heightOverride = 36)))).toBe(true);
+    for (const g of ['base', 'wall', 'tall', 'appliance'])
+      expect(ok(hosted((d) => (d.attributes.group = g)))).toBe(true);
+  });
+
+  it('AC-EZD-3006-1: an unknown host kind, a negative offset, an unknown group or a height override of 0 is refused', () => {
+    expect(
+      ok(hosted((d) => (d.geometry.host = { kind: 'floor', wallId: WALL_ID, side: 'left' }))),
+    ).toBe(false);
+    expect(ok(hosted((d) => (d.geometry.offset = -1)))).toBe(false);
+    expect(ok(hosted((d) => (d.attributes.group = 'vanity')))).toBe(false);
+    expect(ok(hosted((d) => (d.attributes.heightOverride = 0)))).toBe(false);
+    // Also refused: a wall host with no face or another face, a host with no offset, a counter that is not true/false.
+    expect(ok(hosted((d) => ((d.geometry.host as Rec).side = 'center')))).toBe(false);
+    expect(ok(hosted((d) => delete (d.geometry.host as Rec).side))).toBe(false);
+    expect(ok(hosted((d) => delete d.geometry.offset))).toBe(false);
+    expect(ok(hosted((d) => (d.attributes.counter = 'yes')))).toBe(false);
+  });
+
+  it('every run member type takes the same geometry', () => {
+    for (const t of ['cabinet_filler', 'cabinet_panel', 'cabinet_corner', 'cabinet_shelf']) {
+      const o = withData(t, (d) => {
+        d.geometry = { host: { kind: 'wall', wallId: WALL_ID, side: 'right' }, offset: 0 };
+      });
+      expect(ok(o), t).toBe(true);
+    }
+  });
+
+  it('AC-EZD-3006-3: a box with no geometry, group, counter or height override still parses; the version is still 9', () => {
+    const plain = sampleOf('cabinet_box');
+    expect('geometry' in (plain.data as Rec)).toBe(false);
+    expect(ok(plain)).toBe(true);
+    expect(CURRENT_SCHEMA_VERSION).toBe(9);
+  });
+});

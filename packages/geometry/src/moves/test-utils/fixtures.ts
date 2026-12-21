@@ -28,6 +28,7 @@ export function flaggedObj(o: OpeningObject, axis: Point): OpeningObject {
         center: { x: o.data.geometry.center.x, y: o.data.geometry.center.y },
         hostWallId: null,
         axis: { x: axis.x, y: axis.y },
+        offset: null,
       },
     },
   };

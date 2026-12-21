@@ -298,7 +298,16 @@ test.describe('EZD-602 device toolbar', () => {
       ['detector', 'smoke_co_detector', null],
       ['fan', 'ceiling_fan', null],
     ];
-    const want: { kind: string; protection?: string; x: number }[] = [];
+    // EZD-3022: receptacles and switches store their default height (spec "Device mounting defaults": receptacle
+    // 16, 240 V as a dedicated receptacle 48, switches 48); the other toolbar kinds store none.
+    const height: Record<string, number> = {
+      receptacle_duplex: 16,
+      receptacle_240v: 48,
+      switch_single: 48,
+      switch_3way: 48,
+      switch_dimmer: 48,
+    };
+    const want: { kind: string; protection?: string; height?: number; x: number }[] = [];
     let x = 10;
     for (const [item, kind, protection] of plan) {
       if ((await tid(page, `device-tool-${item}`).getAttribute('aria-pressed')) !== 'true')
@@ -309,7 +318,8 @@ test.describe('EZD-602 device toolbar', () => {
       if (item === 'receptacle')
         await tid(page, `device-protection-${protection ?? 'none'}`).click();
       await clickModel(page, { x, y: 140 });
-      want.push(protection === null ? { kind, x } : { kind, protection, x });
+      const h = height[kind] === undefined ? {} : { height: height[kind] };
+      want.push(protection === null ? { kind, ...h, x } : { kind, protection, ...h, x });
       x += 16;
     }
     await expect.poll(async () => (await placedDevices(page)).length).toBe(plan.length);
@@ -339,6 +349,7 @@ test.describe('EZD-602 device toolbar', () => {
       .toEqual({
         kind: 'receptacle_duplex',
         protection: 'afci',
+        height: 16,
         circuit: '6a010000-0000-4000-8000-000000000114',
       });
 

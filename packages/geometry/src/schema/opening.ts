@@ -13,6 +13,11 @@
 // EZD-1602 (S09 Controls "Product card drag"; 03-data-model.md#Q-0704; vault/build/assumptions/EZD-1602.md): a door or
 // window placed from the catalog links its item in `catalogItemId` (null: none). An optional field, absent reading as
 // null, so every stored opening stays valid and the version stays (migrate.ts rule; as EZD-644).
+// EZD-3005 (2.5D build spec "Model data > Opening"; audit decisions rows 1 and 8; vault/build/assumptions/EZD-3005.md):
+// a hosted opening's place is `geometry.offset`, inches along its host wall from the wall's start (on the stored
+// inside-face line) to its centre; `center` and `axis` are worked out from it (openings/offsets.ts `atWallOffset`).
+// `offset` is null for an opening with no host wall, and optional so every earlier stored opening still parses (no
+// saved project is migrated, decision row 8). The cased opening joins as a kind: no leaf, no swing or hand, sill 0.
 import * as z from 'zod/mini';
 import { NUMBER_MAX } from '../numbers';
 import { levelSchema, objectStatusSchema, pointSchema } from './common';
@@ -30,7 +35,7 @@ export const SHUTTER_TYPES = [
 ] as const;
 export const ROUGH_OPENING_MODES = ['auto', 'typed'] as const;
 export const AXIS_UNIT_TOLERANCE = 1e-9;
-export const OPENING_KINDS = ['door', 'window', 'garage_door'] as const;
+export const OPENING_KINDS = ['door', 'window', 'garage_door', 'cased_opening'] as const;
 export type OpeningKind = (typeof OPENING_KINDS)[number];
 export const OPENING_INFILLS = ['glass_block'] as const;
 export type OpeningInfill = (typeof OPENING_INFILLS)[number];
@@ -46,6 +51,7 @@ export const openingDataShape = z.strictObject({
     center: pointSchema,
     hostWallId: z.nullable(z.uuid()),
     axis: z.nullable(pointSchema),
+    offset: z.optional(z.nullable(z.number())),
   }),
   status: objectStatusSchema,
   level: levelSchema,
@@ -87,7 +93,10 @@ export const openingDataSchema = openingDataShape.check(
     const hostedAxis = g.hostWallId === null || g.axis === null;
     const unitAxis =
       g.axis === null || Math.abs(Math.hypot(g.axis.x, g.axis.y) - 1) <= AXIS_UNIT_TOLERANCE;
-    return doorFields && shutter && hostedAxis && unitAxis;
+    // EZD-3005: a cased opening has a sill of 0. An offset is read only on a hosted opening; the writers set it null
+    // off every wall, but a stale one on a flagged opening is not refused, so no edit that clears the host drops it.
+    const cased = a.kind !== 'cased_opening' || a.sillHeight === 0;
+    return doorFields && shutter && hostedAxis && unitAxis && cased;
   }),
 );
 export type OpeningData = z.infer<typeof openingDataSchema>;

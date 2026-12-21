@@ -92,6 +92,8 @@ export const SEND_CLASSIFICATION: Readonly<Record<string, 'send' | 'never'>> = {
   'opening.geometry.hostWallId': 'send',
   'opening.geometry.axis.x': 'never',
   'opening.geometry.axis.y': 'never',
+  // EZD-3005: the offset is worked out from the centre, which is sent; the Assistant places by centre.
+  'opening.geometry.offset': 'never',
   'opening.status': 'send',
   'opening.level': 'send',
   'opening.attributes.kind': 'send',
