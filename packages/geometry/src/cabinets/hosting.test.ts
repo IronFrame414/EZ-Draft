@@ -4,11 +4,19 @@
 // face is the wall's line (y = 0) and its right face is y = -4 1/2. Expected states are worked by hand from those
 // numbers and the moves typed below.
 import { describe, expect, it } from 'vitest';
-import type { ModelObject } from '../schema';
+import { sampleKitchenModel } from '../fixtures/sample-kitchen';
+import { parseStoredObject, type ModelObject } from '../schema';
 import { createWallData } from '../walls/wall';
 import { moveWall } from '../walls/move';
-import { cabinetRunHostProblem, isCabinetRunOffWall } from './hosting';
-import type { CabinetRun } from './run';
+import {
+  cabinetGroup,
+  cabinetHost,
+  cabinetRunHostProblem,
+  cabinetsOnWall,
+  isCabinetRunOffWall,
+  type CabinetOnWall,
+} from './hosting';
+import { cabinetRowMembers, objectLookup, type CabinetRun } from './run';
 
 const LEVEL = '34234c39-7f4e-4f09-8b77-92e9c457f84b';
 const OTHER_LEVEL = '44234c39-7f4e-4f09-8b77-92e9c457f84b';
@@ -172,5 +180,127 @@ describe('EZD-410 cabinet run on its wall', () => {
     const none = [wall(), ...boardRun({ hostWallId: null })];
     expect(cabinetRunHostProblem(runOf(none), none)).toBeNull();
     expect(isCabinetRunOffWall(runOf(none), none)).toBe(false);
+  });
+});
+
+// EZD-3006 (2.5D build spec "Model data > Cabinet"; AC-EZD-3006-2 to -4). The sample kitchen's north wall runs west
+// to east with the room on its right face; its floor cabinets are B18, RNG30, B18, DW24, SB36, B18 (18, 30, 18, 24,
+// 36, 18 wide) from its start, its wall cabinets W1830, W1830, W2430, W1830 at the prototype's 0, 48, 66 and 126.
+// The east wall runs south to north with the room on its left face; REF36 stands 24 3/4" and T2484 127 3/4" from its
+// north end on a 169 1/2" wall, so their near edges are 169.5 - 24.75 - 36 = 108.75 and 169.5 - 127.75 - 24 = 17.75
+// from its start.
+describe('EZD-3006 cabinets hosted on a wall at an offset', () => {
+  const kitchen = (): ModelObject[] =>
+    sampleKitchenModel().map((o) => {
+      const r = parseStoredObject(o);
+      if (!r.ok) throw new Error(`${o.id} ${o.type}`);
+      return r.object;
+    });
+  const wallAt = (objects: ModelObject[], side: 'north' | 'east') => {
+    const w = objects.find(
+      (o) =>
+        o.type === 'wall' &&
+        (side === 'north'
+          ? o.data.geometry.start.y === 169.5 && o.data.geometry.end.y === 169.5
+          : o.data.geometry.start.x === 145.5 && o.data.geometry.end.x === 145.5),
+    );
+    if (w === undefined) throw new Error(side);
+    return w.id;
+  };
+  const code = (c: CabinetOnWall) =>
+    c.cabinet.type === 'cabinet_box' ? c.cabinet.data.attributes.code : c.cabinet.type;
+  const rows = (on: CabinetOnWall[], floor: boolean) =>
+    on
+      .filter((c) => (c.group === 'wall') !== floor)
+      .map((c) => ({ code: code(c), offset: c.offset, group: c.group }));
+
+  it('AC-EZD-3006-2: the north wall has six floor cabinets at 0, 18, 48, 66, 90, 126 and four wall cabinets', () => {
+    const objects = kitchen();
+    const on = cabinetsOnWall(objects, wallAt(objects, 'north'), 'right');
+    expect(on).toHaveLength(10);
+    const offsets = on.map((c) => c.offset);
+    expect(offsets).toEqual([...offsets].sort((a, b) => a - b));
+    expect(rows(on, true)).toEqual([
+      { code: 'B18', offset: 0, group: 'base' },
+      { code: 'RNG30', offset: 18, group: 'appliance' },
+      { code: 'B18', offset: 48, group: 'base' },
+      { code: 'DW24', offset: 66, group: 'appliance' },
+      { code: 'SB36', offset: 90, group: 'base' },
+      { code: 'B18', offset: 126, group: 'base' },
+    ]);
+    expect(rows(on, false)).toEqual([
+      { code: 'W1830', offset: 0, group: 'wall' },
+      { code: 'W1830', offset: 48, group: 'wall' },
+      { code: 'W2430', offset: 66, group: 'wall' },
+      { code: 'W1830', offset: 126, group: 'wall' },
+    ]);
+    // The other face of the north wall carries nothing.
+    expect(cabinetsOnWall(objects, wallAt(objects, 'north'), 'left')).toEqual([]);
+  });
+
+  it('the east wall carries T2484 at 17.75 and REF36 with W3615 over it at 108.75, on its left face', () => {
+    const objects = kitchen();
+    const on = cabinetsOnWall(objects, wallAt(objects, 'east'), 'left');
+    expect(on.map((c) => ({ code: code(c), offset: c.offset, group: c.group }))).toEqual([
+      { code: 'T2484', offset: 17.75, group: 'tall' },
+      { code: 'REF36', offset: 108.75, group: 'appliance' },
+      { code: 'W3615', offset: 108.75, group: 'wall' },
+    ]);
+    for (const c of on) {
+      expect(cabinetHost(c.cabinet)).toEqual({
+        kind: 'wall',
+        wallId: wallAt(objects, 'east'),
+        side: 'left',
+      });
+    }
+  });
+
+  it('AC-EZD-3006-4: counter-bearing cabinets on the north wall total 114" (144 - 30); RNG30 has counter false', () => {
+    const objects = kitchen();
+    const on = cabinetsOnWall(objects, wallAt(objects, 'north'), 'right');
+    const boxes = on.flatMap((c) => (c.cabinet.type === 'cabinet_box' ? [c.cabinet] : []));
+    const counter = boxes.filter((b) => b.data.attributes.counter === true);
+    expect(counter.reduce((sum, b) => sum + b.data.attributes.width, 0)).toBe(114);
+    expect(counter.map((b) => b.data.attributes.code)).toEqual([
+      'B18',
+      'B18',
+      'DW24',
+      'SB36',
+      'B18',
+    ]);
+    const rng = boxes.find((b) => b.data.attributes.code === 'RNG30');
+    expect(rng?.data.attributes.counter).toBe(false);
+    for (const b of boxes.filter((x) => x.data.attributes.group === 'wall'))
+      expect(b.data.attributes.counter).toBe(false);
+    const east = cabinetsOnWall(objects, wallAt(objects, 'east'), 'left');
+    for (const c of east)
+      expect(c.cabinet.type === 'cabinet_box' && c.cabinet.data.attributes.counter).toBe(false);
+  });
+
+  it('AC-EZD-3006-3: a cabinet with no geometry has no host, is on no wall and still stands in its run', () => {
+    const model = [wall(), ...boardRun()];
+    const run = runOf(model);
+    const members = cabinetRowMembers(run, 'base', objectLookup(model));
+    expect(
+      members.map((m) => (m.type === 'cabinet_box' ? m.data.attributes.code : m.type)),
+    ).toEqual(['F3', 'B15', 'DW24', 'SB36', 'B18', 'B21']);
+    for (const m of members) expect(cabinetHost(m)).toBeNull();
+    expect(cabinetsOnWall(model, WALL, 'left')).toEqual([]);
+    expect(cabinetsOnWall(model, WALL, 'right')).toEqual([]);
+  });
+
+  it('an absent group reads base in the base row and wall in the upper row', () => {
+    const model = [wall(), ...boardRun()];
+    const run = runOf(model);
+    const lookup = objectLookup(model);
+    for (const m of cabinetRowMembers(run, 'base', lookup))
+      expect(cabinetGroup(m, 'base')).toBe('base');
+    for (const m of cabinetRowMembers(run, 'upper', lookup))
+      expect(cabinetGroup(m, 'upper')).toBe('wall');
+    const tall = { ...box('T2484', 24), data: { ...box('T2484', 24).data } } as ModelObject;
+    if (tall.type !== 'cabinet_box') throw new Error('box');
+    tall.data.attributes = { ...tall.data.attributes, group: 'tall' };
+    expect(cabinetGroup(tall, 'base')).toBe('tall');
+    expect(cabinetGroup(tall, 'upper')).toBe('tall');
   });
 });

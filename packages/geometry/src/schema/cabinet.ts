@@ -74,13 +74,39 @@ const catalogItemIdSchema = z.nullable(z.uuid());
 const finishSchema = z.nullable(z.string().check(z.maxLength(CABINET_FINISH_MAX)));
 const size = { width: length, depth: length, height: length };
 
-// Run members have no geometry of their own: where each stands follows from the run's start, axis and order.
+// EZD-3006 (2.5D build spec "Model data > Cabinet": host, offset, group, heightOverride, counter; audit decision 8
+// "Only test data"): a run member may carry its own place, a host and an offset. A wall host names the wall and the
+// face it stands on, 'left' or 'right' walking the wall from start to end (as ElevationSide), so a wall between two
+// rooms carries cabinets on both faces; a run host is an island or peninsula run. `offset` is inches from the wall's
+// start along its inside-face line to the member's near edge. Optional under version 9: a member with no geometry
+// stands in its run's list as before (run start, axis and order).
+export const CABINET_HOST_SIDES = ['left', 'right'] as const;
+export type CabinetHostSide = (typeof CABINET_HOST_SIDES)[number];
+
+export const cabinetHostSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('wall'), wallId: z.uuid(), side: z.enum(CABINET_HOST_SIDES) }),
+  z.strictObject({ kind: z.literal('run'), runId: z.uuid() }),
+]);
+export type CabinetHost = z.infer<typeof cabinetHostSchema>;
+
+export const cabinetMemberGeometrySchema = z.strictObject({
+  host: cabinetHostSchema,
+  offset: z.number().check(z.gte(0)),
+});
+export type CabinetMemberGeometry = z.infer<typeof cabinetMemberGeometrySchema>;
+
 const member = <A extends z.core.$ZodLooseShape>(attributes: A) =>
   z.strictObject({
+    geometry: z.optional(cabinetMemberGeometrySchema),
     status: objectStatusSchema,
     level: levelSchema,
     attributes: z.strictObject(attributes),
   });
+
+// EZD-3006 (spec "Model data > Cabinet" group "From the catalog"): which row family a box belongs to. Absent reads
+// 'base' in a run's base row and 'wall' in its upper row (cabinets/hosting.ts cabinetGroup).
+export const CABINET_GROUPS = ['base', 'wall', 'tall', 'appliance'] as const;
+export type CabinetGroup = (typeof CABINET_GROUPS)[number];
 
 export const cabinetBoxDataSchema = member({
   code: codeSchema,
@@ -91,6 +117,11 @@ export const cabinetBoxDataSchema = member({
   finishedEnds: z.enum(CABINET_FINISHED_ENDS),
   catalogItemId: catalogItemIdSchema,
   finish: finishSchema,
+  // EZD-3006: optional under version 9. `counter`: the box carries countertop. `heightOverride`: a base box's own
+  // height instead of the wall's, a wall box's own top instead of the wall's; null or absent uses the wall's.
+  group: z.optional(z.enum(CABINET_GROUPS)),
+  counter: z.optional(z.boolean()),
+  heightOverride: z.optional(z.nullable(length)),
 });
 export type CabinetBoxData = z.infer<typeof cabinetBoxDataSchema>;
 

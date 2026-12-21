@@ -5,10 +5,23 @@
 // on the wall's location line or one of its faces, its axis runs along the wall (either way), and its rows share some
 // length with the wall. A run longer or shorter than its wall is still on it: that is the fit chip's mismatch. A run
 // with no host is a freestanding (island) run: a wall move never clears a host, so it is never flagged.
-import type { ModelObject, Point } from '../schema';
+import type {
+  CabinetGroup,
+  CabinetHost,
+  CabinetHostSide,
+  CabinetRow,
+  ModelObject,
+  Point,
+} from '../schema';
 import { COMPARISON_TOLERANCE_IN } from '../tolerance';
 import { wallFaceOffsets, wallLength, type WallObject } from '../walls/wall';
-import { cabinetRowSummary, objectLookup, type CabinetRun } from './run';
+import {
+  cabinetRowSummary,
+  isCabinetRunMember,
+  objectLookup,
+  type CabinetRun,
+  type CabinetRunMember,
+} from './run';
 
 const tol = COMPARISON_TOLERANCE_IN;
 const lower = (s: string) => s.toLowerCase();
@@ -66,4 +79,52 @@ function cabinetRunOnWall(
   const hi = Math.max(a, b);
   if (length <= tol) return lo - tol <= 0 && 0 <= hi + tol;
   return Math.min(hi, length) - Math.max(lo, 0) > tol;
+}
+
+// EZD-3006 (2.5D build spec "Model data > Cabinet": host, offset, group "From the catalog"; AC-EZD-3006-1 to -4):
+// readers of a run member's own place. A member with no geometry has no host of its own and stands in its run's list
+// as before (cabinetRowMembers), so these readers skip it.
+
+// The member's own host, or null when it has no geometry (it stands in its run's list).
+export const cabinetHost = (cabinet: CabinetRunMember): CabinetHost | null =>
+  cabinet.data.geometry?.host ?? null;
+
+// A box's group; absent (or a member that is not a box) reads 'base' in a run's base row and 'wall' in its upper row.
+export function cabinetGroup(cabinet: CabinetRunMember, row: CabinetRow): CabinetGroup {
+  const group = cabinet.type === 'cabinet_box' ? cabinet.data.attributes.group : undefined;
+  return group ?? (row === 'upper' ? 'wall' : 'base');
+}
+
+export type CabinetOnWall = { cabinet: CabinetRunMember; offset: number; group: CabinetGroup };
+
+// Which row lists each member, by lower-case id; a member in no run's upper row reads as the base row.
+function memberRows(objects: readonly ModelObject[]): Map<string, CabinetRow> {
+  const rows = new Map<string, CabinetRow>();
+  for (const o of objects) {
+    if (o.type !== 'cabinet_run') continue;
+    for (const id of o.data.attributes.base) rows.set(lower(id), 'base');
+    for (const id of o.data.attributes.upper) rows.set(lower(id), 'upper');
+  }
+  return rows;
+}
+
+// Every member hosted on the given face of the wall, nearest the wall's start first. Members at the same offset keep
+// their model order (a base box and the wall box above it).
+export function cabinetsOnWall(
+  objects: readonly ModelObject[],
+  wallId: string,
+  side: CabinetHostSide,
+): CabinetOnWall[] {
+  const rows = memberRows(objects);
+  const found: CabinetOnWall[] = [];
+  for (const o of objects) {
+    if (!isCabinetRunMember(o)) continue;
+    const geometry = o.data.geometry;
+    if (geometry === undefined) continue;
+    const { host, offset } = geometry;
+    if (host.kind !== 'wall' || lower(host.wallId) !== lower(wallId) || host.side !== side)
+      continue;
+    found.push({ cabinet: o, offset, group: cabinetGroup(o, rows.get(lower(o.id)) ?? 'base') });
+  }
+  return found.sort((a, b) => a.offset - b.offset);
 }

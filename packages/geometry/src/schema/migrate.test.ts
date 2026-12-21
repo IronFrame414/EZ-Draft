@@ -100,3 +100,17 @@ describe('EZD-202 schema migration', () => {
     }
   });
 });
+
+// EZD-3006 (AC-EZD-3006-3): the cabinet host, offset, group, counter and height override are optional under version
+// 9, so the version stays 9 and every committed sample of an earlier version still migrates and parses.
+describe('EZD-3006 cabinet fields keep version 9', () => {
+  test('AC-EZD-3006-3 CURRENT_SCHEMA_VERSION is 9 and every committed sample still parses', () => {
+    expect(CURRENT_SCHEMA_VERSION).toBe(9);
+    for (const [v, s] of Object.entries(STORED_SAMPLES)) {
+      for (const obj of s.objects) {
+        const migrated = migrateStoredObject(obj);
+        expect(parseStoredObject(migrated as StoredObject).ok, `v${v} ${obj.id}`).toBe(true);
+      }
+    }
+  });
+});
