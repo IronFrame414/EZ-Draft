@@ -1048,7 +1048,8 @@
     "EZD-2209",
     "EZD-3084",
     "EZD-3011",
-    "EZD-2210"
+    "EZD-2210",
+    "EZD-3012b"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6818,11 +6819,19 @@
       "kind": "ticket",
       "lane": 3,
       "group": "EZD-3011"
+    },
+    {
+      "id": "EZD-3012b",
+      "title": "Cabinet run screen, countertops, takeoff and code checks read the run view",
+      "commit": "fc7303b07",
+      "ts": "2026-12-21T23:38:53Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -7936,30 +7945,43 @@
   },
   "running": {
     "EZD-3155": {
-      "lane": 4,
+      "lane": 1,
       "title": "Layout import states: unreadable drawing, missing dimensions, no AI key, cost line",
-      "started": "2026-12-21T20:21:06Z",
-      "develop": "989c76426",
+      "started": "2026-12-21T22:37:21Z",
+      "develop": "3ed138243",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 86008,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 30699,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 70112,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 70141,
+          "pgid": 74942,
           "boot": "2026-12-18T14:23:06Z"
         }
-      ],
-      "merge_turn_taken": true
+      ]
+    },
+    "EZD-3065": {
+      "lane": 3,
+      "title": "Device inspector: type, height to center, from wall start, circuit",
+      "started": "2026-12-21T22:37:22Z",
+      "develop": "3ed138243",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 74979,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-2211": {
+      "lane": 4,
+      "title": "Fix: the 3D line drawing keyboard test fails on every GitHub check run and blocks the release",
+      "started": "2026-12-21T23:22:40Z",
+      "develop": "3ed138243",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 80075,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
     }
   },
   "advisories_checked_at": "2026-12-21T20:20:27Z",
@@ -8373,36 +8395,7 @@
       "by": "josh"
     }
   ],
-  "backups_checked_at": "2026-12-20T23:01:57Z",
+  "backups_checked_at": "2026-12-21T23:02:23Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-3155",
-    "since": "2026-12-21T22:36:09Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-3011 merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3011",
-        "ts": "2026-12-21T22:36:18Z"
-      },
-      {
-        "msg": "docs(build): assumptions index after EZD-3011",
-        "files": [
-          "vault/build/assumptions/EZD-2210.md",
-          "vault/build/assumptions.md",
-          "vault/build/wording-for-josh.md"
-        ],
-        "owner": "EZD-3011",
-        "ts": "2026-12-21T22:36:18Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
