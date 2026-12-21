@@ -1031,7 +1031,8 @@
     "EZD-3094",
     "EZD-3150",
     "EZD-2206",
-    "EZD-3005"
+    "EZD-3005",
+    "EZD-3022"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6661,6 +6662,14 @@
       "ts": "2026-12-21T05:32:47Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3022",
+      "title": "Default mounting height per device type, editable",
+      "commit": "867155fd1",
+      "ts": "2026-12-21T06:20:24Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -7750,35 +7759,6 @@
     }
   },
   "running": {
-    "EZD-3022": {
-      "lane": 4,
-      "title": "Default mounting height per device type, editable",
-      "started": "2026-12-21T02:20:41Z",
-      "develop": "7fa4880a4",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 81372,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 11094,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 6346,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 93536,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 93561,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3095": {
       "lane": 1,
       "title": "Place a 3D line drawing on a sheet",
@@ -7793,6 +7773,14 @@
         {
           "pgid": 17220,
           "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 91517,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 91828,
+          "boot": "2026-12-18T14:23:06Z"
         }
       ]
     },
@@ -7805,6 +7793,27 @@
       "groups": [
         {
           "pgid": 40218,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 47794,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 47830,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3006": {
+      "lane": 2,
+      "title": "Cabinets hosted on a wall at an offset, with group, counter flag and height override",
+      "started": "2026-12-21T05:33:32Z",
+      "develop": "6a90e36f5",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 39787,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
