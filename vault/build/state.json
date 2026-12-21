@@ -6880,7 +6880,8 @@
     "EZD-3042": 1,
     "EZD-3092": 1,
     "EZD-3004": 1,
-    "EZD-3095": 1
+    "EZD-3095": 1,
+    "EZD-3015": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -7790,30 +7791,15 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-3015": {
+      "ts": "2026-12-21T09:56:33Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-3015": {
-      "lane": 3,
-      "title": "Wall frame functions: direction, inside normal, inside length, offset from wall start",
-      "started": "2026-12-21T07:15:27Z",
-      "develop": "2733a5160",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 4027,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 55291,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 55315,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3095": {
       "lane": 1,
       "title": "Place a 3D line drawing on a sheet",
@@ -7823,6 +7809,14 @@
       "groups": [
         {
           "pgid": 83013,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 15833,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 15958,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
@@ -7836,6 +7830,19 @@
       "groups": [
         {
           "pgid": 63166,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3024": {
+      "lane": 4,
+      "title": "Deleting a wall deletes what it hosts, after a warning with the count",
+      "started": "2026-12-21T09:21:38Z",
+      "develop": "7dfb8bf11",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 62117,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
