@@ -8,6 +8,7 @@ import { fixtureOutline } from '../../../fixtures/fixtures';
 import { pointInRing } from '../../../rooms/area';
 import type { ModelDocument, ModelObject, Point } from '../../../schema';
 import { COMPARISON_TOLERANCE_IN } from '../../../tolerance';
+import { deviceHasGfci } from '../../../electrical/device-kinds';
 
 export const tol = COMPARISON_TOLERANCE_IN;
 
@@ -206,9 +207,12 @@ export function circuitOf(model: ModelDocument, d: Device): Circuit | null {
 const hasGfci = (p: string | null | undefined) => p === 'gfci' || p === 'dual';
 const hasAfci = (p: string | null | undefined) => p === 'afci' || p === 'dual';
 
-/** GFCI protected: the device's own protection, or its circuit's (a GFCI breaker). */
+/**
+ * GFCI protected: the device's own protection, or its circuit's (a GFCI breaker). EZD-3009: a receptacle_gfci is
+ * GFCI protected at the device with no protection field set (deviceHasGfci).
+ */
 export function gfciProtected(model: ModelDocument, d: Device): boolean {
-  if (hasGfci(d.data.attributes.protection)) return true;
+  if (deviceHasGfci(d.data.attributes)) return true;
   return hasGfci(circuitOf(model, d)?.data.attributes.protection);
 }
 

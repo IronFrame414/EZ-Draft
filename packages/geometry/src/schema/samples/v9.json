@@ -2621,6 +2621,148 @@
         },
         "closureOverride": null
       }
+    },
+    {
+      "id": "6a3009e0-0001-4e00-8a00-000000000001",
+      "type": "device",
+      "schema_version": 9,
+      "data": {
+        "geometry": {
+          "point": {
+            "x": 100,
+            "y": 40
+          },
+          "host": {
+            "kind": "wall",
+            "wallId": "aaf876ba-3f51-4bdc-a79b-74af4fe95f45",
+            "side": "left",
+            "offset": 24,
+            "height": 44
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "receptacle_gfci"
+        }
+      }
+    },
+    {
+      "id": "6a3009e0-0002-4e00-8a00-000000000002",
+      "type": "device",
+      "schema_version": 9,
+      "data": {
+        "geometry": {
+          "point": {
+            "x": 140,
+            "y": 40
+          },
+          "host": {
+            "kind": "wall",
+            "wallId": "aaf876ba-3f51-4bdc-a79b-74af4fe95f45",
+            "side": "left",
+            "offset": 64,
+            "height": 16
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "receptacle_dedicated"
+        }
+      }
+    },
+    {
+      "id": "6a3009e0-0003-4e00-8a00-000000000003",
+      "type": "device",
+      "schema_version": 9,
+      "data": {
+        "geometry": {
+          "point": {
+            "x": 200,
+            "y": 200
+          },
+          "host": {
+            "kind": "floor"
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "receptacle_floor"
+        }
+      }
+    },
+    {
+      "id": "6a3009e0-0004-4e00-8a00-000000000004",
+      "type": "device",
+      "schema_version": 9,
+      "data": {
+        "geometry": {
+          "point": {
+            "x": 180,
+            "y": 40
+          },
+          "host": {
+            "kind": "wall",
+            "wallId": "aaf876ba-3f51-4bdc-a79b-74af4fe95f45",
+            "side": "left",
+            "offset": 104,
+            "height": 66
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "wall_sconce"
+        }
+      }
+    },
+    {
+      "id": "6a3009e0-0005-4e00-8a00-000000000005",
+      "type": "device",
+      "schema_version": 9,
+      "data": {
+        "geometry": {
+          "point": {
+            "x": 240,
+            "y": 240
+          },
+          "host": {
+            "kind": "ceiling"
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "pendant"
+        }
+      }
+    },
+    {
+      "id": "6a3009e0-0006-4e00-8a00-000000000006",
+      "type": "device",
+      "schema_version": 9,
+      "data": {
+        "geometry": {
+          "point": {
+            "x": 220,
+            "y": 40
+          },
+          "host": {
+            "kind": "wall",
+            "wallId": "aaf876ba-3f51-4bdc-a79b-74af4fe95f45",
+            "side": "left",
+            "offset": 144,
+            "height": 42
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "ice_maker_box"
+        }
+      }
     }
   ]
 }

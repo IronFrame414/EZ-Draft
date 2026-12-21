@@ -116,6 +116,13 @@ export const SOLID_DEVICE_HEIGHT_IN: Readonly<Record<string, number | 'ceiling'>
   // EZD-665: as takeoff/counts.ts DEVICE_USUAL_HEIGHT_IN.
   ev_charger: 48,
   disconnect: 48,
+  // EZD-3009: as takeoff/counts.ts DEVICE_USUAL_HEIGHT_IN.
+  receptacle_gfci: 16,
+  receptacle_dedicated: 16,
+  receptacle_floor: 0,
+  wall_sconce: 66,
+  pendant: 'ceiling',
+  ice_maker_box: 42,
 };
 
 // Display only: a wall device's plate, a ceiling device's body and a fan with no blade span (schema

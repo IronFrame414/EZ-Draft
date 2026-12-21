@@ -206,6 +206,14 @@ export const DEVICE_USUAL_HEIGHT_IN: Readonly<Record<DeviceKind, number | 'ceili
   // height field are read.
   ev_charger: 48,
   disconnect: 48,
+  // EZD-3009 (assumptions EZD-3009 "Usual heights"): wall receptacles at the receptacle height, the floor receptacle at
+  // the floor, a sconce at 66", the pendant at the ceiling, the ice maker box at 42".
+  receptacle_gfci: 16,
+  receptacle_dedicated: 16,
+  receptacle_floor: 0,
+  wall_sconce: 66,
+  pendant: 'ceiling',
+  ice_maker_box: 42,
 };
 
 type Wall = Extract<ModelObject, { type: 'wall' }>;

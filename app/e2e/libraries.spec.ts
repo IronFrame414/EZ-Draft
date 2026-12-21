@@ -124,7 +124,14 @@ test.describe('EZD-131 libraries', () => {
     await expect(tid(page, 'library-inspector-empty')).toBeVisible();
     // The tab search filters the system set too.
     await tid(page, 'libraries-search').fill('recept');
-    await expect(tid(page, 'system-symbol')).toHaveText(['Duplex receptacle', '240V receptacle']);
+    // EZD-3009: the GFCI, dedicated and floor receptacles are system symbols too (symbol-key.ts, key order).
+    await expect(tid(page, 'system-symbol')).toHaveText([
+      'Duplex receptacle',
+      '240V receptacle',
+      'GFCI receptacle',
+      'Dedicated receptacle',
+      'Floor receptacle',
+    ]);
     await expect(tid(page, 'system-abbreviation')).toHaveCount(0);
   });
 

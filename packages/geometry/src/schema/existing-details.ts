@@ -140,6 +140,16 @@ export const DEVICE_KINDS = [
   // charger and the A/C and appliance disconnect, placed from the S06 device toolbar. Added enum values only.
   'ev_charger',
   'disconnect',
+  // EZD-3009 (2.5D build spec "Model data > Device and fixture" type row "Receptacle, GFCI, dedicated, switch, 3-way,
+  // dimmer, sconce, recessed, pendant, ceiling fixture, fan, ice maker box"; audit decision "Devices (reversal 3)"
+  // "Floor receptacles and similar are floor-hosted types"): the new kinds. Their discipline and the hosts each may
+  // take are in electrical/device-kinds.ts. Added enum values only, so the version stays.
+  'receptacle_gfci',
+  'receptacle_dedicated',
+  'receptacle_floor',
+  'wall_sconce',
+  'pendant',
+  'ice_maker_box',
 ] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
 
