@@ -8,22 +8,12 @@
 // EZD-1614 (AC-EZD-1614-1 "wall tile is cut around openings in the elevation"; AC-EZD-1614-2): the wall's openings are
 // cut out of that tile, and the 3D scene draws the same pieces (`wallTilePieces3d`).
 import type { CabinetFaceLayout, CabinetRow, ModelObject, Point, TileWallSide } from '../schema';
-import {
-  tileLayoutRegion,
-  tileSpecOf,
-  wallTileLayout,
-  type TileLayoutObject,
-} from '../tile/hosts';
+import { tileLayoutRegion, tileSpecOf, wallTileLayout, type TileLayoutObject } from '../tile/hosts';
 import { COMPARISON_TOLERANCE_IN } from '../tolerance';
 import { tilePieces, type TilePiece, type TilePieces, type TileSpec } from '../tile/layout';
 import { cutTileOpenings, wallTileOpenings, type TileOpening } from '../tile/openings';
-import {
-  cabinetRowMembers,
-  cabinetRunTotal,
-  objectLookup,
-  type CabinetRun,
-  type CabinetRunMember,
-} from './run';
+import { cabinetRunRowPlaces, cabinetRunViews, type CabinetRunViewMember } from './run-view';
+import { cabinetRunTotal, objectLookup, type CabinetRun, type CabinetRunMember } from './run';
 import { dot, sub } from '../vec';
 
 // Board S04's height dimensions: 34 1/2" boxes (S04 Height) under a 36" countertop top, an 18" gap, 30" uppers.
@@ -173,13 +163,14 @@ export function cabinetFaces(
   }
 }
 
+// EZD-3012a: each member stands at its own x (cabinetRunRowPlaces): a hosted member at its offset, gaps kept; a member
+// with no host just after the one before it, as before.
 function slotsOf(
-  members: CabinetRunMember[],
+  members: CabinetRunViewMember[],
   row: CabinetRow,
   bottomOf: (m: CabinetRunMember) => number,
 ): CabinetSlot[] {
-  let x = 0;
-  return members.map((m) => {
+  return members.map(({ member: m, x }) => {
     const a = m.data.attributes;
     const bottom = bottomOf(m);
     const top = row === 'base' ? a.height : bottom + a.height;
@@ -203,7 +194,6 @@ function slotsOf(
       top,
       faces,
     };
-    x += a.width;
     return slot;
   });
 }
@@ -230,13 +220,17 @@ export function cabinetRunLayout(
       ? toeKickTrim.data.attributes.height
       : CABINET_DEFAULT_TOE_KICK;
 
-  const baseMembers = cabinetRowMembers(run, 'base', lookup);
-  const base = slotsOf(baseMembers, 'base', () => toeKick);
+  const views = cabinetRunViews(objects, run.data.level);
+  const base = slotsOf(cabinetRunRowPlaces(run, 'base', objects, views), 'base', () => toeKick);
   const counterBase = base.filter((s) => !isTall(s));
   const baseTop = counterBase.reduce((h, s) => Math.max(h, s.top), 0);
   const counterTop = counterBase.length > 0 ? baseTop + CABINET_COUNTERTOP_THICKNESS : 0;
   const upperBottom = (counterBase.length > 0 ? counterTop : 0) + CABINET_BACKSPLASH_GAP;
-  const upper = slotsOf(cabinetRowMembers(run, 'upper', lookup), 'upper', () => upperBottom);
+  const upper = slotsOf(
+    cabinetRunRowPlaces(run, 'upper', objects, views),
+    'upper',
+    () => upperBottom,
+  );
 
   // The countertop covers each stretch of base boxes between tall boxes.
   const countertops: CabinetRunLayout['countertops'] = [];
