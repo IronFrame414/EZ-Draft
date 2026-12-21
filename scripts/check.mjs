@@ -17,7 +17,7 @@ import { dockerConfig, waitForDocker } from './loop/docker-wait.mjs';
 import { freePort, listenerGroups, portConfig } from './loop/free-port.mjs';
 import { sendSignal, signalLogPath } from './loop/signal-log.mjs';
 import { partArg, selectPart } from './loop/check-steps.mjs';
-import { databaseFailureText, isDatabaseStage } from './loop/failure-lines.mjs';
+import { databaseFailureText, failureBlock, isDatabaseStage } from './loop/failure-lines.mjs';
 import { LANE_DOWN_PREFIX, LANE_RETRY_LINE, STACK_DOWN, laneDatabaseCause } from './e2e/lane-database.mjs';
 import { MODE_PREFIX } from './db/db-copy.mjs';
 
@@ -27,6 +27,12 @@ const dir = path.resolve(args.find((a) => !a.startsWith('--')) ?? process.cwd())
 const logPath = path.join(dir, 'check.log');
 const failPath = path.join(dir, 'check-failures.log');
 const log = createWriteStream(logPath);
+// EZD-2210: a failed step's check-failures.log text is written as before and its failing tests (or first failure
+// lines) printed to stdout, before the CHECK FAIL line, so a failed GitHub check names them in its job log.
+function writeFailures(text) {
+  writeFileSync(failPath, text);
+  for (const l of failureBlock(text, dir)) console.log(l);
+}
 const lane = process.env.EZD_LANE ?? '0';
 const env = { ...process.env, EZD_LANE: lane, CI: process.env.CI ?? '' };
 if (lane !== '0') env.SUPABASE_WORKDIR = path.join(dir, '.lanes', `lane${lane}`); else delete env.SUPABASE_WORKDIR;
@@ -241,7 +247,7 @@ function failDown(line, r) {
   dropHeavy();
   console.log(line);
   log.write(`\n${line}\n`);
-  writeFileSync(failPath, `${line}\nstep: e2e\nfull log: ${logPath}\n\n== failure lines ==\n${line}\n\n== last lines ==\n${(r.tail || []).slice(-200).join('\n')}\n`);
+  writeFailures(`${line}\nstep: e2e\nfull log: ${logPath}\n\n== failure lines ==\n${line}\n\n== last lines ==\n${(r.tail || []).slice(-200).join('\n')}\n`);
   log.end();
   console.log(`CHECK FAIL at e2e after ${Math.round((Date.now() - t0) / 1000)}s; details: ${failPath}`);
   process.exit(1);
@@ -256,7 +262,7 @@ for (const [name, cmd, argv] of steps) {
     const d = await waitForDocker({ env, track: (g) => groups.add(g), untrack: (g) => { if (!groupAlive(g)) groups.delete(g); } });
     if (d.line) { console.log(d.line); log.write(`\n${d.line}\n`); }
     if (!d.ok) {
-      writeFileSync(failPath, databaseFailureText({ step: `${name} (Docker check before it)`, command: `${dockerConfig(env).docker} info`, logPath, first: d.line }));
+      writeFailures(databaseFailureText({ step: `${name} (Docker check before it)`, command: `${dockerConfig(env).docker} info`, logPath, first: d.line }));
       log.end();
       console.log(`CHECK FAIL at ${name} after ${Math.round((Date.now() - t0) / 1000)}s; details: ${failPath}`);
       process.exit(1);
@@ -269,7 +275,7 @@ for (const [name, cmd, argv] of steps) {
     if (!f.ok) {
       const busy = f.lines[f.lines.length - 1];
       dropHeavy();
-      writeFileSync(failPath, `step: e2e\ncommand: free port ${webPort.port} before e2e\nfull log: ${logPath}\n\n== failure lines ==\n${busy}\n`);
+      writeFailures(`step: e2e\ncommand: free port ${webPort.port} before e2e\nfull log: ${logPath}\n\n== failure lines ==\n${busy}\n`);
       log.end();
       console.log(`CHECK FAIL at e2e after ${Math.round((Date.now() - t0) / 1000)}s; details: ${failPath}`);
       process.exit(1);
@@ -288,8 +294,8 @@ for (const [name, cmd, argv] of steps) {
   if (r.dbMode) { const m = `${name}: ${r.dbMode}`; console.log(m); log.write(`\n${m}\n`); }
   console.log(`${r.code === 0 ? 'ok  ' : 'FAIL'} ${name} (${r.secs}s)`);
   if (r.code !== 0) {
-    if (isDatabaseStage(name)) writeFileSync(failPath, databaseFailureText({ step: name, command: `${cmd} ${argv.join(' ')}`, logPath, keyLines: r.keyLines || [], tail: r.tail }));
-    else writeFileSync(failPath, `step: ${name}\ncommand: ${cmd} ${argv.join(' ')}\nfull log: ${logPath}\n\n== failure lines ==\n${(r.keyLines || []).join('\n')}\n\n== last lines ==\n${r.tail.slice(-200).join('\n')}\n`);
+    if (isDatabaseStage(name)) writeFailures(databaseFailureText({ step: name, command: `${cmd} ${argv.join(' ')}`, logPath, keyLines: r.keyLines || [], tail: r.tail }));
+    else writeFailures(`step: ${name}\ncommand: ${cmd} ${argv.join(' ')}\nfull log: ${logPath}\n\n== failure lines ==\n${(r.keyLines || []).join('\n')}\n\n== last lines ==\n${r.tail.slice(-200).join('\n')}\n`);
     log.end();
     console.log(`CHECK FAIL at ${name} after ${Math.round((Date.now() - t0) / 1000)}s; details: ${failPath}`);
     process.exit(1);

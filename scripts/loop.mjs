@@ -30,7 +30,7 @@ import { TRACK as SECURITY_TRACK, readSeen, recordFixTicket, runAudit, unseen } 
 import { effectiveStatuses } from './loop/holds.mjs';
 import { BUILD_FILES } from './loop/build-files.mjs';
 import { runCheck } from './loop/check-run.mjs';
-import { createEvents, failureSummary, msToSecondEnd, oneLine, sameSecondEvents, secondOf } from './loop/failure-lines.mjs';
+import { createEvents, failureSummary, msToSecondEnd, oneLine, sameSecondEvents, secondOf, withoutBlock } from './loop/failure-lines.mjs';
 import { withImportingTests } from './loop/import-graph.mjs';
 import { changedFiles, createSelfRestart, runDryRun } from './loop/self-restart.mjs';
 import { buildOrder, phaseRank } from './loop/order.mjs';
@@ -390,6 +390,8 @@ function checkOnce(cwd, lane = 0) {
   // Past 90 min: SIGTERM, then SIGKILL 10 s later if the check is still running (audit 2026-11-23 W6).
   return runCheck({ cmd: 'node', args: [path.join(ROOT, 'scripts/check.mjs'), cwd], cwd, env: laneEnv(lane, cwd), timeoutMs: 90 * 60000, onSpawn: (p) => track(p, path.basename(cwd), false) })
     .then(({ code, out, timedOut }) => {
+      // EZD-2210: the failing-tests block check.mjs prints is taken out first, so pass, detail and summary read as before.
+      out = withoutBlock(out);
       const pass = code === 0 && /CHECK PASS/.test(out);
       events.note(`lane ${lane} check ended (${path.basename(cwd)}): ${pass ? 'pass' : 'red'}`, new Date(), path.basename(cwd));
       let detail = out.trim();
