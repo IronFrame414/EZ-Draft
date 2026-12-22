@@ -15,6 +15,7 @@ import {
   type ModelObject,
   type Point,
 } from '@ezdraft/geometry';
+import { devicePlanPoint } from '@ezdraft/geometry/electrical';
 import type { Objects } from '../model/patches';
 import { PT_TO_MODEL_IN } from '../plan/glyph-atlas';
 import { circuitDeviceIds, panelLetter } from './circuits';
@@ -126,7 +127,9 @@ export function circuitItems(
     const a = o.data.attributes;
     const c = typeof a.circuit === 'string' ? info.get(idKey(a.circuit)) : undefined;
     if (c === undefined) continue;
-    const at = o.data.geometry.point;
+    // EZD-3013: a hosted device's point is worked out from its host; one with no place draws no tag or line.
+    const at = devicePlanPoint(o, onFloor);
+    if (at === null) continue;
     const r = opts.radiusOf(a.kind);
     const dev = { id: o.id, at, r, layer: o.data.status };
     devices.set(idKey(o.id), dev);

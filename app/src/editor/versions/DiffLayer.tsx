@@ -13,6 +13,7 @@
 // Choosing a listed item fits the plan to the same outline (zoomToDiffItem).
 import { useEffect, useMemo, useRef, useSyncExternalStore, type ReactElement } from 'react';
 import { cabinetFootprints, parseStoredObject, type ModelObject, type Point } from '@ezdraft/geometry';
+import { devicePlanPoint } from '@ezdraft/geometry/electrical';
 import { resolveOpenFloor } from '../floors/floors';
 import { useChosenFloor } from '../floors/use-chosen-floor';
 import type { FloorChoice } from '../floors/floors';
@@ -52,6 +53,17 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 const isPoint = (v: unknown): v is Point =>
   isRecord(v) && typeof v.x === 'number' && typeof v.y === 'number';
+
+const parsedOf = new WeakMap<Objects, ModelObject[]>();
+function devicePointIn(objects: Objects, id: string): Point | null {
+  let all = parsedOf.get(objects);
+  if (all === undefined) {
+    all = parsed(objects);
+    parsedOf.set(objects, all);
+  }
+  const d = all.find((o) => o.type === 'device' && sameId(o.id, id));
+  return d === undefined || d.type !== 'device' ? null : devicePlanPoint(d, all);
+}
 
 function parsed(objects: Objects): ModelObject[] {
   const out: ModelObject[] = [];
@@ -101,7 +113,8 @@ export function outlinesOf(
     const g = v.data.geometry;
     const lvl = v.data.level;
     if (typeof lvl !== 'string' || !sameId(lvl, level) || !isRecord(g)) continue;
-    const p = isPoint(g.point) ? g.point : isPoint(g.center) ? g.center : null;
+    // EZD-3013: a device's plan point is worked out from its host (devicePlanPoint).
+    const p = v.type === 'device' ? devicePointIn(objects, id) : isPoint(g.point) ? g.point : isPoint(g.center) ? g.center : null;
     if (p === null) continue;
     const h = POINT_MARK_HALF_IN;
     push(id, {

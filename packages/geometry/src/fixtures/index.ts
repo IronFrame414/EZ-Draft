@@ -2,6 +2,7 @@
 export * from './fixtures';
 export * from './tile-shower';
 export * from './blocking';
+export * from './blocking-slide';
 export * from './fixture-symbol';
 export * from './wall-fixtures';
 // EZD-645: the stair's plan symbol.

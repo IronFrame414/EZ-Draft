@@ -26,6 +26,7 @@
 // nec-240-410-4.ts): NE3-173 (roof decking is not drawn, as NE3-043), NE3-185 (end-to-end under-cabinet and strip
 // lights are not drawn), NE3-193 (track rating and load: needs-fields.ts maps it to not drawn), NE3-196 (decorative
 // lighting strings are not drawn) and NE3-197 (9th; a reused or salvaged light is not marked in the model).
+import { deviceMountHeight } from '../../../electrical/device-place';
 import { fixtureOutline } from '../../../fixtures/fixtures';
 import { pointInRing } from '../../../rooms/area';
 import type { ModelDocument, ModelObject, ObjectType, Point } from '../../../schema';
@@ -38,6 +39,7 @@ import {
   circuitOf,
   codeValue,
   deviceLocation,
+  devicePoint,
   deviceRooms,
   distanceToEdge,
   isDeviceOf,
@@ -280,7 +282,8 @@ function hangingInTubZone(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const d = o as Device;
   const outlines = tubShowersInRoomsOf(ctx.model, d);
   if (outlines.length === 0) return pass;
-  const p = d.data.geometry.point;
+  const p = devicePoint(ctx.model, d);
+  if (p === null) return pass;
   if (isFan(d)) {
     const span = d.data.attributes.bladeSpan;
     if (typeof span !== 'number') return missing('blade_span');
@@ -307,8 +310,11 @@ const inDampOrWet = (o: ModelObject, ctx: RuleContext) => {
 };
 
 // NE3-172: a light inside a tub, prefab shower or tile shower outline is marked damp or wet.
-const insideTubOrShower = (o: ModelObject, ctx: RuleContext) =>
-  isLight(o) && tubShowerOutlines(ctx.model, o).some((ol) => strictlyInside((o as Device).data.geometry.point, ol));
+const insideTubOrShower = (o: ModelObject, ctx: RuleContext) => {
+  if (!isLight(o)) return false;
+  const p = devicePoint(ctx.model, o as Device);
+  return p !== null && tubShowerOutlines(ctx.model, o).some((ol) => strictlyInside(p, ol));
+};
 function dampOrWetRated(o: ModelObject): RuleOutcome {
   const rating = textOf(codeValue(o, 'luminaire_rating'));
   if (rating === null) return missing('luminaire_rating');
@@ -358,8 +364,10 @@ function storageClearance(model: ModelDocument, room: Room, p: Point): number | 
 /** The smallest storage clearance over the closets holding the light; null when a ceiling height is not known. */
 function closetClearance(model: ModelDocument, d: Device): number | null {
   let least = Infinity;
+  const p = devicePoint(model, d);
+  if (p === null) return least;
   for (const room of closetsOf(model, d)) {
-    const c = storageClearance(model, room, d.data.geometry.point);
+    const c = storageClearance(model, room, p);
     if (c === null) return null;
     least = Math.min(least, c);
   }
@@ -454,13 +462,13 @@ function underAttic(o: ModelObject, ctx: RuleContext): RuleOutcome {
 // Track is not asked (assumptions EZD-637). Its height is its own, else the ceiling's over it.
 function trackPlace(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const d = o as Device;
-  const p = d.data.geometry.point;
+  const p = devicePoint(ctx.model, d);
   const where = deviceLocation(ctx.model, d);
   if (where === 'damp' || where === 'wet') return fail({ measure: 'track_location', location: where });
   const outlines = tubShowersInRoomsOf(ctx.model, d);
-  if (outlines.length > 0 && nearest(p, outlines) <= N.tubZone + tol) return fail({ measure: 'tub_zone' });
-  let h = numberOf(d.data.attributes.height);
-  if (h === null) {
+  if (p !== null && outlines.length > 0 && nearest(p, outlines) <= N.tubZone + tol) return fail({ measure: 'tub_zone' });
+  let h = numberOf(deviceMountHeight(d));
+  if (h === null && p !== null) {
     for (const room of deviceRooms(ctx.model, d)) {
       const c = ceilingOver(ctx.model, room, p);
       if (c !== null) h = h === null ? c : Math.min(h, c);
@@ -496,6 +504,8 @@ const CABINET_BACK_REACH_IN = 3;
 function inMicrowaveCabinet(model: ModelDocument, d: Device): boolean {
   const level = (d.data as { level?: unknown }).level;
   if (typeof level !== 'string') return false;
+  const p = devicePoint(model, d);
+  if (p === null) return false;
   return model.objects.some(
     (f) =>
       f.type === 'fixture' &&
@@ -504,14 +514,14 @@ function inMicrowaveCabinet(model: ModelDocument, d: Device): boolean {
       f.data.attributes.kind === 'microwave' &&
       MICROWAVE_CABINET_MOUNTS.has(f.data.attributes.mount ?? '') &&
       upperBoxFootprintsOver(fixtureOutline(f.data), level, model.objects, CABINET_BACK_REACH_IN).some((fp) =>
-        pointInRing(d.data.geometry.point, fp),
+        pointInRing(p, fp),
       ),
   );
 }
 function tamperResistant(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const d = o as Device;
   if (yesNo(d, 'tamper_resistant') !== false) return pass;
-  const h = d.data.attributes.height;
+  const h = deviceMountHeight(d);
   if (typeof h === 'number' && h > N.trExemptAbove + tol) return pass;
   const c: Circuit | null = circuitOf(ctx.model, d);
   if (c?.data.attributes.dedicated === true) return pass;

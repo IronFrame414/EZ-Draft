@@ -26,6 +26,7 @@ import {
   type RuleTrigger,
   type RuleType,
 } from '@ezdraft/geometry';
+import { devicePlanPoint } from '@ezdraft/geometry/electrical';
 import { RULES as GEOMETRY_RULES } from '@ezdraft/geometry/code-check/rules/nec-240-410-2';
 import type { CodeEdition } from '../../code-edition/editions';
 import {
@@ -251,8 +252,11 @@ const devicesOn = (c: Circuit, index: ModelIndex): Device[] =>
 // A device sits in a wall when its point lies within the wall's thickness of its centerline (plus 1 in. of reach, as
 // R3-016 counts boxes in a wall) along the wall's length, on the same floor.
 const WALL_REACH_IN = 1;
-function wallsAt(p: Point, level: string, index: ModelIndex): WallObject[] {
+// EZD-3013: a device's plan point is worked out from its host (devicePlanPoint); a device with none is in no wall.
+const placeOf = (d: Device, index: ModelIndex): Point | null => devicePlanPoint(d, index.model.objects);
+function wallsAt(p: Point | null, level: string, index: ModelIndex): WallObject[] {
   const out: WallObject[] = [];
+  if (p === null) return out;
   for (const w of index.model.objects) {
     if (w.type !== 'wall' || isDemo(w) || lower(w.data.level) !== lower(level)) continue;
     const n = leftNormal(w);
@@ -314,7 +318,8 @@ function distanceToPolygon(p: Point, ring: readonly Point[]): number {
 // NE3-086 (Settled row 3): a New cabinet box or countertop now covers a device's point: the point lies in its plan
 // outline, or within the wall's reach behind it (a cabinet's back edge sits at the wall face, the box in the wall).
 const COVER_REACH_IN = 6;
-function coveredByNewWork(p: Point, level: string, index: ModelIndex): boolean {
+function coveredByNewWork(p: Point | null, level: string, index: ModelIndex): boolean {
+  if (p === null) return false;
   const objects = index.model.objects;
   for (const o of objects) {
     if (o.type !== 'countertop_piece' || !isNew(o) || lower(o.data.level) !== lower(level)) continue;
@@ -418,7 +423,12 @@ function luminaireWeight(o: ModelObject): Outcome {
 
 // NE3-081 (Settled row 2): a receptacle whose point lies on no wall line is a floor receptacle: listed floor box.
 const isFloorReceptacle = (o: ModelObject, ctx: RuleContext) =>
-  isDevice(o) && RECEPTACLE_KINDS.includes(kindOf(o) ?? '') && wallsAt(o.data.geometry.point, o.data.level, ix(ctx)).length === 0;
+  isDevice(o) &&
+  RECEPTACLE_KINDS.includes(kindOf(o) ?? '') &&
+  // EZD-3013: a wall or run-side host is never a floor box.
+  o.data.geometry.host?.kind !== 'wall' &&
+  o.data.geometry.host?.kind !== 'run_side' &&
+  wallsAt(placeOf(o, ix(ctx)), o.data.level, ix(ctx)).length === 0;
 
 // NE3-082 (Settled row 2): a new ceiling light in a Kitchen, Living or Bedroom room needs a fan-rated box. The room
 // with no type is asked for its type.
@@ -453,7 +463,7 @@ function abandoned(o: ModelObject, ctx: RuleContext): Outcome {
   for (const d of boxes) {
     const answer = codeText(d, 'abandoned_box');
     if (answer === undefined) return missing(NEED.abandonedBox);
-    if (answer === 'blank_cover' && coveredByNewWork(d.data.geometry.point, d.data.level, index)) buried += 1;
+    if (answer === 'blank_cover' && coveredByNewWork(placeOf(d, index), d.data.level, index)) buried += 1;
   }
   return buried === 0 ? PASS : fail({ boxes: buried });
 }
@@ -471,7 +481,7 @@ function nmProhibited(o: ModelObject, ctx: RuleContext): Outcome {
     if (value === 'damp' || value === 'wet') return fail({ location: value });
   }
   for (const d of devicesOn(o as Circuit, index)) {
-    for (const w of wallsAt(d.data.geometry.point, d.data.level, index)) {
+    for (const w of wallsAt(placeOf(d, index), d.data.level, index)) {
       if (hasStudLayer(w)) continue;
       const masonry = codeYesNo(w, 'masonry_wall');
       if (masonry === undefined) return missingAt(NEED.masonryWall, w);

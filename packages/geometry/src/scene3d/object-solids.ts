@@ -6,7 +6,10 @@
 // alone (and its sibling code-object-solids.ts, EZD-663, which also imports types alone), so it puts no module into
 // the editor's first download. The few rules it shares with other modules (the
 // cabinet rows' heights, the run's front side, the shower's sides, a device's usual height) are worked here from the
-// same sources and pinned to those modules by object-solids.test.ts.
+// same sources and pinned to those modules by object-solids.test.ts. EZD-3013: a hosted device's plan point is the
+// one exception, read from electrical/device-place.ts; only lazy parts and workers import this module.
+import { devicePlanPoint } from '../electrical/device-place';
+import type { DeviceData, ModelObject } from '../schema';
 import type { Point } from '../schema/common';
 import type { FixtureKind } from '../schema/fixture';
 import type { BeamBox, Vec3 } from './ceiling-mesh';
@@ -450,7 +453,13 @@ export function objectSolids(
         slab: null,
       });
     } else if (o.type === 'device') {
-      const point = pt(d.geometry?.point);
+      // EZD-3013: a wall or run-side device stands at the plan point worked out from its host (devicePlanPoint), its
+      // plate at the host's height; a floor, ceiling or unhosted device at its stored point.
+      const host = (d.geometry as { host?: { kind?: unknown; height?: unknown } } | undefined)?.host;
+      const hosted = host?.kind === 'wall' || host?.kind === 'run_side';
+      const point = hosted
+        ? devicePlanPoint(o as unknown as { data: DeviceData }, objects as unknown as readonly ModelObject[])
+        : pt(d.geometry?.point);
       const usual = SOLID_DEVICE_HEIGHT_IN[String(a.kind)];
       if (point === null || usual === undefined) continue;
       const east = { x: 1, y: 0 };
@@ -464,7 +473,7 @@ export function objectSolids(
         box = quadBox(rect(point, east, span, span), ceiling - drop, ceiling);
       } else {
         // A wall device's plate is centred on its stored height, or its usual one.
-        const h = num(a.height) ?? usual;
+        const h = (hosted ? num(host?.height) : null) ?? num(a.height) ?? usual;
         const p = DEVICE_PLATE_IN;
         box = quadBox(rect(point, east, p.width, p.width), h - p.height / 2, h + p.height / 2);
       }

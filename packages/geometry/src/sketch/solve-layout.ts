@@ -10,9 +10,15 @@
 //     dimension.
 //   - A loop whose written dimensions cannot close is listed as a conflict naming them. No length is changed to close
 //     it: the loop is left open where it does not meet.
+// EZD-3154 (spec "Starting a model" item 2; AC-EZD-3154-1, -2): a scan drawn to scale gives the solver the underlay's
+// scale. Then a wall with no written dimension that the loops do not fix is its drawn length times that scale and is
+// marked measured, not listed as missing; a written wall whose length differs from its scaled drawn length by more
+// than the company's measurement tolerance is listed for review (scale_mismatch) with both values, and keeps the
+// written length unless the user picked the measured one (useMeasured).
 // Openings keep their wall and their share of its length. Pure and deterministic (input order decides every tie):
 // no AI, no database, no zod. The input type mirrors app/src/lib/sketch/sketch-read.ts (SketchLayout), which this
 // package cannot import. Pixels count from the image's top-left with y down; the solved plan has y up.
+import { formatLength } from '../length';
 import type { Point } from '../schema/common';
 
 export type SketchSolveCorner = { id: string; x: number; y: number };
@@ -29,14 +35,26 @@ export type SketchSolveDimension = {
   inches: number | null;
   measures: { wall: string } | { from: string; to: string };
 };
+/** EZD-3154: the scale of a scan drawn to scale. */
+export type SketchSolveScale = {
+  /** Real inches per drawn pixel (the underlay's calibration). */
+  inchesPerPixel: number;
+  /** A written length further than this (in) from its scaled drawn length is listed for review. */
+  toleranceIn: number;
+  /** Walls whose measured length the user picked over the written one. */
+  useMeasured?: readonly string[];
+};
+
 export type SketchSolveInput = {
   corners: readonly SketchSolveCorner[];
   walls: readonly SketchSolveWall[];
   openings: readonly SketchSolveOpening[];
   dimensions: readonly SketchSolveDimension[];
+  /** EZD-3154: given for a scan drawn to scale; a hand sketch has none. */
+  scale?: SketchSolveScale;
 };
 
-export type SketchLengthSource = 'written' | 'computed' | 'estimated';
+export type SketchLengthSource = 'written' | 'computed' | 'estimated' | 'measured';
 
 /** A solved wall: its inside-face line from its `from` corner, in inches. `dimension` is the written text it took. */
 export type SolvedSketchWall = {
@@ -63,14 +81,23 @@ export type SolvedSketchOpening = {
 export type SketchUnresolved =
   | { kind: 'missing_dimension'; wall: string }
   | { kind: 'conflict'; walls: string[]; dimensions: string[] }
-  | { kind: 'unplaced_dimension'; dimension: string };
+  | { kind: 'unplaced_dimension'; dimension: string }
+  // EZD-3154: a written length that differs from the scaled drawn length; `use` is the one the wall takes.
+  | {
+      kind: 'scale_mismatch';
+      wall: string;
+      text: string;
+      writtenIn: number;
+      measuredIn: number;
+      use: 'written' | 'measured';
+    };
 
 export type SolvedSketchLayout = {
   corners: { id: string; at: Point }[];
   walls: SolvedSketchWall[];
   openings: SolvedSketchOpening[];
   unresolved: SketchUnresolved[];
-  /** The median inches-per-pixel of the written walls; null when no wall is written. */
+  /** The median inches-per-pixel of the written walls (EZD-3154: the given scale); null when neither is known. */
   inchesPerPixel: number | null;
 };
 
@@ -191,9 +218,32 @@ export function solveSketchLayout(input: SketchSolveInput): SolvedSketchLayout {
     const w = written[i];
     if (w && drawnPx[i]! > 0) ratios.push(w.inches / drawnPx[i]!);
   });
-  const inchesPerPixel = median(ratios);
+  const toScale = input.scale ?? null;
+  const inchesPerPixel = toScale ? toScale.inchesPerPixel : median(ratios);
   const estimateOf = (i: number): number =>
     drawnPx[i]! * (inchesPerPixel ?? SKETCH_FALLBACK_INCHES_PER_PIXEL);
+
+  // EZD-3154: written lengths checked against the scale; a picked measured length replaces the written one.
+  const pickedMeasured = walls.map(() => false);
+  if (toScale) {
+    const picked = new Set(toScale.useMeasured ?? []);
+    walls.forEach((w, i) => {
+      const wr = written[i];
+      if (!wr) return;
+      const measuredIn = estimateOf(i);
+      if (Math.abs(wr.inches - measuredIn) <= toScale.toleranceIn) return;
+      const use = picked.has(w.id) ? 'measured' : 'written';
+      if (use === 'measured') pickedMeasured[i] = true;
+      unresolved.push({
+        kind: 'scale_mismatch',
+        wall: w.id,
+        text: wr.text,
+        writtenIn: wr.inches,
+        measuredIn,
+        use,
+      });
+    });
+  }
 
   // Spanning forest by breadth-first walk in input order; each wall off the tree closes one loop.
   const wallsAt = new Map<string, number[]>();
@@ -250,8 +300,13 @@ export function solveSketchLayout(input: SketchSolveInput): SolvedSketchLayout {
 
   // Lengths: written first; then what the loops fix; then the fewest estimates, in input order, until the loops
   // fix the rest. A wall the loops could not fix from the written lengths alone is estimated.
-  const lengths: (number | null)[] = walls.map((_, i) => written[i]?.inches ?? null);
-  const source: SketchLengthSource[] = walls.map((_, i) => (written[i] ? 'written' : 'estimated'));
+  const lengths: (number | null)[] = walls.map((_, i) =>
+    pickedMeasured[i] ? estimateOf(i) : (written[i]?.inches ?? null),
+  );
+  const unwritten: SketchLengthSource = toScale ? 'measured' : 'estimated';
+  const source: SketchLengthSource[] = walls.map((_, i) =>
+    pickedMeasured[i] ? 'measured' : written[i] ? 'written' : unwritten,
+  );
   const inLoop = new Set<number>();
   for (const cy of cycles) for (const j of cy.keys()) inLoop.add(j);
   let firstPass = true;
@@ -310,7 +365,7 @@ export function solveSketchLayout(input: SketchSolveInput): SolvedSketchLayout {
     }
     const miss = Math.hypot(rx, ry);
     if (miss <= SKETCH_CLOSE_TOLERANCE_IN) continue;
-    const loopWritten = [...cy.keys()].filter((j) => source[j] === 'written');
+    const loopWritten = [...cy.keys()].filter((j) => source[j] === 'written' || pickedMeasured[j]);
     let named = loopWritten.filter(
       (j) => Math.abs(dirs[j]!.x * rx + dirs[j]!.y * ry) / miss > 1e-6,
     );
@@ -318,7 +373,7 @@ export function solveSketchLayout(input: SketchSolveInput): SolvedSketchLayout {
     unresolved.push({
       kind: 'conflict',
       walls: named.map((j) => walls[j]!.id),
-      dimensions: named.map((j) => written[j]!.text),
+      dimensions: named.map((j) => (pickedMeasured[j] ? formatLength(lengths[j]!, 16) : written[j]!.text)),
     });
   }
 
@@ -350,7 +405,7 @@ export function solveSketchLayout(input: SketchSolveInput): SolvedSketchLayout {
       to: { x: from.x + dirs[i]!.x * l, y: from.y + dirs[i]!.y * l },
       lengthIn: l,
       source: source[i]!,
-      dimension: written[i]?.text ?? null,
+      dimension: pickedMeasured[i] ? null : (written[i]?.text ?? null),
     };
   });
   const openings: SolvedSketchOpening[] = input.openings.flatMap((o) => {

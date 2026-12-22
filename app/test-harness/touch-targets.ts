@@ -11,6 +11,9 @@ export const TOUCH_TARGET_SETTLE_MS = 5000;
 export interface TouchTargetOptions {
   // The bounded wait for the region to stop moving, in ms (TOUCH_TARGET_SETTLE_MS when left out).
   settleMs?: number;
+  // EZD-2213: scroll the region into view first, in the same browser call as the check (one call per region of a
+  // long list instead of two). Left out, the region is checked where it is.
+  scrollIntoView?: ScrollIntoViewOptions;
 }
 
 export async function expectTouchTargets(
@@ -20,8 +23,10 @@ export async function expectTouchTargets(
 ): Promise<number> {
   void page;
   const settleMs = options.settleMs ?? TOUCH_TARGET_SETTLE_MS;
+  const scroll = options.scrollIntoView ?? null;
   const result = await root.evaluate(
-    async (rootEl, { selector, settleMs }) => {
+    async (rootEl, { selector, settleMs, scroll }) => {
+      if (scroll !== null) rootEl.scrollIntoView(scroll);
       // EZD-2092: a menu or dialog still moving into place, or a notice still fading over a control, read as
       // "outside viewport" or "covered" when measured once. The region is judged only after it has stopped
       // moving: no running animation or transition in it (or on an element that holds it, or on whatever lies
@@ -217,7 +222,7 @@ export async function expectTouchTargets(
       }
       return { failures, checked, unsettled: '' };
     },
-    { selector: TOUCH_TARGET_SELECTOR, settleMs },
+    { selector: TOUCH_TARGET_SELECTOR, settleMs, scroll },
   );
   if (result.unsettled) throw new Error(`touch targets: ${result.unsettled}`);
   expect(result.failures, 'touch targets').toEqual([]);

@@ -63,6 +63,7 @@ import {
   gfciProtected,
   isDeviceOf,
   isFixtureOf,
+  devicePoint,
   isNew,
   live,
   numberOf,
@@ -691,7 +692,8 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 export function alarmClearance(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const d = o as Device;
-  const p = d.data.geometry.point;
+  const p = devicePoint(ctx.model, d);
+  if (p === null) return pass;
   const required = N.alarmClearanceIn;
   let register = Infinity;
   for (const h of ctx.model.objects)
@@ -706,8 +708,10 @@ export function alarmClearance(o: ModelObject, ctx: RuleContext): RuleOutcome {
   for (const f of ctx.model.objects) {
     if (!isCeilingFan(f) || !live(f) || !sameLevel(f, d)) continue;
     const fan = f as Device;
+    const q = devicePoint(ctx.model, fan);
+    if (q === null) continue;
     if (
-      !roomsAt(ctx.model, fan.data.geometry.point, fan).some((r) =>
+      !roomsAt(ctx.model, q, fan).some((r) =>
         rooms.some((x) => sameId(x.id, r.id)),
       )
     )
@@ -717,7 +721,6 @@ export function alarmClearance(o: ModelObject, ctx: RuleContext): RuleOutcome {
       unset = true;
       continue;
     }
-    const q = fan.data.geometry.point;
     blade = Math.min(blade, Math.hypot(q.x - p.x, q.y - p.y) - span / 2);
   }
   if (blade < required - tol)

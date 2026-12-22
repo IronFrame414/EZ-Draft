@@ -9,10 +9,19 @@ import { pointInRing } from '../../../rooms/area';
 import type { ModelDocument, ModelObject, Point } from '../../../schema';
 import { COMPARISON_TOLERANCE_IN } from '../../../tolerance';
 import { deviceHasGfci } from '../../../electrical/device-kinds';
+import { devicePlanPoint } from '../../../electrical/device-place';
 
 export const tol = COMPARISON_TOLERANCE_IN;
 
 export type Device = Extract<ModelObject, { type: 'device' }>;
+
+/**
+ * EZD-3013: a device's place in plan, worked out from its host (electrical/device-place.ts devicePlanPoint). Null
+ * when its host wall or run is not in the model and it stores no point; the rules skip such a device.
+ */
+export const devicePoint = (model: ModelDocument, d: Device): Point | null =>
+  devicePlanPoint(d, model.objects);
+const inRing = (p: Point | null, ring: readonly Point[]) => p !== null && pointInRing(p, ring);
 export type Room = Extract<ModelObject, { type: 'room' }>;
 export type Circuit = Extract<ModelObject, { type: 'circuit' }>;
 type Fixture = Extract<ModelObject, { type: 'fixture' }>;
@@ -124,7 +133,10 @@ export function roomsAt(model: ModelDocument, p: Point, self: ModelObject): Room
   return onLevel.filter((r) => distanceToEdge(p, r.data.geometry.boundary) <= best + tol);
 }
 
-export const deviceRooms = (model: ModelDocument, d: Device): Room[] => roomsAt(model, d.data.geometry.point, d);
+export const deviceRooms = (model: ModelDocument, d: Device): Room[] => {
+  const p = devicePoint(model, d);
+  return p === null ? [] : roomsAt(model, p, d);
+};
 
 // EZD-670 (Q-0791; vault/build/assumptions/EZD-670.md Settled "Porch or lanai location"): a Porch or lanai room is
 // outdoors (NE2-047, NE2-061) and damp, not wet (NE3-151 names receptacles under roofed porches and lanais).
@@ -246,7 +258,7 @@ export function switchLeg(model: ModelDocument, sw: Device): Leg | null {
   if (zone === undefined) return null;
   const devices = model.objects.filter(
     (o): o is Device =>
-      isDeviceOf(LEG_KINDS)(o) && live(o) && sameLevel(o, zone) && pointInRing(o.data.geometry.point, zone.data.geometry.boundary),
+      isDeviceOf(LEG_KINDS)(o) && live(o) && sameLevel(o, zone) && inRing(devicePoint(model, o), zone.data.geometry.boundary),
   );
   return { zone, devices };
 }

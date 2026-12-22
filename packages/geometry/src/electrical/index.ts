@@ -8,3 +8,5 @@ export * from './drawn-loads';
 export * from './device-kinds';
 // EZD-3022: each device kind's default mounting height, from the project's Defaults.
 export * from './mounting';
+// EZD-3013: a device's place in plan and its mount height, worked out from its host.
+export * from './device-place';

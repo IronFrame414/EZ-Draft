@@ -4,12 +4,18 @@
 // read. The photo is checked and shrunk by the Assistant's photo worker (loaded on first use), sent as a panel_photo
 // source_file (pin-photo.ts), and POST /api/projects/[id]/panel-read starts the ai_read job. The job's progress
 // arrives on the project channel (job.progress); the job is fetched when it finishes, once when the channel is ready
-// (a read that finished before the subscription) and after each resync. No timers. Browser only.
+// (a read that finished before the subscription) and after each resync. Browser only.
+// EZD-2213 (AC-EZD-2213-1, AC-EZD-2213-5; docs/architecture.md "Missed messages (EZD-2201)"): the Realtime server's
+// broadcast stream stops at a tenant rebalance while the channel stays joined, so the job's finish message can be
+// lost with no resync to follow (release check run 50943699635: the dialog never showed the read). The job is also
+// read after each quiet stretch on the bounded schedule of lib/jobs/quiet-reads.ts, as watchJob does; each message
+// about the job restarts the wait, and the reads stop once the read has its answer. Push stays the primary path.
 import {
   panelReadOutputSchema,
   type PanelRead,
   type PanelReadOutput,
 } from '../../lib/electrical/panel-read';
+import { quietReads } from '../../lib/jobs/quiet-reads';
 import type { ProjectHandle } from '../../lib/realtime/hub';
 import { uploadPinPhoto, type PhotoAttempt } from '../inspector/pin-photo';
 
@@ -84,17 +90,21 @@ export function waitForPanelRead<R extends PanelRead>(
         (out) => {
           if (out === null || settled) return;
           settled = true;
+          quiet.stop();
           for (const off of offs) off();
           resolve(out);
         },
         () => {
-          // A failed fetch is ignored: the next event or resync fetches again.
+          // A failed fetch is ignored: the next event, resync or quiet read fetches again.
         },
       );
     };
+    const quiet = quietReads(check);
     offs.push(
       channel.on('job.progress', (p) => {
-        if (p.jobId === jobId && (p.status === 'done' || p.status === 'failed')) check();
+        if (p.jobId !== jobId) return;
+        quiet.heard();
+        if (p.status === 'done' || p.status === 'failed') check();
       }),
       channel.onResync(() => check()),
     );

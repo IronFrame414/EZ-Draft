@@ -20,9 +20,9 @@ import {
   blockingHostUpdates,
   blockingOutline,
   isBlockingFlagged,
-  slideBlocking,
   type BlockingObject,
 } from './blocking';
+import { slideBlocking } from './blocking-slide';
 
 const F1 = '00000000-0000-4000-8000-0000000000f1';
 const W1 = '00000000-0000-4000-8000-0000000000a1';

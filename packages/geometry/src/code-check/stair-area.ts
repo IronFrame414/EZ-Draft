@@ -3,6 +3,7 @@
 // stair. The area a stair's light and bottom switch may be in is the stair outline (bottom nosing to top riser) and the
 // rooms holding the stair; floors are not linked, so the top of the flight is not read. The walking surface beside a
 // point is the tread nearest it along the flight. Pure; shared by the app's Florida Residential rules and the NEC rules.
+import { devicePlanPoint } from '../electrical/device-place';
 import { stairOutline, type StairObject } from '../fixtures/stair-drawing';
 import { pointInRing } from '../rooms/area';
 import type { ModelDocument, ModelObject, Point } from '../schema';
@@ -15,7 +16,9 @@ const levelOf = (o: ModelObject): string | null => {
   const l = (o.data as { level?: unknown }).level;
   return typeof l === 'string' ? lower(l) : null;
 };
-const pointOf = (o: ModelObject): Point | null => {
+// EZD-3013: a device's point is its place in plan, worked out from its host.
+const pointOf = (o: ModelObject, objects: readonly ModelObject[]): Point | null => {
+  if (o.type === 'device') return devicePlanPoint(o, objects);
   const p = (o.data as { geometry?: { point?: unknown } }).geometry?.point as Point | undefined;
   return p !== undefined && typeof p.x === 'number' && typeof p.y === 'number' ? p : null;
 };
@@ -52,7 +55,7 @@ export function stairRooms(model: ModelDocument, stair: StairObject): Room[] {
 
 /** The object (a light, a switch) stands on the stair's floor inside its outline or in a room holding it. */
 export function inStairArea(model: ModelDocument, stair: StairObject, o: ModelObject): boolean {
-  const p = pointOf(o);
+  const p = pointOf(o, model.objects);
   if (p === null || levelOf(o) !== levelOf(stair)) return false;
   if (pointInRing(p, stairOutline(stair))) return true;
   return stairRooms(model, stair).some((r) => pointInRing(p, r.data.geometry.boundary));

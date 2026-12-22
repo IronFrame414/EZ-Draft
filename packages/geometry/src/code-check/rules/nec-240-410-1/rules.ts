@@ -57,6 +57,7 @@ import {
   isBathroom,
   isDeviceOf,
   isNew,
+  devicePoint,
   isReceptacle,
   live,
   numberOf,
@@ -321,12 +322,15 @@ const thicknessOf = (w: Wall): number => {
   const t = (w.data.attributes as { thickness?: unknown }).thickness;
   return typeof t === 'number' && Number.isFinite(t) ? t : 0;
 };
-export function onWall(w: Wall, d: Device): boolean {
+export function onWall(model: ModelDocument, w: Wall, d: Device): boolean {
   if (!sameLevel(w, d)) return false;
-  return distanceToSegment(d.data.geometry.point, w.data.geometry.start, w.data.geometry.end) <= thicknessOf(w) + WALL_REACH_IN;
+  // EZD-3013: the device's place is worked out from its host; one with no place is on no wall.
+  const p = devicePoint(model, d);
+  if (p === null) return false;
+  return distanceToSegment(p, w.data.geometry.start, w.data.geometry.end) <= thicknessOf(w) + WALL_REACH_IN;
 }
 const wallsOf = (model: ModelDocument, d: Device): Wall[] =>
-  model.objects.filter((o): o is Wall => o.type === 'wall' && live(o) && onWall(o, d));
+  model.objects.filter((o): o is Wall => o.type === 'wall' && live(o) && onWall(model, o, d));
 
 /** The electric utility point serving a fixture (EZD-630 Settled "Which circuit an appliance or HVAC unit is on"). */
 const electricPointOf = (model: ModelDocument, f: ModelObject): UtilityPoint | null =>
@@ -514,7 +518,7 @@ function fourWire(o: ModelObject, ctx: RuleContext): RuleOutcome {
 
 // NE3-041: a wall holding a New device is asked its framing; metal studs need bushings and plates (a Checklist item).
 const wallWithNewDevice = (o: ModelObject, ctx: RuleContext): boolean =>
-  o.type === 'wall' && live(o) && ctx.model.objects.some((d) => newDevice(d) && onWall(o, d));
+  o.type === 'wall' && live(o) && ctx.model.objects.some((d) => newDevice(d) && onWall(ctx.model, o, d));
 function metalStuds(o: ModelObject): RuleOutcome {
   const f = textOf(codeValue(o, 'framing_material'));
   if (f === null) return missing('framing_material');

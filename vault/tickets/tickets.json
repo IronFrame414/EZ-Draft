@@ -32414,6 +32414,30 @@
    "acs_source": "overwatch 2026-12-21 (release PR #102: sheet-viewport-3d.spec.ts:48 fails on every GitHub run)"
   },
   {
+   "id": "EZD-2212",
+   "phase": 10,
+   "title": "Fix: the editor first load sits at its 480,000-byte limit, so each ticket that adds a little editor code loses a try",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-22 (vault/build/loop.log; Attempt 1 notes in vault/plans/EZD-3017.md and vault/plans/EZD-3154.md). develop sits at the edge of the editor first-load limit that e2e/ezd-2080-editor-room.spec.ts:54 (EZD-2080 R1) enforces: 480,000 compressed bytes before any input. Three tickets in one day hit it after merging newer develop: EZD-3024 (needed the editor-budget fix 01674fb16 to merge), EZD-3017 (model chain; 480,056 bytes, 56 over; try 1 lost at 01:53Z, the only failure of 1,490 tests) and EZD-3154 (480,105 bytes; try 1 lost at 02:37Z). The size does not vary between runs, so this is not a flaky test; each ticket that adds a few bytes to the editor page loses a 40-minute check and a try. The limit is right and stays (Josh, Q-0814; CLAUDE.md rule 11; docs/architecture.md, Machine checks, Page size and loading rules). The fix is room under it. Files: the editor route and its first-load imports (app/src/editor/, app/src/lazy/), scripts/perf/js-contents.mjs, e2e/ezd-2080-editor-room.spec.ts (not to be edited).",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2212-1",
+    "AC-EZD-2212-2",
+    "AC-EZD-2212-3",
+    "AC-EZD-2212-4",
+    "AC-EZD-2212-5",
+    "AC-EZD-2212-6"
+   ],
+   "acs_source": "overwatch 2026-12-22 (EZD-3024, EZD-3017 and EZD-3154 hit the editor first-load limit)"
+  },
+  {
    "id": "EZD-3001",
    "phase": 59,
    "title": "Sample kitchen fixture model",

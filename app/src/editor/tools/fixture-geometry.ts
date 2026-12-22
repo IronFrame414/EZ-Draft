@@ -28,6 +28,7 @@ import {
   type UtilityPointObject,
   type UtilityToMove,
 } from '@ezdraft/geometry';
+import { devicePlanPoint } from '@ezdraft/geometry/electrical';
 import { idKey } from '../shared/ids';
 import { isFuelKind } from './fuel-kinds';
 
@@ -328,11 +329,14 @@ export function utilitiesToMove(
       if (serves === undefined || serves === null || idKey(serves) !== idKey(f.id)) continue;
       const prior = was.get(idKey(d.id));
       if (prior === undefined || prior.type !== 'device') continue;
-      if (!pointsEqual(prior.data.geometry.point, d.data.geometry.point)) continue;
+      // EZD-3013: the disconnect's plan point before and after (devicePlanPoint), worked out from its host.
+      const was0 = devicePlanPoint(prior, before);
+      const now = devicePlanPoint(d, after);
+      if (was0 === null || now === null || !pointsEqual(was0, now)) continue;
       utilities.push({
         pointId: d.id,
         kind: 'disconnect',
-        distance: distanceToOutline(d.data.geometry.point, ring),
+        distance: distanceToOutline(now, ring),
       });
     }
     if (utilities.length > 0) out.push({ fixtureId: f.id, utilities });

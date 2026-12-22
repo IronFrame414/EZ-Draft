@@ -87,8 +87,10 @@ async function expectAllTouchTargets(page: Page, root: Locator): Promise<number>
   let checked = 0;
   for (let i = 0; i < regions; i++) {
     const region = page.locator(`[${REGION_ATTR}="${i}"]`);
-    await region.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
-    checked += await expectTouchTargets(page, region);
+    // EZD-2213: scrolled into view by the check itself, one browser call per region (a list of about 145 rows).
+    checked += await expectTouchTargets(page, region, {
+      scrollIntoView: { block: 'center', inline: 'nearest' },
+    });
   }
   expect(checked, 'every control was checked').toBe(total);
   return checked;
@@ -447,17 +449,38 @@ test.describe('EZD-2003 touch targets of at least 44 px on iPad', () => {
     }
   });
 
+  // EZD-2213 (AC-EZD-2213-3): these three tests were one ("EZD-2003 Cabinets: the run header, tile bar, box menu,
+  // inspectors, pickers and schedule are at least 44 px @ipad"), which ran out its 60 s on GitHub (run 50993602415).
+  // Not the EZD-2203 race: in its trace every touch-target check settled in 0.05 to 0.4 s (the limit is 5 s) and none
+  // reported "did not stop moving". The time went on work: EZD-3031 (2026-12-21) grew the generic catalog line from
+  // about 40 items to about 145, and the box item picker's list is checked row by row (one scroll and one check per
+  // row, about 0.24 s each there), which took 35.8 s of the 60. Split, the three keep every assertion and step of the
+  // one test, in its order; each opens the same seeded run.
+  const openCabinets = async (page: Page, signInAs: (email: string) => Promise<unknown>) => {
+    const { ids: project, user } = await editor([...EDITOR, 'export'], true);
+    await signInAs(user.email);
+    await openReady(page, project.P1);
+    const ids = await seedRun(page);
+    await saved(page);
+    await page.keyboard.press('c');
+    await expect(tid(page, 'cabinet-run-name')).toHaveText('Back wall run');
+    return ids;
+  };
+  // The box inspector of SB36, its Item row a button once the catalog has loaded.
+  const openBoxInspector = async (page: Page, ids: Record<string, string>) => {
+    await elevationBox(page, ids.SB36!).click();
+    await expect(tid(page, 'box-inspector-title')).toHaveText('SB36 · Sink base');
+    await expect(tid(page, 'box-inspector-schedule')).toBeVisible();
+    // The Item row turns into a button when the catalog has loaded; counting before that and checking after it
+    // found one control more than was counted (EZD-669 gate runs). Wait for it, so it is counted and checked.
+    await expect(page.locator('button[data-testid="box-inspector-item"]')).toBeVisible();
+  };
+
   test(
-    'EZD-2003 Cabinets: the run header, tile bar, box menu, inspectors, pickers and schedule are at least 44 px @ipad',
+    'EZD-2003 Cabinets: the run header, tile bar, box menu, box inspector and swap list are at least 44 px @ipad',
     { tag: ['@ipad'] },
     async ({ page, signInAs }) => {
-      const { ids: project, user } = await editor([...EDITOR, 'export'], true);
-      await signInAs(user.email);
-      await openReady(page, project.P1);
-      const ids = await seedRun(page);
-      await saved(page);
-      await page.keyboard.press('c');
-      await expect(tid(page, 'cabinet-run-name')).toHaveText('Back wall run');
+      const ids = await openCabinets(page, signInAs);
 
       // The run header: run name, elevation picker, fit chip, Auto-fill.
       await expect(tid(page, 'cabinet-elevation-picker')).toBeVisible();
@@ -485,12 +508,7 @@ test.describe('EZD-2003 touch targets of at least 44 px on iPad', () => {
       await expect(tid(page, 'cabinet-menu')).toHaveCount(0);
 
       // The box inspector: status, size fields, face segments, item, finish, Swap and Schedule; then the swap list.
-      await elevationBox(page, ids.SB36!).click();
-      await expect(tid(page, 'box-inspector-title')).toHaveText('SB36 · Sink base');
-      await expect(tid(page, 'box-inspector-schedule')).toBeVisible();
-      // The Item row turns into a button when the catalog has loaded; counting before that and checking after it
-      // found one control more than was counted (EZD-669 gate runs). Wait for it, so it is counted and checked.
-      await expect(page.locator('button[data-testid="box-inspector-item"]')).toBeVisible();
+      await openBoxInspector(page, ids);
       expect(await expectAllTouchTargets(page, tid(page, 'box-inspector'))).toBeGreaterThanOrEqual(
         8,
       );
@@ -498,6 +516,15 @@ test.describe('EZD-2003 touch targets of at least 44 px on iPad', () => {
       await expect(tid(page, 'box-inspector-swap-item').first()).toBeVisible();
       await expectAllTouchTargets(page, tid(page, 'box-inspector'));
       await tid(page, 'box-inspector-swap').click();
+    },
+  );
+
+  test(
+    'EZD-2003 Cabinets: the box item catalog picker (close, categories and every item) is at least 44 px @ipad',
+    { tag: ['@ipad'] },
+    async ({ page, signInAs }) => {
+      const ids = await openCabinets(page, signInAs);
+      await openBoxInspector(page, ids);
 
       // The catalog picker the item link opens: its × close, the category column (at the picker's top; the column is
       // as tall as the item list, so it is checked from there) and the items.
@@ -507,6 +534,15 @@ test.describe('EZD-2003 touch targets of at least 44 px on iPad', () => {
       await checkCatalogPicker(page, picker);
       await picker.getByRole('button', { name: en['office.cabinets.close'], exact: true }).click();
       await expect(picker).toHaveCount(0);
+    },
+  );
+
+  test(
+    'EZD-2003 Cabinets: the cabinet schedule, run inspector and finish picker are at least 44 px @ipad',
+    { tag: ['@ipad'] },
+    async ({ page, signInAs }) => {
+      const ids = await openCabinets(page, signInAs);
+      await openBoxInspector(page, ids);
 
       // The cabinet schedule: × close and Export CSV.
       await tid(page, 'box-inspector-schedule').click();

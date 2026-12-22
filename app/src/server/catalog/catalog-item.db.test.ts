@@ -69,8 +69,9 @@ describe('EZD-401 catalog_item table', () => {
   it('the local seed gives Worth Properties (tenant 1) the R23 line', async () => {
     const [{ n }] = await harnessSql()<{ n: number }[]>`
       select count(*)::int as n from public.catalog_item
-      where tenant_id = ${TENANT_1_ID}::uuid and line = 'Generic'`;
-    // EZD-3031: the R23 42 plus 103 standard configurations (standard-cabinets.db.test.ts).
+      where tenant_id = ${TENANT_1_ID}::uuid and line = 'Generic' and category = 'cabinets'`;
+    // EZD-3031: the R23 42 plus 103 standard configurations (standard-cabinets.db.test.ts). EZD-3033's appliances
+    // are in the Generic line too (standard-appliances.db.test.ts).
     expect(n).toBe(145);
   });
 

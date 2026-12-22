@@ -462,6 +462,27 @@ export async function readPdfScale(
   return { ...toPdfScaleView(row), url };
 }
 
+// EZD-3154 (AC-EZD-3154-3): Drawn to scale only for plan images whose scale is set, read through the caller's client
+// so RLS hides another company's files (a hidden file has no scale).
+/** Whether every one of these files of the project has a stored scale. */
+export async function allHaveScale(
+  client: DbClient,
+  projectId: string,
+  sourceFileIds: readonly string[],
+): Promise<boolean> {
+  if (sourceFileIds.length === 0) return true;
+  const { data, error } = await client
+    .from('source_file')
+    .select('id, scale_calibration')
+    .eq('project_id', projectId)
+    .in('id', [...sourceFileIds]);
+  if (error) throw error;
+  const scaled = new Set(
+    data.filter((r) => readCalibration(r.scale_calibration) !== null).map((r) => r.id.toLowerCase()),
+  );
+  return sourceFileIds.every((id) => scaled.has(id.toLowerCase()));
+}
+
 /**
  * The project's uploaded PDFs (kind pdf) and plan images (kind plan_image, EZD-3073), newest first; the plan underlay
  * is the newest (assumptions EZD-304).

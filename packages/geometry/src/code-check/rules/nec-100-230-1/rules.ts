@@ -42,6 +42,7 @@ import {
   isKitchen,
   isLaundry,
   isNew,
+  devicePoint,
   isReceptacle,
   isSwitch,
   live,
@@ -410,7 +411,9 @@ function closestOn(p: Point, outline: readonly Point[]): Point {
  */
 export function cordPath(model: ModelDocument, d: Device, edition: string): number {
   const windowsOpen = edition === FBC9;
-  const a = d.data.geometry.point;
+  const a = devicePoint(model, d);
+  // EZD-3013: a device with no place has no cord path.
+  if (a === null) return Infinity;
   const pieces: Point[][] = [];
   for (const w of model.objects) {
     if (w.type !== 'wall' || !live(w) || !sameLevel(w, d)) continue;
@@ -496,7 +499,8 @@ const isOutdoorCondenser = (o: ModelObject, ctx: RuleContext) =>
 // receptacle behind an appliance that is GFCI protected or in a GFCI location. The GFCI device must not be that
 // receptacle: GFCI device location receptacle warns; breaker or dead front passes.
 function hiddenBehindAppliance(model: ModelDocument, d: Device): boolean {
-  const p = d.data.geometry.point;
+  const p = devicePoint(model, d);
+  if (p === null) return false;
   return model.objects.some((o) => {
     if (!isFixtureOf(HIDING_KINDS)(o) || !live(o) || !sameLevel(o, d)) return false;
     return distanceTo(p, fixtureOutline(o.data)) <= BEHIND_REACH_IN + tol;
@@ -533,14 +537,17 @@ function narrowest(outline: readonly Point[]): number {
   }
   return least;
 }
-const countertopsBeside = (model: ModelDocument, d: Device) =>
-  model.objects.filter(
+const countertopsBeside = (model: ModelDocument, d: Device) => {
+  const p = devicePoint(model, d);
+  return model.objects.filter(
     (o): o is Extract<ModelObject, { type: 'countertop_piece' }> =>
       o.type === 'countertop_piece' &&
       live(o) &&
       sameLevel(o, d) &&
-      distanceTo(d.data.geometry.point, o.data.geometry.outline) <= COUNTERTOP_REACH_IN + tol,
+      p !== null &&
+      distanceTo(p, o.data.geometry.outline) <= COUNTERTOP_REACH_IN + tol,
   );
+};
 function surface(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const d = o as Device;
   const v = textOf(codeValue(d, 'surface_type'));

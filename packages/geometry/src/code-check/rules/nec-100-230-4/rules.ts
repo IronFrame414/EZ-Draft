@@ -42,6 +42,7 @@ import {
   isNew,
   isReceptacle,
   isSwitch,
+  devicePoint,
   live,
   numberOf,
   roomsAt,
@@ -333,7 +334,8 @@ function switched(model: ModelDocument): Switched {
     const ring = leg.zone.data.geometry.boundary;
     for (const r of model.objects) {
       if (!isReceptacle(r) || !live(r) || !sameLevel(r, leg.zone)) continue;
-      const p = r.data.geometry.point;
+      const p = devicePoint(model, r);
+      if (p === null) continue;
       if (pointInRing(p, ring) || edgeDistance(p, ring) <= WALL_DEVICE_REACH_IN + tol) s.receptacles.add(r.id.toLowerCase());
     }
   }
@@ -464,8 +466,11 @@ const exteriorDoorInWork = (o: ModelObject, ctx: RuleContext): o is Opening =>
   onLowestFloor(ctx.model, o);
 
 /** An exterior light: a light on the object's floor that lies in no room (nor within reach of one). */
-const exteriorLight = (model: ModelDocument, l: ModelObject): l is Device =>
-  isLight(l) && live(l) && roomsAt(model, l.data.geometry.point, l).length === 0;
+const exteriorLight = (model: ModelDocument, l: ModelObject): l is Device => {
+  if (!isLight(l) || !live(l)) return false;
+  const p = devicePoint(model, l);
+  return p !== null && roomsAt(model, p, l).length === 0;
+};
 
 // Settled "NE2-119 to 126": a light outside every room outline on the door's host wall (within the wall's thickness
 // plus WALL_DEVICE_REACH_IN of its face line). Remote, central or automatic control is allowed, so any light counts.
@@ -473,12 +478,11 @@ function doorLight(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const d = o as Opening;
   const w = wallById(ctx.model, d.data.geometry.hostWallId) as Wall;
   const reach = w.data.attributes.thickness + WALL_DEVICE_REACH_IN + tol;
-  const lit = ctx.model.objects.some(
-    (l) =>
-      exteriorLight(ctx.model, l) &&
-      sameLevel(l, d) &&
-      segmentDistance(l.data.geometry.point, w.data.geometry.start, w.data.geometry.end) <= reach,
-  );
+  const lit = ctx.model.objects.some((l) => {
+    if (!exteriorLight(ctx.model, l) || !sameLevel(l, d)) return false;
+    const p = devicePoint(ctx.model, l);
+    return p !== null && segmentDistance(p, w.data.geometry.start, w.data.geometry.end) <= reach;
+  });
   return lit ? pass : fail({ measure: 'exterior_light' });
 }
 

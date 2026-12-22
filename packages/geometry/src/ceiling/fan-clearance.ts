@@ -12,6 +12,7 @@ import { pointInRing } from '../rooms/area';
 import { wallFaceLines } from '../walls/wall';
 import { DEFAULT_FAN_BLADE_SPAN_IN, isCeilingHvac, type ModelObject, type Point } from '../schema';
 import { beamOutlines } from './beam-layout';
+import { devicePlanPoint } from '../electrical/device-place';
 
 const tol = COMPARISON_TOLERANCE_IN;
 type Room = Extract<ModelObject, { type: 'room' }>;
@@ -56,10 +57,13 @@ const CEILING_DEVICE_KINDS: ReadonlySet<string> = new Set([
   'wifi_ap',
 ]);
 
-/** Where a hosted ceiling item sits, or null when the object is not a hosted ceiling item. */
-export function hostedCeilingPoint(o: ModelObject): Point | null {
+/**
+ * Where a hosted ceiling item sits, or null when the object is not a hosted ceiling item. EZD-3013: a device's place
+ * is its plan point (devicePlanPoint), read against `objects`.
+ */
+export function hostedCeilingPoint(o: ModelObject, objects: readonly ModelObject[] = []): Point | null {
   if (o.type === 'device')
-    return CEILING_DEVICE_KINDS.has(o.data.attributes.kind) ? o.data.geometry.point : null;
+    return CEILING_DEVICE_KINDS.has(o.data.attributes.kind) ? devicePlanPoint(o, objects) : null;
   if (o.type === 'access') return o.data.geometry.center;
   if (o.type === 'hvac')
     // EZD-512: only an item mounted in the ceiling (a diffuser, return or exhaust fan placed on the RCP) is hosted; a
@@ -70,7 +74,7 @@ export function hostedCeilingPoint(o: ModelObject): Point | null {
 
 /** S05 "Hosted ceiling item left off any ceiling surface": true when the item's centre is in no room on its floor. */
 export function isOffCeiling(o: ModelObject, objects: readonly ModelObject[]): boolean {
-  const p = hostedCeilingPoint(o);
+  const p = hostedCeilingPoint(o, objects);
   if (p === null || !('level' in o.data)) return false;
   return hostRoom(p, o.data.level, objects) === null;
 }
@@ -105,7 +109,8 @@ export function fanClearanceWarnings(
 ): FanClearanceWarning[] {
   if (clearance === null || fan.type !== 'device') return [];
   if (fan.data.attributes.kind !== 'ceiling_fan' || fan.data.status === 'demo') return [];
-  const centre = fan.data.geometry.point;
+  const centre = devicePlanPoint(fan, objects);
+  if (centre === null) return [];
   const level = fan.data.level;
   const room = hostRoom(centre, level, objects);
   if (room === null) return [];

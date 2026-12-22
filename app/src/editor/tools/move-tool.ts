@@ -36,6 +36,7 @@ import {
   type Point,
   type WallObject,
 } from '@ezdraft/geometry';
+import { devicePlanPoint } from '@ezdraft/geometry/electrical';
 import { fireplacePickShape } from '@ezdraft/geometry/fireplaces';
 import type { MessageKey } from '../../server/messages/catalog';
 import { idKey } from '../shared/ids';
@@ -328,6 +329,16 @@ export function previewShapes(
     else if (o.type === 'utility_point' || o.type === 'valve')
       shape = utilityPointPickShape(o as Parameters<typeof utilityPointPickShape>[0]);
     else if (o.type === 'tile_shower') shape = tileShowerPickShape(o);
+    // EZD-3013: a device by the utility mark's square at its plan point, worked out from its host after the move.
+    else if (o.type === 'device') {
+      const at = devicePlanPoint(o, after);
+      shape =
+        at === null
+          ? null
+          : utilityPointPickShape({ ...o, data: { ...o.data, geometry: { point: at } } } as unknown as Parameters<
+              typeof utilityPointPickShape
+            >[0]);
+    }
     // EZD-659: a pool or spa by its coping ring.
     else if (o.type === 'pool') shape = poolPickShape(o);
     // EZD-645: a stair by its outline.

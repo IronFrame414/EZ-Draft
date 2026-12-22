@@ -83,6 +83,9 @@ where type = 'floor' and schema_version = 1;
 -- exist when it runs; locally that is none).
 select private.seed_catalog_generic_line(id) from public.tenant;
 
+-- EZD-3033 (audit decision "Spec Q8"): the Generic appliances and the items each creates, for every seeded company.
+select private.seed_catalog_appliances(id) from public.tenant;
+
 -- EZD-712 (S15c; AC-EZD-712-1): the default submittal profile for every seeded company (the migration seeds only
 -- companies that exist when it runs).
 select private.seed_submittal_profile(id) from public.tenant;

@@ -4,6 +4,7 @@
 // the plan marks (ceiling/detail-marks.ts) and the Serves pick (disconnect.ts) can use it. The inspector's half is
 // inspector/kinds/ev-charger-view.ts.
 import { type ModelObject, type Point } from '@ezdraft/geometry';
+import { devicePlanPoint } from '@ezdraft/geometry/electrical';
 import { wallSpotAt } from './panel-place';
 
 type Device = Extract<ModelObject, { type: 'device' }>;
@@ -22,13 +23,14 @@ export const EV_WALL_REACH_IN = 6;
 /**
  * The charger's box, corners in order, and its centre. On a wall: 12 in. along the wall centred on the point, from the
  * face on the point's side 6 in. out. On no wall (outdoors on a post): 12 in. along x and 6 in. along y, centred on
- * the point.
+ * the point. EZD-3013: the point is the device's plan point (devicePlanPoint); null when it has none.
  */
 export function evChargerBox(
   objects: readonly ModelObject[],
   device: Pick<Device, 'data'>,
-): { ring: [Point, Point, Point, Point]; center: Point } {
-  const p = device.data.geometry.point;
+): { ring: [Point, Point, Point, Point]; center: Point } | null {
+  const p = devicePlanPoint(device, objects);
+  if (p === null) return null;
   const hw = EV_BOX_IN.width / 2;
   const s = wallSpotAt(objects, device.data.level, p, EV_WALL_REACH_IN);
   if (s === null) {

@@ -12,6 +12,7 @@
 // not set is never a pass (09c; AC-EZD-611b-2). Rules whose object cannot be drawn yet, and Reminders whose trigger is not in the model,
 // never run (Settled rows 5 and 6); FBC_R_CH3_NOT_CHECKED lists them.
 import type { CodeRule, ModelObject, RuleContext, RuleOutcome, RuleSet, RuleTrigger, RuleType } from '@ezdraft/geometry';
+import { devicePlanPoint } from '@ezdraft/geometry/electrical';
 import type { CodeEdition } from '../code-edition/editions';
 import {
   HABITABLE_ROOM_TYPES,
@@ -526,7 +527,9 @@ function boxesIn(wall: WallObject, index: ModelIndex): { side: 'left' | 'right';
   for (const d of index.model.objects) {
     if (d.type !== 'device' || isDemo(d) || !BOX_KINDS.includes(kindOf(d) ?? '')) continue;
     if (d.data.level.toLowerCase() !== wall.data.level.toLowerCase()) continue;
-    const p = d.data.geometry.point;
+    // EZD-3013: the box's plan point, worked out from its host (devicePlanPoint).
+    const p = devicePlanPoint(d, index.model.objects);
+    if (p === null) continue;
     const along = (p.x - cs.x) * ux + (p.y - cs.y) * uy;
     const across = (p.x - cs.x) * n.x + (p.y - cs.y) * n.y;
     if (along < 0 || along > len || Math.abs(across) > t / 2 + BOX_REACH_IN || across === 0) continue;

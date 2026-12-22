@@ -10,6 +10,11 @@
 // Each correction is saved per item through the review's save queue (review-saver.ts), so a reload shows the same
 // corrections. Confirm (the header's button) is enabled only when nothing is unresolved. Loaded on demand by
 // ImportReview.tsx, so its code is not in any first load.
+// EZD-3154 (spec "Starting a model" item 2; AC-EZD-3154-1, -2): a layout read as drawn to scale is solved with its
+// scale: a wall with no written dimension shows Measured, and a written length that differs from its measured one by
+// more than the company's tolerance is listed under "Differs from the scale" with both values. The written one is
+// used until the user picks Use measured (saved as the wall's fix { use: 'measured' }); the list does not block
+// Confirm. The status bar's Source reads Drawn to scale.
 import { formatLength, type SolvedSketchWall } from '@ezdraft/geometry';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useT } from '../../lib/messages';
@@ -22,6 +27,7 @@ import {
   type LayoutItem,
   type LayoutOpeningItem,
   type LayoutReviewData,
+  type LayoutScale,
   type LayoutWallItem,
 } from '../../lib/imports/layout-review';
 import { SKETCH_OPENING_KINDS, type SketchOpeningKind } from '../../lib/sketch/sketch-read';
@@ -36,6 +42,7 @@ const SOURCE_LABEL: Record<SolvedSketchWall['source'], MessageKey> = {
   written: 'office.review.layout_source_written',
   computed: 'office.review.layout_source_computed',
   estimated: 'office.review.layout_source_estimated',
+  measured: 'office.review.layout_source_measured',
 };
 
 const KIND_LABEL: Record<SketchOpeningKind, MessageKey> = {
@@ -130,7 +137,11 @@ export function LayoutReview({
     [readOnly],
   );
 
-  const result = useMemo(() => solveLayoutReview(items, corrections), [items, corrections]);
+  const scale = layout.scale ?? null;
+  const result = useMemo(
+    () => solveLayoutReview(items, corrections, scale),
+    [items, corrections, scale],
+  );
   const blocked = layoutConfirmBlocked(result);
   useEffect(() => {
     onBlocked?.(blocked);
@@ -187,7 +198,9 @@ export function LayoutReview({
         <aside className={styles.left} aria-label={t('office.review.left_panel')}>
           <div className={styles.leftHead}>
             <h1 className={styles.title}>{t('office.review.layout_title')}</h1>
-            <p className={styles.summary}>{t('office.review.layout_summary')}</p>
+            <p className={styles.summary}>
+              {t(scale ? 'office.review.layout_summary_to_scale' : 'office.review.layout_summary')}
+            </p>
             {missingWalls.length > 0 ? (
               <p
                 className={own.missingLine}
@@ -223,6 +236,44 @@ export function LayoutReview({
               </p>
             ))}
           </div>
+          {result.mismatches.length > 0 ? (
+            <div className={styles.section} data-testid="layout-mismatches">
+              <h2 className={styles.sectionTitle}>{t('office.review.layout_mismatches')}</h2>
+              <ul className={own.unresolved}>
+                {result.mismatches.map((m) => (
+                  <li key={m.wall} data-testid="layout-mismatch" data-wall={m.wall} data-use={m.use}>
+                    <span data-testid="layout-mismatch-text">
+                      {t('office.review.layout_mismatch', {
+                        wall: wallName(m.wall),
+                        written: m.text,
+                        measured: layoutLengthText(m.measuredIn),
+                      })}
+                    </span>{' '}
+                    <button
+                      type="button"
+                      className={own.button}
+                      data-testid="layout-use-written"
+                      aria-pressed={m.use === 'written'}
+                      disabled={readOnly}
+                      onClick={() => change(m.wall, { deleted: false, fix: null })}
+                    >
+                      {t('office.review.layout_use_written')}
+                    </button>
+                    <button
+                      type="button"
+                      className={own.button}
+                      data-testid="layout-use-measured"
+                      aria-pressed={m.use === 'measured'}
+                      disabled={readOnly}
+                      onClick={() => change(m.wall, { deleted: false, fix: { use: 'measured' } })}
+                    >
+                      {t('office.review.layout_use_measured')}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           <div className={styles.section}>
             <h2 className={styles.sectionTitle}>{t('office.review.layout_walls')}</h2>
             <ul className={styles.list}>
@@ -400,6 +451,7 @@ export function LayoutReview({
             result={result}
             conflictWalls={conflictWalls}
             imageUrl={layout.imageUrl}
+            scale={scale}
           />
         </section>
       </div>
@@ -407,7 +459,7 @@ export function LayoutReview({
         start={
           <>
             <StatusItem label="office.review.status_source">
-              {t('office.review.layout_status_source')}
+              {t(scale ? 'office.review.layout_status_to_scale' : 'office.review.layout_status_source')}
             </StatusItem>
             <StatusItem label="office.review.layout_status_walls">
               {String(result.solved.walls.length)}
@@ -429,9 +481,11 @@ function LayoutDrawing({
   result,
   conflictWalls,
   imageUrl,
+  scale,
 }: {
   items: readonly LayoutItem[];
   corrections: Corrections;
+  scale: LayoutScale | null;
   result: ReturnType<typeof solveLayoutReview>;
   conflictWalls: ReadonlySet<string>;
   imageUrl: string | null;
@@ -457,12 +511,12 @@ function LayoutDrawing({
 
   // The solver puts the first wall's first corner at the origin and scales by inches-per-pixel with y up, so a solved
   // point goes back to the image by the same scale from that corner's pixel.
-  const input = layoutSolveInput(items, corrections);
+  const input = layoutSolveInput(items, corrections, scale);
   const first = input.walls[0];
   const origin: Pt =
     (first && input.corners.find((c) => c.id === first.from)) || ({ x: 0, y: 0 } as Pt);
-  const scale = result.solved.inchesPerPixel ?? 1;
-  const toPx = (p: Pt): Pt => ({ x: origin.x + p.x / scale, y: origin.y - p.y / scale });
+  const ipp = result.solved.inchesPerPixel ?? 1;
+  const toPx = (p: Pt): Pt => ({ x: origin.x + p.x / ipp, y: origin.y - p.y / ipp });
 
   const lines = result.solved.walls.map((w) => ({ w, a: toPx(w.from), b: toPx(w.to) }));
   const xs = lines.flatMap((l) => [l.a.x, l.b.x]);

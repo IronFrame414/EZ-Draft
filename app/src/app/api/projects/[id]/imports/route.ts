@@ -26,12 +26,16 @@
 // image"). An entry that is not one of this import's plan images is 400.
 // EZD-3155 (ticket state (3) "No AI key"; AC-EZD-3155-2): with layoutIds and no AI key for the read, nothing starts:
 // 409 ai_key_not_set (error.layout_ai_key_not_set), no job is queued and no import.started is sent.
+// EZD-3154 (spec "Starting a model" item 2; AC-EZD-3154-3): toScaleIds names the plan images among layoutIds read as
+// drawn to scale (the rest are hand sketches); an entry not in layoutIds is 400, and one whose scale is not set is
+// 409 scale_not_set (the user sets the scale first). The job payload carries them as toScaleIds.
 import { z } from 'zod';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
 import { reportRouteFailure } from '../../../../../server/errors/route-failure';
 import { emit } from '../../../../../server/events';
 import { checkImportFiles } from '../../../../../server/imports/start-import';
+import { allHaveScale } from '../../../../../server/imports/layout-scale';
 import { layoutReadKey } from '../../../../../server/jobs/ai-purposes/sketch-read-start';
 import { enqueueJob } from '../../../../../server/jobs/enqueue';
 import { MAX_PAYLOAD_BYTES } from '../../../../../server/jobs/payload-limit';
@@ -75,6 +79,11 @@ const bodySchema = z.strictObject({
     .max(IMPORT_MAX_FILES)
     .refine((ids) => new Set(ids.map((i) => i.toLowerCase())).size === ids.length)
     .optional(),
+  toScaleIds: z
+    .array(z.uuid())
+    .max(IMPORT_MAX_FILES)
+    .refine((ids) => new Set(ids.map((i) => i.toLowerCase())).size === ids.length)
+    .optional(),
 });
 
 export async function POST(
@@ -110,8 +119,11 @@ export async function POST(
     );
     const planImageIds = new Set((checked.layoutIds ?? []).map((i) => i.toLowerCase()));
     const layoutIds = body.data.layoutIds ?? [];
+    const toScaleIds = body.data.toScaleIds ?? [];
+    const readIds = new Set(layoutIds.map((i) => i.toLowerCase()));
     if (
       layoutIds.some((fileId) => !planImageIds.has(fileId.toLowerCase())) ||
+      toScaleIds.some((fileId) => !readIds.has(fileId.toLowerCase())) ||
       dxfLayers.some((d) => !dxfIds.has(d.sourceFileId.toLowerCase())) ||
       [...revLabels.keys()].some((fileId) => !dxfIds.has(fileId))
     ) {
@@ -119,6 +131,9 @@ export async function POST(
     }
     if (layoutIds.length > 0 && layoutReadKey() === 'not_set') {
       return fail(409, 'ai_key_not_set', 'error.layout_ai_key_not_set');
+    }
+    if (!(await allHaveScale(createSessionClient(), id, toScaleIds))) {
+      return fail(409, 'scale_not_set', 'error.layout_scale_not_set');
     }
     // EZD-305: a PDF drawing is detected too (S01 PDF: detect type).
     const detectIds = [
@@ -133,6 +148,7 @@ export async function POST(
     const payload: ImportPayload = { sourceFileIds: detectIds };
     if (meshIds.length > 0) payload.meshFileIds = meshIds;
     if (dxfLayers.length > 0) payload.dxfFiles = dxfLayers;
+    if (toScaleIds.length > 0) payload.toScaleIds = toScaleIds;
     // A layer choice too large for one job is refused before anything starts (enqueueJob's payload limit).
     if (Buffer.byteLength(JSON.stringify(payload), 'utf8') > MAX_PAYLOAD_BYTES) {
       return fail(400, 'too_many_layers', 'error.invalid_input');

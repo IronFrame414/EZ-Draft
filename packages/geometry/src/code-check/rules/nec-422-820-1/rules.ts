@@ -41,6 +41,7 @@ import {
   codeValue,
   distanceToOutline,
   isFixtureOf,
+  devicePoint,
   isNew,
   isReceptacle,
   live,
@@ -333,8 +334,13 @@ function inBay(f: Fixture, p: Point): boolean {
   const hd = f.data.attributes.depth / 2;
   return Math.abs(u) <= hw + tol && v >= -hd - tol && v <= hd + BAY_BACK_REACH_IN + tol;
 }
+// EZD-3013: a device's place is worked out from its host; one with no place is in no bay.
+const deviceInBay = (model: ModelDocument, f: Fixture, d: Device): boolean => {
+  const p = devicePoint(model, d);
+  return p !== null && inBay(f, p);
+};
 const receptaclesInBay = (model: ModelDocument, f: Fixture): Device[] =>
-  model.objects.filter((o): o is Device => isReceptacle(o) && live(o) && sameLevel(o, f) && inBay(f, o.data.geometry.point));
+  model.objects.filter((o): o is Device => isReceptacle(o) && live(o) && sameLevel(o, f) && deviceInBay(model, f, o));
 
 /**
  * The other loads on an appliance's circuit: othersOn without the appliance's own supply, which is its electric point
@@ -343,7 +349,7 @@ const receptaclesInBay = (model: ModelDocument, f: Fixture): Device[] =>
 function otherLoads(model: ModelDocument, c: Circuit, appliance: ModelObject, self: UtilityPoint | Device): ModelObject[] {
   return othersOn(model, c, self).filter((x) => {
     if (x.type === 'utility_point') return !(x.data.attributes.servesObjectId !== null && sameId(x.data.attributes.servesObjectId, appliance.id));
-    if (appliance.type === 'fixture' && isReceptacle(x)) return !(sameLevel(x, appliance) && inBay(appliance, x.data.geometry.point));
+    if (appliance.type === 'fixture' && isReceptacle(x)) return !(sameLevel(x, appliance) && deviceInBay(model, appliance, x));
     return true;
   });
 }
@@ -440,7 +446,7 @@ function dishwasherGfci(o: ModelObject, ctx: RuleContext): RuleOutcome {
 // dishwasher's. On the receptacle, so NE2-012 (the "GFCI device readily accessible" group's first id) replaces it on the
 // same object by measure gfci_accessible.
 const dishwasherBehind = (model: ModelDocument, d: Device): Fixture | null =>
-  model.objects.find((f): f is Fixture => isDishwasher(f) && live(f) && sameLevel(f, d) && inBay(f, d.data.geometry.point)) ?? null;
+  model.objects.find((f): f is Fixture => isDishwasher(f) && live(f) && sameLevel(f, d) && deviceInBay(model, f, d)) ?? null;
 function dishwasherGfciPlace(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const d = o as Device;
   const c = circuitById(ctx.model, d.data.attributes.circuit);
@@ -568,7 +574,11 @@ function disposerCord(o: ModelObject, ctx: RuleContext): RuleOutcome {
   if (!cord) return pass;
   const outline = fixtureOutline(f.data);
   const reach = ctx.model.objects.some(
-    (d) => isReceptacle(d) && live(d) && sameLevel(d, f) && distanceToOutline(d.data.geometry.point, outline) <= N.disposerCordMaxIn + tol,
+    (d) => {
+      if (!isReceptacle(d) || !live(d) || !sameLevel(d, f)) return false;
+      const p = devicePoint(ctx.model, d);
+      return p !== null && distanceToOutline(p, outline) <= N.disposerCordMaxIn + tol;
+    },
   );
   return reach ? pass : fail({ measure: 'cord_length' });
 }
@@ -598,7 +608,7 @@ const behindAppliance = (model: ModelDocument, d: Device) =>
       (isFixtureOf(CORD_KINDS)(f) || (isMicrowave(f) && connectionOf(f) !== 'hardwired')) &&
       live(f) &&
       sameLevel(f, d) &&
-      inBay(f as Fixture, d.data.geometry.point),
+      deviceInBay(model, f as Fixture, d),
   );
 function receptacleAccessible(o: ModelObject): RuleOutcome {
   const v = yesNo(o, 'accessible');
@@ -639,10 +649,12 @@ function fanTubZone(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const f = o as Device;
   const span = (f.data.attributes as { bladeSpan?: number | null }).bladeSpan;
   // The room is looked at first: a fan in a room with no tub or shower passes whether or not its Blade span is set.
-  const outlines = tubShowersInRoomOf(ctx.model, f, f.data.geometry.point);
+  const at = devicePoint(ctx.model, f);
+  if (at === null) return pass;
+  const outlines = tubShowersInRoomOf(ctx.model, f, at);
   if (outlines.length === 0) return pass;
   if (typeof span !== 'number') return missing('blade_span');
-  const gap = nearest(f.data.geometry.point, outlines) - span / 2;
+  const gap = nearest(at, outlines) - span / 2;
   return gap <= N.tubZoneIn + tol ? fail({ measure: 'tub_zone' }) : pass;
 }
 

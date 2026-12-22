@@ -101,7 +101,8 @@ test.describe('EZD-103a settings shell', () => {
     await signInAs(FOREMAN_EMAIL);
     await page.goto('/settings');
     await expect.poll(() => pathOf(page)).toBe('/settings/libraries');
-    expect(await navIds(page)).toEqual(['libraries']);
+    // EZD-2213: the path changes when the redirected page's first bytes arrive, before the nav has streamed in.
+    await expect.poll(() => navIds(page)).toEqual(['libraries']);
     await expect(page.locator('main h1')).toHaveText('Libraries');
   });
 
@@ -119,7 +120,10 @@ test.describe('EZD-103a settings shell', () => {
     await signInAs(member.email);
     await page.goto('/settings');
     await expect.poll(() => pathOf(page)).toBe('/settings/defaults');
-    expect(await navIds(page)).toEqual(['defaults', 'code_edition']);
+    // EZD-2213 (AC-EZD-2213-2): /settings redirects inside its stream, so the browser loads /settings/defaults as a
+    // new page whose address is set on its first bytes (the loading screen) while the nav is still on its way; read
+    // once, the nav was empty on GitHub (run 50957822545). The read is repeated until the nav is there.
+    await expect.poll(() => navIds(page)).toEqual(['defaults', 'code_edition']);
 
     await page.goto('/settings/company');
     await expect(page.getByTestId('no-access')).toBeVisible();
