@@ -6,6 +6,9 @@
   "trial_size": 20,
   "priority": [
     "EZD-2212",
+    "EZD-2213",
+    "EZD-2214",
+    "EZD-2215",
     "EZD-2211",
     "EZD-2210",
     "EZD-2209",
