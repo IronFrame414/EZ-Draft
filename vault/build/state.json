@@ -1071,7 +1071,8 @@
     "EZD-2216",
     "EZD-2217",
     "EZD-3020",
-    "EZD-3120"
+    "EZD-3120",
+    "EZD-3014b"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7029,6 +7030,14 @@
       "ts": "2026-12-22T20:57:11Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-3014b",
+      "title": "Rewrite test fixtures and generated models in the new model shapes",
+      "commit": "668290a23",
+      "ts": "2026-12-22T22:17:31Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -8180,29 +8189,7 @@
       "model": "claude-opus-5-5"
     }
   },
-  "running": {
-    "EZD-3014b": {
-      "lane": 1,
-      "title": "Rewrite test fixtures and generated models in the new model shapes",
-      "started": "2026-12-22T18:38:13Z",
-      "develop": "656cdf0cf",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 60474,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 33442,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 33932,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    }
-  },
+  "running": {},
   "advisories_checked_at": "2026-12-22T20:57:12Z",
   "hold": {},
   "perf_trend_at": "2026-12-22T00:46:49Z",
