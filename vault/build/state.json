@@ -6968,7 +6968,7 @@
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -7153,7 +7153,9 @@
     "EZD-3024": 1,
     "EZD-3017": 2,
     "EZD-3154": 1,
-    "EZD-2212": 1
+    "EZD-2212": 1,
+    "EZD-2215": 1,
+    "EZD-3066": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -8099,26 +8101,21 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-2215": {
+      "ts": "2026-12-22T14:49:44Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
+    },
+    "EZD-3066": {
+      "ts": "2026-12-22T15:27:58Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-2215": {
-      "lane": 3,
-      "title": "Fix: the locked-project editor browser test fails on GitHub and has cost a release window",
-      "started": "2026-12-22T10:24:56Z",
-      "develop": "efc319be0",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 93156,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 23824,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3066": {
       "lane": 1,
       "title": "Nothing selected: default mounting heights, island height, model counts, room area",
@@ -8126,10 +8123,6 @@
       "develop": "31089422a",
       "model": "claude-opus-5-5",
       "groups": [
-        {
-          "pgid": 71876,
-          "boot": "2026-12-18T14:23:06Z"
-        },
         {
           "pgid": 20138,
           "boot": "2026-12-18T14:23:06Z"
@@ -8141,8 +8134,19 @@
         {
           "pgid": 57161,
           "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 94370,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 10410,
+          "boot": "2026-12-18T14:23:06Z"
         }
-      ]
+      ],
+      "merge_turn_taken": true,
+      "counted": true,
+      "carry": false
     },
     "EZD-3019": {
       "lane": 4,
@@ -8154,11 +8158,41 @@
         {
           "pgid": 51396,
           "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 10425,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3032": {
+      "lane": 2,
+      "title": "Seed: device and fixture types with their symbols",
+      "started": "2026-12-22T14:35:34Z",
+      "develop": "da3e1ce17",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 74413,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-2215": {
+      "lane": 3,
+      "title": "Fix: the locked-project editor browser test fails on GitHub and has cost a release window",
+      "started": "2026-12-22T14:51:18Z",
+      "develop": "6c8addfc4",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 1882,
+          "boot": "2026-12-18T14:23:06Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-22T08:49:23Z",
+  "advisories_checked_at": "2026-12-22T14:50:33Z",
   "hold": {},
   "perf_trend_at": "2026-12-22T00:46:49Z",
   "set_aside_history": [
@@ -8571,5 +8605,24 @@
   ],
   "backups_checked_at": "2026-12-21T23:02:23Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-3066",
+    "since": "2026-12-22T14:50:34Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(build): EZD-2215 aside",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-2215",
+        "ts": "2026-12-22T14:50:40Z"
+      }
+    ],
+    "handed": true
+  }
 }
