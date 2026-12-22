@@ -5,6 +5,9 @@
 // en.ts office.inspector.not_on_wall ("Not on a wall"). The lock UI loads on the first user input in the editor
 // (11 rule 7), so each page moves the mouse once it is ready (copied from edit-lock.spec.ts). The red colour of a
 // hosted item off its wall is EZD-204b's (its own tests); here the door is made unhosted and clicked.
+// EZD-2215 (AC-EZD-2215-1, AC-EZD-2215-2, AC-EZD-2215-3): a step whose result reaches the other browser only by a lock event first makes
+// sure local Realtime's database broadcast stream is live and not about to stop (freshStream, EZD-2190, R-048).
+// Only E3's Request edit -> holder prompt is such a step: every other two-browser check reads the lock on open.
 import {
   CURRENT_SCHEMA_VERSION,
   createOpeningData,
@@ -19,11 +22,13 @@ import {
   createMember,
   createTenant,
   expect,
+  harnessSql,
   setPermissions,
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
 import { expectEditorReady } from '../test-harness/e2e/editor-ready';
+import { freshStream } from '../test-harness/e2e/realtime-stream';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const VIEWER = ['view_projects'];
@@ -188,6 +193,8 @@ test.describe('EZD-225 editor states', () => {
     const wall = await addWall(A.page);
     await saved(A.page);
 
+    // AC-EZD-2215-3: checked for E3's cause and left unchanged: the viewer reads the lock on open, and no step
+    // here needs a lock event to reach the other browser.
     await open(V.page, ids.P1);
     // The banner shows (Alex holds the lock) without Request edit (S03:145; Q-0697 decisions 10).
     await expect(tid(V.page, 'lock-banner')).toBeVisible();
@@ -263,6 +270,12 @@ test.describe('EZD-225 editor states', () => {
     await B.page.keyboard.press('Escape');
 
     // The holder releases to Bea's request: Alex's own tools pause in place (S03:143; S06:78).
+    // AC-EZD-2215-2: the test waits on the real condition (a live broadcast stream), not on time.
+    // AC-EZD-2215-4: no limit raised, no retry, no skip; every assertion of this test (banner, paused at 55% with
+    // the note, Select works) is kept. AC-EZD-2215-5: this test passed the 20-run repeat under load (commit message).
+    // Alex hears of the request only by the lock.requested broadcast, which local Realtime drops while its
+    // database stream restarts every 600 s (EZD-2215: on GitHub the stream stopped 0.5 s before this click).
+    await freshStream(harnessSql());
     await tid(B.page, 'lock-request-edit').click();
     await expect(tid(A.page, 'holder-prompt')).toBeVisible();
     await tid(A.page, 'holder-prompt-release').click();
