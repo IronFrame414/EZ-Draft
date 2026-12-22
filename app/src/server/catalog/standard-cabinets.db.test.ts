@@ -52,7 +52,7 @@ const rowsOf = (tenant: string) => harnessSql()<Row[]>`
   select id, model, subcategory, width::float8 as width, depth::float8 as depth, height::float8 as height,
     install_specs, shape, layer, plan_symbols
   from public.catalog_item
-  where tenant_id = ${tenant}::uuid and line = 'Generic' and project_id is null`;
+  where tenant_id = ${tenant}::uuid and line = 'Generic' and project_id is null and category = 'cabinets'`;
 
 const seed = (tenant: string) =>
   harnessSql()`select private.seed_catalog_generic_line(${tenant}::uuid)`;
@@ -156,7 +156,10 @@ describe('EZD-3031 standard cabinet configurations', () => {
       'base_cabinets',
       'tall_cabinets',
     ]);
-    expect(by.get('B24')!.plan_symbols).toEqual({ floor_plan: 'cabinet_box', cabinets: 'cabinet_box' });
+    expect(by.get('B24')!.plan_symbols).toEqual({
+      floor_plan: 'cabinet_box',
+      cabinets: 'cabinet_box',
+    });
     expect(by.get('W1830')!.plan_symbols).toEqual({
       floor_plan: 'wall_cabinet_box',
       cabinets: 'wall_cabinet_box',
@@ -171,7 +174,9 @@ describe('EZD-3031 standard cabinet configurations', () => {
     const outsider = await createMember({ tenantId: tenantB, scope: 'all' });
     const s = await signIn(outsider.email);
     const aIds = (await rowsOf(tenantA)).map((r) => r.id);
-    const sample = (await rowsOf(tenantA)).filter((r) => SAMPLE_KITCHEN.includes(r.model)).map((r) => r.id);
+    const sample = (await rowsOf(tenantA))
+      .filter((r) => SAMPLE_KITCHEN.includes(r.model))
+      .map((r) => r.id);
 
     const read = await s.serverDb.from('catalog_item').select('id, tenant_id').in('id', aIds);
     expect(read.error).toBeNull();
