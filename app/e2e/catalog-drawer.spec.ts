@@ -1,9 +1,9 @@
 // EZD-1601 (AC-EZD-1601-1 "Search filters within the active category"; S09 Controls; board S09Catalog), desktop.
-// A fresh company, seeded with the R23 generic line (42 cabinets, ten of them "Sink base" SB9 … SB36), gets four
+// A fresh company, seeded with the generic line (145 cabinets since EZD-3031, ten of them "Sink base" SB9 … SB36), gets four
 // plumbing fixtures: two sinks (one with a 7-day lead time), a faucet and a disposal. One member holding View
-// projects opens the drawer on /dev/catalog?view=drawer. Expected values: Plumbing fixtures 4, Cabinets 42; "sink"
+// projects opens the drawer on /dev/catalog?view=drawer. Expected values: Plumbing fixtures 4, Cabinets 145; "sink"
 // finds the 2 sinks under Plumbing fixtures, the 10 sink bases under Cabinets and nothing under Tile; the company
-// has 1 member with View projects ("shared with 1 user"); 46 products, 0 placed.
+// has 1 member with View projects ("shared with 1 user"); 149 products, 0 placed.
 import {
   cleanup,
   closeHarness,
@@ -48,12 +48,12 @@ test.describe('EZD-1601 catalog drawer', () => {
     await expect(page.getByTestId('catalog-drawer-library')).toHaveText(
       `${company!.name} library · shared with 1 user`,
     );
-    await expect(page.getByTestId('catalog-status-products')).toHaveText('Catalog 46 products');
+    await expect(page.getByTestId('catalog-status-products')).toHaveText('Catalog 149 products');
     await expect(page.getByTestId('catalog-status-placed')).toHaveText('In project 0 placed');
 
     const plumbing = page.getByTestId('catalog-drawer-category-plumbing_fixtures');
     await expect(plumbing).toContainText('4');
-    await expect(page.getByTestId('catalog-drawer-category-cabinets')).toContainText('42');
+    await expect(page.getByTestId('catalog-drawer-category-cabinets')).toContainText('145');
     await plumbing.click();
     await expect(plumbing).toHaveAttribute('aria-pressed', 'true');
     const cards = page.getByTestId('catalog-drawer-card');
@@ -74,7 +74,7 @@ test.describe('EZD-1601 catalog drawer', () => {
     await expect(search).toHaveValue('sink');
     await expect(cards).toHaveCount(10);
     await expect(cards.locator('span[title]')).toHaveText(Array(10).fill('Sink base'));
-    await expect(page.getByTestId('catalog-drawer-shown')).toHaveText('Cabinets · 10 of 42 shown');
+    await expect(page.getByTestId('catalog-drawer-shown')).toHaveText('Cabinets · 10 of 145 shown');
 
     await page.getByTestId('catalog-drawer-category-tile').click();
     await expect(cards).toHaveCount(0);

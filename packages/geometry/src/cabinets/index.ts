@@ -6,3 +6,4 @@ export * from './fit';
 export * from './hosting';
 export * from './run';
 export * from './run-view';
+export * from './catalog';
