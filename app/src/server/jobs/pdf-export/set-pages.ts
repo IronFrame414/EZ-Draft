@@ -13,6 +13,8 @@
 // drawing list has no image item": "In the PDF: the 1600 px copy"): R1.0 and its continuations print the finish
 // schedule of the objects given and the client-ready renders (one per code), each render's 1600 px copy placed as a
 // sheet image (lib/sheets/renders-sheet.ts), as the Sheets screen draws them.
+// EZD-3096 (AC-EZD-3096-1 to -4): each '3d' viewport prints its saved view's hidden-line drawing as stroked vector lines
+// in its column, worked out as the Sheets screen works it (pdf-export/sheet-3d-lines.ts).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   parseStoredObject,
@@ -82,6 +84,7 @@ import {
 import { downloadRenderPreviews, readFinishItems, readSheetRenders } from '../../sheets/finish-renders';
 import { KEYNOTES_TITLE, keynotesBlock, sheetKeynotes, sheetPointNotes } from '../../../lib/sheets/sheet-notes';
 import type { PdfSheetNotes } from './sheet-notes-pdf';
+import { readSavedViewCameras, sheet3dLines } from './sheet-3d-lines';
 
 type Db = SupabaseClient<Database>;
 
@@ -304,6 +307,10 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
   const keySizes = (data.annotations ?? []).some((a) => a.kind !== 'cloud')
     ? await import('../../../lazy/sheets-screen/sheet-key')
     : null;
+  // EZD-3096: the saved views' cameras, read only when a sheet has a 3D line drawing.
+  const views3d = sheets.some((s) => sheetViewports(data, s.number, floors).some((v) => v.kind === '3d'))
+    ? await readSavedViewCameras(db, input.tenantId, input.projectId)
+    : [];
   const pages = new Map<string, PdfSheet>();
   for (const sheet of sheets) {
     const vps = sheetViewports(data, sheet.number, floors);
@@ -369,6 +376,8 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
           : removedOf(removedDrawingList(input.objects, input.removed ?? [], level, vp.view))),
       });
     });
+    // EZD-3096: the sheet's 3D line drawings, each in its viewport's column.
+    const lines3d = await sheet3dLines({ objects: input.objects, viewports: vps, areas, views: views3d });
     const table = scheduleTableFor(sheet.number, data.size, scheduleRows);
     if (table !== null) viewports.push({ list: table.list, scale: 1, area: table.area, marks: false });
     const fixtureTable = fixtureTableFor(sheet.number, data.size, fixtureRows, rcpFacts?.names);
@@ -420,6 +429,7 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
       stampAreas: data.kind === 'permit',
       ...(stampBox === null ? {} : { stampBox }),
       viewports,
+      ...(lines3d.length === 0 ? {} : { views3d: lines3d.map((v) => ({ savedView: v.savedView, lines: v.lines })) }),
       ...(images.length === 0 ? {} : { images }),
       ...notesOf(data, sheet.number, keySizes),
     });

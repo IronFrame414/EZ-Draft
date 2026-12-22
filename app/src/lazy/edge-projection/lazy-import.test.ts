@@ -68,7 +68,11 @@ describe('EZD-3093 the edge projection library stays out of first loads', () => 
       }
     }
     expect([...new Set(readers)]).toEqual([path.relative(SRC, JOB)]);
-    expect([...new Set(jobReaders)]).toEqual([path.relative(SRC, WORKER)]);
+    // EZD-3096: the PDF job runs the same function on the server, loaded by import() so only a 3D drawing loads it.
+    const PDF_JOB = path.join(SRC, 'server', 'jobs', 'pdf-export', 'sheet-3d-lines.ts');
+    expect([...new Set(jobReaders)].sort()).toEqual([path.relative(SRC, PDF_JOB), path.relative(SRC, WORKER)].sort());
+    const pdfJob = fs.readFileSync(PDF_JOB, 'utf8');
+    expect([...pdfJob.matchAll(STATIC)].filter((m) => isJob(PDF_JOB, m[1]!))).toEqual([]);
     // The worker is a module worker serving the job, the takeoff worker's pattern.
     expect(fs.readFileSync(WORKER, 'utf8')).toMatch(/serveJobs\(self as unknown as JobScope, \{ \[HIDDEN_LINE_JOB\]/);
   });

@@ -51,6 +51,7 @@ import type { Point } from '@ezdraft/geometry';
 import { paperInches, sheetFrame } from '../../../lib/sheets/sheet-set';
 import { deltaTriangle, type PaperRect, type SheetCloud } from '../../../lib/sheets/revision-clouds';
 import { ntsScale } from '../../../workers/sheet-job';
+import { VIEW3D_INK, VIEW3D_PEN_IN, type SheetLine } from '../../../lib/sheets/viewport-3d';
 import { printText, textWidth } from './scope-text';
 import { drawCover, drawSymbolKey, type PdfCover, type PdfSymbolKey } from './cover-pdf';
 import { drawSheetNotes, type PdfSheetNotes } from './sheet-notes-pdf';
@@ -92,6 +93,9 @@ export type PdfSheet = {
   clouds?: readonly SheetCloud[];
   // EZD-1119: images placed on the sheet (R1.0's renders); none when absent.
   images?: readonly PdfImage[];
+  // EZD-3096 (AC-EZD-3096-1): the sheet's 3D line drawings, each its saved view's hidden-line segments fitted to its
+  // viewport's column (paper inches, y down; pdf-export/sheet-3d-lines.ts); stroked as vector paths, never an image.
+  views3d?: readonly PdfView3d[];
   // EZD-2109 (AC-EZD-2109-1 to -4): the title block's values, as the Sheets preview builds them
   // (lib/title-block/sheet-title-block.ts sheetTitleBlockValues), and the company logo's bytes (PNG or JPEG; null with
   // no logo). Absent, the block prints the number, title, scale and stamp areas above with every other value blank.
@@ -106,6 +110,8 @@ export type PdfSheet = {
   // KEYNOTES box, as the Sheets preview draws them (pdf-export/sheet-notes-pdf.ts); absent, the sheet has none.
   notes?: PdfSheetNotes;
 };
+
+export type PdfView3d = { savedView: string; lines: readonly SheetLine[] };
 
 export type PdfTitleBlock = { values: TitleBlockValues; logo: Uint8Array | null };
 
@@ -480,6 +486,8 @@ function drawFrame(doc: Doc, size: SheetSize, sheet: PdfSheet): void {
 export function drawSheet(doc: SheetDoc, size: SheetSize, sheet: PdfSheet): void {
   drawFrame(doc, size, sheet);
   for (const vp of sheet.viewports) drawViewport(doc, vp);
+  // EZD-3096: each 3D line drawing in the dark pen, as the preview draws it (SheetsCanvas.tsx).
+  for (const v of sheet.views3d ?? []) drawView3d(doc, v);
   // EZD-2110: drawn over the drawings, as the preview layers them.
   if (sheet.cover !== undefined) drawCover(doc, sheet.cover);
   if (sheet.symbolKey !== undefined) drawSymbolKey(doc, sheet.symbolKey);
@@ -495,6 +503,16 @@ export function drawSheet(doc: SheetDoc, size: SheetSize, sheet: PdfSheet): void
   // EZD-2111: the sheet rail's notes and the KEYNOTES box, over the drawings as the preview layers them.
   if (sheet.notes !== undefined) drawSheetNotes(doc, sheet.notes);
   if (sheet.clouds !== undefined && sheet.clouds.length > 0) drawClouds(doc, sheet.clouds);
+}
+
+// EZD-3096: one 3D line drawing's segments as one stroked path, tagged with its saved view.
+function drawView3d(doc: SheetDoc, v: PdfView3d): void {
+  if (v.lines.length === 0) return;
+  tagged(doc, `view3d-${v.savedView}`, () => {
+    doc.lineWidth(pt(VIEW3D_PEN_IN)).lineCap('round').undash().strokeColor(VIEW3D_INK);
+    for (const l of v.lines) doc.moveTo(pt(l.x1), pt(l.y1)).lineTo(pt(l.x2), pt(l.y2));
+    doc.stroke();
+  });
 }
 
 // EZD-718: the drawing's placement in a viewport, as drawViewport places it: the paper point of a model point.
