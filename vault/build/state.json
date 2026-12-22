@@ -1063,7 +1063,8 @@
     "EZD-2213",
     "EZD-3119",
     "EZD-2212",
-    "EZD-3017"
+    "EZD-3017",
+    "EZD-2214"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6955,11 +6956,19 @@
       "ts": "2026-12-22T13:35:39Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-2214",
+      "title": "Fix: the reference-plan browser test runs out its time on a busy or slow machine and has cost a try and a release window",
+      "commit": "ced0d3054",
+      "ts": "2026-12-22T14:15:20Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8093,28 +8102,6 @@
     }
   },
   "running": {
-    "EZD-2214": {
-      "lane": 2,
-      "title": "Fix: the reference-plan browser test runs out its time on a busy or slow machine and has cost a try and a release window",
-      "started": "2026-12-22T09:35:11Z",
-      "develop": "ca87578b3",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 1568,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 19726,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 70431,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
     "EZD-2215": {
       "lane": 3,
       "title": "Fix: the locked-project editor browser test fails on GitHub and has cost a release window",
@@ -8584,32 +8571,5 @@
   ],
   "backups_checked_at": "2026-12-21T23:02:23Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-2214",
-    "since": "2026-12-22T13:35:39Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-3017 merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3017",
-        "ts": "2026-12-22T13:35:47Z"
-      },
-      {
-        "msg": "docs(build): assumptions index after EZD-3017",
-        "files": [
-          "vault/build/assumptions.md"
-        ],
-        "owner": "EZD-3017",
-        "ts": "2026-12-22T13:35:47Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
