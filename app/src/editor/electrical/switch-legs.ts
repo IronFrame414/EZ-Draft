@@ -21,6 +21,7 @@ import {
   type Point,
   type SwitchZoneData,
 } from '@ezdraft/geometry';
+import { devicePlanPoint } from '@ezdraft/geometry/electrical';
 import type { Change, Objects } from '../model/patches';
 import { roomAt } from '../tools/beam-edits';
 import { idKey, sameId } from '../shared/ids';
@@ -51,6 +52,27 @@ function parsed(objects: Objects, type: 'device' | 'switch_zone'): ModelObject[]
   return out;
 }
 
+// EZD-3013: a device's place in plan (devicePlanPoint). The model is parsed only when a device is on a wall or a run
+// side, so its host can be read; a device with no place is in no zone and on no leg.
+function placer(objects: Objects): (d: Device) => Point | null {
+  let all: ModelObject[] | null = null;
+  return (d) => {
+    const host = d.data.geometry.host?.kind;
+    if (host !== 'wall' && host !== 'run_side') return devicePlanPoint(d, []);
+    all ??= allParsed(objects);
+    return devicePlanPoint(d, all);
+  };
+}
+
+function allParsed(objects: Objects): ModelObject[] {
+  const out: ModelObject[] = [];
+  for (const [id, v] of objects) {
+    const r = parseStoredObject({ id, type: v.type, schema_version: v.schemaVersion, data: v.data });
+    if (r.ok) out.push(r.object);
+  }
+  return out;
+}
+
 function devices(objects: Objects): Device[] {
   return parsed(objects, 'device').flatMap((o) => (o.type === 'device' ? [o] : []));
 }
@@ -70,13 +92,13 @@ function find<T extends { id: string }>(list: readonly T[], id: string): T | und
 /** The lights and fans inside a zone's outline on its own floor, in stored order. */
 export function zoneFixtureIds(objects: Objects, zone: Zone): string[] {
   const level = idKey(zone.data.level);
+  const placeOf = placer(objects);
   return devices(objects)
-    .filter(
-      (d) =>
-        isLegFixture(d) &&
-        idKey(d.data.level) === level &&
-        pointInRing(d.data.geometry.point, zone.data.geometry.boundary),
-    )
+    .filter((d) => {
+      if (!isLegFixture(d) || idKey(d.data.level) !== level) return false;
+      const at = placeOf(d);
+      return at !== null && pointInRing(at, zone.data.geometry.boundary);
+    })
     .map((d) => d.id);
 }
 
@@ -205,7 +227,8 @@ export function addToLeg(
   const leg = switchLegOf(objects, sw.id);
   if (leg !== null && leg.fixtureIds.some((id) => sameId(id, fx.id)))
     return { ok: true, changes: [] };
-  const at = fx.data.geometry.point;
+  const at = placer(objects)(fx);
+  if (at === null) return { ok: false, reason: 'failed' };
   const level = idKey(fx.data.level);
   const allZones = zones(objects);
   const done = (changes: (Change | null)[]): LegEditResult =>
@@ -309,7 +332,16 @@ export function switchLegItems(
   const legs = switchLegs(all);
   if (legs.length === 0) return [];
   const here = new Map<string, Device>();
-  for (const o of onFloor) if (o.type === 'device') here.set(idKey(o.id), o);
+  const placeOf = placer(all);
+  const at = new Map<string, Point>();
+  for (const o of onFloor) {
+    if (o.type !== 'device') continue;
+    const p = placeOf(o);
+    // EZD-3013: a device with no place in plan is left off every leg.
+    if (p === null) continue;
+    here.set(idKey(o.id), o);
+    at.set(idKey(o.id), p);
+  }
   const out: DrawingItem[] = [];
   for (const leg of legs) {
     const sw = here.get(idKey(leg.switchId));
@@ -317,14 +349,14 @@ export function switchLegItems(
     const stops = leg.fixtureIds
       .map((id) => here.get(idKey(id)))
       .filter((d): d is Device => d !== undefined)
-      .map((d) => ({ id: d.id, at: d.data.geometry.point }));
-    const order = legPath(sw.data.geometry.point, stops);
+      .map((d) => ({ id: d.id, at: at.get(idKey(d.id))! }));
+    const order = legPath(at.get(idKey(sw.id))!, stops);
     const chain = [sw, ...order.map((id) => here.get(idKey(id))!)];
     for (let i = 1; i < chain.length; i++) {
       const a = chain[i - 1]!;
       const b = chain[i]!;
-      const pa = a.data.geometry.point;
-      const pb = b.data.geometry.point;
+      const pa = at.get(idKey(a.id))!;
+      const pb = at.get(idKey(b.id))!;
       const ra = radiusOf(a.data.attributes.kind);
       const rb = radiusOf(b.data.attributes.kind);
       const len = Math.hypot(pb.x - pa.x, pb.y - pa.y);

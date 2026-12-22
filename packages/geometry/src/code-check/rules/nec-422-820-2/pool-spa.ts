@@ -9,6 +9,7 @@
 // counts devices in no drawn room. Numbers from the catalog check text: NE4-105 6 ft to 10 ft, NE4-106 6 ft and 10 ft,
 // NE4-107 5 ft, 12 ft and 7.5 ft, NE4-108 5 ft.
 // Water level (Settled "NE4-107 water level"): the floor plus the spa's rim height (0 when not given).
+import { deviceMountHeight } from '../../../electrical/device-place';
 import { ceilingHeightAt } from '../../../scene3d/ceiling-mesh';
 import type { ModelDocument, ModelObject, Point } from '../../../schema';
 import type { RuleContext, RuleOutcome } from '../../engine';
@@ -19,6 +20,7 @@ import {
   distanceToOutline,
   gfciProtected,
   isDeviceOf,
+  devicePoint,
   isNew,
   live,
   roomsAt,
@@ -101,8 +103,11 @@ function sameRoom(model: ModelDocument, spa: Pool, d: Device): boolean {
 }
 
 /** Horizontal distance from the spa's inside wall to the device (0 over the spa). */
-export const spaDistance = (spa: Pool, d: Device): number =>
-  distanceToOutline(d.data.geometry.point, spa.data.geometry.boundary);
+// EZD-3013: at the device's worked-out place; a device with no place is out of every reach.
+export const spaDistance = (model: ModelDocument, spa: Pool, d: Device): number => {
+  const p = devicePoint(model, d);
+  return p === null ? Infinity : distanceToOutline(p, spa.data.geometry.boundary);
+};
 
 /** The live indoor spas in the device's room on its level, within `reach` of it. */
 function indoorSpasNear(model: ModelDocument, d: Device, reach: number): Pool[] {
@@ -111,11 +116,11 @@ function indoorSpasNear(model: ModelDocument, d: Device, reach: number): Pool[] 
       isIndoorSpa(s) &&
       sameLevel(s, d) &&
       sameRoom(model, s, d) &&
-      spaDistance(s, d) <= reach + tol,
+      spaDistance(model, s, d) <= reach + tol,
   );
 }
-const nearest = (spas: readonly Pool[], d: Device) =>
-  Math.min(...spas.map((s) => spaDistance(s, d)));
+const nearest = (model: ModelDocument, spas: readonly Pool[], d: Device) =>
+  Math.min(...spas.map((s) => spaDistance(model, s, d)));
 
 /** A live device of `pred` near a live indoor spa, when the device or that spa is New (the NE4-099 pattern). */
 const deviceNearSpa =
@@ -148,7 +153,7 @@ export function spaReceptacle(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const found = ctx.model.objects.some((d) => {
     if (!isDuplex(d) || !live(d) || !sameLevel(d, spa) || !sameRoom(ctx.model, spa, d))
       return false;
-    const distance = spaDistance(spa, d);
+    const distance = spaDistance(ctx.model, spa, d);
     return (
       distance >= N.requiredReceptacleFromIn - tol && distance <= N.requiredReceptacleToIn + tol
     );
@@ -167,7 +172,7 @@ export function spaReceptacle(o: ModelObject, ctx: RuleContext): RuleOutcome {
 export const spaNearReceptacle = deviceNearSpa(isAnyReceptacle, N.receptacleGfciIn);
 export function spaReceptacleDistance(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const d = o as Device;
-  const distance = nearest(indoorSpasNear(ctx.model, d, N.receptacleGfciIn), d);
+  const distance = nearest(ctx.model, indoorSpasNear(ctx.model, d, N.receptacleGfciIn), d);
   if (distance < N.receptacleMinIn - tol)
     return fail({ measure: 'spa_distance', measured: r2(distance), required: N.receptacleMinIn });
   if (isDuplex(d) && !gfciProtected(ctx.model, d)) return fail({ measure: 'gfci' });
@@ -183,9 +188,10 @@ export const spaNearLight = deviceNearSpa(isLightOrFan, N.luminaireReachIn);
 // light is in the ceiling, so it reads the ceiling over its point; a ceiling fan reads its typed height (it may hang on
 // a downrod), else the ceiling.
 function heightOf(model: ModelDocument, d: Device): number | null {
-  const h = d.data.attributes.height;
+  const h = deviceMountHeight(d);
   if (d.data.attributes.kind !== 'recessed_light' && typeof h === 'number') return h;
-  const p = d.data.geometry.point;
+  const p = devicePoint(model, d);
+  if (p === null) return null;
   for (const room of deviceRooms(model, d)) {
     const s = roomCeilingSurface(model, room);
     if (s !== null) return ceilingHeightAt(s, p);
@@ -214,7 +220,7 @@ export function spaLightHeight(o: ModelObject, ctx: RuleContext): RuleOutcome {
 export const spaNearSwitch = deviceNearSpa(isSwitch, Infinity);
 export function spaSwitchDistance(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const d = o as Device;
-  const distance = nearest(indoorSpasNear(ctx.model, d, Infinity), d);
+  const distance = nearest(ctx.model, indoorSpasNear(ctx.model, d, Infinity), d);
   return distance < N.switchMinIn - tol
     ? fail({ measure: 'spa_distance', measured: r2(distance), required: N.switchMinIn })
     : pass;

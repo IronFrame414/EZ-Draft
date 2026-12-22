@@ -3,6 +3,7 @@
 // electrical device, drawn as the wall chips are. Left: the nearest wall face the device's point reaches square
 // on. Right: the nearest face, reached square on, of a wall crossing that one (not parallel to it), so a
 // receptacle shows its distance off the wall and along it to the corner. Ties go to the lower wall id.
+import { devicePlanPoint } from '../electrical/device-place';
 import type { ModelObject, Point } from '../schema';
 import { COMPARISON_TOLERANCE_IN, coordsEqual } from '../tolerance';
 import { wallFaceLines, wallLength, type WallObject } from '../walls/wall';
@@ -14,7 +15,9 @@ const lower = (id: string) => id.toLowerCase();
 export function deviceChips(objects: readonly ModelObject[], deviceId: string): WallChip[] {
   const o = objects.find((x) => x.type === 'device' && lower(x.id) === lower(deviceId));
   if (o === undefined || o.type !== 'device') return [];
-  const p = o.data.geometry.point;
+  // EZD-3013: from the device's plan place, worked out from its host.
+  const p = devicePlanPoint(o, objects);
+  if (p === null) return [];
   type Hit = { distance: number; wallId: string; to: Point; dir: Point };
   const hits: Hit[] = [];
   for (const w of objects) {

@@ -26,6 +26,7 @@
 // not-checked/nec-240-410-3.ts): NE3-109 (Wiring method has no ENT choice), NE3-122 and NE3-149 (ganged devices are
 // not modeled), NE3-130 (a switch leg runs to lights and fans only, never to a receptacle), NE3-134 and NE3-142
 // (automatically controlled receptacles are not modeled), NE3-148 (built-in seating is not drawn).
+import { deviceMountHeight } from '../../../electrical/device-place';
 import { fixtureOutline } from '../../../fixtures/fixtures';
 import type { ModelDocument, ModelObject, ObjectType, Point } from '../../../schema';
 import type { CodeRule, RuleContext, RuleOutcome, RuleSet, RuleType } from '../../engine';
@@ -37,6 +38,7 @@ import {
   deviceLocation,
   deviceRooms,
   outdoorsIn,
+  devicePoint,
   distanceToEdge,
   gfciProtected,
   holdsTubOrShower,
@@ -156,7 +158,9 @@ export function inGfciLocation(model: ModelDocument, d: Device, edition: string)
   if (outdoorsIn(rooms)) return true; // NE2-047 outdoors (EZD-670: a Porch or lanai room too).
   const where = deviceLocation(model, d);
   if (where === 'damp' || where === 'wet') return true; // NE2-056.
-  const p = d.data.geometry.point;
+  const p = devicePoint(model, d);
+  // EZD-3013: a receptacle with no place is in none of the distance-based locations.
+  if (p === null) return false;
   for (const r of rooms) {
     if (isBathroom(model, r) || isLaundry(model, r) || r.data.attributes.roomType === 'garage') return true;
     if (isKitchen(model, r)) {
@@ -463,7 +467,7 @@ function afciReplacement(o: ModelObject, ctx: RuleContext): RuleOutcome {
 function trReplacement(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const d = o as Device;
   if (!is15or20(d) || !markedNo(d, 'tamper_resistant')) return pass;
-  const h = d.data.attributes.height;
+  const h = deviceMountHeight(d);
   if (typeof h === 'number' && h > N.trExemptAbove + tol) return pass;
   const c = circuitOf(ctx.model, d);
   if (circuitYes(c, 'equipment_ground') === false) return pass;
@@ -486,7 +490,8 @@ function inCountertop(o: ModelObject, ctx: RuleContext): boolean {
   const surface = textOf(codeValue(o, 'surface_type'));
   if (surface === 'countertop') return true;
   if (surface === 'work_surface' || surface === 'none') return false;
-  const p = o.data.geometry.point;
+  const p = devicePoint(ctx.model, o);
+  if (p === null) return false;
   return ctx.model.objects.some(
     (t) => t.type === 'countertop_piece' && live(t) && sameLevel(t, o) && strictlyInside(p, t.data.geometry.outline),
   );
@@ -512,7 +517,8 @@ function faceUp(o: ModelObject, ctx: RuleContext): RuleOutcome {
 // farthest from the tubs and showers.
 function tubZone(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const d = o as Device;
-  const p = d.data.geometry.point;
+  const p = devicePoint(ctx.model, d);
+  if (p === null) return pass;
   const rooms = deviceRooms(ctx.model, d);
   for (const room of rooms) {
     const inRoom = outlinesIn(ctx.model, room);
@@ -584,7 +590,8 @@ const RULES_ALL: readonly CodeRule[] = [
     // Existing switches too: a New tub set at an Existing switch is the remodel case (the engine notes unaltered ones).
     when: isSwitch,
     test: (o, ctx) => {
-      const p = (o as Device).data.geometry.point;
+      const p = devicePoint(ctx.model, o as Device);
+      if (p === null) return pass;
       const inside = tubShowerOutlines(ctx.model, o).some((ol) => strictlyInside(p, ol));
       return inside ? fail({ location: 'tub_or_shower' }) : pass;
     },
@@ -596,7 +603,7 @@ const RULES_ALL: readonly CodeRule[] = [
     appliesTo: DEVICE,
     when: (o) => isSwitch(o) && isNew(o),
     test: (o) => {
-      const h = (o as Device).data.attributes.height;
+      const h = deviceMountHeight(o as Device);
       if (typeof h !== 'number') return pass;
       return h <= N.switchMaxHeight + tol ? pass : fail({ measure: 'height', measured: h, max: N.switchMaxHeight });
     },

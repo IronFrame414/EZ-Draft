@@ -20,6 +20,7 @@ import {
   type RuleTrigger,
   type RuleType,
 } from '@ezdraft/geometry';
+import { devicePlanPoint } from '@ezdraft/geometry/electrical';
 import type { CodeEdition } from '../code-edition/editions';
 import {
   FBC_R_CODE,
@@ -222,7 +223,9 @@ export const smokeAlarmUpgrade = memo((index: ModelIndex): boolean =>
 const upgrade = (ctx: RuleContext) => smokeAlarmUpgrade(ix(ctx));
 
 const alarms = memo((index: ModelIndex) => index.model.objects.filter((o) => isAlarm(o) && !isDemo(o)));
-const pointOf = (o: ModelObject): Point | null => {
+// EZD-3013: a device's place is its plan point, worked out from its host (devicePlanPoint).
+const pointOf = (o: ModelObject, objects: readonly ModelObject[]): Point | null => {
+  if (o.type === 'device') return devicePlanPoint(o, objects);
   const p = (o.data as { geometry?: { point?: Point } }).geometry?.point;
   return p ?? null;
 };
@@ -303,7 +306,7 @@ function bathDoorOpenings(index: ModelIndex): { level: string; a: Point; b: Poin
   return out;
 }
 function bathDoorDistance(o: ModelObject, ctx: RuleContext): Outcome {
-  const p = pointOf(o);
+  const p = pointOf(o, ctx.model.objects);
   if (p === null) return PASS;
   const near = bathDoorOpenings(ix(ctx))
     .filter((d) => d.level === levelOf(o))
@@ -333,7 +336,7 @@ function toAppliance(p: Point, f: Extract<ModelObject, { type: 'fixture' }>): nu
   return Math.hypot(Math.max(along, 0), Math.max(across, 0));
 }
 function cookingDistance(o: ModelObject, ctx: RuleContext): Outcome {
-  const p = pointOf(o);
+  const p = pointOf(o, ctx.model.objects);
   if (p === null) return PASS;
   const near = ix(ctx)
     .model.objects.filter(

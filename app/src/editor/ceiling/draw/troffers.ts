@@ -10,6 +10,7 @@ import {
   type DrawingItem,
   type Point,
 } from '@ezdraft/geometry';
+import { devicePlanPoint } from '@ezdraft/geometry/electrical';
 import { levelModelObjects } from '../../inspector/inspector-edits';
 import type { Objects } from '../../model/patches';
 import { gridsOn, HALF_TILE, STATUS_LAYER } from './parts/shared';
@@ -31,9 +32,12 @@ export function trofferItems(
     ring: room.data.geometry.boundary,
     layout: actGridLayout(grid.data, room.data, minShare),
   }));
-  for (const o of levelModelObjects(objects, level)) {
+  const onLevel = levelModelObjects(objects, level);
+  for (const o of onLevel) {
     if (o.type !== 'device' || o.data.attributes.kind !== 'recessed_light') continue;
-    const p = o.data.geometry.point;
+    // EZD-3013: the light's plan point (devicePlanPoint); one with none has no troffer.
+    const p = devicePlanPoint(o, onLevel);
+    if (p === null) continue;
     const hit = layouts.find((g) => pointInRing(p, g.ring));
     if (hit === undefined) continue;
     const tile = actTileAt(hit.layout, p);

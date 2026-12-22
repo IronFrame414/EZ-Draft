@@ -15,6 +15,7 @@ import {
   type WireMaterial,
   type WireSize,
 } from '@ezdraft/geometry';
+import { devicePlanPoint } from '@ezdraft/geometry/electrical';
 import type { Objects } from '../model/patches';
 import { idKey, sameId } from '../shared/ids';
 
@@ -190,12 +191,13 @@ export function deviceGroups(objects: Objects, floorId: string | null): DeviceGr
   const byRoom = new Map<string | null, DeviceRow[]>();
   for (const o of all) {
     if (o.type !== 'device' || idKey(o.data.level) !== floor) continue;
-    const at = o.data.geometry.point;
+    // EZD-3013: a hosted device's point is worked out from its host; one with no place is in no room.
+    const at = devicePlanPoint(o, all);
     let room: RoomObject | null = null;
     let best = Infinity;
     for (const r of rooms) {
       const b = r.data.geometry.boundary;
-      if (!pointInRing(at, b)) continue;
+      if (at === null || !pointInRing(at, b)) continue;
       const area = outlineAreaSqIn(b);
       if (area < best) {
         room = r;

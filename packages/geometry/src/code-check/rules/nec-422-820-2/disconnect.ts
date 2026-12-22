@@ -28,7 +28,7 @@ import {
   type Panel,
   type PanelFrame,
 } from '../nec-100-230-1/panel';
-import { live, sameLevel, tol } from '../nec-240-410-3/nec';
+import { devicePoint, live, sameLevel, tol } from '../nec-240-410-3/nec';
 
 export const DISCONNECT_NUMBERS = {
   // NE4-036 note, NE4-067 check (110.25): within sight is visible and not more than 50 ft.
@@ -63,7 +63,13 @@ export function servedBy(model: ModelDocument, d: ModelObject): ModelObject | nu
 }
 
 // EZD-630's panel frame reads only the point, level, status and id, which a device has in the same places.
-const frameOf = (model: ModelDocument, d: Disconnect): PanelFrame | null => panelFrame(model, d as unknown as Panel);
+// EZD-3013: the frame is read at the disconnect's worked-out place (devicePoint); one with no place has no frame.
+const frameOf = (model: ModelDocument, d: Disconnect): PanelFrame | null => {
+  const point = devicePoint(model, d);
+  if (point === null) return null;
+  const placed = { ...d, data: { ...d.data, geometry: { ...d.data.geometry, point } } };
+  return panelFrame(model, placed as unknown as Panel);
+};
 
 function nearestOnOutline(p: Point, outline: readonly Point[]): Point {
   if (pointInRing(p, outline)) return p;
@@ -123,7 +129,8 @@ export function inSight(model: ModelDocument, d: Disconnect, unit: ModelObject):
   if (!sameLevel(d, unit)) return false;
   if (unit.type !== 'hvac' && unit.type !== 'fixture') return false;
   const outline = fixtureOutline(unit.data);
-  const p = d.data.geometry.point;
+  const p = devicePoint(model, d);
+  if (p === null) return false;
   const target = nearestOnOutline(p, outline);
   if (Math.hypot(target.x - p.x, target.y - p.y) > N.inSightIn + tol) return false;
   const frame = frameOf(model, d);

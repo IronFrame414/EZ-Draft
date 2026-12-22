@@ -74,7 +74,8 @@ const EV_FIELDS = [
 const DISCONNECT_FIELDS = ['servesObjectId', 'lockable'] as const;
 
 type DeviceData = {
-  geometry: { point: { x: number; y: number }; host?: DeviceHost };
+  // EZD-3013: a wall or run-side device need store no point.
+  geometry: { point?: { x: number; y: number }; host?: DeviceHost };
   level: string;
   attributes: Record<string, unknown> & { kind: DeviceKind; circuit?: string | null };
 };
@@ -175,7 +176,8 @@ export function deviceFieldsView(objects: Objects, id: string): DeviceFieldsView
     height = inchText(host.height);
   else if (host !== null && host.kind === 'ceiling') {
     heightReadOnly = true;
-    const h = ceilingHeightOver(levelModelObjects(objects, d.data.level), d.data.geometry.point);
+    const at = d.data.geometry.point;
+    const h = at === undefined ? null : ceilingHeightOver(levelModelObjects(objects, d.data.level), at);
     height = h === null ? '' : inchText(h);
   }
   const circuit = d.data.attributes.circuit;

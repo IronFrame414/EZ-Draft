@@ -16,7 +16,8 @@
 import { roomInsideBox, wallsOuterBox } from '../dimensions/auto';
 import { measureDimension, type DimensionObject } from '../dimensions/measure';
 import type { TextObject } from '../dimensions/items';
-import { placeBlockingOnWall, type BlockingObject } from '../fixtures/blocking';
+import type { BlockingObject } from '../fixtures/blocking';
+import { placeBlockingOnWall } from '../fixtures/blocking-slide';
 import type { FixtureObject, UtilityPointObject } from '../fixtures/fixtures';
 import { isWallFixture, slideWallFixture } from '../fixtures/wall-fixtures';
 import { moveTileShower, type TileShowerObject } from '../fixtures/tile-shower';
@@ -28,6 +29,7 @@ import { moveRamp, type RampObject } from '../fixtures/ramp-drawing';
 import { moveLoft, type LoftObject } from '../fixtures/loft-drawing';
 import type { SkylightObject } from '../drawing/skylight-drawing';
 import { moveFireplace, type FireplaceObject } from '../fireplaces/fireplace-symbol';
+import { moveDevicePlace } from '../electrical/device-move';
 import { wallOffsetOf, withWallOffset } from '../openings/offsets';
 import type { OpeningObject } from '../openings/opening';
 import type { ModelObject, Point } from '../schema';
@@ -107,7 +109,8 @@ function moveLoose(o: Loose, d: Point): ModelObject {
         geometry: { ...o.data.geometry, center: shift(o.data.geometry.center, d) },
       },
     } as ModelObject;
-  // A utility point, a device or a valve: one point.
+  // A utility point or a valve: one point (a device moves by moveDevicePlace in moveSelection).
+  if (o.type === 'device') return o;
   return {
     ...o,
     data: { ...o.data, geometry: { point: shift(o.data.geometry.point, d) } },
@@ -265,6 +268,14 @@ export function moveSelection(
       ...openings,
       ...blockings,
       ...loose.flatMap((o) => {
+        // EZD-3013: a device moves its place (moveDevicePlace): a wall or run-side device slides along its host by its
+        // offset, against the walls after the move; one whose host wall moves with it keeps its offset and follows.
+        if (o.type === 'device') {
+          const host = o.data.geometry.host;
+          if (host?.kind === 'wall' && selectedWalls.has(lower(host.wallId))) return [];
+          const m = moveDevicePlace(o, after, delta);
+          return m === null ? [] : [m];
+        }
         if (o.type !== 'fixture' || !isWallFixture(o)) return [moveLoose(o, delta)];
         const hostId = o.data.geometry.hostWallId;
         if (hostId === null || hostId === undefined || selectedWalls.has(lower(hostId)))

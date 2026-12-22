@@ -10,6 +10,7 @@ import {
   type ModelObject,
   type Point,
 } from '@ezdraft/geometry';
+import { deviceMountHeight, devicePlanPoint } from '@ezdraft/geometry/electrical';
 import { heightNoteText } from '../electrical/height-note';
 import { evChargerBox, EV_TEXT } from '../electrical/ev-charger';
 import { panelMarkOutline } from '../electrical/panel-place';
@@ -171,12 +172,19 @@ export function existingDetailItems(
       if (o.type === 'access' || o.data.attributes.kind === 'supply')
         out.push(line(role, ring[1], ring[3]));
     } else if (o.type === 'device') {
-      const center = o.data.geometry.point;
+      // EZD-3013: the device's plan point, worked out from its host; a device with none is not drawn.
+      const center = devicePlanPoint(o, objects);
+      if (center === null) continue;
       const kind = o.data.attributes.kind;
-      const note = opts.heightNotes === false ? null : heightNoteText(o.data.attributes);
+      // EZD-3013: the note's height is the device's mount height (a wall or run-side host's height).
+      const note =
+        opts.heightNotes === false
+          ? null
+          : heightNoteText({ ...o.data.attributes, height: deviceMountHeight(o) });
       // EZD-671: an EV charger's box with EV at its centre, and its height note right of the box.
       if (kind === 'ev_charger') {
         const box = evChargerBox(objects, o);
+        if (box === null) continue;
         ringItems(box.ring, 'beyond');
         out.push({
           ...base,

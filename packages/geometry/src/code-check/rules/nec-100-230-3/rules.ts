@@ -24,6 +24,7 @@
 import { fixtureOutline } from '../../../fixtures/fixtures';
 import { fireplaceOutline } from '../../../fireplaces/fireplace-symbol';
 import { countertopPieceAreaSqFt } from '../../../countertops/piece';
+import { deviceMountHeight } from '../../../electrical/device-place';
 import { pointInRing } from '../../../rooms/area';
 import { WIRE_SIZES, sunroomCategory, type ModelDocument, type ModelObject, type ObjectType, type Point } from '../../../schema';
 import type { CodeRule, RuleContext, RuleOutcome, RuleSet, RuleType } from '../../engine';
@@ -37,6 +38,7 @@ import {
   isBathroom,
   isDeviceOf,
   isFixtureOf,
+  devicePoint,
   isKitchen,
   isLaundry,
   isNew,
@@ -261,7 +263,8 @@ const COUNTER_BREAK_KINDS: ReadonlySet<string> = new Set(['range', 'cooktop', 'r
 // NE2-110: equipment a garage receptacle may be for.
 const GARAGE_EQUIPMENT_KINDS: ReadonlySet<string> = new Set(['water_heater', 'refrigerator', 'washer', 'dryer']);
 
-const heightOf = (d: Device): number | null => numberOf(d.data.attributes.height);
+// EZD-3013: a wall or run-side device's height is its host's (deviceMountHeight).
+const heightOf = (d: Device): number | null => numberOf(deviceMountHeight(d));
 const onCircuit = (o: { data: { attributes: { circuit?: string | null } } }, c: Circuit) => {
   const id = o.data.attributes.circuit;
   return id !== undefined && id !== null && sameId(id, c.id);
@@ -312,11 +315,14 @@ const applianceAmps = (model: ModelDocument, f: ModelObject): number | null =>
   numberOf(pointServing(model, f)?.data.attributes.amps) ?? numberOf(codeValue(f, 'nameplate_amps'));
 
 /** The fixtures of the kinds whose outline lies within BEHIND_REACH_IN of the device. */
-const behind = (model: ModelDocument, d: Device, kinds: ReadonlySet<string>): Fixture[] =>
-  model.objects.filter(
+const behind = (model: ModelDocument, d: Device, kinds: ReadonlySet<string>): Fixture[] => {
+  const p = devicePoint(model, d);
+  if (p === null) return [];
+  return model.objects.filter(
     (o): o is Fixture =>
-      isFixtureOf(kinds)(o) && live(o) && sameLevel(o, d) && distanceToOutline(d.data.geometry.point, fixtureOutline(o.data)) <= BEHIND_REACH_IN + tol,
+      isFixtureOf(kinds)(o) && live(o) && sameLevel(o, d) && distanceToOutline(p, fixtureOutline(o.data)) <= BEHIND_REACH_IN + tol,
   );
+};
 
 const inRoom = (model: ModelDocument, d: Device, room: Room) => deviceRooms(model, d).some((r) => sameId(r.id, room.id));
 const receptaclesIn = (model: ModelDocument, room: Room, pick: (d: Device) => boolean = isReceptacle) =>
@@ -366,7 +372,8 @@ type Serving = { piece: Piece; line: number | null; s: number };
  */
 function servesPiece(model: ModelDocument, d: Device, piece: Piece, edition: string): Serving | null {
   if (!live(piece) || !sameLevel(piece, d)) return null;
-  const p = d.data.geometry.point;
+  const p = devicePoint(model, d);
+  if (p === null) return null;
   const h = heightOf(d);
   const top = pieceTop(model, piece);
   const aboveOk = h === null || (h >= top - tol && h <= top + N.aboveTop + tol);
@@ -557,13 +564,16 @@ type SpacingOpts = { count?: Exclusion; noBreaks?: boolean };
 function exclusion(model: ModelDocument, d: Device, room: Room, line: Line, edition: string): Exclusion | null {
   const h = heightOf(d);
   if (h !== null && h > N.maxCountingHeight + tol) return 'high';
+  const p = devicePoint(model, d);
+  // EZD-3013: a receptacle with no place does not count toward the spacing.
+  if (p === null) return 'far';
   if (h !== null) {
     const inBox = cabinetPlans(model).some(
-      (c) => sameId(c.level, d.data.level) && strictlyInside(d.data.geometry.point, c.outline) && h >= c.bottom - tol && h <= c.top + tol,
+      (c) => sameId(c.level, d.data.level) && strictlyInside(p, c.outline) && h >= c.bottom - tol && h <= c.top + tol,
     );
     if (inBox) return 'high';
   }
-  if (pointInRing(d.data.geometry.point, room.data.geometry.boundary) && project(line, d.data.geometry.point).dist > N.floorReach + tol)
+  if (pointInRing(p, room.data.geometry.boundary) && project(line, p).dist > N.floorReach + tol)
     return 'far';
   if (servesAnyCounter(model, d, edition)) return 'counter';
   return null;
@@ -585,7 +595,8 @@ function wallSpacing(model: ModelDocument, room: Room, edition: string, opts: Sp
   const at: number[] = [];
   for (const d of receptaclesIn(model, room, isDuplex)) {
     const ex = exclusion(model, d, room, r.line, edition);
-    if (ex === null || ex === opts.count) at.push(project(r.line, d.data.geometry.point).s);
+    const p = devicePoint(model, d);
+    if (p !== null && (ex === null || ex === opts.count)) at.push(project(r.line, p).s);
   }
   const required: Interval[] = [];
   let worst = 0;
@@ -704,7 +715,8 @@ function applianceCircuit(model: ModelDocument, f: Fixture): Circuit | null {
   if (byPoint !== null) return byPoint;
   for (const d of model.objects) {
     if (!isReceptacle(d) || !live(d) || !sameLevel(d, f)) continue;
-    if (distanceToOutline(d.data.geometry.point, fixtureOutline(f.data)) > BEHIND_REACH_IN + tol) continue;
+    const at = devicePoint(model, d);
+    if (at === null || distanceToOutline(at, fixtureOutline(f.data)) > BEHIND_REACH_IN + tol) continue;
     const c = circuitOf(model, d);
     if (c !== null) return c;
   }
@@ -880,7 +892,8 @@ function basinReceptacle(o: ModelObject, ctx: RuleContext): RuleOutcome {
   let best = Infinity;
   for (const d of ctx.model.objects) {
     if (!isDuplex(d) || !live(d) || !sameLevel(d, f)) continue;
-    best = Math.min(best, distanceToOutline(d.data.geometry.point, outline));
+    const p = devicePoint(ctx.model, d);
+    if (p !== null) best = Math.min(best, distanceToOutline(p, outline));
   }
   if (best <= N.basinReach + tol) return pass;
   return measuredFail('basin_receptacle', best, N.basinReach);
@@ -953,7 +966,9 @@ function porchReceptacle(o: ModelObject, ctx: RuleContext): RuleOutcome {
   if (!porchAlongDwelling(ctx.model, room)) return missing('porch_along_dwelling');
   const floor = room.data.attributes.floorLevel;
   const ok = ctx.model.objects.some((d) => {
-    if (!isDevice(d) || !isReceptacle(d) || !live(d) || !sameLevel(d, room) || !insideOrOnEdge(d.data.geometry.point, room)) return false;
+    if (!isDevice(d) || !isReceptacle(d) || !live(d) || !sameLevel(d, room)) return false;
+    const p = devicePoint(ctx.model, d);
+    if (p === null || !insideOrOnEdge(p, room)) return false;
     const h = heightOf(d);
     return h === null || h - floor <= N.porchHeight + tol;
   });
@@ -967,7 +982,10 @@ function foyerReceptacles(o: ModelObject, ctx: RuleContext): RuleOutcome {
   if (roomAreaExactSqFt(room) <= N.foyerArea + tol / 144) return pass;
   const r = roomLine(ctx.model, room, true);
   const L = r.line.length;
-  const at = receptaclesIn(ctx.model, room).map((d) => project(r.line, d.data.geometry.point).s);
+  const at = receptaclesIn(ctx.model, room).flatMap((d) => {
+    const p = devicePoint(ctx.model, d);
+    return p === null ? [] : [project(r.line, p).s];
+  });
   const bare = r.spaces.filter((sp) => sp.to - sp.from >= N.foyerWallSpace - tol && !at.some((s) => inSpace(sp, s, L) !== null));
   if (bare.length === 0) return pass;
   return fail({ measure: 'foyer_wall_space', spaces: bare.length, width: round(Math.max(...bare.map((sp) => sp.to - sp.from))) });
@@ -983,7 +1001,8 @@ function hvacReceptacle(o: ModelObject, ctx: RuleContext): RuleOutcome {
   let best = Infinity;
   for (const d of ctx.model.objects) {
     if (!isReceptacle(d) || !live(d) || !sameLevel(d, h)) continue;
-    best = Math.min(best, distanceToOutline(d.data.geometry.point, outline));
+    const p = devicePoint(ctx.model, d);
+    if (p !== null) best = Math.min(best, distanceToOutline(p, outline));
   }
   if (best <= N.hvacReach + tol) return pass;
   return measuredFail('service_receptacle', best, N.hvacReach);
@@ -1033,7 +1052,11 @@ function islandCount(o: ModelObject, ctx: RuleContext): RuleOutcome {
   if (recs.length < needs) return fail({ measure: 'island_count', receptacles: recs.length, needs });
   if (pieceKind(piece) === 'peninsula') {
     const end = outerEnd(piece);
-    if (end !== null && !recs.some((r) => distanceToSegment(r.d.data.geometry.point, end[0], end[1]) <= N.peninsulaEnd + tol))
+    const near = (r: (typeof recs)[number]) => {
+      const p = devicePoint(ctx.model, r.d);
+      return p !== null && end !== null && distanceToSegment(p, end[0], end[1]) <= N.peninsulaEnd + tol;
+    };
+    if (end !== null && !recs.some(near))
       return fail({ measure: 'peninsula_end' });
   }
   return pass;
@@ -1053,14 +1076,18 @@ function belowTop(o: ModelObject, ctx: RuleContext): RuleOutcome {
     if (h >= top - tol) continue;
     const below = round(top - h);
     if (ctx.edition === FBC9) return fail({ measure: 'below_top', below });
-    if (top - h > N.belowTop + tol || overhangNear(piece, d.data.geometry.point) > N.maxOverhang + tol) return fail({ measure: 'below_top', below });
+    const p = devicePoint(ctx.model, d);
+    if (top - h > N.belowTop + tol || (p !== null && overhangNear(piece, p) > N.maxOverhang + tol)) return fail({ measure: 'below_top', below });
   }
   return pass;
 }
-const islandsBeside = (model: ModelDocument, d: Device) =>
-  piecesOn(model, d).filter(
-    (p) => pieceKind(p) !== 'wall' && kitchenPiece(model, p) && distanceToOutline(d.data.geometry.point, p.data.geometry.outline) <= ISLAND_REACH_IN + tol,
+const islandsBeside = (model: ModelDocument, d: Device) => {
+  const at = devicePoint(model, d);
+  if (at === null) return [];
+  return piecesOn(model, d).filter(
+    (p) => pieceKind(p) !== 'wall' && kitchenPiece(model, p) && distanceToOutline(at, p.data.geometry.outline) <= ISLAND_REACH_IN + tol,
   );
+};
 const belowTopApplies = (o: ModelObject, ctx: RuleContext) => {
   if (!isReceptacle(o) || !isNew(o)) return false;
   const h = heightOf(o);

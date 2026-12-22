@@ -6,7 +6,6 @@
 // the opening's own function, run on the blocking seen as an opening of its length; `side` rides as the opening's
 // swing, so it flips where a door's swing would when the blocking changes host. Blocking never collides with doors,
 // windows or other blocking (vault/build/assumptions.md EZD-227). Pure; never mutates its input.
-import { placeOnWall, slideOpening } from '../moves/slide';
 import { openingHostUpdates } from '../openings/hosting';
 import type { OpeningObject } from '../openings/opening';
 import type { ModelObject, Point } from '../schema';
@@ -25,14 +24,14 @@ const lower = (id: string) => id.toLowerCase();
 const X_AXIS: Point = { x: 1, y: 0 };
 
 const isWall = (o: ModelObject): o is WallObject => o.type === 'wall';
-const wallsOnly = (objects: readonly ModelObject[]): WallObject[] => objects.filter(isWall);
+export const wallsOnly = (objects: readonly ModelObject[]): WallObject[] => objects.filter(isWall);
 
 export function isBlockingFlagged(b: BlockingObject): boolean {
   return b.data.geometry.hostWallId === null;
 }
 
 // The blocking seen as an opening of its length, so the opening's hosting functions apply unchanged.
-function asOpening(b: BlockingObject): OpeningObject {
+export function asOpening(b: BlockingObject): OpeningObject {
   const length = b.data.attributes.length;
   return {
     id: b.id,
@@ -71,46 +70,6 @@ function fromOpening(b: BlockingObject, o: OpeningObject): BlockingObject {
       attributes: { ...b.data.attributes, side: o.data.attributes.swing ?? b.data.attributes.side },
     },
   };
-}
-
-// A dragged blocking: along its host within the capture, onto another near wall, or left at its last spot when the
-// target is off every wall (slideOpening). The result is re-hosted as the wall edits re-host it.
-export function slideBlocking(input: {
-  blocking: BlockingObject;
-  objects: readonly ModelObject[];
-  target: Point;
-  captureIn: number;
-}): BlockingObject {
-  const b = input.blocking;
-  const walls = wallsOnly(input.objects);
-  const center = slideOpening({
-    opening: asOpening(b),
-    objects: walls,
-    target: input.target,
-    captureIn: input.captureIn,
-  });
-  const moved: BlockingObject = {
-    ...b,
-    data: { ...b.data, geometry: { ...b.data.geometry, center } },
-  };
-  return (
-    blockingHostUpdates({
-      level: b.data.level,
-      walls,
-      previousWalls: walls,
-      blockings: [moved],
-    })[0] ?? moved
-  );
-}
-
-// The blocking a click, a lone move or a wall-unselected move puts at `target` on its host (placeOnWall), or null when refused.
-export function placeBlockingOnWall(
-  b: BlockingObject,
-  wall: WallObject,
-  objects: readonly ModelObject[],
-  target: Point,
-): Point | null {
-  return placeOnWall(asOpening(b), wall, wallsOnly(objects), target);
 }
 
 // After a wall edit: the blocking of one level that went off every wall (flagged, left where it stands) and the

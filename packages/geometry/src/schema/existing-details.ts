@@ -184,7 +184,10 @@ export const deviceDataSchema = z.strictObject({
   // EZD-3008 (device-host.ts): an optional host. Absent reads as a free plan point, as before. The point stays on
   // every device so every reader keeps working; EZD-3013 works it out for wall and run-side devices. Optional, so
   // every stored device stays valid and the version stays.
-  geometry: z.strictObject({ point: pointSchema, host: z.optional(deviceHostSchema) }),
+  // EZD-3013 (audit reversal 3; vault/build/assumptions/EZD-3013.md): the point is optional. A wall or run-side
+  // device need store none; its plan point is worked out from its host (electrical/device-place.ts devicePlanPoint),
+  // and a point stored on one is not read. A floor, ceiling or unhosted device must have one (the refine below).
+  geometry: z.strictObject({ point: z.optional(pointSchema), host: z.optional(deviceHostSchema) }),
   status: objectStatusSchema,
   level: levelSchema,
   // EZD-601 (S06 Devices tab "device type, circuit, GFCI/AFCI"; 03f "receptacles (GFCI/AFCI, height, circuit)"):
@@ -243,6 +246,9 @@ export const deviceDataSchema = z.strictObject({
     // EZD-3008: a hosted device may not also carry attributes.height; a wall or run-side device's height is its
     // host's, and a floor or ceiling device has none.
     if (d.geometry.host !== undefined && given('height')) return false;
+    // EZD-3013: a floor, ceiling or unhosted device keeps a free plan point, so it must have one.
+    const host = d.geometry.host?.kind;
+    if (host !== 'wall' && host !== 'run_side' && d.geometry.point === undefined) return false;
     return true;
   }),
 );

@@ -8,6 +8,7 @@
 // names them. Pure: no DOM, no Node API.
 import { cabinetRunRowPlaces, cabinetRunViewsByLevel } from '../cabinets/run-view';
 import { countertopScheduleRows } from '../countertops/schedule';
+import { deviceMountHeight, devicePlanPoint } from '../electrical/device-place';
 import { pointInRing } from '../rooms/area';
 import type { DeviceKind, ModelObject, Point } from '../schema';
 import type {
@@ -493,7 +494,9 @@ export function countTakeoff(
       const kind = o.data.attributes.kind;
       const at = (TAKEOFF_DEVICE_KINDS as readonly string[]).indexOf(kind);
       if (at < 0) continue;
-      countOne(roomAt(o.data.geometry.point, o.data.level), 'device', kind, kind, at, o.id);
+      // EZD-3013: in the room holding its plan place (devicePlanPoint); a device with none is in no room.
+      const p = devicePlanPoint(o, objects);
+      countOne(p === null ? null : roomAt(p, o.data.level), 'device', kind, kind, at, o.id);
     }
   }
 
@@ -629,9 +632,15 @@ export function countTakeoff(
   };
   const slack = settings.wireSlack;
   circuits.forEach(({ c, panel }, i) => {
+    // EZD-3013: a device's stop is its plan place (devicePlanPoint) at its mount height (deviceMountHeight: a wall or
+    // run-side host's height); a device with no plan place is left off the run.
+    const placeOf = new Map<Device, Point>();
     const on = devices.filter((d) => {
       const ck = d.data.attributes.circuit;
-      return ck !== undefined && ck !== null && key(ck) === key(c.id);
+      if (ck === undefined || ck === null || key(ck) !== key(c.id)) return false;
+      const p = devicePlanPoint(d, objects);
+      if (p !== null) placeOf.set(d, p);
+      return p !== null;
     });
     const ordered: Device[] = [];
     for (const id of c.data.attributes.order ?? []) {
@@ -651,9 +660,9 @@ export function countTakeoff(
             },
           ]),
       ...ordered.map((d) => ({
-        point: d.data.geometry.point,
+        point: placeOf.get(d)!,
         level: d.data.level,
-        height: d.data.attributes.height ?? DEVICE_USUAL_HEIGHT_IN[d.data.attributes.kind],
+        height: deviceMountHeight(d) ?? DEVICE_USUAL_HEIGHT_IN[d.data.attributes.kind],
       })),
     ];
     const snaps = stops.map((s) =>
@@ -685,7 +694,7 @@ export function countTakeoff(
       inches += panel !== null && k === 0 ? rise : 2 * rise;
     });
     const lf = inches / IN_PER_FT;
-    const room = roomAt(ordered[0]!.data.geometry.point, ordered[0]!.data.level);
+    const room = roomAt(placeOf.get(ordered[0]!)!, ordered[0]!.data.level);
     place(room, 'wire', c.id, i, {
       ...lineRoom(room),
       trade: 'electrical',

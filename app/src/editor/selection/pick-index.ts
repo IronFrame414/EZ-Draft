@@ -294,6 +294,12 @@ function annotationPickShape(
 }
 
 // EZD-216: `annotation`, when given, is the plan's text size now (the plan scale); a sheet's otherwise.
+// EZD-3013: a wall or run-side device picks at its plan point, worked out from its host by a module loaded on first
+// need (electrical/hosted-device-pick.ts), so the editor's first download keeps within its budget (CLAUDE.md rule 11;
+// e2e EZD-2080). Until it loads, a hosted device picks at its stored point if it has one.
+let hostedPick: typeof import('../electrical/hosted-device-pick').hostedDevicePickPoint | null = null;
+let hostedLoad: Promise<unknown> | null = null;
+
 export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {}): PickIndex {
   const annotation = opts.annotation ?? (() => ({ paperPtPerIn: 72, modelInPerPt: 12 / 18 }));
   let annotations = new Map<string, AnnotationObject>();
@@ -315,6 +321,10 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
   >();
   let hostOf = new Map<string, string | null>();
   let byHost = new Map<string, Set<string>>();
+  // EZD-3013: the last synced objects, read for a run-side device's run and its cabinets.
+  let lastObjects: Objects = new Map();
+  let lastPhase: PhaseFilter | null = null;
+  let waiting = false;
 
   const dropOpening = (key: string) => {
     const old = hostOf.get(key);
@@ -355,6 +365,11 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
       rooms.set(key, object);
     } else if (object !== null && isLoose(object)) {
       loose.set(key, object);
+      // EZD-3013: a wall or run-side device is placed from its host, so it is re-placed when its host changes.
+      if (object.type === 'device') {
+        const h = object.data.geometry.host;
+        if (h !== undefined && 'offset' in h) hostBy(key, (h.kind === 'wall' ? h.wallId : h.runId).toLowerCase());
+      }
     } else if (object !== null && object.type === 'wall') {
       walls.set(key, object);
     } else if (object !== null && (object.type === 'opening' || object.type === 'blocking')) {
@@ -388,6 +403,25 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
       return shape === null ? null : { id: wall.id, shape, hosted: false };
     }
     const free = loose.get(key);
+    if (free?.type === 'device' && 'offset' in (free.data.geometry.host ?? {})) {
+      // EZD-3013: a wall or run-side device picks by the utility mark's square at its plan point, worked out from its
+      // host; one with none does not pick. Any other device picks at its point below.
+      let at = free.data.geometry.point ?? null;
+      if (hostedPick !== null)
+        at = hostedPick(free, walls, () =>
+          [...lastObjects.keys()].flatMap((id) => parseOnFloor(id, lastObjects, floor, lastPhase) ?? []),
+        );
+      else if (!waiting) {
+        waiting = true;
+        void (hostedLoad ??= import('../electrical/hosted-device-pick').then((m) => {
+          hostedPick = m.hostedDevicePickPoint;
+        })).then(() => {
+          for (const k of loose.keys()) place(k);
+        });
+      }
+      const shape = at === null ? null : utilityPointPickShape({ data: { geometry: { point: at } } } as never);
+      return shape === null ? null : { id: free.id, shape, hosted: false };
+    }
     if (free !== undefined) {
       // A fixture, register, hatch or skylight (EZD-649) has neither a boundary nor a point; a utility point or detector has a point.
       const g = free.data.geometry as { boundary?: unknown; point?: unknown };
@@ -482,6 +516,8 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
       return floor;
     },
     sync(objects, floorId, changedIds, phase = null) {
+      lastObjects = objects;
+      lastPhase = phase;
       const v = phase === null ? null : phase.version();
       if (floorId !== floor || v !== version) {
         spatial = createSpatialIndex();

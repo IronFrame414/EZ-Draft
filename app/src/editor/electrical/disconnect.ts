@@ -88,8 +88,8 @@ export function servedTargetAt(objects: Objects, p: Point, level: string): Serve
   for (const o of all) {
     if (!isDisconnectServable(o) || !sameId(o.data.level, level)) continue;
     // EZD-671: an EV charger is picked by its plan box.
-    const ring = o.type === 'device' ? evChargerBox(all, o).ring : fixtureOutline(o.data);
-    if (!pointInRing(p, ring)) continue;
+    const ring = o.type === 'device' ? (evChargerBox(all, o)?.ring ?? null) : fixtureOutline(o.data);
+    if (ring === null || !pointInRing(p, ring)) continue;
     const area =
       o.type === 'device'
         ? EV_BOX_IN.width * EV_BOX_IN.depth

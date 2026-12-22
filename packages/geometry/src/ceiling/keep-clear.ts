@@ -16,6 +16,7 @@ import {
   type Point,
 } from '../schema';
 import { hostRoom } from './fan-clearance';
+import { devicePlanPoint } from '../electrical/device-place';
 
 const tol = COMPARISON_TOLERANCE_IN;
 type Room = Extract<ModelObject, { type: 'room' }>;
@@ -67,7 +68,8 @@ export function keepClearWarning(
 ): KeepClearWarning | null {
   if (can.type !== 'device' || can.data.attributes.kind !== 'recessed_light') return null;
   if (can.data.status === 'demo') return null;
-  const p = can.data.geometry.point;
+  const p = devicePlanPoint(can, objects);
+  if (p === null) return null;
   const room = hostRoom(p, can.data.level, objects);
   if (room === null || !keepClearOn(room)) return null;
   const radius = DEFAULT_CAN_DIAMETER_IN / 2;

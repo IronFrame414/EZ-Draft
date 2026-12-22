@@ -11,6 +11,7 @@ import {
   type WireMaterial,
   type WireSize,
 } from '@ezdraft/geometry';
+import { devicePlanPoint } from '@ezdraft/geometry/electrical';
 import {
   generalCircuitAmps,
   suggestWireSize,
@@ -71,15 +72,23 @@ export function servedUtility(
     else if (o?.type === 'utility_point') points.push(o);
   }
   if (fixtures.length === 0 || points.length === 0) return null;
+  let all: ModelObject[] | null = null;
   for (const id of circuitDeviceIds(objects, circuitId)) {
     const v = objects.get(id);
     if (v === undefined) continue;
     const d = parsed(v, id);
     if (d?.type !== 'device') continue;
+    // EZD-3013: the device's plan point, worked out from its host; one with no place sits in no fixture.
+    all ??= [...objects].flatMap(([k, o]) => {
+      const x = parsed(o, k);
+      return x === null ? [] : [x];
+    });
+    const at = devicePlanPoint(d, all);
+    if (at === null) continue;
     let best: FixtureObject | null = null;
     for (const f of fixtures) {
       if (!sameId(f.data.level, d.data.level)) continue;
-      if (!pointInRing(d.data.geometry.point, fixtureOutline(f.data))) continue;
+      if (!pointInRing(at, fixtureOutline(f.data))) continue;
       const area = f.data.attributes.width * f.data.attributes.depth;
       if (best === null || area < best.data.attributes.width * best.data.attributes.depth) best = f;
     }

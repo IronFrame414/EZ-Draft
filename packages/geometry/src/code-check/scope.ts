@@ -9,6 +9,7 @@
 // - An existing object in an altered room is altered (its room is being remodeled).
 // - An object with no status of its own (a circuit, a panel schedule) that no room holds is altered when anything
 //   in the project is.
+import { devicePlanPoint } from '../electrical/device-place';
 import { pointInRing } from '../rooms/area';
 import type { ModelDocument, ModelObject, Point } from '../schema';
 
@@ -50,8 +51,9 @@ function roomIdOf(object: ModelObject): string | null {
 }
 
 // One point that places the object on its floor: its point, center or position, the middle of its line, or the
-// average of its outline's corners.
-function pointOf(object: ModelObject): Point | null {
+// average of its outline's corners. EZD-3013: a device's point is its place in plan, worked out from its host.
+function pointOf(object: ModelObject, objects: readonly ModelObject[]): Point | null {
+  if (object.type === 'device') return devicePlanPoint(object, objects);
   const data = object.data as unknown;
   if (!isRecord(data) || !isRecord(data.geometry)) return null;
   const g = data.geometry;
@@ -121,7 +123,11 @@ function hostWallIdOf(object: ModelObject): string | null {
   return typeof data.geometry.hostWallId === 'string' ? lower(data.geometry.hostWallId) : null;
 }
 
-type Plan = { rooms: readonly RoomObject[]; walls: ReadonlyMap<string, WallObject> };
+type Plan = {
+  rooms: readonly RoomObject[];
+  walls: ReadonlyMap<string, WallObject>;
+  objects: readonly ModelObject[];
+};
 
 // The rooms an object sits in: the room it names; for a wall, every room it borders; for an object hosted on a wall,
 // the rooms that wall borders; and the rooms whose outline holds its point.
@@ -134,7 +140,7 @@ function roomsHolding(object: ModelObject, plan: Plan): RoomObject[] {
   const host = hostWallIdOf(object);
   const hostWall = host === null ? undefined : walls.get(host);
   if (hostWall) for (const r of roomsBordering(hostWall, rooms)) held.add(r);
-  const p = pointOf(object);
+  const p = pointOf(object, plan.objects);
   if (p !== null) {
     const level = levelOf(object);
     for (const r of rooms) {
@@ -160,7 +166,7 @@ function planOf(model: ModelDocument): Plan {
   const walls = new Map(
     model.objects.filter((o): o is WallObject => o.type === 'wall').map((w) => [lower(w.id), w]),
   );
-  return { rooms, walls };
+  return { rooms, walls, objects: model.objects };
 }
 
 // EZD-620: the rooms an object sits in, by the same rules as the alteration scope (the work area of

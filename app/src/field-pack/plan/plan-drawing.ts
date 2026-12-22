@@ -23,6 +23,7 @@ import {
   type Point,
   type StoredObject,
 } from '@ezdraft/geometry';
+import { devicePlanPoint } from '@ezdraft/geometry/electrical';
 import { CALLOUT_RADIUS_PAPER_IN, detailCalloutPlanItems, detailPrintItems } from '@ezdraft/geometry/detail';
 import { elevationDrawingList, elevationSubjects, elevationTitle } from '@ezdraft/geometry/elevations';
 import { marksOf, type Mark } from './marks';
@@ -147,7 +148,9 @@ function electricalMarks(onFloor: readonly ModelObject[], pt: number): DrawingIt
   const out: DrawingItem[] = [];
   for (const o of onFloor) {
     if (o.type !== 'device' && o.type !== 'panel') continue;
-    const at = o.data.geometry.point;
+    // EZD-3013: a device's plan point is worked out from its host (devicePlanPoint); one with none has no mark.
+    const at = o.type === 'panel' ? o.data.geometry.point : devicePlanPoint(o, onFloor);
+    if (at === null) continue;
     const base = { layer: o.data.status, objectId: o.id } as const;
     out.push({ kind: 'arc', ...base, role: 'beyond', center: at, radius: ELECTRICAL_MARK_IN / 2, startAngle: 0, endAngle: 360 });
     const label = o.type === 'panel' ? o.data.attributes.name : o.data.attributes.kind.replace(/_/g, ' ').toUpperCase();
