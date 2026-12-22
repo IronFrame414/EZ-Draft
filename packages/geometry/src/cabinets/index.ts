@@ -9,3 +9,4 @@ export * from './run';
 export * from './run-view';
 export * from './catalog';
 export * from './zones';
+export * from './placement';

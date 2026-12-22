@@ -5004,6 +5004,9 @@ export const en = {
   'office.cabinets.height_base': 'Base height',
   'office.cabinets.height_upper': 'Upper height',
   'office.cabinets.entry_refused': 'Type a size above 0, e.g. 18 or 1\' 6"',
+  // EZD-3020: cabinet placement refusals (vault/build/assumptions/EZD-3020.md, wording for Josh to confirm).
+  'office.cabinets.placement.no_room': 'No gap on this wall is wide enough for this cabinet',
+  'office.cabinets.placement.no_wall': 'That wall is no longer in the drawing',
   'office.cabinets.menu': 'Box actions',
   'office.cabinets.duplicate': 'Duplicate',
   'office.cabinets.delete': 'Delete',
