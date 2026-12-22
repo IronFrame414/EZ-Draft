@@ -32,6 +32,9 @@
 // (layout.read_sketch, EZD-3150); its session's source_kind is layout and its items are the read's corners, walls,
 // openings and written dimensions (lib/imports/layout-review.ts layoutItems). A read that answers unreadable gives a
 // failed session with code sketch_unreadable. import.ready counts its walls and openings.
+// EZD-3154 (spec "Starting a model" item 2): a plan image named in toScaleIds is read as drawn to scale: its stored
+// calibration (EZD-3073, one point is one image pixel) gives the session summary scale { inchesPerPixel }, which the
+// review solves with. With no calibration the session fails scale_not_set before any AI read.
 import { z } from 'zod';
 import {
   DXF_LAYER_NAME_MAX,
@@ -48,6 +51,7 @@ import { PdfReadError, readPdfPage, readPdfPages } from '../pdf-walls/read-pdf';
 import { readOrderReport } from '../order-report/read';
 import { sketchReadPurpose } from '../ai-purposes/sketch-read';
 import { layoutItems } from '../../../lib/imports/layout-review';
+import { inchesPerPoint } from '../../../lib/imports/scale-calibration';
 import { detectSupplierPdf, type SupplierDetection } from '../supplier-pdf/detect';
 import { readObject } from '../../storage/objects';
 import { readJobPdfCalibration, readJobSourceFiles } from '../../storage/source-files';
@@ -72,6 +76,8 @@ export type ImportPayload = {
   meshFileIds?: string[];
   dxfFiles?: ImportDxfFile[];
   reference?: ImportReference;
+  /** EZD-3154: the plan images among sourceFileIds read as drawn to scale (the rest are hand sketches). */
+  toScaleIds?: string[];
 };
 export type ImportResult = { importSessionIds: string[] };
 
@@ -119,6 +125,7 @@ export const importHandler: JobHandler<ImportPayload, never, ImportResult> = {
     meshFileIds: z.array(z.uuid()).max(IMPORT_MAX_FILES).optional(),
     dxfFiles: z.array(importDxfFileSchema).max(IMPORT_MAX_FILES).optional(),
     reference: importReferenceSchema.optional(),
+    toScaleIds: z.array(z.uuid()).max(IMPORT_MAX_FILES).optional(),
   }),
   result: z.object({ importSessionIds: z.array(z.uuid()) }),
   async run(ctx) {
@@ -141,6 +148,7 @@ export const importHandler: JobHandler<ImportPayload, never, ImportResult> = {
       reference?: ImportReference;
     }> = [];
     const reference = ctx.payload.reference;
+    const toScaleIds = new Set((ctx.payload.toScaleIds ?? []).map((i) => i.toLowerCase()));
     for (const id of ctx.payload.sourceFileIds) {
       const file = byId.get(id.toLowerCase());
       if (!file || !file.uploaded) continue;
@@ -189,7 +197,12 @@ export const importHandler: JobHandler<ImportPayload, never, ImportResult> = {
         sourceKind === 'layout'
           ? null
           : await readObject(db, { bucket: 'sources', path: file.storagePath });
-      if (sourceKind === 'layout') {
+      // EZD-3154: a plan image read as drawn to scale needs its calibration, read before the AI read is paid for.
+      const toScale = sourceKind === 'layout' && toScaleIds.has(file.id.toLowerCase());
+      const calibration = toScale ? await readJobPdfCalibration(db, { tenantId, projectId }, file.id) : null;
+      if (toScale && calibration === null) {
+        row = { status: 'failed', items: [], summary: {}, error: 'scale_not_set' };
+      } else if (sourceKind === 'layout') {
         const read = await sketchReadPurpose.run(ctx, {
           image: { bucket: 'sources', path: file.storagePath },
         });
@@ -199,7 +212,8 @@ export const importHandler: JobHandler<ImportPayload, never, ImportResult> = {
           const c = { walls: read.walls.length, openings: read.openings.length, rooms: 0 };
           counts.walls += c.walls;
           counts.openings += c.openings;
-          row = { status: 'ready', items: layoutItems(read), summary: c, error: null };
+          const summary = calibration ? { ...c, scale: { inchesPerPixel: inchesPerPoint(calibration) } } : c;
+          row = { status: 'ready', items: layoutItems(read), summary, error: null };
         }
       } else if (!bytes) {
         row = { status: 'failed', items: [], summary: {}, error: 'source_missing' };

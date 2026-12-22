@@ -7,6 +7,11 @@
 // EZD-3073 (2.5D build spec "Starting a model" item 2; AC-EZD-3073-2, -3): the newest underlay may be a plan image
 // (kind plan_image), opened by the browser's decoder instead of pdf.js and drawn the same way. The Overlays section's
 // Underlay eye (`shown`) takes the drawn underlay off the plan and puts it back without drawing it again.
+// EZD-3154 (spec "Starting a model" item 2; AC-EZD-3154-3): a plan image underlay also offers Detect walls to a person
+// who may edit, in its banner: with a scale "Detect the walls of {name}", without one beside Set scale. It opens the
+// Hand sketch or Drawn to scale start (LayoutDetectDialog, drawn through `detect` by the editor's entry
+// editor-part.tsx, so the pages that load this module for the set-scale step alone never carry it); its Set scale goes to the set-scale step. A PDF underlay
+// keeps its own wall detection in the import (server/jobs/pdf-walls/detect.ts) and gets no Detect walls here.
 import { useEffect, useState, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { StateButton } from '../../components/states/StateButton';
@@ -34,6 +39,14 @@ export type PdfUnderlayPartProps = {
   onSaved: (cal: ScaleCalibration) => void;
   /** EZD-3073: the Underlay eye; on when not given. */
   shown?: boolean;
+  /** EZD-3154: draws the Detect walls start for a plan image; no Detect walls when not given. */
+  detect?: (o: {
+    sourceFileId: string;
+    name: string;
+    hasScale: boolean;
+    onSetScale: () => void;
+    onClose: () => void;
+  }) => ReactElement | null;
 };
 
 async function linkOf(sourceFileId: string): Promise<string> {
@@ -52,10 +65,12 @@ export function PdfUnderlayPart({
   canEdit,
   onSaved,
   shown = true,
+  detect: drawDetect,
 }: PdfUnderlayPartProps): ReactElement | null {
   const t = useT();
   const [page, setPage] = useState<PdfPage | null>(null);
   const [opening, setOpening] = useState(false);
+  const [detecting, setDetecting] = useState(false);
   // The drawn underlay, with the file and scale it was drawn for, so a new scale never shows the old drawing.
   const [made, setMade] = useState<{
     id: string;
@@ -113,7 +128,50 @@ export function PdfUnderlayPart({
       />
     ) : null;
 
-  if (cal !== null || !canEdit) return dialog;
+  const canDetect = canEdit && kind === 'plan_image' && drawDetect !== undefined;
+  const detectButton = canDetect ? (
+    <StateButton
+      data-testid="layout-detect-open"
+      compact
+      disabled={opening}
+      onClick={() => setDetecting(true)}
+    >
+      {t('office.pdf_scale.detect_action')}
+    </StateButton>
+  ) : null;
+  const detect =
+    canDetect && detecting
+      ? drawDetect({
+          sourceFileId: pdf.id,
+          name: pdf.originalName,
+          hasScale: cal !== null,
+          onClose: () => setDetecting(false),
+          onSetScale: () => {
+            setDetecting(false);
+            void open();
+          },
+        })
+      : null;
+
+  if (!canEdit) return dialog;
+  if (cal !== null) {
+    if (!canDetect) return dialog;
+    return (
+      <>
+        <div role="status" data-testid="layout-detect-banner" className={banner.banner}>
+          <span className={banner.icon}>
+            <Icon name="straighten" size={20} />
+          </span>
+          <span className={banner.text}>
+            {t('office.pdf_scale.detect_banner', { name: pdf.originalName })}
+          </span>
+          {detectButton}
+        </div>
+        {detect}
+        {dialog}
+      </>
+    );
+  }
   return (
     <>
       <div
@@ -137,7 +195,9 @@ export function PdfUnderlayPart({
         >
           {t('office.pdf_scale.banner_action')}
         </StateButton>
+        {detectButton}
       </div>
+      {detect}
       {dialog}
     </>
   );

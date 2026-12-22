@@ -9,7 +9,13 @@
 // walls, answers `unreadable`. The reply's names are passed through as given, so a wall naming a corner that is not
 // listed, or an opening on a wall that is not listed, is refused by the output schema and the job fails
 // (invalid_result). Safe to run twice: it reads the file and writes nothing.
+// EZD-3154 (spec "Starting a model" item 2; ticket "Drawn to scale ... gives the solver the underlay's scale"): the
+// corner pixels must be the stored image's own pixels, the ones the underlay's scale is set in (EZD-3073). The model
+// sees an image larger than its limit only shrunk, so its pixels would not be the stored image's. A sketch over the
+// limit (SKETCH_READ_LONG_EDGE on its long side or SKETCH_READ_MAX_PIXELS in all) is sent shrunk to fit by the read
+// itself, and each corner is scaled back by the same factor. An image sharp cannot open is sent as it is.
 import { parseLength } from '@ezdraft/geometry';
+import sharp from 'sharp';
 import { z } from 'zod';
 import { sniffPhotoKind } from '../../../lib/assistant/photo-rules';
 import {
@@ -73,6 +79,53 @@ async function readSketch(
   if (kind === 'jpeg') return { data: bytes, mediaType: 'image/jpeg' };
   if (kind === 'png') return { data: bytes, mediaType: 'image/png' };
   return null;
+}
+
+/** The model's image limit: 1,568 px on the long edge and about 1.15 megapixels (Q-0637 photo row; vault/research
+ * R-056 "Images above the tier limits are downscaled"). */
+export const SKETCH_READ_LONG_EDGE = 1568;
+export const SKETCH_READ_MAX_PIXELS = 1_150_000;
+/** The most pixels opened from a stored sketch (the plan image upload's own limit is in bytes). */
+const SKETCH_OPEN_MAX_PIXELS = 100_000_000;
+
+/** The size a width x height image is sent at: unchanged within the limit, else shrunk to fit, keeping its shape. */
+export function sketchSendSize(width: number, height: number): { width: number; height: number } {
+  const k = Math.min(
+    1,
+    SKETCH_READ_LONG_EDGE / Math.max(width, height),
+    Math.sqrt(SKETCH_READ_MAX_PIXELS / (width * height)),
+  );
+  if (k >= 1) return { width, height };
+  return { width: Math.max(1, Math.floor(width * k)), height: Math.max(1, Math.floor(height * k)) };
+}
+
+/** The sketch as it is sent, with the factor from its pixels back to the stored image's (1 when sent unchanged). */
+async function fitSketch(sketch: {
+  data: Uint8Array;
+  mediaType: SketchImageType;
+}): Promise<{ image: { data: Uint8Array; mediaType: SketchImageType }; factor: number }> {
+  try {
+    const meta = await sharp(sketch.data, { limitInputPixels: SKETCH_OPEN_MAX_PIXELS }).metadata();
+    if (!meta.width || !meta.height) return { image: sketch, factor: 1 };
+    // The size as shown: the underlay draws the image turned by its EXIF orientation (createImageBitmap from-image).
+    const turned = (meta.orientation ?? 1) >= 5;
+    const width = turned ? meta.height : meta.width;
+    const height = turned ? meta.width : meta.height;
+    const to = sketchSendSize(width, height);
+    if (to.width === width && to.height === height) return { image: sketch, factor: 1 };
+    const out = await sharp(sketch.data, { limitInputPixels: SKETCH_OPEN_MAX_PIXELS })
+      .rotate()
+      .resize({ width: to.width, height: to.height, fit: 'fill' })
+      .flatten({ background: '#ffffff' })
+      .jpeg({ quality: 90 })
+      .toBuffer();
+    return {
+      image: { data: new Uint8Array(out.buffer, out.byteOffset, out.byteLength), mediaType: 'image/jpeg' },
+      factor: width / to.width,
+    };
+  } catch {
+    return { image: sketch, factor: 1 };
+  }
 }
 
 // The reply's shape only. Names are kept as given (checked by the output schema); a value the reply leaves empty is
@@ -158,6 +211,7 @@ export const sketchReadPurpose: AiPurpose<SketchReadInput, SketchReadOutput> = {
   async run(ctx, input) {
     const sketch = await readSketch(input);
     if (sketch === null) return { status: 'unreadable' };
+    const { image, factor } = await fitSketch(sketch);
     const { data: reply } = await callClaudeJson(
       ctx,
       {
@@ -168,7 +222,7 @@ export const sketchReadPurpose: AiPurpose<SketchReadInput, SketchReadOutput> = {
             role: 'user',
             content: [
               { type: 'text', text: SKETCH_READ_PROMPT },
-              { type: 'image', image: sketch },
+              { type: 'image', image },
             ],
           },
         ],
@@ -206,7 +260,7 @@ export const sketchReadPurpose: AiPurpose<SketchReadInput, SketchReadOutput> = {
 
     return {
       status: 'read',
-      corners: (reply.corners ?? []).map((c) => ({ id: c.id, x: c.x, y: c.y })),
+      corners: (reply.corners ?? []).map((c) => ({ id: c.id, x: c.x * factor, y: c.y * factor })),
       walls: walls.map((w) => ({ id: w.id, from: w.from, to: w.to })),
       openings,
       dimensions,

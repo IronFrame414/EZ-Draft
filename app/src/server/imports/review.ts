@@ -36,6 +36,7 @@ import {
 import { parseFix, type ItemFix, type ReviewChange } from '../../lib/imports/review-fix';
 import { reviewTolerance } from '../../lib/imports/review-conflicts';
 import {
+  layoutSummaryScale,
   parseLayoutFix,
   parseLayoutItem,
   type LayoutChange,
@@ -348,9 +349,11 @@ export async function readImportReview(
   const items: ReviewItem[] = [];
   const layoutList: LayoutItem[] = [];
   let layoutFile: string | null = null;
+  let layoutIpp: number | null = null;
   for (const s of sessions.data) {
     const list = Array.isArray(s.items) ? s.items : [];
     if (s.source_kind === 'layout') {
+      if (layoutFile === null) layoutIpp = layoutSummaryScale(s.summary);
       layoutFile ??= s.source_file_id;
       for (const raw of list) {
         const parsed = parseLayoutItem(raw);
@@ -415,7 +418,9 @@ export async function readImportReview(
         if (!(e instanceof StorageError)) throw e;
       }
     }
-    layout = { items: layoutList, corrections, imageUrl };
+    // EZD-3154: a layout read as drawn to scale is solved with its scale and the company's tolerance.
+    const scale = layoutIpp === null ? null : { inchesPerPixel: layoutIpp, toleranceIn: base.tolerance };
+    layout = { items: layoutList, corrections, imageUrl, ...(scale ? { scale } : {}) };
   }
   return {
     ...base,

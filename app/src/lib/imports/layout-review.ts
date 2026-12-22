@@ -10,12 +10,17 @@
 //     becomes the wall's written dimension and replaces every read dimension of that wall; a deleted wall takes its
 //     openings and dimensions with it. Missing dimensions and conflicts block Confirm; a dimension the solver could
 //     not place on one wall (an overall span) is only a note (vault/build/assumptions/EZD-3152.md).
+// EZD-3154 (spec "Starting a model" item 2; AC-EZD-3154-1, -2): a layout read as drawn to scale carries the underlay's
+// scale (LayoutReviewData.scale), so the solver measures the walls with no written dimension and lists each written
+// length that differs from its measured one by more than the company's tolerance (mismatches, not blocking Confirm).
+// The fix { use: 'measured' } is the user's pick of the measured value; a typed length is not checked against it.
 // Pure: no React, no Supabase, no zod.
 import {
   parseLength,
   solveSketchLayout,
   type SketchSolveDimension,
   type SketchSolveInput,
+  type SketchSolveScale,
   type SketchUnresolved,
   type SolvedSketchLayout,
 } from '@ezdraft/geometry';
@@ -56,7 +61,9 @@ export type LayoutItem = LayoutCornerItem | LayoutWallItem | LayoutOpeningItem |
 
 export type LayoutWallFix = { lengthIn: number; text: string };
 export type LayoutOpeningFix = { kind: SketchOpeningKind };
-export type LayoutFix = LayoutWallFix | LayoutOpeningFix;
+/** EZD-3154: the wall takes its measured length (drawn length times the scale) over the written one. */
+export type LayoutMeasuredFix = { use: 'measured' };
+export type LayoutFix = LayoutWallFix | LayoutOpeningFix | LayoutMeasuredFix;
 /** One item's saved correction: deleted (decision rejected) and its fix. */
 export type LayoutCorrection = { deleted: boolean; fix: LayoutFix | null };
 export type LayoutCorrections = Readonly<Record<string, LayoutCorrection>>;
@@ -69,7 +76,21 @@ export type LayoutReviewData = {
   corrections: Record<string, LayoutCorrection>;
   /** A short-lived link to the plan image the layout was read from; null when it cannot be signed. */
   imageUrl: string | null;
+  /** EZD-3154: the scale of a scan read as drawn to scale; absent or null for a hand sketch. */
+  scale?: LayoutScale | null;
 };
+
+/** EZD-3154: a drawn-to-scale layout's scale and the company's measurement tolerance. */
+export type LayoutScale = { inchesPerPixel: number; toleranceIn: number };
+
+/** EZD-3154: the session summary of a layout read as drawn to scale: { scale: { inchesPerPixel } }. */
+export function layoutSummaryScale(summary: unknown): number | null {
+  if (typeof summary !== 'object' || summary === null) return null;
+  const scale = (summary as { scale?: unknown }).scale;
+  if (typeof scale !== 'object' || scale === null) return null;
+  const ipp = (scale as { inchesPerPixel?: unknown }).inchesPerPixel;
+  return finite(ipp) && ipp > 0 ? ipp : null;
+}
 
 /** The session items of a sketch read, with short ids of their own. */
 export function layoutItems(read: SketchLayout): LayoutItem[] {
@@ -167,6 +188,7 @@ export function parseLayoutFix(item: LayoutItem, raw: unknown): LayoutFix | null
   if (item.type === 'layout_wall' && finite(r.lengthIn) && r.lengthIn > 0 && str(r.text))
     return { lengthIn: r.lengthIn, text: r.text };
   if (item.type === 'layout_opening' && isKind(r.kind)) return { kind: r.kind };
+  if (item.type === 'layout_wall' && r.use === 'measured') return { use: 'measured' };
   return null;
 }
 
@@ -183,11 +205,14 @@ const isWallFix = (f: LayoutFix | null | undefined): f is LayoutWallFix =>
   f !== null && f !== undefined && 'lengthIn' in f;
 const isOpeningFix = (f: LayoutFix | null | undefined): f is LayoutOpeningFix =>
   f !== null && f !== undefined && 'kind' in f;
+const isMeasuredFix = (f: LayoutFix | null | undefined): f is LayoutMeasuredFix =>
+  f !== null && f !== undefined && 'use' in f && f.use === 'measured';
 
 /** The solver's input after the corrections. */
 export function layoutSolveInput(
   items: readonly LayoutItem[],
   corrections: LayoutCorrections,
+  scale: LayoutScale | null = null,
 ): SketchSolveInput {
   const gone = (id: string) => corrections[id]?.deleted === true;
   const walls = items.filter((i): i is LayoutWallItem => i.type === 'layout_wall' && !gone(i.id));
@@ -213,7 +238,15 @@ export function layoutSolveInput(
     dimensions.push({ text: i.text, inches: i.inches, measures: i.measures });
   }
   for (const [wall, fix] of typed) dimensions.push({ text: fix.text, inches: fix.lengthIn, measures: { wall } });
+  const solveScale: SketchSolveScale | null = scale
+    ? {
+        inchesPerPixel: scale.inchesPerPixel,
+        toleranceIn: scale.toleranceIn,
+        useMeasured: walls.filter((w) => isMeasuredFix(corrections[w.id]?.fix)).map((w) => w.id),
+      }
+    : null;
   return {
+    ...(solveScale ? { scale: solveScale } : {}),
     corners: items.flatMap((i) => (i.type === 'layout_corner' ? [{ id: i.id, x: i.x, y: i.y }] : [])),
     walls: walls.map((w) => ({ id: w.id, from: w.from, to: w.to })),
     openings: items.flatMap((i) => {
@@ -233,27 +266,36 @@ export function layoutSolveInput(
   };
 }
 
+export type LayoutScaleMismatch = Extract<SketchUnresolved, { kind: 'scale_mismatch' }>;
+
 export type LayoutReviewResult = {
   solved: SolvedSketchLayout;
   /** Missing dimensions and conflicts: Confirm waits until there are none. */
-  unresolved: Exclude<SketchUnresolved, { kind: 'unplaced_dimension' }>[];
+  unresolved: Exclude<SketchUnresolved, { kind: 'unplaced_dimension' } | { kind: 'scale_mismatch' }>[];
   /** Written dimensions not placed on one wall (overall spans): shown, not blocking. */
   unplaced: string[];
+  /** EZD-3154: written lengths that differ from the scale, with the one used: shown for review, not blocking. */
+  mismatches: LayoutScaleMismatch[];
 };
 
 /** The layout solved again after the corrections, with what is left to resolve. */
 export function solveLayoutReview(
   items: readonly LayoutItem[],
   corrections: LayoutCorrections,
+  scale: LayoutScale | null = null,
 ): LayoutReviewResult {
-  const solved = solveSketchLayout(layoutSolveInput(items, corrections));
+  const solved = solveSketchLayout(layoutSolveInput(items, corrections, scale));
   const unresolved: LayoutReviewResult['unresolved'] = [];
   const unplaced: string[] = [];
+  const mismatches: LayoutScaleMismatch[] = [];
   for (const u of solved.unresolved) {
     if (u.kind === 'unplaced_dimension') unplaced.push(u.dimension);
-    else unresolved.push(u);
+    else if (u.kind === 'scale_mismatch') {
+      // A length the user typed is their correction, not a reading to check against the scale.
+      if (!isWallFix(corrections[u.wall]?.fix)) mismatches.push(u);
+    } else unresolved.push(u);
   }
-  return { solved, unresolved, unplaced };
+  return { solved, unresolved, unplaced, mismatches };
 }
 
 /** Confirm is enabled only when nothing is unresolved (ticket EZD-3152). */

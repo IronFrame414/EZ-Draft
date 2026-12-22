@@ -230,6 +230,8 @@ export const es = {
   // EZD-3155: a layout read with no AI key set.
   'error.layout_ai_key_not_set':
     'Se necesita una clave de IA para leer el dibujo. El administrador de EZ Draft puede agregarla. Aún puedes trazar las paredes a mano.',
+  // EZD-3154: Drawn to scale on a plan image with no scale.
+  'error.layout_scale_not_set': 'Fija la escala del dibujo con una medida conocida y vuelve a empezar.',
   // EZD-5602 Build step 13 (vault/plans/EZD-5602.md section 6): the assistant's errors.
   'error.assistant_no_key': 'Agrega tu clave de API de Anthropic para usar el asistente.',
   'error.assistant_key_refused':

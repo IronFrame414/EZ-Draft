@@ -12,6 +12,7 @@
 // EZD-916 (Q-0323 "EZD-132 keeps See company costs on supplier files and order reports"): the review of an import
 // that read an order report shows the report's own lines, so GET and PATCH also need See company costs on the
 // project then (403 permission_denied), checked after the import is found (GET) and before any save (PATCH).
+// EZD-3154 (AC-EZD-3154-2): and a drawn-to-scale wall's pick of its measured length { use: 'measured' }.
 // EZD-3152 (AC-EZD-3152-1..3): a layout import's corrections are fixes too: a typed wall length { lengthIn, text }
 // (a wall length, more than 0 and at most 2,400 in.) and an opening's kind { kind }; a deleted wall or opening is the
 // decision rejected. save_import_review checks the item is one of the import's.
@@ -120,6 +121,8 @@ const fixSchema = z.union([
     })
     .strict(),
   z.object({ kind: z.enum(SKETCH_OPENING_KINDS) }).strict(),
+  // EZD-3154: a drawn-to-scale layout wall takes its measured length over the written one.
+  z.object({ use: z.literal('measured') }).strict(),
 ]);
 const bodySchema = z
   .object({

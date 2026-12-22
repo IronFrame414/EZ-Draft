@@ -231,6 +231,8 @@ export const en = {
   // EZD-3155: a layout read with no AI key set (wording for Josh, vault/build/assumptions/EZD-3155.md).
   'error.layout_ai_key_not_set':
     'An AI key is needed to read the drawing. Your EZ Draft administrator can add one. You can still trace the walls by hand.',
+  // EZD-3154: Drawn to scale on a plan image with no scale (wording for Josh, vault/build/assumptions/EZD-3154.md).
+  'error.layout_scale_not_set': 'Set the scale of the drawing from one known dimension, then start again.',
   // EZD-5602 Build step 13 (vault/plans/EZD-5602.md section 6): the assistant's errors.
   'error.assistant_no_key': 'Add your Anthropic API key to use the assistant.',
   'error.assistant_key_refused':
@@ -3550,6 +3552,21 @@ export const en = {
   // EZD-3073: a plan image's banner and the Underlay overlay row (wording for Josh, vault/build/assumptions/EZD-3073.md).
   'office.pdf_scale.banner_image': '{name} has no scale yet. Set it to trace over the image.',
   'office.pdf_scale.underlay': 'Underlay',
+  // EZD-3154: starting wall detection on a plan image (wording for Josh, vault/build/assumptions/EZD-3154.md).
+  'office.pdf_scale.detect_action': 'Detect walls',
+  'office.pdf_scale.detect_banner': 'Detect the walls of {name}, or trace them with the Wall tool.',
+  'office.pdf_scale.detect_title': 'Detect walls from {name}',
+  'office.pdf_scale.detect_sub': 'The walls are read from the drawing. You confirm or correct them before they become the model.',
+  'office.pdf_scale.detect_mode': 'How was it drawn?',
+  'office.pdf_scale.detect_hand_sketch': 'Hand sketch',
+  'office.pdf_scale.detect_hand_sketch_hint': 'Lengths come from the written dimensions.',
+  'office.pdf_scale.detect_to_scale': 'Drawn to scale',
+  'office.pdf_scale.detect_to_scale_hint': 'A wall with no written dimension is measured with the scale.',
+  'office.pdf_scale.detect_no_scale': 'To read it as drawn to scale, set the scale from one known dimension first.',
+  'office.pdf_scale.detect_cost': 'Estimated cost of the read: {cost}',
+  'office.pdf_scale.detect_cancel': 'Cancel',
+  'office.pdf_scale.detect_start': 'Start detection',
+  'office.pdf_scale.detect_starting': 'Starting…',
   // EZD-307 Import review (S02; board S02). Board text is decided; the rest is listed in vault/build/assumptions.md.
   'office.review.subtitle': 'Importing Polycam scan · {files}',
   'office.review.steps': 'Import steps',
@@ -6406,6 +6423,15 @@ export const en = {
     other: '{count} walls need a length: {walls}',
   },
   'office.review.layout_cost': 'Estimated cost of the read: {cost}',
+  // EZD-3154: a layout read as drawn to scale (wording for Josh, vault/build/assumptions/EZD-3154.md).
+  'office.review.layout_source_measured': 'Measured',
+  'office.review.layout_status_to_scale': 'Drawn to scale',
+  'office.review.layout_summary_to_scale':
+    'Lengths come from the written dimensions; a wall with none is measured with the scale. Type a length to correct a wall.',
+  'office.review.layout_mismatches': 'Differs from the scale',
+  'office.review.layout_mismatch': '{wall}: written {written}, measured {measured}',
+  'office.review.layout_use_written': 'Use written',
+  'office.review.layout_use_measured': 'Use measured',
   // EZD-605 (board S06Electrical toolbar "Switch leg"; other wording for Josh to confirm, vault/build/assumptions.md
   // EZD-605).
   'office.electrical.tool.switch_leg': 'Switch leg',
