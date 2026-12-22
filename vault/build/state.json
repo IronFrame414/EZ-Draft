@@ -1055,7 +1055,8 @@
     "EZD-2211",
     "EZD-3096",
     "EZD-3031",
-    "EZD-3154"
+    "EZD-3154",
+    "EZD-3013"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6883,11 +6884,19 @@
       "ts": "2026-12-22T05:23:54Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3013",
+      "title": "Plan point built from hosted devices, so electrical tools, circuits and wire keep working",
+      "commit": "8200f541a",
+      "ts": "2026-12-22T06:12:03Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8014,23 +8023,6 @@
     }
   },
   "running": {
-    "EZD-3013": {
-      "lane": 2,
-      "title": "Plan point built from hosted devices, so electrical tools, circuits and wire keep working",
-      "started": "2026-12-22T01:53:56Z",
-      "develop": "49a33acbf",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 28833,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 7623,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3033": {
       "lane": 3,
       "title": "Seed: appliances and the items each creates",
@@ -8040,6 +8032,54 @@
       "groups": [
         {
           "pgid": 78738,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 40303,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 40352,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ],
+      "merge_turn_taken": true
+    },
+    "EZD-2212": {
+      "lane": 1,
+      "title": "Fix: the editor first load sits at its 480,000-byte limit, so each ticket that adds a little editor code loses a try",
+      "started": "2026-12-22T06:12:28Z",
+      "develop": "8200f541a",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 56058,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3030": {
+      "lane": 2,
+      "title": "Symbol drawing library: plan symbol per sheet and elevation symbol",
+      "started": "2026-12-22T06:12:29Z",
+      "develop": "8200f541a",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 56060,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3115": {
+      "lane": 4,
+      "title": "Code check reads hosted devices, counter runs and island sizes from the new model",
+      "started": "2026-12-22T06:13:00Z",
+      "develop": "8200f541a",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 57566,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
@@ -8458,5 +8498,32 @@
   ],
   "backups_checked_at": "2026-12-21T23:02:23Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-3033",
+    "since": "2026-12-22T06:12:03Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(build): EZD-3013 merged",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-3013",
+        "ts": "2026-12-22T06:12:08Z"
+      },
+      {
+        "msg": "docs(build): assumptions index after EZD-3013",
+        "files": [
+          "vault/build/assumptions.md"
+        ],
+        "owner": "EZD-3013",
+        "ts": "2026-12-22T06:12:08Z"
+      }
+    ],
+    "handed": true
+  }
 }
