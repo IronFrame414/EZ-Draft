@@ -18,6 +18,7 @@ import {
   type CabinetHingeSide,
   type CabinetRunData,
   type DeviceData,
+  type DeviceHost,
   type DeviceKind,
   type OpeningData,
   type Point,
@@ -182,27 +183,36 @@ const ISLAND: readonly Box[] = [
   { ...B24, finishedEnds: 'right' },
 ];
 
-type DevicePlace = { kind: DeviceKind; point: Point; height: number; gfci?: boolean };
+type DeviceWall = 'north' | 'west' | 'east' | 'south';
+type DevicePlace = {
+  kind: DeviceKind;
+  wall: DeviceWall;
+  point: Point;
+  height: number;
+  gfci?: boolean;
+};
 
-// The prototype's devices at the inside faces. Wall devices have no host or offset in today's device shape, so each
-// is a plan point on its wall's inside face with its height. The prototype's pendants have no device kind yet.
+// The prototype's devices at the inside faces. EZD-3014b: each is hosted on its wall's inside face (EZD-3008), at its
+// offset from that wall's start and its height; `point` is where that puts it, and is stored with it. The prototype's
+// pendants have no device kind yet.
 const DEVICES: readonly DevicePlace[] = [
   // North wall, from its west inside end, GFCI at 42".
   ...[8.75, 56.75, 77.75, 135.75].map((x): DevicePlace => ({
     kind: 'receptacle_duplex',
+    wall: 'north',
     point: { x, y: D },
     height: 42,
     gfci: true,
   })),
   // West wall, from its south inside end.
-  { kind: 'switch_single', point: { x: 0, y: 79.75 }, height: 48 },
-  { kind: 'receptacle_duplex', point: { x: 0, y: 79.75 }, height: 16 },
-  { kind: 'receptacle_duplex', point: { x: 0, y: 37.75 }, height: 16 },
+  { kind: 'switch_single', wall: 'west', point: { x: 0, y: 79.75 }, height: 48 },
+  { kind: 'receptacle_duplex', wall: 'west', point: { x: 0, y: 79.75 }, height: 16 },
+  { kind: 'receptacle_duplex', wall: 'west', point: { x: 0, y: 37.75 }, height: 16 },
   // East wall, from its north inside end: the refrigerator's dedicated receptacle.
-  { kind: 'receptacle_duplex', point: { x: W, y: D - 42.75 }, height: 48 },
+  { kind: 'receptacle_duplex', wall: 'east', point: { x: W, y: D - 42.75 }, height: 48 },
   // Non-demo south wall, from its east inside end.
-  { kind: 'switch_3way', point: { x: W - 17.75, y: 0 }, height: 48 },
-  { kind: 'receptacle_duplex', point: { x: W - 42.75, y: 0 }, height: 16 },
+  { kind: 'switch_3way', wall: 'south', point: { x: W - 17.75, y: 0 }, height: 48 },
+  { kind: 'receptacle_duplex', wall: 'south', point: { x: W - 42.75, y: 0 }, height: 16 },
 ];
 // Recessed lights, prototype (x east, y south from the north-west inside corner).
 const RECESSED: readonly Point[] = [
@@ -261,7 +271,7 @@ export function sampleKitchenModel(): StoredObject[] {
   };
   const demo = SAMPLE_KITCHEN_DEMO_WALL_LENGTH;
   wall({ x: 0, y: 0 }, { x: demo, y: 0 }, 'right', 'demo');
-  wall({ x: demo, y: 0 }, { x: W, y: 0 }, 'right', 'existing');
+  const south = wall({ x: demo, y: 0 }, { x: W, y: 0 }, 'right', 'existing');
   const east = wall({ x: W, y: 0 }, { x: W, y: D }, 'right', 'existing');
   const north = wall({ x: 0, y: D }, { x: W, y: D }, 'left', 'existing');
   const west = wall({ x: 0, y: 0 }, { x: 0, y: D }, 'left', 'existing');
@@ -407,21 +417,29 @@ export function sampleKitchenModel(): StoredObject[] {
   };
   if (push('cabinet_run', islandRun) !== islandRunId) throw new Error('sample_kitchen_island_id');
 
-  const device = (kind: DeviceKind, point: Point, height: number | null, gfci: boolean) => {
+  // EZD-3014b: the room is on the north and west walls' right faces and the east and south walls' left faces (as the
+  // cabinet runs); each face is its wall's stored line, so the offset is the point's distance from the wall's start.
+  const hostOf = (d: DevicePlace): DeviceHost => {
+    const on = {
+      north: { wallId: north, side: 'right', offset: d.point.x },
+      west: { wallId: west, side: 'right', offset: d.point.y },
+      east: { wallId: east, side: 'left', offset: d.point.y },
+      south: { wallId: south, side: 'left', offset: d.point.x - demo },
+    } as const;
+    return { kind: 'wall', ...on[d.wall], height: d.height };
+  };
+  const device = (kind: DeviceKind, point: Point, host: DeviceHost, gfci: boolean) => {
     const data: DeviceData = {
-      geometry: { point: { ...point } },
+      geometry: { point: { ...point }, host },
       status: 'new',
       level,
-      attributes: {
-        kind,
-        ...(height === null ? {} : { height }),
-        ...(gfci ? { protection: 'gfci' as const } : {}),
-      },
+      attributes: { kind, ...(gfci ? { protection: 'gfci' as const } : {}) },
     };
     push('device', data);
   };
-  for (const d of DEVICES) device(d.kind, d.point, d.height, d.gfci === true);
-  for (const p of RECESSED) device('recessed_light', { x: p.x, y: D - p.y }, null, false);
+  for (const d of DEVICES) device(d.kind, d.point, hostOf(d), d.gfci === true);
+  for (const p of RECESSED)
+    device('recessed_light', { x: p.x, y: D - p.y }, { kind: 'ceiling' }, false);
 
   return objects;
 }

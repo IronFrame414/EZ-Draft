@@ -46,17 +46,21 @@ export function circuitValue(a: Omit<C, 'panel'> & { panel?: string }) {
   return v('circuit', { status: 'new', level: F1, attributes: { panel: PANEL_A, ...a } });
 }
 
+// EZD-3014b: `host` is the device's EZD-3008 host; absent keeps the free plan point (a test's own input).
 export function deviceValue(
   at: Point,
   kind: string,
   circuit?: string | null,
   protection?: string | null,
+  host?: Record<string, unknown>,
 ) {
   const attributes: Record<string, unknown> = { kind };
   if (circuit !== undefined) attributes.circuit = circuit;
   if (protection !== undefined) attributes.protection = protection;
-  return v('device', { geometry: { point: at }, status: 'new', level: F1, attributes });
+  const geometry = host === undefined ? { point: at } : { point: at, host };
+  return v('device', { geometry, status: 'new', level: F1, attributes });
 }
+const CEILING = { kind: 'ceiling' };
 
 // Stored out of space order on purpose; the list orders by space.
 export const BOARD_CIRCUITS: readonly (readonly [number, Omit<C, 'panel'>])[] = [
@@ -182,11 +186,12 @@ export function electricalObjects(o: { subpanel?: boolean } = {}): Map<string, O
     );
   }
   // Kitchen: a smoke/CO detector on circuit 24 (AFCI from its circuit) and a smoke detector on 14 with its own GFCI.
-  objects.set(uid(301), deviceValue(pt(70, 80), 'smoke_co_detector', uid(212)));
-  objects.set(uid(302), deviceValue(pt(30, 30), 'smoke_detector', uid(202), 'gfci'));
+  // EZD-3014b: the detectors are ceiling-hosted at their points.
+  objects.set(uid(301), deviceValue(pt(70, 80), 'smoke_co_detector', uid(212), undefined, CEILING));
+  objects.set(uid(302), deviceValue(pt(30, 30), 'smoke_detector', uid(202), 'gfci', CEILING));
   // Family room: a CO detector on no circuit (stored before the circuit fields existed).
-  objects.set(uid(303), deviceValue(pt(250, 80), 'co_detector'));
+  objects.set(uid(303), deviceValue(pt(250, 80), 'co_detector', undefined, undefined, CEILING));
   // Outside every room.
-  objects.set(uid(304), deviceValue(pt(500, 500), 'smoke_detector', null, null));
+  objects.set(uid(304), deviceValue(pt(500, 500), 'smoke_detector', null, null, CEILING));
   return objects;
 }

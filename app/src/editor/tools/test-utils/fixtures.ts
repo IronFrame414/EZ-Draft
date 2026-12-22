@@ -208,6 +208,8 @@ export function withOpening(
   if (hostN === null) {
     data.geometry.hostWallId = null;
     data.geometry.axis = { x: 0, y: 1 };
+    // EZD-3014b: an opening off every wall has no offset (EZD-3005).
+    data.geometry.offset = null;
   }
   const next = new Map(objects);
   next.set(uid(n), {

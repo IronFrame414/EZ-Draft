@@ -1,6 +1,8 @@
 // EZD-203 · test fixtures (vault/plans/EZD-203.md section 1 Build step 1; section 4 "Fixtures from step 1").
 // Ids are v4 uuids `…b1` to `…b9` in the order W1, W2, W3, W4, P, X, D1, N1, Z; levels `…a1`, `…a2`.
 // The opening objects are inputs only (EZD-202 `openingDataSchema`); `v1Object` copies samples/v1.json.
+// EZD-3014b: each opening carries its offset (EZD-3005) from its wall's start in roomWalls(144, 120): the door 60"
+// up W2 from (144, 0), the window 72" along W1 from (0, 0).
 import type { ModelObject, Point, StoredObject } from '../../schema';
 import v1 from '../../schema/samples/v1.json';
 import { createWallData, type WallObject } from '../wall';
@@ -57,7 +59,7 @@ export function door(): ModelObject {
     id: ID.D1,
     type: 'opening',
     data: {
-      geometry: { center: { x: 144, y: 60 }, hostWallId: ID.W2, axis: null },
+      geometry: { center: { x: 144, y: 60 }, hostWallId: ID.W2, axis: null, offset: 60 },
       status: 'new',
       level: LEVEL_1,
       attributes: {
@@ -81,7 +83,7 @@ export function windowObj(): ModelObject {
     id: ID.N1,
     type: 'opening',
     data: {
-      geometry: { center: { x: 72, y: 0 }, hostWallId: ID.W1, axis: null },
+      geometry: { center: { x: 72, y: 0 }, hostWallId: ID.W1, axis: null, offset: 72 },
       status: 'new',
       level: LEVEL_1,
       attributes: {

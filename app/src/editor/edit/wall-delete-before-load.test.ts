@@ -2,7 +2,7 @@
 // A Delete pressed before that module has arrived waits for it and then asks, as any later Delete does: it never
 // falls back to a delete that keeps the wall's openings. Its own file, so the module is not loaded before the test.
 // The sample kitchen fixture (EZD-3001): its north wall hosts the window and the North wall run's 6 base and 4 upper
-// boxes, 11 items.
+// boxes, 11 items. EZD-3014b: its 4 GFCI receptacles are hosted on it now (EZD-3008), so 15 items.
 import {
   sampleKitchenModel,
   SAMPLE_KITCHEN_INSIDE_DEPTH as D,
@@ -40,10 +40,15 @@ const boxes = dataOf(run).attributes as { base: string[]; upper: string[] };
 const WINDOW = kitchen.find(
   (o) => o.type === 'opening' && dataOf(o).geometry?.hostWallId === NORTH,
 )!.id;
-const hosted = [WINDOW, ...boxes.base, ...boxes.upper];
+const receptacles = kitchen
+  .filter((o) => o.type === 'device')
+  .filter((o) => (dataOf(o).geometry as { host?: { wallId?: string } }).host?.wallId === NORTH)
+  .map((o) => o.id);
+const hosted = [WINDOW, ...boxes.base, ...boxes.upper, ...receptacles];
 
 describe('EZD-3024 a Delete before the wall cascade has loaded', () => {
-  it('waits for the module, asks with the count 11, and removes the wall and all 11 in one change', async () => {
+  it('waits for the module, asks with the count 15, and removes the wall and all 15 in one change', async () => {
+    expect(receptacles).toHaveLength(4);
     expect(editMenuModule.peek()).toBeUndefined();
     const objects = new Map<string, ObjectValue>(
       kitchen.map((o) => [
@@ -78,7 +83,7 @@ describe('EZD-3024 a Delete before the wall cascade has loaded', () => {
     expect(store.getState().past).toHaveLength(0);
     await vi.waitFor(() => expect(store.getState().objects.has(NORTH)).toBe(false));
     expect(confirm).toHaveBeenCalledTimes(1);
-    expect(asked[0]!.params).toEqual({ count: 11 });
+    expect(asked[0]!.params).toEqual({ count: 15 });
     const after = store.getState().objects;
     for (const id of hosted) expect(after.has(id)).toBe(false);
     expect(store.getState().past).toHaveLength(1);

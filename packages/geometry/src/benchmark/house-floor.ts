@@ -117,21 +117,27 @@ const FIXTURES: readonly { kind: FixtureKind; width: number; depth: number }[] =
   { kind: 'washer', width: 27, depth: 30 },
 ];
 
-// Twelve devices in each room: four receptacles and two switches just inside the walls, four lights, a smoke
-// detector and a data jack. Offsets are from the room's south-west grid corner.
-const DEVICES: readonly { kind: DeviceKind; at: Point }[] = [
-  { kind: 'receptacle_duplex', at: { x: 72, y: 6 } },
-  { kind: 'receptacle_duplex', at: { x: 138, y: 72 } },
-  { kind: 'receptacle_duplex', at: { x: 72, y: 138 } },
-  { kind: 'receptacle_duplex', at: { x: 6, y: 134 } },
-  { kind: 'switch_single', at: { x: 138, y: 30 } },
-  { kind: 'switch_single', at: { x: 30, y: 138 } },
+// Twelve devices in each room: four receptacles and two switches on the walls, four lights, a smoke detector and a
+// data jack. Offsets are from the room's south-west grid corner; a wall device names the cell wall it is on and its
+// height (EZD-3014b), and stands on that wall's room face.
+const DEVICES: readonly {
+  kind: DeviceKind;
+  at: Point;
+  wall?: 'south' | 'north' | 'west' | 'east';
+  height?: number;
+}[] = [
+  { kind: 'receptacle_duplex', at: { x: 72, y: 6 }, wall: 'south', height: 16 },
+  { kind: 'receptacle_duplex', at: { x: 138, y: 72 }, wall: 'east', height: 16 },
+  { kind: 'receptacle_duplex', at: { x: 72, y: 138 }, wall: 'north', height: 16 },
+  { kind: 'receptacle_duplex', at: { x: 6, y: 134 }, wall: 'west', height: 16 },
+  { kind: 'switch_single', at: { x: 138, y: 30 }, wall: 'east', height: 48 },
+  { kind: 'switch_single', at: { x: 30, y: 138 }, wall: 'north', height: 48 },
   { kind: 'recessed_light', at: { x: 48, y: 48 } },
   { kind: 'recessed_light', at: { x: 96, y: 48 } },
   { kind: 'recessed_light', at: { x: 48, y: 96 } },
   { kind: 'recessed_light', at: { x: 96, y: 96 } },
   { kind: 'smoke_detector', at: { x: 72, y: 100 } },
-  { kind: 'data', at: { x: 120, y: 6 } },
+  { kind: 'data', at: { x: 120, y: 6 }, wall: 'south', height: 16 },
 ];
 
 export function generateHouseFloorModel(): StoredObject[] {
@@ -175,7 +181,8 @@ export function generateHouseFloorModel(): StoredObject[] {
 
   const opening = (center: Point, hostWallId: string, attributes: OpeningData['attributes']) => {
     const data: OpeningData = {
-      geometry: { center, hostWallId, axis: null },
+      // EZD-3014b: each opening is centred on its wall, CELL / 2 from the wall's start (its EZD-3005 offset).
+      geometry: { center, hostWallId, axis: null, offset: CELL / 2 },
       status: 'new',
       level,
       attributes: { ...attributes, roughOpening: { ...attributes.roughOpening } },
@@ -216,12 +223,22 @@ export function generateHouseFloorModel(): StoredObject[] {
     };
     push('cabinet_run', data);
   }
+  // EZD-3014b: each box is hosted on its run's wall, on the room's (east, right-hand) face, which is the wall's stored
+  // line: its offset from the wall's start is the run's start (the run inset, past the half thickness above the first
+  // row) plus the widths before it in its row, so it stands where the run's list put it.
   for (let r = 0; r < ROWS; r++)
     for (let k = 0; k < 9; k++) {
+      const upper = k >= 6;
+      const attributes = upper ? UPPER : BASE;
+      const along = (r === 0 ? 0 : h) + RUN_INSET + (upper ? k - 6 : k) * attributes.width;
       const data: CabinetBoxData = {
+        geometry: {
+          host: { kind: 'wall', wallId: verticalId(r, 0), side: 'right' },
+          offset: along,
+        },
         status: 'new',
         level,
-        attributes: { ...(k < 6 ? BASE : UPPER) },
+        attributes: { ...attributes, group: upper ? 'wall' : 'base' },
       };
       push('cabinet_box', data);
     }
@@ -242,15 +259,60 @@ export function generateHouseFloorModel(): StoredObject[] {
     });
   }
 
+  // EZD-3014b: a wall device is hosted on the room's face of the cell wall it stands by (EZD-3008), at its offset
+  // from that wall's start and its kind's usual height; its plan point is on that face (a perimeter wall's stored line,
+  // an inner wall's line plus or minus its half thickness). Ceiling devices are ceiling-hosted at their points.
   for (let r = 0; r < ROWS; r++)
     for (let c = 0; c < COLS; c++)
-      for (const d of DEVICES)
+      for (const d of DEVICES) {
+        const x = CELL * c + d.at.x;
+        const y = CELL * r + d.at.y;
+        const { wall: place, height } = d;
+        if (place === undefined || height === undefined) {
+          push('device', {
+            geometry: { point: { x, y }, host: { kind: 'ceiling' } },
+            status: 'new',
+            level,
+            attributes: { kind: d.kind },
+          });
+          continue;
+        }
+        // The cell's four inside faces.
+        const south = CELL * r + (r === 0 ? 0 : h);
+        const north = CELL * (r + 1) - (r === ROWS - 1 ? 0 : h);
+        const west = CELL * c + (c === 0 ? 0 : h);
+        const east = CELL * (c + 1) - (c === COLS - 1 ? 0 : h);
+        const at = {
+          south: {
+            wallId: horizontalId(r, c),
+            side: 'left',
+            offset: d.at.x,
+            point: { x, y: south },
+          },
+          north: {
+            wallId: horizontalId(r + 1, c),
+            side: 'right',
+            offset: d.at.x,
+            point: { x, y: north },
+          },
+          west: { wallId: verticalId(r, c), side: 'right', offset: d.at.y, point: { x: west, y } },
+          east: {
+            wallId: verticalId(r, c + 1),
+            side: 'left',
+            offset: d.at.y,
+            point: { x: east, y },
+          },
+        }[place];
         push('device', {
-          geometry: { point: { x: CELL * c + d.at.x, y: CELL * r + d.at.y } },
+          geometry: {
+            point: at.point,
+            host: { kind: 'wall', wallId: at.wallId, side: at.side, offset: at.offset, height },
+          },
           status: 'new',
           level,
           attributes: { kind: d.kind },
         });
+      }
 
   return objects;
 }

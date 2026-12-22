@@ -19,11 +19,14 @@ totals round up to whole feet. Count lines (EA) have no waste; their total is th
   (150,40)-(222,40)-(222,76)-(150,76), edges exposed, exposed, seating, exposed; C Existing.
 - Fixtures: New sink (90,132), New bar sink (186,58), New dishwasher, New refrigerator, Existing range, Demo toilet
   outside the room.
-- Devices: receptacles R1 (132,1) at 16" and R2 (228,1) with no height on circuit "Kitchen counter" (space 1, no stored
-  order), a Demo receptacle between them on that circuit; switch S1 (239,72) at 48" and receptacle R3 (122.5,72) at
-  16" on circuit "Island" (space 3, stored order S1, R3; model order R3, S1); two New recessed lights; an Existing
-  smoke detector; an Existing receptacle on the Existing circuit "Old receptacles"; a New receptacle at (300,50),
-  outside every room.
+- Devices (EZD-3014b: each wall device is hosted on the wall face it stood by, at its offset and height, so its plan
+  place is on that face; lights and the detector are ceiling-hosted at their points): receptacles R1 (132,0) at 16"
+  and R2 (228,0) at 16" (it had no height; a receptacle reads 16") on circuit "Kitchen counter" (space 1, no stored
+  order), a Demo receptacle between them on that circuit; switch S1 (240,72) on the east wall's inside face at 48"
+  and receptacle R3 (122.25,72) on the short wall's east face at 16" on circuit "Island" (space 3, stored order S1,
+  R3; model order R3, S1); two New recessed lights; an Existing smoke detector; an Existing receptacle (0,100) on
+  the Existing circuit "Old receptacles"; a New receptacle on the east wall's outside face at (244.5,50), outside
+  every room. A device on a room's inside face is in that room.
 - Panel A (Existing) at (12,1), no height in the model: 60" (assumptions EZD-1611b).
 
 ## Kitchen
@@ -42,18 +45,18 @@ totals round up to whole feet. Count lines (EA) have no waste; their total is th
 11. Fixture dishwasher: **1**. Kinds in the fixture list's order: sink, refrigerator, dishwasher.
 12. Device recessed light: **2**.
 13. Device duplex receptacle: R1, R2, R3 = **3** (the Demo one and the Existing one are left out; the one at
-    (300,50) is in no room).
+    (244.5,50) is in no room).
 14. Device single switch: **1**. Kinds in the device list's order. The smoke detector is Existing.
 15. Wire "Kitchen counter" (the settled example): no stored order, so model order R1, R2 (Demo left out). Every point
     is taken to the south wall line y = -2.25: panel x = 12, R1 x = 132, R2 x = 228. Legs 120 + 96 = 216". Rise:
-    panel (96 - 60) = 36; R1 2 x (96 - 16) = 160; R2 has no height, a receptacle reads 16": 160. 216 + 356 = 572" =
+    panel (96 - 60) = 36; R1 2 x (96 - 16) = 160; R2 at 16": 160. 216 + 356 = 572" =
     47.67 -> **47.7 LF**; x 1.15 = 54.82 -> **55 LF**.
 16. Wire "Island": stored order S1, R3. Panel to S1: S1 is taken to the east wall line x = 242.25 at y = 72; along
     the south wall from x = 12 to the corner, 230.25, then up the east wall from y = -2.25 to 72, 74.25: 304.5" (the
     other way round is 481.5"). S1 to R3: R3 is taken to the short wall, which joins no other, so the straight
-    distance (239,72)-(122.5,72) = 116.5". Rise: 36 + 2 x (96 - 48) + 2 x (96 - 16) = 36 + 96 + 160 = 292. 304.5 +
-    116.5 + 292 = 713" = 59.42 -> **59.5 LF**; x 1.15 = 68.33 -> **69 LF**. The Existing circuit gives no line.
+    distance (240,72)-(122.25,72) = 117.75". Rise: 36 + 2 x (96 - 48) + 2 x (96 - 16) = 36 + 96 + 160 = 292. 304.5 +
+    117.75 + 292 = 714.25" = 59.52 -> **59.6 LF**; x 1.15 = 68.45 -> **69 LF**. The Existing circuit gives no line.
 
 ## Not in a room
 
-17. Device duplex receptacle: the New one at (300,50) = **1**.
+17. Device duplex receptacle: the New one at (244.5,50) = **1**.

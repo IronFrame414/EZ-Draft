@@ -421,7 +421,8 @@
       "y": 122.25
      },
      "hostWallId": "00000000-0000-4000-8000-000000000013",
-     "axis": null
+     "axis": null,
+     "offset": 74.25
     },
     "status": "existing",
     "level": "00000000-0000-4000-8000-000000000001",
@@ -453,7 +454,8 @@
       "y": 60
      },
      "hostWallId": "00000000-0000-4000-8000-000000000014",
-     "axis": null
+     "axis": null,
+     "offset": 62.25
     },
     "status": "existing",
     "level": "00000000-0000-4000-8000-000000000001",
@@ -485,7 +487,8 @@
       "y": -2.25
      },
      "hostWallId": "00000000-0000-4000-8000-000000000015",
-     "axis": null
+     "axis": null,
+     "offset": 32.25
     },
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
@@ -628,6 +631,14 @@
    "type": "cabinet_box",
    "schema_version": 9,
    "data": {
+    "geometry": {
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000013",
+      "side": "left"
+     },
+     "offset": 110.25
+    },
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
@@ -640,7 +651,8 @@
      "hingeSide": "pair",
      "finishedEnds": "none",
      "catalogItemId": null,
-     "finish": null
+     "finish": null,
+     "group": "base"
     }
    }
   },
@@ -649,6 +661,14 @@
    "type": "cabinet_box",
    "schema_version": 9,
    "data": {
+    "geometry": {
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000013",
+      "side": "left"
+     },
+     "offset": 74.25
+    },
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
@@ -661,7 +681,8 @@
      "hingeSide": "pair",
      "finishedEnds": "none",
      "catalogItemId": null,
-     "finish": null
+     "finish": null,
+     "group": "base"
     }
    }
   },
@@ -670,6 +691,14 @@
    "type": "cabinet_box",
    "schema_version": 9,
    "data": {
+    "geometry": {
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000016",
+      "side": "left"
+     },
+     "offset": 12.25
+    },
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
@@ -682,7 +711,8 @@
      "hingeSide": "pair",
      "finishedEnds": "none",
      "catalogItemId": null,
-     "finish": null
+     "finish": null,
+     "group": "base"
     }
    }
   },

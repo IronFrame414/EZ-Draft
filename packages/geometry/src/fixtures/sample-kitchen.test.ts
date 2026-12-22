@@ -3,6 +3,7 @@
 // text and the ticket's prototype values, never from running the code.
 import { describe, expect, it } from 'vitest';
 import { objectLookup } from '../cabinets/run';
+import { deviceMountHeight, devicePlanPoint } from '../electrical/device-place';
 import { outlineAreaSqIn } from '../rooms/area';
 import { findRoomOutlines } from '../rooms/outlines';
 import { CURRENT_SCHEMA_VERSION, parseStoredObject, type ModelObject } from '../schema';
@@ -213,10 +214,12 @@ describe('EZD-3001 sample kitchen fixture', () => {
   });
 
   it('ticket values: devices at the prototype places', () => {
-    const devices = of(parsed(), 'device').map((d) => ({
+    // EZD-3014b: a wall device's place and height are its host's (devicePlanPoint, deviceMountHeight).
+    const model = parsed();
+    const devices = of(model, 'device').map((d) => ({
       kind: d.data.attributes.kind,
-      ...d.data.geometry.point,
-      height: d.data.attributes.height ?? null,
+      ...devicePlanPoint(d, model),
+      height: deviceMountHeight(d) ?? null,
       gfci: d.data.attributes.protection === 'gfci',
     }));
     const gfci = devices.filter((d) => d.gfci);
