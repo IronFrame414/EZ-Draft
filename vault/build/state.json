@@ -6923,7 +6923,7 @@
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8057,30 +8057,6 @@
     }
   },
   "running": {
-    "EZD-2212": {
-      "lane": 1,
-      "title": "Fix: the editor first load sits at its 480,000-byte limit, so each ticket that adds a little editor code loses a try",
-      "started": "2026-12-22T06:12:28Z",
-      "develop": "8200f541a",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 56058,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 68868,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 83373,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ],
-      "merge_turn_taken": true,
-      "counted": true,
-      "carry": false
-    },
     "EZD-2213": {
       "lane": 3,
       "title": "Fix: three browser tests fail now and then on GitHub's machines and each failure holds a release",
@@ -8121,7 +8097,7 @@
       ]
     }
   },
-  "advisories_checked_at": "2026-12-22T02:37:30Z",
+  "advisories_checked_at": "2026-12-22T08:49:23Z",
   "hold": {},
   "perf_trend_at": "2026-12-22T00:46:49Z",
   "set_aside_history": [
@@ -8534,32 +8510,5 @@
   ],
   "backups_checked_at": "2026-12-21T23:02:23Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-2212",
-    "since": "2026-12-22T08:33:21Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-3115 merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3115",
-        "ts": "2026-12-22T08:33:30Z"
-      },
-      {
-        "msg": "docs(build): assumptions index after EZD-3115",
-        "files": [
-          "vault/build/assumptions.md"
-        ],
-        "owner": "EZD-3115",
-        "ts": "2026-12-22T08:33:30Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
