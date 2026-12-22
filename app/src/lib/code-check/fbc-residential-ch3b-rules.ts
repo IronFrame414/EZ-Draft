@@ -20,6 +20,7 @@ import {
   liveStairs,
   outlineAreaSqIn,
   pointInRing,
+  roomCeilingRecord,
   roomPlateHeight,
   stairOutline,
   stairWalkingHeight,
@@ -166,6 +167,7 @@ export const FBC_R_CH3_2_NUMBERS = {
   slopedMin: 60, // R3-051, R3-054: 5 ft under a sloped ceiling
   habitableCeiling: 84, // R3-051, R3-052, R3-054: 7 ft
   bathCeiling: 80, // R3-053, R3-055: 6 ft 8 in.
+  showerHeadArea: 30, // R3-055: over a 30 in. x 30 in. area at the showerhead
   slopedHighShare: 0.5, // R3-054: 50 percent of the required floor area at 7 ft
   beamMin: 78, // R3-056: beams down to 6 ft 6 in. (78 in.) ...
   beamClear: 36, // ... when at least 36 in. apart, clear
@@ -455,18 +457,22 @@ function slopedCeiling(o: ModelObject, ctx: RuleContext): Outcome {
   );
 }
 
-// R3-055: a shower, or a tub with a shower head, has 6 ft 8 in. over it: checked over its whole footprint (Settled
-// row: the lowest ceiling point over it, stricter than the 30 in. x 30 in. at the head).
-const tubHasHead = (tub: Fixture, ctx: RuleContext) => {
-  const outline = fixtureOutline(tub.data);
-  return ctx.model.objects.some(
-    (o) =>
+// R3-055: a shower, or a tub with a shower head, has 6 ft 8 in. "over a 30 in. x 30 in. area at the showerhead"
+// (EZD-3119, overriding EZD-611c's whole-footprint row): each shower head drawn at it gets that square, on the shower
+// side of the head, and the lowest ceiling over it is measured; a shower with no head drawn keeps the whole-footprint
+// test (the lowest ceiling point over it).
+const headsAt = (place: ModelObject, ctx: RuleContext): Fixture[] => {
+  const outline = footprintOf(place);
+  return ctx.model.objects.filter(
+    (o): o is Fixture =>
       isFixtureKind(o, 'shower_head') &&
       !isDemo(o) &&
-      sameLevel(o, tub) &&
+      sameLevel(o, place) &&
       (pointInRing(o.data.geometry.center, outline) ||
         Math.min(
-          ...outline.map((p, i) => pointSegmentDistance(o.data.geometry.center, p, outline[(i + 1) % 4] as Point)),
+          ...outline.map((p, i) =>
+            pointSegmentDistance(o.data.geometry.center, p, outline[(i + 1) % outline.length] as Point),
+          ),
         ) <=
           TUB_SHOWER_HEAD_REACH_IN + tol),
   );
@@ -474,16 +480,60 @@ const tubHasHead = (tub: Fixture, ctx: RuleContext) => {
 const isShowerPlace = (o: ModelObject, ctx: RuleContext): boolean =>
   o.type === 'tile_shower' ||
   isFixtureKind(o, 'shower_prefab') ||
-  (isFixtureKind(o, 'tub') && tubHasHead(o, ctx));
+  (isFixtureKind(o, 'tub') && headsAt(o, ctx).length > 0);
 const footprintOf = (o: ModelObject): Point[] =>
   o.type === 'tile_shower' ? [...(o as TileShower).data.geometry.footprint] : fixtureOutline((o as Fixture).data);
+
+/**
+ * The 30 in. x 30 in. area at a shower head (assumptions EZD-3119): set against the footprint edge nearest the head,
+ * 30 in. along it centered on the head (slid along the edge to stay on it when the edge is at least 30 in. long), and
+ * 30 in. deep toward the shower's middle.
+ */
+export function showerHeadArea(head: Point, footprint: readonly Point[]): Point[] {
+  const size = N.showerHeadArea;
+  let best = { a: footprint[0] as Point, b: footprint[1 % footprint.length] as Point, d: Infinity };
+  footprint.forEach((a, i) => {
+    const b = footprint[(i + 1) % footprint.length] as Point;
+    const d = pointSegmentDistance(head, a, b);
+    if (d < best.d - tol) best = { a, b, d };
+  });
+  const { a, b } = best;
+  const L = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  const t = { x: (b.x - a.x) / L, y: (b.y - a.y) / L };
+  const mid = centroid(footprint);
+  let n = { x: -t.y, y: t.x };
+  if ((mid.x - a.x) * n.x + (mid.y - a.y) * n.y < 0) n = { x: -n.x, y: -n.y };
+  const along = (head.x - a.x) * t.x + (head.y - a.y) * t.y;
+  const s0 = L >= size ? Math.min(L - size, Math.max(0, along - size / 2)) : along - size / 2;
+  const at = (u: number, v: number): Point => ({ x: a.x + t.x * u + n.x * v, y: a.y + t.y * u + n.y * v });
+  return [at(s0, 0), at(s0 + size, 0), at(s0 + size, size), at(s0, size)];
+}
+
+// The lowest ceiling over an area, from the room's one ceiling record (EZD-3010): the flat, tray or vaulted surface
+// (lowest at a corner; a tray only rises inside its inset) and each soffit over the area. Demolished soffits are gone.
+function lowestUnderRecord(area: readonly Point[], room: RoomObject, s: CeilingSurface, ctx: RuleContext): number {
+  const record = roomCeilingRecord(
+    room,
+    ctx.model.objects.filter((o) => !isDemo(o)),
+  );
+  let low = Math.min(...area.map((p) => ceilingHeightAt(s, p)));
+  for (const so of record.soffits) if (overlaps(area, so.outline)) low = Math.min(low, so.underside);
+  return low;
+}
 
 function showerHeadroom(o: ModelObject, ctx: RuleContext): Outcome {
   const room = ix(ctx).roomsOf(o)[0];
   if (room === undefined) return PASS;
   const s = roomCeiling(room, ctx);
   if (s === null) return missingAt(NEED.ceilingHeight, room);
-  const low = lowestOver(footprintOf(o), room, s, ctx);
+  const footprint = footprintOf(o);
+  const heads = headsAt(o, ctx);
+  const low =
+    heads.length === 0
+      ? lowestOver(footprint, room, s, ctx)
+      : Math.min(
+          ...heads.map((h) => lowestUnderRecord(showerHeadArea(h.data.geometry.center, footprint), room, s, ctx)),
+        );
   return low >= N.bathCeiling - tol ? PASS : fail({ measured: r16(low), required: N.bathCeiling });
 }
 

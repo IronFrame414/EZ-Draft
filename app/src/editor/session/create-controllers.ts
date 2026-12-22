@@ -42,7 +42,7 @@ import {
 import { ceilingAware, receiverRouter } from '../tools/beam-tool';
 import type { DrawingController } from '../tools/drawing-controller';
 import { createDrawingShell } from '../tools/drawing-shell';
-import { newObjectId } from '../tools/model-changes';
+import { newObjectId } from '../tools/object-change';
 import { createVersionView, type VersionView } from '../versions/version-view';
 
 // EZD-423 (11 Budgets editor download size): the drawing engine behind the entry's drawing shell.

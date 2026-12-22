@@ -435,6 +435,75 @@ describe('EZD-611c R3-055 headroom over a shower or a tub with a shower head', (
   });
 });
 
+describe('EZD-3119 R3-055 measured over the 30 in. x 30 in. area at the shower head', () => {
+  // Catalog R3-055: 6 ft 8 in. (80") over a 30" x 30" area at the showerhead. Room A, 96" walls. A 60" x 36" shower
+  // at x 0..60, y 0..36; a head at (15, 1) by its south edge puts the area at x 0..30, y 0..30. A soffit 17" down
+  // leaves 79".
+  const shower = fixture(uid(410), 'shower_prefab', { x: 30, y: 18 }, 60, 36);
+  const head = fixture(uid(411), 'shower_head', { x: 15, y: 1 }, 4, 4);
+  const besideHead = soffit(uid(310), rect(20, 36, 40, 0), 17); // x 40..60: over the footprint, clear of the area
+  const overHead = soffit(uid(311), rect(20, 36, 0, 0), 17); // x 0..20: over the head's area
+  it('AC-EZD-3119-1 a soffit over part of the footprint but not the head’s area passes', () => {
+    expect(of(run([...walls(), room('bath'), shower, head, besideHead]), 'R3-055')).toEqual([]);
+  });
+  it('AC-EZD-3119-1 the soffit over the head’s area fails with the lowest height over it', () => {
+    expect(of(run([...walls(), room('bath'), shower, head, overHead]), 'R3-055')).toEqual([
+      expect.objectContaining({ status: 'fail', objectId: uid(410), values: { measured: 79, required: 80 } }),
+    ]);
+  });
+  it('a demolished soffit over the head’s area does not count', () => {
+    expect(of(run([...walls(), room('bath'), shower, head, withStatus(overHead, 'demo')]), 'R3-055')).toEqual([]);
+  });
+
+  // A vaulted ceiling: corners 72", ridge 120" along x = 60, so the height falls 48" over 60" (0.8" per inch) from
+  // the ridge to the east and west walls.
+  const vault = {
+    ceilingType: 'vaulted',
+    ceiling: {
+      heightsBy: 'point',
+      wallHeights: [],
+      pointHeights: A_RING.map((at) => ({ at, height: 72 })),
+      pitch: null,
+      ridge: { start: { x: 60, y: 0 }, end: { x: 60, y: 120 }, height: 120 },
+    },
+  };
+  it('AC-EZD-3119-2 a vaulted ceiling is measured at its lowest point over the head’s area', () => {
+    // A 35" x 36" shower at x 0..35, y 42..78, head at (33, 60) by its east edge: the area is x 5..35, lowest at
+    // x = 5: 120 - 0.8 x 55 = 76" (the whole footprint would read 72" at x = 0).
+    const narrow = fixture(uid(412), 'shower_prefab', { x: 17.5, y: 60 }, 35, 36);
+    const eastHead = fixture(uid(413), 'shower_head', { x: 33, y: 60 }, 4, 4);
+    expect(of(run([...walls(), room('bath', vault), narrow, eastHead]), 'R3-055')).toEqual([
+      expect.objectContaining({ status: 'fail', objectId: uid(412), values: { measured: 76, required: 80 } }),
+    ]);
+  });
+  it('AC-EZD-3119-2 under a vault, a head by the ridge passes though the footprint reaches the low wall', () => {
+    // A 60" x 36" shower at x 0..60, y 42..78, head at (58, 60): the area is x 30..60, lowest at x = 30:
+    // 120 - 0.8 x 30 = 96". The footprint's west edge (x = 0) is at 72", so with no head it fails at 72".
+    const wide = fixture(uid(414), 'shower_prefab', { x: 30, y: 60 }, 60, 36);
+    const ridgeHead = fixture(uid(415), 'shower_head', { x: 58, y: 60 }, 4, 4);
+    expect(of(run([...walls(), room('bath', vault), wide, ridgeHead]), 'R3-055')).toEqual([]);
+    expect(of(run([...walls(), room('bath', vault), wide]), 'R3-055')).toEqual([
+      expect.objectContaining({ status: 'fail', objectId: uid(414), values: { measured: 72, required: 80 } }),
+    ]);
+  });
+  it('AC-EZD-3119-2 a tub with no shower head gets no R3-055 result', () => {
+    const tub = fixture(uid(416), 'tub', { x: 40, y: 20 }, 60, 30);
+    expect(of(run([...walls(), room('bath', vault), tub]), 'R3-055')).toEqual([]);
+    expect(of(run([...walls(), room('bath'), tub, overHead]), 'R3-055')).toEqual([]);
+  });
+
+  it('AC-EZD-3119-3 a shower with no head drawn is still tested over its whole footprint', () => {
+    expect(of(run([...walls(), room('bath'), shower, besideHead]), 'R3-055')).toEqual([
+      expect.objectContaining({ status: 'fail', objectId: uid(410), values: { measured: 79, required: 80 } }),
+    ]);
+  });
+  it('AC-EZD-3119-3 a room with no ceiling height is cannot-check naming Ceiling height, never a pass', () => {
+    expect(of(run([room('bath'), shower, head]), 'R3-055')).toEqual([
+      expect.objectContaining({ status: 'cannot_check', need: 'Ceiling height', objectId: ROOM_A }),
+    ]);
+  });
+});
+
 describe('EZD-611c R3-056 beams below the ceiling', () => {
   // 96" ceiling; beams on the flat, 6" wide. Height 20 leaves 76"; 16 leaves 80"; 12 leaves 84".
   const model = (h: number, spacing: number, type: string | null = 'living') => [...walls(), room(type), beam(uid(500), h, spacing)];

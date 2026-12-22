@@ -418,3 +418,5 @@ export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
       : [{ id: 'takeoff', label: t('office.export_menu.takeoff'), run: input.openTakeoff }]),
   ];
 }
+// EZD-2212 (CLAUDE.md rule 11): the open menu itself, drawn by the header's Export button once this module is loaded.
+export { ExportMenuBody } from '../../components/shell/ExportMenuBody';

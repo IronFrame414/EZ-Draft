@@ -24,7 +24,8 @@ import type { RefObject } from 'react';
 import { useCoarsePointer } from '../../lib/device/useDeviceLayout';
 import touch from '../../styles/touch.module.css';
 import type { PlanCanvasHandle } from '../plan/controller';
-import { TypedEntryLayer } from '../typed-entry/TypedEntryLayer';
+// EZD-2212 (CLAUDE.md rule 11): the typed bar from its lazy module (typed-entry/LazyTypedEntry.tsx).
+import { LazyTypedEntryLayer } from '../typed-entry/LazyTypedEntry';
 import type { DrawingController, DrawingFrame, DrawingUi } from './drawing-controller';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { GapBoxes } from './GapBoxes';
@@ -412,7 +413,7 @@ export function DrawingLayer({ controller, handle, canEdit, onCancel }: DrawingL
       {drawParts('Layer')}
       {/* EZD-404 (parts/cabinets.ts): the cabinet run screen has no typed bar of the plan. */}
       {canEdit && (ui.tool === null || !NO_TYPED_ENTRY.has(ui.tool)) ? (
-        <TypedEntryLayer
+        <LazyTypedEntryLayer
           tool={ui.tool !== null && isTyped(ui.tool) ? DRAWING_TOOLS[ui.tool] : entryTyped}
           canEdit={ui.enabled}
           lastValues={lastValues}

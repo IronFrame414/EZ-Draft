@@ -28,7 +28,7 @@ import touch from '../../styles/touch.module.css';
 import type { ModelStore } from '../model/model-store';
 import status from '../status/PlanStatus.module.css';
 import { lazyPart, preloadOnFirstInput } from '../shared/lazy-part';
-import { newObjectId } from '../tools/model-changes';
+import { newObjectId } from '../tools/object-change';
 import styles from './FloorSwitcher.module.css';
 import {
   listFloors,

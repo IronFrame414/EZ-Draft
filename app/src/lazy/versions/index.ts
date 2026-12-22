@@ -11,3 +11,6 @@ export type {
 export { CleanupSheet, type CleanupSheetProps } from '../../editor/versions/CleanupSheet';
 // EZD-665: its read and save load with it, so the editor's first load does not carry them.
 export { fetchCleanup, postCleanup } from '../../editor/versions/cleanup-api';
+// EZD-2212 (CLAUDE.md rule 11): the version compare, which the version view (editor/versions/version-view.ts) loads
+// beside the version it opens.
+export { compareVersions } from '../../editor/versions/version-diff';

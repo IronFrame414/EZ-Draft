@@ -1,0 +1,42 @@
+/* EZD-2212 (CLAUDE.md rule 11; e2e/ezd-2080-editor-room.spec.ts R1): the empty inspector's own rules, copied unchanged
+   from InspectorPanel.module.css (EZD-213b D-CSS; board S "Nothing selected"), so the editor page draws it before the
+   lazy inspector panel loads without sending the whole panel's styles. */
+
+.panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  font-size: var(--ez-text-14);
+  color: var(--ez-ink);
+}
+
+/* .hint */
+.hint {
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+  line-height: 1.4;
+}
+
+/* Board S: Nothing selected. */
+.empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+}
+
+.emptyIcon {
+  display: flex;
+  color: var(--ez-slate-500);
+}
+
+.emptyText {
+  font-size: var(--ez-text-14);
+  font-weight: 500;
+}

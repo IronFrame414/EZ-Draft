@@ -1,0 +1,6 @@
+/* EZD-721 (04 Header card "Export | Opens export menu"): the header Export button's wrapper, which places the list
+   under it. EZD-2212: moved unchanged out of ExportMenu.module.css, whose rules load with the menu (ExportMenuBody). */
+.wrap {
+  position: relative;
+  display: inline-flex;
+}
