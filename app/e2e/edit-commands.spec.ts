@@ -139,6 +139,13 @@ async function firstWallId(page: Page): Promise<string> {
   return w.id;
 }
 
+// EZD-2216 (AC-EZD-2216-2, -3): a click selects on pointer up; the test waits for the clicked wall to be the selection
+// before it presses a key that acts on the selection, so each key is known to act on that wall.
+const selected = (page: Page, wall: string) =>
+  expect
+    .poll(() => page.evaluate(() => (window as unknown as Window2).__ezdraftSelection.ids()))
+    .toEqual([wall]);
+
 // B1 set-up to the first reload: the walls added, saved, the page opened again and the view set.
 async function seeded(page: Page, signInAs: (email: string) => Promise<unknown>) {
   const { tenant, ids, user } = await fixtureS();
@@ -172,6 +179,7 @@ test.describe('EZD-217 edit commands', () => {
     const w1 = await firstWallId(page);
 
     await clickAt(page, 72, 0);
+    await selected(page, w1);
     await page.keyboard.press('Delete');
     await expect.poll(async () => (await wallIds(page)).length).toBe(3);
     expect(await wallIds(page)).not.toContain(w1);
@@ -200,6 +208,7 @@ test.describe('EZD-217 edit commands', () => {
     await seeded(page, signInAs);
     const before = await wallIds(page);
     await clickAt(page, 72, 0);
+    await selected(page, await firstWallId(page));
     await page.keyboard.press('ControlOrMeta+c');
     const target = await at(page, 72, -96);
     await page.mouse.move(target.x, target.y);
@@ -223,6 +232,7 @@ test.describe('EZD-217 edit commands', () => {
     await openReady(page, ids.P1);
     await view(page);
     await clickAt(page, 72, 0);
+    await selected(page, w1);
     await page.keyboard.press('Delete');
     await page.keyboard.press('ControlOrMeta+z');
     await page.keyboard.press('ControlOrMeta+c');

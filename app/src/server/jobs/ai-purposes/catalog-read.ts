@@ -65,6 +65,7 @@ export const READ_CATEGORIES = [
   'paint',
   'windows_doors',
   'trim_beams',
+  'electrical',
 ] as const satisfies readonly CatalogCategory[];
 
 // ---- Claude's answer ------------------------------------------------------------------------------------------

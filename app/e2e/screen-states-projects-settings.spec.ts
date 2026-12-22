@@ -885,7 +885,7 @@ const S15E: Case[] = [
     run: async (fx) => {
       await signedIn(fx, ['settings_catalog', 'view_projects']);
       await fx.page.goto('/settings/catalog');
-      await expect(tid(fx.page, 'catalog-category-row')).toHaveCount(10);
+      await expect(tid(fx.page, 'catalog-category-row')).toHaveCount(11);
       await expect(tid(fx.page, 'catalog-category-markup')).toHaveCount(0);
       await expect(fx.page.getByText('Default markup')).toHaveCount(0);
     },

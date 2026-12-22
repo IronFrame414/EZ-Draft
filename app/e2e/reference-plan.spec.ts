@@ -187,22 +187,30 @@ test.describe('EZD-901b reference drawing in Plan', () => {
     seeded = s.seeded;
     await signInAs(s.user.email);
 
-    const without = recordScripts(page);
-    const listed = page.waitForResponse((r) =>
+    // EZD-2214 (AC-EZD-2214-1, -2): P2 is read on a page of its own, as P1 is. The sign-in page is left on "/", whose
+    // own lazy chunks can still be loading when the next goto starts; a recorder on that page caught one of them, the
+    // goto cut its body off, and its res.text() never settled, so Promise.all below waited out the 120 s test time
+    // (release PR #103, run 51014848607: one "Get response body" open 117.8 s). A new page asks only for P2's scripts,
+    // and each of them is read whole.
+    const page2 = await page.context().newPage();
+    const without = recordScripts(page2);
+    const listed = page2.waitForResponse((r) =>
       r.url().endsWith(`/api/projects/${s.ids.P2}/references`),
     );
-    await page.goto(`/projects/${s.ids.P2}`);
-    await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready', {
+    await page2.goto(`/projects/${s.ids.P2}`);
+    await expect(id(page2, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready', {
       timeout: 30_000,
     });
     expect((await listed).status()).toBe(200);
-    await page.waitForTimeout(1500);
+    // Not a wait for readiness: the window in which a chunk asked for after the empty list would be seen.
+    await page2.waitForTimeout(1500);
     const bodies2 = await Promise.all(without.bodies);
     expect(without.urls.length).toBeGreaterThan(0);
     expect(without.urls.filter((u) => u.includes('reference.worker'))).toEqual([]);
     expect(bodies2.filter((b) => b.includes(CHUNK_MARK))).toHaveLength(0);
-    await expect(id(page, 'reference-drawing')).toHaveCount(0);
-    await expect(id(page, 'status-reference-units')).toHaveCount(0);
+    await expect(id(page2, 'reference-drawing')).toHaveCount(0);
+    await expect(id(page2, 'status-reference-units')).toHaveCount(0);
+    await page2.close();
 
     const page1 = await page.context().newPage();
     const withRef = recordScripts(page1);

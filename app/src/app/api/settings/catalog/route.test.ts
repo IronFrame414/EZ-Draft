@@ -106,6 +106,7 @@ const STANDARD = [
   'paint',
   'windows_doors',
   'trim_beams',
+  'electrical',
 ];
 type Settings = {
   categories: { key: string; custom: boolean; name: string | null; allowance: string | null; items: number }[];

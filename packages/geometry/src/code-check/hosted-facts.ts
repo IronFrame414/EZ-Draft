@@ -19,6 +19,7 @@
 //     island or peninsula run takes that run's kind.
 import { CABINET_COUNTERTOP_THICKNESS } from '../cabinets/elevation';
 import { cabinetRunKind, cabinetRunOverhang } from '../cabinets/hosting';
+import { hostedCabinetHeights } from '../cabinets/heights';
 import { cabinetRunViews, type CabinetRunView, type CabinetRunViewMember } from '../cabinets/run-view';
 import type { CabinetRunMember } from '../cabinets/run';
 import { deviceMountHeight, devicePlanPoint } from '../electrical/device-place';
@@ -109,8 +110,11 @@ export type HostedFacts = {
 
 // ---------------------------------------------------------------------------------------------------------------
 
-const boxTop = (m: CabinetRunMember): number =>
-  m.type === 'cabinet_box' ? (m.data.attributes.heightOverride ?? m.data.attributes.height) : m.data.attributes.height;
+// EZD-3017: a hosted box's top by the cabinet height rules (cabinets/heights.ts), so the code check and the drawings
+// read the same height; a member with no host keeps its override, else its own stored height.
+const boxTop = (m: CabinetRunMember, objects: readonly ModelObject[]): number =>
+  hostedCabinetHeights(m, 'base', objects)?.top ??
+  (m.type === 'cabinet_box' ? (m.data.attributes.heightOverride ?? m.data.attributes.height) : m.data.attributes.height);
 const carriesTop = (m: CabinetRunMember): boolean => {
   if (m.type !== 'cabinet_box') return m.type === 'cabinet_filler' || m.type === 'cabinet_corner';
   const a = m.data.attributes;
@@ -190,7 +194,7 @@ function runsOfView(view: CabinetRunView, level: string, objects: readonly Model
       cur = { start: x, end: x, top: 0, depth: 0, ids: [], breaks: [before ?? bareEnd(x)] };
     }
     cur.end = Math.max(cur.end, x + w);
-    cur.top = Math.max(cur.top, boxTop(m));
+    cur.top = Math.max(cur.top, boxTop(m, objects));
     cur.depth = Math.max(cur.depth, m.data.attributes.depth);
     cur.ids.push(m.id);
     if (isSinkBase(m))
@@ -201,14 +205,14 @@ function runsOfView(view: CabinetRunView, level: string, objects: readonly Model
   return out;
 }
 
-function islandOf(run: Run, view: CabinetRunView): IslandRun | null {
+function islandOf(run: Run, view: CabinetRunView, objects: readonly ModelObject[]): IslandRun | null {
   const kind = cabinetRunKind(run);
   if (kind === 'wall') return null;
   const base = view.base;
   const u0 = base.length === 0 ? 0 : Math.min(...base.map((b) => b.x));
   const u1 = base.length === 0 ? 0 : Math.max(...base.map((b) => b.x + b.member.data.attributes.width));
   const depth = base.reduce((d, b) => Math.max(d, b.member.data.attributes.depth), 0);
-  const top = base.filter((b) => carriesTop(b.member)).reduce((h, b) => Math.max(h, boxTop(b.member)), 0);
+  const top = base.filter((b) => carriesTop(b.member)).reduce((h, b) => Math.max(h, boxTop(b.member, objects)), 0);
   const o = cabinetRunOverhang(run);
   return {
     runId: run.id,
@@ -267,7 +271,7 @@ function build(model: ModelDocument): HostedFacts {
       }
       const run = runsById.get(lower(view.host.runId));
       if (run === undefined) continue;
-      const island = islandOf(run, view);
+      const island = islandOf(run, view, objects);
       if (island === null) continue;
       islands.push(island);
       counterRuns.push(...runsOfView(view, level, objects, { kind: 'run', runId: run.id, runKind: island.kind }));

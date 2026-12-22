@@ -40,6 +40,7 @@ describe('EZD-401 catalog grouping', () => {
       'paint',
       'windows_doors',
       'trim_beams',
+      'electrical',
     ]);
   });
 
@@ -56,6 +57,7 @@ describe('EZD-401 catalog grouping', () => {
       ['paint', 0],
       ['windows_doors', 0],
       ['trim_beams', 0],
+      ['electrical', 0],
     ]);
     expect(groups[0]!.lines).toEqual([]);
   });

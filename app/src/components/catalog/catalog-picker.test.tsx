@@ -55,6 +55,7 @@ describe('EZD-401 CatalogPickerView markup', () => {
       ['Paint', 0],
       ['Windows and doors', 0],
       ['Trim and beams', 0],
+      ['Electrical', 0],
     ]);
     expect(c.filter((x) => x.on).map((x) => x.label)).toEqual(['Cabinets']);
   });

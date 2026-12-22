@@ -151,3 +151,43 @@ describe('EZD-3115 hosted facts on the sample kitchen', () => {
     }
   });
 });
+
+// EZD-3017: the code check reads a hosted box's height by the cabinet height rules (cabinets/heights.ts), as the
+// drawings do. Build spec "Cabinet heights" rule 2: an island base box is the run's base height unless overridden;
+// rule 6: the top is the box height plus 1 1/2 in. So an island run with baseHeight 36 has its top at 37 1/2 in.,
+// whatever the boxes' stored height; a box with heightOverride 30 has its own 30 + 1 1/2 = 31 1/2 in.
+describe('EZD-3017 hosted facts read the cabinet height rules', () => {
+  const withIsland = (edit: (o: ModelObject) => void): ModelObject[] => {
+    const objects = parsed();
+    for (const o of objects) edit(o);
+    return objects;
+  };
+  const isIslandRun = (o: ModelObject) => o.type === 'cabinet_run' && o.data.attributes.kind === 'island';
+
+  it('an island box with no override in a run whose baseHeight is 36 has its top at 37 1/2 in.', () => {
+    const objects = withIsland((o) => {
+      if (isIslandRun(o) && o.type === 'cabinet_run') o.data.attributes.baseHeight = 36;
+    });
+    const facts = hostedFacts({ objects });
+    expect(facts.islands[0]).toMatchObject({ kind: 'island', top: 37.5 });
+    expect(facts.counterRuns.filter((r) => r.host.kind === 'run').map((r) => r.top)).toEqual([37.5]);
+  });
+
+  it('a stored height with no override does not change an island box: the run default 34 1/2 gives 36 in.', () => {
+    const objects = withIsland((o) => {
+      if (o.type === 'cabinet_box' && o.data.geometry?.host?.kind === 'run') o.data.attributes.height = 30;
+    });
+    expect(hostedFacts({ objects }).islands[0]).toMatchObject({ top: 36 });
+  });
+
+  it('a north-wall box with heightOverride 30 is 30 in. under its piece; the wall base height holds the rest', () => {
+    const objects = withIsland((o) => {
+      if (o.type === 'cabinet_box' && o.data.geometry?.host?.kind === 'wall' && o.data.attributes.code === 'B18')
+        o.data.attributes.heightOverride = 30;
+    });
+    const north = northOf(objects);
+    // Every north B18 at 30 in.: the 0-18 run is only a B18 (31 1/2 in.); the 48-144 run keeps its 34 1/2 in. DW24
+    // and SB36, so its tallest box gives 36 in.
+    expect(hostedFacts({ objects }).runsOn(north.id, 'right').map((r) => r.top)).toEqual([31.5, 36]);
+  });
+});

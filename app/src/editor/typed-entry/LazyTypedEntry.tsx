@@ -71,8 +71,9 @@ export function LazyTypedEntryLayer(props: LayerProps): ReactNode {
     return preloadOnFirstInput(window, typedEntryModule);
   }, [loaded]);
 
-  // While the bar is wanted but not there: the keys it would have taken, before anything else sees them.
-  useEffect(() => {
+  // While the bar is wanted but not there: the keys it would have taken, before anything else sees them. A layout
+  // effect, so it stops in the same commit as the layer starts listening and reads the held state (EZD-3019).
+  useLayoutEffect(() => {
     if (!on || loaded || tool === null) return;
     let state = startState(tool, openOnMount);
     const onKey = (e: KeyboardEvent) => {

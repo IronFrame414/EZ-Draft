@@ -14,14 +14,23 @@ import { tilePieces, type TilePiece, type TilePieces, type TileSpec } from '../t
 import { cutTileOpenings, wallTileOpenings, type TileOpening } from '../tile/openings';
 import { cabinetRunRowPlaces, cabinetRunViews, type CabinetRunViewMember } from './run-view';
 import { cabinetRunTotal, objectLookup, type CabinetRun, type CabinetRunMember } from './run';
+import {
+  CABINET_COUNTERTOP_THICKNESS,
+  cabinetHasCounter,
+  counterOverhang,
+  hostedCabinetHeights,
+  toeKickSize,
+  type CabinetHeightSpan,
+} from './heights';
+import type { CabinetRunOverhang } from '../schema';
 import { dot, sub } from '../vec';
 
 // Board S04's height dimensions: 34 1/2" boxes (S04 Height) under a 36" countertop top, an 18" gap, 30" uppers.
-// The 1 1/2" countertop and the 18" gap are the board's; the 4" toe kick when the run has no toe kick trim and the
-// 6" drawer face are not in the spec (assumptions.md EZD-404).
-export const CABINET_COUNTERTOP_THICKNESS = 1.5;
+// The 6" drawer face is not in the spec (assumptions.md EZD-404). EZD-3017: the countertop thickness and the toe kick
+// are the height rules' (heights.ts); the 18" gap is kept only for members with no host of their own, which have no
+// wall to hang from (a hosted wall cabinet hangs from its wall's wall-cabinet top).
+export { CABINET_COUNTERTOP_THICKNESS, CABINET_DEFAULT_TOE_KICK } from './heights';
 export const CABINET_BACKSPLASH_GAP = 18;
-export const CABINET_DEFAULT_TOE_KICK = 4;
 export const CABINET_DRAWER_FACE_HEIGHT = 6;
 
 export type CabinetSlotKind = 'box' | 'filler' | 'panel' | 'corner' | 'shelf';
@@ -50,6 +59,8 @@ export type CabinetSlot = {
   bottom: number;
   top: number;
   faces: CabinetFace[];
+  // EZD-3017: whether the counter runs over it (heights.ts cabinetHasCounter); false in the upper row.
+  counter: boolean;
 };
 
 export type CabinetChainLink = { id: string; x: number; width: number };
@@ -67,7 +78,13 @@ export type CabinetRunLayout = {
   // has none. `toeKick` is their overall extent, first member to last (from the run start, the run total wide, for a
   // row with no host).
   toeKicks: (CabinetSpan & { height: number })[];
+  // EZD-3017 rule 7: the toe kick's depth back from the box fronts (3" by default).
+  toeKickDepth: number;
+  // EZD-3017 rule 6: one piece per stretch of butted members with the counter flag and the same top; a member
+  // without the flag (a range) breaks it. `overhang` is the run's, past the boxes on each side; the plan outline
+  // (countertops/trace.ts) applies its own.
   countertops: (CabinetSpan & { bottom: number; top: number })[];
+  overhang: CabinetRunOverhang;
   heights: CabinetHeightDim[];
   windows: CabinetWindow[];
   // The host wall's extent along the run axis, from the run start; null for a run off every wall.
@@ -168,16 +185,19 @@ export function cabinetFaces(
 }
 
 // EZD-3012a: each member stands at its own x (cabinetRunRowPlaces): a hosted member at its offset, gaps kept; a member
-// with no host just after the one before it, as before.
+// with no host just after the one before it, as before. EZD-3017: `spanOf` gives its box's floor-to-top span; a base
+// row's faces stand on the toe kick (`faceBottom`), so `bottom` there is the face's, the box's own being 0.
 function slotsOf(
   members: CabinetRunViewMember[],
   row: CabinetRow,
-  bottomOf: (m: CabinetRunMember) => number,
+  spanOf: (m: CabinetRunMember) => CabinetHeightSpan,
+  faceBottom: number,
 ): CabinetSlot[] {
   return members.map(({ member: m, x }) => {
     const a = m.data.attributes;
-    const bottom = bottomOf(m);
-    const top = row === 'base' ? a.height : bottom + a.height;
+    const span = spanOf(m);
+    const bottom = row === 'base' ? faceBottom : span.bottom;
+    const top = span.top;
     const faceH = Math.max(top - bottom, 0);
     const faces =
       m.type === 'cabinet_box'
@@ -197,12 +217,11 @@ function slotsOf(
       bottom,
       top,
       faces,
+      counter: cabinetHasCounter(m, row),
     };
     return slot;
   });
 }
-
-const isTall = (s: CabinetSlot) => s.boxType === 'tall';
 
 // The run's plan strip and elevation. `objects` is the model (or the open floor): members, trim, the host wall and
 // its windows are read from it.
@@ -219,30 +238,50 @@ export function cabinetRunLayout(
       o.data.geometry.row === 'base' &&
       lower(o.data.geometry.runId) === runId,
   );
-  const toeKick =
+  const kick = toeKickSize(
     toeKickTrim !== undefined && toeKickTrim.type === 'cabinet_trim'
       ? toeKickTrim.data.attributes.height
-      : CABINET_DEFAULT_TOE_KICK;
+      : null,
+  );
+  const toeKick = kick.height;
 
+  // EZD-3017: a hosted member stands by the height rules (heights.ts); one with no host keeps its own stored height
+  // and, in the upper row, hangs the 18" gap over the counter as before.
   const views = cabinetRunViews(objects, run.data.level);
-  const base = slotsOf(cabinetRunRowPlaces(run, 'base', objects, views), 'base', () => toeKick);
-  const counterBase = base.filter((s) => !isTall(s));
+  const baseSpan = (m: CabinetRunMember): CabinetHeightSpan =>
+    hostedCabinetHeights(m, 'base', objects) ?? { bottom: 0, top: m.data.attributes.height };
+  const base = slotsOf(cabinetRunRowPlaces(run, 'base', objects, views), 'base', baseSpan, toeKick);
+  const counterBase = base.filter((s) => s.counter);
   const baseTop = counterBase.reduce((h, s) => Math.max(h, s.top), 0);
   const counterTop = counterBase.length > 0 ? baseTop + CABINET_COUNTERTOP_THICKNESS : 0;
-  const upperBottom = (counterBase.length > 0 ? counterTop : 0) + CABINET_BACKSPLASH_GAP;
-  const upper = slotsOf(
-    cabinetRunRowPlaces(run, 'upper', objects, views),
-    'upper',
-    () => upperBottom,
-  );
+  const gapBottom = counterBase.length > 0 ? counterTop : 0;
+  const upperSpan = (m: CabinetRunMember): CabinetHeightSpan => {
+    const hosted = hostedCabinetHeights(m, 'upper', objects);
+    if (hosted !== null) return hosted;
+    const bottom = gapBottom + CABINET_BACKSPLASH_GAP;
+    return { bottom, top: bottom + m.data.attributes.height };
+  };
+  const upper = slotsOf(cabinetRunRowPlaces(run, 'upper', objects, views), 'upper', upperSpan, 0);
 
-  // The countertop covers each stretch of base boxes between tall boxes.
+  // Rule 6: the countertop covers each stretch of butted members with the counter flag, at their box top plus the
+  // counter's thickness; a change of box top (a cabinet with its own height) starts a new piece.
   const countertops: CabinetRunLayout['countertops'] = [];
   for (const s of base) {
-    if (isTall(s)) continue;
+    if (!s.counter) continue;
     const last = countertops[countertops.length - 1];
-    if (last !== undefined && Math.abs(last.x + last.width - s.x) < 1e-9) last.width += s.width;
-    else countertops.push({ x: s.x, width: s.width, bottom: baseTop, top: counterTop });
+    if (
+      last !== undefined &&
+      Math.abs(last.x + last.width - s.x) < 1e-9 &&
+      Math.abs(last.bottom - s.top) < 1e-9
+    )
+      last.width += s.width;
+    else
+      countertops.push({
+        x: s.x,
+        width: s.width,
+        bottom: s.top,
+        top: s.top + CABINET_COUNTERTOP_THICKNESS,
+      });
   }
 
   const total = cabinetRunTotal(run, lookup);
@@ -257,8 +296,9 @@ export function cabinetRunLayout(
   const heights: CabinetHeightDim[] = [];
   if (counterBase.length > 0) heights.push({ kind: 'base', from: 0, to: counterTop });
   if (upper.length > 0) {
+    const upperBottom = upper.reduce((h, s) => Math.min(h, s.bottom), Infinity);
     const upperTop = upper.reduce((h, s) => Math.max(h, s.top), upperBottom);
-    heights.push({ kind: 'gap', from: counterBase.length > 0 ? counterTop : 0, to: upperBottom });
+    heights.push({ kind: 'gap', from: gapBottom, to: upperBottom });
     heights.push({ kind: 'upper', from: upperBottom, to: upperTop });
   }
 
@@ -307,7 +347,9 @@ export function cabinetRunLayout(
     total,
     toeKick: base.length > 0 ? { x: kickFrom, width: kickTo - kickFrom, height: toeKick } : null,
     toeKicks,
+    toeKickDepth: kick.depth,
     countertops,
+    overhang: counterOverhang(run),
     heights,
     windows,
     wall,

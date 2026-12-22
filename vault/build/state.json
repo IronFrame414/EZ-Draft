@@ -1061,7 +1061,15 @@
     "EZD-3030",
     "EZD-3115",
     "EZD-2213",
-    "EZD-3119"
+    "EZD-3119",
+    "EZD-2212",
+    "EZD-3017",
+    "EZD-2214",
+    "EZD-3032",
+    "EZD-2215",
+    "EZD-3019",
+    "EZD-2216",
+    "EZD-2217"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6937,11 +6945,77 @@
       "ts": "2026-12-22T11:10:37Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-2212",
+      "title": "Fix: the editor first load sits at its 480,000-byte limit, so each ticket that adds a little editor code loses a try",
+      "commit": "bc8009099",
+      "ts": "2026-12-22T11:57:40Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3017",
+      "title": "Cabinet height rules: base, island, wall-cabinet top, tall, counter top, toe kick",
+      "commit": "59fdc9474",
+      "ts": "2026-12-22T13:35:39Z",
+      "kind": "ticket",
+      "lane": 4
+    },
+    {
+      "id": "EZD-2214",
+      "title": "Fix: the reference-plan browser test runs out its time on a busy or slow machine and has cost a try and a release window",
+      "commit": "ced0d3054",
+      "ts": "2026-12-22T14:15:20Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-3032",
+      "title": "Seed: device and fixture types with their symbols",
+      "commit": "ec41adea1",
+      "ts": "2026-12-22T17:07:47Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2215",
+      "title": "Fix: the locked-project editor browser test fails on GitHub and has cost a release window",
+      "commit": "2a5a5fd64",
+      "ts": "2026-12-22T18:00:55Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-3019",
+      "title": "Cabinet zones on a wall: floor zone and upper zone keep clear",
+      "commit": "ae31ba3c2",
+      "ts": "2026-12-22T18:37:08Z",
+      "kind": "ticket",
+      "lane": 4,
+      "group": "EZD-3019"
+    },
+    {
+      "id": "EZD-2216",
+      "title": "Fix: the copy and paste browser test can copy before the wall is selected and has cost a ticket a try",
+      "commit": "868027f9f",
+      "ts": "2026-12-22T18:37:13Z",
+      "kind": "ticket",
+      "lane": 1,
+      "group": "EZD-3019"
+    },
+    {
+      "id": "EZD-2217",
+      "title": "Fix: the render view no-cost browser test fails when a timestamp on the page happens to contain 0.14",
+      "commit": "e88148256",
+      "ts": "2026-12-22T19:19:18Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -7126,7 +7200,9 @@
     "EZD-3024": 1,
     "EZD-3017": 2,
     "EZD-3154": 1,
-    "EZD-2212": 1
+    "EZD-2212": 1,
+    "EZD-2215": 1,
+    "EZD-3066": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -8072,76 +8148,66 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-2215": {
+      "ts": "2026-12-22T14:49:44Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
+    },
+    "EZD-3066": {
+      "ts": "2026-12-22T15:27:58Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-2212": {
-      "lane": 1,
-      "title": "Fix: the editor first load sits at its 480,000-byte limit, so each ticket that adds a little editor code loses a try",
-      "started": "2026-12-22T08:50:31Z",
-      "develop": "00c3ff8b3",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 84633,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 37595,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 26186,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
-    "EZD-2214": {
-      "lane": 2,
-      "title": "Fix: the reference-plan browser test runs out its time on a busy or slow machine and has cost a try and a release window",
-      "started": "2026-12-22T09:35:11Z",
-      "develop": "ca87578b3",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 1568,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 19726,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
-    "EZD-2215": {
+    "EZD-3120": {
       "lane": 3,
-      "title": "Fix: the locked-project editor browser test fails on GitHub and has cost a release window",
-      "started": "2026-12-22T10:24:56Z",
-      "develop": "efc319be0",
+      "title": "Needs data rules ask in the inspector; countertop GFCI check confirmed",
+      "started": "2026-12-22T18:01:03Z",
+      "develop": "2a5a5fd64",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 93156,
+          "pgid": 95390,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 74496,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
     },
-    "EZD-3017": {
-      "lane": 4,
-      "title": "Cabinet height rules: base, island, wall-cabinet top, tall, counter top, toe kick",
-      "started": "2026-12-22T11:10:49Z",
-      "develop": "d7739e786",
+    "EZD-3014b": {
+      "lane": 1,
+      "title": "Rewrite test fixtures and generated models in the new model shapes",
+      "started": "2026-12-22T18:38:13Z",
+      "develop": "656cdf0cf",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 61316,
+          "pgid": 60474,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3020": {
+      "lane": 4,
+      "title": "Cabinet placement: 8\" snap, nearest free side, refusal message",
+      "started": "2026-12-22T18:38:15Z",
+      "develop": "656cdf0cf",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 60476,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-22T08:49:23Z",
+  "advisories_checked_at": "2026-12-22T14:50:33Z",
   "hold": {},
   "perf_trend_at": "2026-12-22T00:46:49Z",
   "set_aside_history": [
@@ -8554,32 +8620,5 @@
   ],
   "backups_checked_at": "2026-12-21T23:02:23Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-2212",
-    "since": "2026-12-22T11:10:37Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-3119 merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3119",
-        "ts": "2026-12-22T11:10:45Z"
-      },
-      {
-        "msg": "docs(build): assumptions index after EZD-3119",
-        "files": [
-          "vault/build/assumptions.md"
-        ],
-        "owner": "EZD-3119",
-        "ts": "2026-12-22T11:10:45Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }

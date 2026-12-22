@@ -176,6 +176,7 @@ export const FINISH_GROUP_ORDER = [
   'paint',
   'windows_doors',
   'trim_beams',
+  'electrical',
 ] as const;
 const CATALOG_CATEGORIES: readonly string[] = FINISH_GROUP_ORDER;
 

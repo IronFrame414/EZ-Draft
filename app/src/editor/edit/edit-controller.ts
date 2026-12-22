@@ -232,7 +232,8 @@ export function createEditController(deps: EditDeps): EditController {
   function paste(where: 'cursor' | 'center'): void {
     run(() => {
       endTool();
-      if (clip.length === 0) return;
+      // EZD-2216: a Copy pressed before the module arrived fills the clip when it lands, so a Paste waits for the
+      // module before reading the clip; the module's waiters run in order, the Copy's first.
       const m = menuOr(() => paste(where));
       if (m !== undefined) pasteItems(m, clip, viewPoint(where));
     });

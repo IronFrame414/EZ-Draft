@@ -147,6 +147,7 @@ describe('EZD-1601 catalog drawer view', () => {
       'paint Paint|0',
       'windows_doors Windows and doors|0',
       'trim_beams Trim and beams|0',
+      'electrical Electrical|0',
       'in_project In this project|2',
       'recent Recently added|0',
       'standard Standard spec|0',

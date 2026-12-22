@@ -37,8 +37,8 @@ test.describe('EZD-1609 Settings > Catalog', () => {
 
     await expect(tid(page, 'catalog-settings-count')).toHaveText('0');
     await expect(tid(page, 'appliance-ratings-save')).toBeDisabled();
-    // Ten standard categories, none removable.
-    await expect(tid(page, 'catalog-category-row')).toHaveCount(10);
+    // Eleven standard categories (EZD-3032 adds Electrical), none removable.
+    await expect(tid(page, 'catalog-category-row')).toHaveCount(11);
     await expect(tid(page, 'catalog-category-remove')).toHaveCount(0);
 
     await tid(page, 'catalog-category-add').click();
@@ -187,7 +187,7 @@ test.describe('EZD-1617 Settings > Catalog markup and edge library', () => {
     await setPermissions(tenant, member.membershipId, ['settings_catalog', 'view_projects'] as never);
     await signInAs(member.email);
     await page.goto('/settings/catalog');
-    await expect(tid(page, 'catalog-category-row')).toHaveCount(10);
+    await expect(tid(page, 'catalog-category-row')).toHaveCount(11);
     await expect(tid(page, 'catalog-category-markup')).toHaveCount(0);
     await expect(page.getByText('Default markup')).toHaveCount(0);
   });
