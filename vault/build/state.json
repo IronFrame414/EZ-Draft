@@ -1066,7 +1066,9 @@
     "EZD-3017",
     "EZD-2214",
     "EZD-3032",
-    "EZD-2215"
+    "EZD-2215",
+    "EZD-3019",
+    "EZD-2216"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6982,11 +6984,29 @@
       "ts": "2026-12-22T18:00:55Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-3019",
+      "title": "Cabinet zones on a wall: floor zone and upper zone keep clear",
+      "commit": "ae31ba3c2",
+      "ts": "2026-12-22T18:37:08Z",
+      "kind": "ticket",
+      "lane": 4,
+      "group": "EZD-3019"
+    },
+    {
+      "id": "EZD-2216",
+      "title": "Fix: the copy and paste browser test can copy before the wall is selected and has cost a ticket a try",
+      "commit": "868027f9f",
+      "ts": "2026-12-22T18:37:13Z",
+      "kind": "ticket",
+      "lane": 1,
+      "group": "EZD-3019"
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8134,45 +8154,6 @@
     }
   },
   "running": {
-    "EZD-3019": {
-      "lane": 4,
-      "title": "Cabinet zones on a wall: floor zone and upper zone keep clear",
-      "started": "2026-12-22T13:36:21Z",
-      "develop": "59fdc9474",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 51396,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 10425,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 64290,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
-    "EZD-2216": {
-      "lane": 1,
-      "title": "Fix: the copy and paste browser test can copy before the wall is selected and has cost a ticket a try",
-      "started": "2026-12-22T15:30:06Z",
-      "develop": "28f83abc9",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 13087,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 66393,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-2217": {
       "lane": 2,
       "title": "Fix: the render view no-cost browser test fails when a timestamp on the page happens to contain 0.14",
@@ -8613,24 +8594,5 @@
   ],
   "backups_checked_at": "2026-12-21T23:02:23Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-3019",
-    "since": "2026-12-22T18:00:55Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-2215 merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-2215",
-        "ts": "2026-12-22T18:01:00Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
