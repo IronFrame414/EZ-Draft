@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { MessagesProvider } from '../../lib/messages';
 import { catalogFor } from '../../server/messages/catalog';
 import { CheckPill } from './CheckPill';
-import { CheckResultsPanel, type CheckResultsPanelProps } from './CheckResultsPanel';
+import { CheckResultsPanel, goToAsk, type CheckResultsPanelProps } from './CheckResultsPanel';
 import type { CodeCheckRun } from './check-status';
 
 const render = (ui: ReactElement) =>
@@ -469,5 +469,19 @@ describe('EZD-2163 AC-EZD-2163-2 NE4-087 outlet count', () => {
       </MessagesProvider>,
     );
     expect(html).toMatch(/data-testid="check-item-detail"[^>]*>Ceiling fan: 1</);
+  });
+});
+
+// EZD-3120 (AC-EZD-3120-1, -2): Go to on a Needs a value result names its rule and need, so the inspector opens at the
+// field; a warning's Go to asks nothing. Every result with an object keeps its Go to.
+describe('EZD-3120 Go to asks for the needed value', () => {
+  it('a Needs a value result asks with its rule and need; a warning or checklist item does not', () => {
+    expect(goToAsk({ ruleId: 'NE2-078', status: 'cannot_check', need: 'Single or duplex' })).toEqual({
+      ruleId: 'NE2-078',
+      need: 'Single or duplex',
+    });
+    expect(goToAsk({ ruleId: 'NE2-078', status: 'cannot_check' })).toEqual({ ruleId: 'NE2-078', need: null });
+    expect(goToAsk({ ruleId: 'P-025', status: 'fail' })).toBeUndefined();
+    expect(goToAsk({ ruleId: 'R3-001', status: 'reminder' })).toBeUndefined();
   });
 });

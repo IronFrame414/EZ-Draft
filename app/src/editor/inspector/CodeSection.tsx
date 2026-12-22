@@ -6,8 +6,19 @@
 // (objectCodeFields); an object no rule asks about shows no section. Values are kept in the object's `data.code`;
 // each change is one undo step. Folded until opened, under the object's own panel. Without Edit model the values
 // show as text. A room's section is in the Rooms tab (RoomFields), as the inspector never edits a room (EZD-218).
-import { useState, type ReactElement, type ReactNode } from 'react';
-import { objectCodeFields, type CodeField } from '@ezdraft/geometry/code-check';
+// EZD-3120 (2.5D build spec "Code checks > Behavior": "A Needs data rule asks for the missing value in the inspector";
+// AC-EZD-3120-1, -2): Go to on a Needs a value result (check-status.ts codeAsk) opens this section at the field the
+// rule needs, focused; without Edit model the value shows as text, the section open. A need that is no field of this
+// object (a project value) opens nothing.
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
+import { fieldsForRule, objectCodeFields, type CodeField } from '@ezdraft/geometry/code-check';
 import type { ModelObject } from '@ezdraft/geometry';
 import { useT } from '../../lib/messages';
 import { UNITLESS_UNITS, formTextOf, parseCodeText, type CodeFieldValue } from '../../lib/projects/code-fields';
@@ -15,6 +26,7 @@ import { codeProblemMessage, codeUnitLabel } from '../../lib/projects/code-field
 import type { MessageKey } from '../../server/messages/catalog';
 import type { ModelStore } from '../model/model-store';
 import type { Change, Objects } from '../model/patches';
+import { codeAsk, type CodeAsk } from '../check/check-status';
 import { idKey } from '../shared/ids';
 import styles from './CodeSection.module.css';
 
@@ -66,6 +78,30 @@ export function codeValueChange(
   return { id: found.id, value: { ...found.value, data } };
 }
 
+/**
+ * EZD-3120: the field of this object's Code section a Needs a value result asks for, or null when none is. The need
+ * is the field's own label (the rules name it so, e.g. NE2-078 "Single or duplex"): a field the rule reads whose label
+ * is the need first, then any field of the object with that label, then the first field the rule reads that is not
+ * set, then its first.
+ */
+export function askedFieldKey(
+  fields: readonly CodeField[],
+  ask: Pick<CodeAsk, 'ruleId' | 'need'>,
+  labelOf: (f: CodeField) => string,
+  values: Readonly<Record<string, CodeFieldValue>>,
+): string | null {
+  const reads = new Set(fieldsForRule(ask.ruleId).map((f) => f.key));
+  const ruleFields = fields.filter((f) => reads.has(f.key));
+  const named = (list: readonly CodeField[]) =>
+    ask.need === null ? undefined : list.find((f) => labelOf(f) === ask.need);
+  const f =
+    named(ruleFields) ??
+    named(fields) ??
+    ruleFields.find((x) => values[x.key] === undefined) ??
+    ruleFields[0];
+  return f?.key ?? null;
+}
+
 export type CodeSectionProps = {
   store: Pick<ModelStore, 'getState' | 'applyEdit'>;
   objects: Objects;
@@ -87,8 +123,28 @@ export function CodeSection({ store, objects, id, canEdit, children }: CodeSecti
     setErrors({});
   }
   const fields = codeFieldsFor(objects, id);
-  if (fields.length === 0 && !children) return null;
   const values = codeValuesOf(find(objects, id)?.value.data ?? {});
+  const ask = useSyncExternalStore(codeAsk.subscribe, codeAsk.get, codeAsk.get);
+  const asked =
+    ask !== null && idKey(ask.objectId) === idKey(id)
+      ? askedFieldKey(fields, ask, (f) => t(codeFieldLabel(f)), values)
+      : null;
+  const sectionRef = useRef<HTMLDetailsElement>(null);
+  // Once asked, the section stays open after the ask is taken (the user may still fold it).
+  const [opened, setOpened] = useState(false);
+  // Take the ask once this object is shown: open the section and focus the field (its value, without Edit model).
+  useEffect(() => {
+    if (ask === null || idKey(ask.objectId) !== idKey(id)) return;
+    codeAsk.set(null);
+    const section = sectionRef.current;
+    if (asked === null || section === null) return;
+    section.open = true;
+    setOpened(true);
+    const el = section.querySelector<HTMLElement>(`[data-key="${asked}"]`);
+    el?.focus();
+    el?.scrollIntoView?.({ block: 'nearest' });
+  }, [ask, asked, id]);
+  if (fields.length === 0 && !children) return null;
 
   const commit = (f: CodeField, text: string) => {
     const parsed = parseCodeText(f, text);
@@ -117,12 +173,19 @@ export function CodeSection({ store, objects, id, canEdit, children }: CodeSecti
     const common = {
       'data-testid': 'inspector-code-field',
       'data-key': f.key,
+      'data-asked': asked === f.key ? 'true' : undefined,
       className: styles.input,
       'aria-invalid': errors[f.key] !== undefined ? true : undefined,
     };
     if (!canEdit || input === undefined) {
       return (
-        <span className={styles.value} data-testid="inspector-code-value" data-key={f.key}>
+        <span
+          className={styles.value}
+          data-testid="inspector-code-value"
+          data-key={f.key}
+          data-asked={asked === f.key ? 'true' : undefined}
+          tabIndex={asked === f.key ? -1 : undefined}
+        >
           {shown(f)}
         </span>
       );
@@ -172,7 +235,12 @@ export function CodeSection({ store, objects, id, canEdit, children }: CodeSecti
   };
 
   return (
-    <details className={styles.section} data-testid="inspector-code">
+    <details
+      ref={sectionRef}
+      className={styles.section}
+      data-testid="inspector-code"
+      open={asked !== null || opened ? true : undefined}
+    >
       <summary className={styles.summary}>{t('office.code.section')}</summary>
       <div className={styles.grid}>
         {children}

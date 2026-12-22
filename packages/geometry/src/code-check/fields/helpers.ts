@@ -45,7 +45,8 @@ export const EXHAUST_FAN = t('hvac', 'exhaust_fan');
 export const LIGHT = t('device', 'recessed_light');
 export const FAN = t('device', 'ceiling_fan');
 export const SMOKE = t('device', 'smoke_detector', 'smoke_co_detector');
-export const RECEPTACLE = t('device', 'receptacle_duplex', 'receptacle_240v');
+// EZD-3120: and the GFCI receptacle type (EZD-3009), a receptacle to every rule (nec-240-410-3/nec.ts RECEPTACLE_KINDS).
+export const RECEPTACLE = t('device', 'receptacle_duplex', 'receptacle_240v', 'receptacle_gfci');
 export const SWITCH = t('device', 'switch_single', 'switch_3way', 'switch_dimmer');
 export const DIMMER = t('device', 'switch_dimmer');
 export const BOX = t(
@@ -57,6 +58,7 @@ export const BOX = t(
   'smoke_co_detector',
   'receptacle_duplex',
   'receptacle_240v',
+  'receptacle_gfci',
   'switch_single',
   'switch_3way',
   'switch_dimmer',
