@@ -33,7 +33,7 @@ async function upload(bucket: string, path: string, body: Buffer, contentType: s
   if (r.error) throw r.error;
 }
 
-async function company(keys: string[]) {
+async function company(keys: string[], createdAt?: string) {
   const tenant = await createTenant();
   const ids = await seedFixtureS(tenant);
   const projectId = ids.P1;
@@ -51,10 +51,11 @@ async function company(keys: string[]) {
     const dir = `${tenant}/${projectId}/${id}`;
     await sql`
       insert into public.render (id, tenant_id, project_id, model_version_id, tier, style, instructions, render_no,
-        status, site_photo_id, code, name, output_path, preview_path, thumb_path, cost_usd)
+        status, site_photo_id, code, name, output_path, preview_path, thumb_path, cost_usd, created_at)
       values (${id}::uuid, ${tenant}::uuid, ${projectId}::uuid, ${v!.id}::uuid, 'photoreal', 'Bright transitional',
         'Pendants on', ${no}, 'needs_review', ${sitePhotoId}::uuid, ${code}, 'Kitchen from family room',
-        ${`${dir}/full.png`}, ${`${dir}/1600.jpg`}, ${`${dir}/400.jpg`}, 0.14)`;
+        ${`${dir}/full.png`}, ${`${dir}/1600.jpg`}, ${`${dir}/400.jpg`}, 0.14,
+        coalesce(${createdAt ?? null}::timestamptz, now()))`;
     await upload('renders', `${dir}/full.png`, full, 'image/png');
     await upload('renders', `${dir}/1600.jpg`, preview, 'image/jpeg');
     await upload('renders', `${dir}/400.jpg`, thumb, 'image/jpeg');
@@ -68,6 +69,20 @@ async function company(keys: string[]) {
   const m = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
   await setPermissions(tenant, m.membershipId, keys as never);
   return { tenant, projectId, email: m.email, noPhoto, withPhoto };
+}
+
+/**
+ * EZD-2217: where the render cost shows up in the page HTML, if anywhere. A page-wide search for '0.14' also matched
+ * the created time's fraction of a second ('2026-12-22T15:19:30.149492'), so this looks only at money: the cost as the
+ * page shows it ('$0.14'), the money fields the page receives in its data (costUsd, fixCostUsd, allowanceLeftUsd,
+ * spentUsd, cloudUsd as keys, whatever their value; money-fields.ts responseKeys), and the value 0.14 as a whole number
+ * under any key (no digit or dot just before it, no digit just after). A time ('30.149') or an id (no dots) cannot match.
+ */
+function costSent(html: string): string[] {
+  const shown = html.includes('$0.14') ? ['$0.14'] : [];
+  const keys = [...html.matchAll(/(?:[cC]ostUsd|allowanceLeftUsd|spentUsd|cloudUsd)\\*"\s*:/g)].map((m) => m[0]);
+  const values = [...html.matchAll(/(?<![\d.])0\.14(?!\d)/g)].map(() => 'value 0.14');
+  return [...shown, ...keys, ...values];
 }
 
 /** Every request the page makes from now on. */
@@ -166,7 +181,8 @@ test.describe('EZD-1111 Render view', () => {
     signInAs,
   }) => {
     test.setTimeout(120_000);
-    const c = await company(['view_projects']);
+    // EZD-2217: a created time whose fraction holds 014, so a page-wide '0.14' search cannot pass by luck of the clock.
+    const c = await company(['view_projects'], '2026-12-22T15:19:30.149492Z');
     await signInAs(c.email);
     await page.goto(`/projects/${c.projectId}/renders/${c.noPhoto}`);
     await imageLoaded(page);
@@ -176,9 +192,30 @@ test.describe('EZD-1111 Render view', () => {
     await expect(tid(page, 'render-new')).toHaveCount(0);
     // EZD-1116 (S08b Controls Download "Export; hidden without it").
     await expect(tid(page, 'render-download')).toHaveCount(0);
-    expect(await page.content()).not.toContain('0.14');
+    const html = await page.content();
+    // The old check, not.toContain('0.14'), fails on this page with no cost on it: the created time matches.
+    expect(html).toContain('15:19:30.149');
+    expect(html).toContain('0.14');
+    expect(costSent(html)).toEqual([]);
     // EZD-136 (Q-0208): the disclaimer line closes the page (no status bar here).
     await expect(tid(page, 'disclaimer')).toHaveAttribute('data-placement', 'page');
+  });
+
+  // EZD-2217 (AC-EZD-2217-3): the no-cost check finds the cost when it is sent, with the same created time.
+  test('S08b Decision 5: the cost check finds the cost for a member with See company costs', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const c = await company(['view_projects', 'see_company_costs'], '2026-12-22T15:19:30.149492Z');
+    await signInAs(c.email);
+    await page.goto(`/projects/${c.projectId}/renders/${c.noPhoto}`);
+    await imageLoaded(page);
+    await expect(tid(page, 'render-meta-cost')).toContainText('$0.14');
+    const found = costSent(await page.content());
+    expect(found).toContain('$0.14');
+    expect(found.some((k) => k.startsWith('costUsd'))).toBe(true);
+    expect(found).toContain('value 0.14');
   });
 
   test('S08b Data shown: the code is editable and unique; New render opens Render setup', async ({ page, signInAs }) => {
