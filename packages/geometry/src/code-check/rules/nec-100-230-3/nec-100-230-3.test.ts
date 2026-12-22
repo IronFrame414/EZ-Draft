@@ -686,7 +686,7 @@ describe('EZD-3115 AC-EZD-3115-3: countertops (NE2-100 to 106) with hosted cabin
   const onNorth = (id: string, x: number, o: HostOpts = {}) => hosted(id, { kind: 'wall', wallId: W_NORTH, side: 'right', offset: x }, o);
   const onRun = (id: string, runId: string, side: string, offset: number, o: HostOpts = {}) => hosted(id, { kind: 'run_side', runId, side, offset }, o);
 
-  type BoxSpec = { id: string; offset: number; width: number; depth?: number; height?: number; boxType?: string };
+  type BoxSpec = { id: string; offset: number; width: number; depth?: number; height?: number; heightOverride?: number; boxType?: string };
   const box = (b: BoxSpec, host: Record<string, unknown>): ModelObject =>
     ({
       id: b.id,
@@ -708,6 +708,7 @@ describe('EZD-3115 AC-EZD-3115-3: countertops (NE2-100 to 106) with hosted cabin
           finish: null,
           group: 'base',
           counter: true,
+          ...(b.heightOverride === undefined ? {} : { heightOverride: b.heightOverride }),
         },
       },
     }) as ModelObject;
@@ -848,7 +849,7 @@ describe('EZD-3115 AC-EZD-3115-3: countertops (NE2-100 to 106) with hosted cabin
   it('NE2-104: the hosted island\'s top is its 30 in. box plus the piece (31 1/2 in.)', () => {
     // A 36 x 24 box 30 in. tall at x 102 to 138, y 36 to 60; the receptacle on its start end at offset 12: (102, 48).
     const island = [
-      ...islandRun(uid(50), at(102, 36), { x: 1, y: 0 }, [{ id: uid(51), offset: 0, width: 36, depth: 24, height: 30 }]),
+      ...islandRun(uid(50), at(102, 36), { x: 1, y: 0 }, [{ id: uid(51), offset: 0, width: 36, depth: 24, height: 30, heightOverride: 30 }]),
       piece(P1, rect(100, 30, 140, 66), ['exposed', 'exposed', 'exposed', 'exposed'], { overhang: 6 }),
     ];
     none('NE2-104', [...KITCHEN, ...island, onRun(D1, uid(50), 'right', 12, { height: 19.5 })], FBC8);
