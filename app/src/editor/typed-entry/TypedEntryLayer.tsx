@@ -193,6 +193,8 @@ type LayerProps = {
   openOnMount?: boolean;
   onEscape?: () => void;
   liveLength?: LiveLength;
+  // EZD-2212: the bar's state after the keys LazyTypedEntry.tsx took while this module was on its way; read on mount.
+  heldState?: TypedEntryState | null;
 };
 
 export function TypedEntryLayer(props: LayerProps) {
@@ -212,9 +214,12 @@ function LayerInner({
   openOnMount,
   onEscape,
   liveLength,
+  heldState,
 }: LayerProps & { tool: TypedTool }) {
   const [state, setState] = useState<TypedEntryState>(() =>
-    openOnMount === true
+    heldState
+      ? heldState
+      : openOnMount === true
       ? reduceTypedEntry(tool, initialTypedEntryState(tool), {
           type: 'open',
           text: '',

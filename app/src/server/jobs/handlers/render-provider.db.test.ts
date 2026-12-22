@@ -311,6 +311,9 @@ describe('EZD-1103 render provider adapters', () => {
         },
       ],
     });
+    // A job an earlier test left for tA (for example its notification email, when a slow pass ran out of time)
+    // runs here first, so the pass below counts only this render's jobs.
+    await runJobs({ onlyTenantId: tA });
     const r = await prepare('photoreal', { withMask: false });
     const summary = await runJobs({ onlyTenantId: tA });
     // EZD-1110: plus the requester's notification email (one per Generate, not per extra image).

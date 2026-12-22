@@ -17,6 +17,7 @@ import type { DrawingController, DrawingUi } from '../drawing-controller';
 import { barModule } from './dimension';
 import { tooltipModule } from './door';
 import { layerParts } from './index.generated';
+import { typedEntryModule } from '../../typed-entry/LazyTypedEntry';
 
 const TOOLS_DIR = path.resolve(__dirname, '..');
 
@@ -240,7 +241,9 @@ describe('EZD-1918 AC-EZD-1918-2 the layer draws the parts where the pieces were
     ).not.toContain('dimension-mode');
   });
 
-  it('the typed bar: a typed tool’s own, an entry’s under the other tools, none on the cabinet and countertop screens', () => {
+  it('the typed bar: a typed tool’s own, an entry’s under the other tools, none on the cabinet and countertop screens', async () => {
+    // EZD-2212: the bar's code is lazy (first input in the page); here it is loaded first.
+    await typedEntryModule.load();
     const typed = (ui: DrawingUi) => layerHtml(ui).includes('data-testid="typed-entry-layer"');
     const entry = { kind: 'handle', id: 'w1', objectKind: 'wall' } as const;
     for (const tool of ['wall', 'room-rect', 'door', 'window', 'move'] as const)

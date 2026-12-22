@@ -1,10 +1,7 @@
 /* EZD-721 (04 Header card "Export | Opens export menu"; Q-0769: no board, so in the style of the nearest approved
    menu, the rail's More tools flyout, RailMore.module.css): the list under the header's Export button. */
-.wrap {
-  position: relative;
-  display: inline-flex;
-}
-
+/* EZD-2212: the button's wrapper (.wrap) is in ExportButton.module.css, sent with the page; these rules load with the
+   menu (ExportMenuBody.tsx). */
 .menu {
   position: absolute;
   top: calc(100% + 6px);

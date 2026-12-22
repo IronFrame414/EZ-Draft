@@ -11,7 +11,19 @@ import { fetchVersion, type VersionRow } from '../../lib/versions/versions';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import { createModelStore, type ModelState, type ModelStore } from '../model/model-store';
 import type { RoutedStore } from '../model/routed-store';
-import { compareVersions, type VersionCompare } from './version-diff';
+import type { VersionCompare } from './version-diff';
+import { lazyModule } from '../../lib/lazy/lazy-module';
+import { withScreenMessages } from '../../lib/messages/screen-messages';
+
+// EZD-2212 (CLAUDE.md rule 11; e2e/ezd-2080-editor-room.spec.ts R1): the compare of a version with the working copy
+// loads with the Versions tab's module (lazy/versions), fetched beside the version itself, so the editor's first
+// download does not carry it. With the tab's messages, as editor/features/versions.tsx loads it (one module, one chunk).
+const versionsCode = lazyModule(() =>
+  withScreenMessages(
+    import('../../lib/messages/screens/versions-panel.messages'),
+    import('../../lazy/versions'),
+  ),
+);
 import { createListeners } from '../shared/value-store';
 
 export type VersionViewState = {
@@ -99,12 +111,17 @@ export function createVersionView(o: {
     async open(row) {
       const mine = ++ask;
       set({ ...state, opening: row.id, failed: false });
-      const r = await fetchVersion(o.projectId, row.id, o.fetchImpl);
+      const [r, code] = await Promise.all([
+        fetchVersion(o.projectId, row.id, o.fetchImpl),
+        versionsCode.load().catch(() => null),
+      ]);
       if (disposed || mine !== ask) return;
-      if (!r.ok) {
+      // A failed download of the compare shows as a failed open, as a failed read does.
+      if (!r.ok || code === null) {
         set({ ...state, opening: null, failed: true });
         return;
       }
+      const { compareVersions } = code;
       const objects = new Map<string, ObjectValue>();
       for (const obj of r.body.objects)
         objects.set(obj.id, { type: obj.type, schemaVersion: obj.schemaVersion, data: obj.data });

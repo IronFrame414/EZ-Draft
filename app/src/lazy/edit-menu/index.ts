@@ -9,3 +9,6 @@ export { SaveGroupDialog } from './EditMenu';
 export { UploadFilesDialog } from './UploadFilesDialog';
 // EZD-3024: Delete of walls that host items (the cascade and its question) rides here too, for the same reason.
 export { deleteWalls } from '../../editor/edit/wall-delete';
+// EZD-2212 (CLAUDE.md rule 11): Delete, Copy, Paste and Duplicate's changes ride here too, out of the editor's first
+// download (editor/edit/edit-controller.ts).
+export { copyItems, deleteChanges, pasteChanges } from '../../editor/edit/edit-changes';

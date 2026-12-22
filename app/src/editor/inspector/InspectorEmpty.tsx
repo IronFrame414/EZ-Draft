@@ -4,7 +4,8 @@
 import type { ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { useT } from '../../lib/messages';
-import styles from './InspectorPanel.module.css';
+// EZD-2212: its own rules (copied from InspectorPanel.module.css), so the panel's styles load with the panel.
+import styles from './InspectorEmpty.module.css';
 
 export function InspectorEmpty({ coarse }: { coarse: boolean }): ReactElement {
   const t = useT();

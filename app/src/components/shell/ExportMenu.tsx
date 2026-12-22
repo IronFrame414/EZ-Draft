@@ -18,12 +18,24 @@
 // panel may hand the menu the files its export made (`show`), which then list as an entry's files do.
 // EZD-913 (assumptions EZD-913 Settled "Offline: disabled with 'Needs connection' (as EZD-721)"; S13 States): an entry
 // that needs the server gives its `offlineHint`; while the browser is offline it is disabled and shows the hint.
+// EZD-2212 (CLAUDE.md rule 11; e2e/ezd-2080-editor-room.spec.ts R1): the open menu, the file list and the panel are
+// drawn by ExportMenuBody, which loads with the entries' module (lazy/export-menu) on the first press, so the page
+// sends only the button and its wrapper. A failed download of either leaves the menu closed, as before.
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { useT } from '../../lib/messages';
-import { useOnline } from '../../lib/network/online';
+import { lazyModule } from '../../lib/lazy/lazy-module';
+import { withScreenMessages } from '../../lib/messages/screen-messages';
 import { HeaderButton } from './HeaderButton';
-import styles from './ExportMenu.module.css';
+import styles from './ExportButton.module.css';
+
+// EZD-2212: with the menu's messages, as editor/features/export-menu.tsx loads it (one module, one chunk).
+const bodyModule = lazyModule(() =>
+  withScreenMessages(
+    import('../../lib/messages/screens/export-menu.messages'),
+    import('../../lazy/export-menu'),
+  ),
+);
 
 /** The files an export made, listed under the button. */
 export type ExportFilesResult = {
@@ -61,7 +73,6 @@ export type ExportEntriesLoad = () => Promise<() => readonly ExportEntry[]>;
 
 export function ExportMenu({ load }: { load: ExportEntriesLoad }): ReactElement {
   const t = useT();
-  const online = useOnline();
   const [open, setOpen] = useState(false);
   const [entriesOf, setEntriesOf] = useState<(() => readonly ExportEntry[]) | null>(null);
   const [busy, setBusy] = useState<ReadonlySet<string>>(() => new Set());
@@ -103,8 +114,8 @@ export function ExportMenu({ load }: { load: ExportEntriesLoad }): ReactElement 
       return;
     }
     // A failed load leaves the menu closed; the next press tries again.
-    load().then(
-      (read) => {
+    Promise.all([load(), bodyModule.load()]).then(
+      ([read]) => {
         setEntriesOf(() => read);
         setOpen(true);
       },
@@ -112,6 +123,8 @@ export function ExportMenu({ load }: { load: ExportEntriesLoad }): ReactElement 
     );
   };
   const entries = open && entriesOf !== null ? entriesOf() : [];
+  // Loaded with the entries (both before the menu first opens).
+  const Body = entriesOf !== null ? bodyModule.peek()?.ExportMenuBody : undefined;
 
   const press = (entry: ExportEntry) => {
     setOpen(false);
@@ -142,60 +155,16 @@ export function ExportMenu({ load }: { load: ExportEntriesLoad }): ReactElement 
       >
         {t('office.header.export')}
       </HeaderButton>
-      {open && entries.length > 0 ? (
-        <div className={styles.menu} role="menu" aria-label={t('office.header.export')} data-testid="export-menu">
-          {entries.map((entry) => {
-            const offline = !online && entry.offlineHint !== undefined;
-            return (
-              <button
-                key={entry.id}
-                type="button"
-                role="menuitem"
-                className={styles.item}
-                data-export={entry.id}
-                disabled={busy.has(entry.id) || offline || entry.disabledHint !== undefined}
-                onClick={() => press(entry)}
-              >
-                {entry.label}
-                {entry.disabledHint !== undefined ? (
-                  <span className={styles.hint}>{entry.disabledHint}</span>
-                ) : offline ? (
-                  <span className={styles.hint}>{entry.offlineHint}</span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
-      {result !== null && !open && 'panel' in result ? (
-        <section className={styles.menu} role="dialog" aria-label={result.title} data-testid="export-panel">
-          {result.panel(
-            () => setResult(null),
-            (files) => setResult(files),
-          )}
-        </section>
-      ) : null}
-      {result !== null && !open && !('panel' in result) ? (
-        <section className={styles.menu} aria-label={result.title} data-testid="export-files">
-          <p className={styles.filesTitle}>{result.title}</p>
-          <ul className={styles.files}>
-            {result.files.map((f) => (
-              <li key={f.url}>
-                <a className={styles.file} href={f.url} download={f.name} data-testid="export-file">
-                  {f.name}
-                </a>
-              </li>
-            ))}
-          </ul>
-          <button
-            type="button"
-            className={`${styles.item} ${styles.downloadAll}`}
-            data-testid="export-download-all"
-            onClick={() => result.downloadAll()}
-          >
-            {result.downloadAllLabel}
-          </button>
-        </section>
+      {Body !== undefined ? (
+        <Body
+          open={open}
+          entries={entries}
+          busy={busy}
+          result={result}
+          onPress={press}
+          onClose={() => setResult(null)}
+          onShow={(files) => setResult(files)}
+        />
       ) : null}
     </div>
   );

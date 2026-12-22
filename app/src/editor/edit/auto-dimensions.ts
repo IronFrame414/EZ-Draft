@@ -11,7 +11,7 @@
 import { autoDimensionChanges, parseStoredObject, type ModelObject } from '@ezdraft/geometry';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import { applyEditTo, makeEdit, type Change, type Objects } from '../model/patches';
-import { dimensionChange } from '../tools/model-changes';
+import { dimensionChange } from '../tools/object-change';
 
 // A change that moves what auto dimensions measure: a wall added, removed or reshaped (its line, thickness or side),
 // or a room added, removed, reshaped or given a new status. A wall's status alone, a name or a finish is not one.

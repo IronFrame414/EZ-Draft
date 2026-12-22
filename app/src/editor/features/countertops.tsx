@@ -17,7 +17,7 @@ import {
 import type { EditorSession } from '../editor-session';
 import { lazyPart } from '../shared/lazy-part';
 import { editorDefaults, useDefault } from '../shared/use-default';
-import { newObjectId } from '../tools/model-changes';
+import { newObjectId } from '../tools/object-change';
 import type { EditorFeature, EditorFeatureContext } from './types';
 
 // EZD-412 (11 Budgets; 11 rule 7): the countertop screen loads when the Countertops tool is first turned on.

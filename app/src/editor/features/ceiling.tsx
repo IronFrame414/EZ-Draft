@@ -26,7 +26,7 @@ import { lazyPart } from '../shared/lazy-part';
 import { editorDefaults, useDefault } from '../shared/use-default';
 import { useStoreValue } from '../shared/use-store-value';
 import { isDeviceTool, wireCeilingTools, type DeviceChoice } from '../tools/ceiling-device-tool';
-import { newObjectId } from '../tools/model-changes';
+import { newObjectId } from '../tools/object-change';
 import type { EditorFeature, EditorFeatureContext, FeatureReady } from './types';
 
 type Rcp = NonNullable<ReturnType<typeof rcpModule.peek>>;

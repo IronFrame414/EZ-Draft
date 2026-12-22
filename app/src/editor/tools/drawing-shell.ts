@@ -19,7 +19,7 @@ import type {
   ToolKeyEvent,
 } from './drawing-controller';
 import { isTypingTarget } from '../typed-entry/typed-entry';
-import { gapBoxes } from './gap';
+import { gapBoxes } from './gap-boxes';
 import { toolForKey } from './rail-mode';
 import { VIEW_TOOL_IDS, type DrawingToolId } from './tool-defs';
 import { createListeners } from '../shared/value-store';

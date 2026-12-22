@@ -21,16 +21,25 @@ import { openFloorId } from '../plan/batches';
 import type { PlanCanvasHandle } from '../plan/controller';
 import type { SelectionController } from '../selection/selection-controller';
 import type { DrawingController, ToolKeyEvent } from '../tools/drawing-controller';
-import { newObjectId } from '../tools/model-changes';
+import { newObjectId } from '../tools/object-change';
 import { isTypingTarget } from '../typed-entry/typed-entry';
 import type { ConfirmChoice, ConfirmOptions } from '../../components/states/confirm-controller';
 import type { Objects } from '../model/patches';
 import { editMenuModule } from '../shared/edit-menu-module';
-import { copyItems, deleteChanges, pasteChanges, type ClipItem } from './edit-changes';
+import type { ClipItem } from './edit-changes';
 
 // EZD-3024 (11 Budgets): the wall delete cascade and its question ride in the edit menu module (as EZD-301's Upload
 // dialog does, so the editor gains no chunk entry), fetched once something is selected.
+// EZD-2212 (CLAUDE.md rule 11; e2e/ezd-2080-editor-room.spec.ts R1): so do Delete, Copy, Paste and Duplicate's
+// changes (edit-changes.ts). Each acts on a selection or a clip, so the module is fetched before any of them; one asked
+// for before it has arrived waits for it and runs again.
 const noop = () => {};
+type EditMenuModule = NonNullable<ReturnType<typeof editMenuModule.peek>>;
+const menuOr = (again: () => void): EditMenuModule | undefined => {
+  const m = editMenuModule.peek();
+  if (m === undefined) editMenuModule.load().then(again, noop);
+  return m;
+};
 import { createListeners } from '../shared/value-store';
 
 export type EditUi = {
@@ -163,12 +172,12 @@ export function createEditController(deps: EditDeps): EditController {
     return handle.getViewCenter();
   };
 
-  const pasteItems = (items: readonly ClipItem[], at: Point | null) => {
+  const pasteItems = (m: EditMenuModule, items: readonly ClipItem[], at: Point | null) => {
     if (items.length === 0 || at === null) return;
     const { objects, numberHighs } = store.getState();
     const level = levelOf(objects);
     if (level === null) return;
-    const r = pasteChanges(objects, level, items, at, newId, numberHighs, newStatus());
+    const r = m.pasteChanges(objects, level, items, at, newId, numberHighs, newStatus());
     if (r.changes.length === 0) return;
     store.applyEdit(r.changes);
     selection.select(r.ids);
@@ -198,13 +207,10 @@ export function createEditController(deps: EditDeps): EditController {
       const ids = selection.getUi().ids;
       // EZD-3024: walls that host anything are deleted by the lazy module, which asks first. It starts loading with
       // the selection; a Delete pressed before it has arrived waits for it and runs again.
-      const m = editMenuModule.peek();
-      if (m === undefined) {
-        editMenuModule.load().then(deleteSelection, noop);
-        return;
-      }
+      const m = menuOr(deleteSelection);
+      if (m === undefined) return;
       if (m.deleteWalls(ids, deps, levelOf, run)) return;
-      const changes = deleteChanges(objects, level, ids, newId, newStatus());
+      const changes = m.deleteChanges(objects, level, ids, newId, newStatus());
       if (changes.length === 0) return;
       store.applyEdit(changes);
       selection.clear();
@@ -216,7 +222,9 @@ export function createEditController(deps: EditDeps): EditController {
       const objects = store.getState().objects;
       const level = levelOf(objects);
       if (level === null) return;
-      const items = copyItems(objects, level, selection.getUi().ids);
+      const m = menuOr(copy);
+      if (m === undefined) return;
+      const items = m.copyItems(objects, level, selection.getUi().ids);
       if (items.length > 0) clip = items;
     });
   }
@@ -224,7 +232,9 @@ export function createEditController(deps: EditDeps): EditController {
   function paste(where: 'cursor' | 'center'): void {
     run(() => {
       endTool();
-      pasteItems(clip, viewPoint(where));
+      if (clip.length === 0) return;
+      const m = menuOr(() => paste(where));
+      if (m !== undefined) pasteItems(m, clip, viewPoint(where));
     });
   }
 
@@ -235,7 +245,9 @@ export function createEditController(deps: EditDeps): EditController {
       const objects = store.getState().objects;
       const level = levelOf(objects);
       if (level === null) return;
-      pasteItems(copyItems(objects, level, selection.getUi().ids), viewPoint('view'));
+      const m = menuOr(duplicate);
+      if (m === undefined) return;
+      pasteItems(m, m.copyItems(objects, level, selection.getUi().ids), viewPoint('view'));
     });
   }
 

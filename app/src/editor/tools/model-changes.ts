@@ -45,29 +45,11 @@ import {
 } from '@ezdraft/geometry';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import type { Change, Objects } from '../model/patches';
+import { toModelObjects } from './object-change';
 
-export function newObjectId(): string {
-  return crypto.randomUUID();
-}
-
-export function toModelObjects(objects: Objects, level: string): ModelObject[] {
-  const lvl = level.toLowerCase();
-  const out: ModelObject[] = [];
-  for (const [id, v] of objects) {
-    const keep =
-      v.type === 'room' ||
-      (v.type === 'wall' && typeof v.data.level === 'string' && v.data.level.toLowerCase() === lvl);
-    if (!keep) continue;
-    const r = parseStoredObject({
-      id,
-      type: v.type,
-      schema_version: v.schemaVersion,
-      data: v.data,
-    });
-    if (r.ok) out.push(r.object);
-  }
-  return out;
-}
+// EZD-2212: newObjectId, toModelObjects and dimensionChange live in object-change.ts, so the editor's first download
+// holds them without the edit builders below; they are still exported from here.
+export { dimensionChange, newObjectId, toModelObjects } from './object-change';
 
 export function wallChange(wall: WallObject): Change {
   return {
@@ -247,15 +229,6 @@ export function annotationsOn(objects: Objects, level: string): (DimensionObject
   }
   return out;
 }
-
-export const dimensionChange = (o: DimensionObject): Change => ({
-  id: o.id,
-  value: {
-    type: 'dimension',
-    schemaVersion: CURRENT_SCHEMA_VERSION,
-    data: o.data as unknown as Record<string, unknown>,
-  },
-});
 
 // EZD-743: the equipment, registers (hvac) and duct runs of a level.
 export function mechanicalOn(objects: Objects, level: string): ModelObject[] {

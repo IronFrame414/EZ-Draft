@@ -7,16 +7,9 @@
 // EZD-212b (vault/plans/EZD-212b.md D12).
 import {
   absorbGap,
-  findClosures,
-  formatLength,
   keepOutOfSquare,
   NO_NUMBERS,
-  pointsEqual,
-  sameBoundary,
   type AbsorbResult,
-  type GapReport,
-  type Point,
-  type RoomObject,
   type WallObject,
   type ObjectStatus,
 } from '@ezdraft/geometry';
@@ -25,78 +18,11 @@ import type { Change, Objects } from '../model/patches';
 import { closeChainSides } from './chain-sides';
 import { roomChanges, toModelObjects, wallEditChanges } from './model-changes';
 import { sameId, sameIds } from '../shared/ids';
+import type { GapBox } from './gap-boxes';
 
-export type GapAction = 'absorb' | 'keep';
-
-export type GapBox = {
-  wallIds: string[];
-  at: Point;
-  gap: Point;
-  sizeIn: number;
-  displayIn: number;
-  sizeText: string;
-  actions: GapAction[];
-  note: MessageKey | null;
-};
-
-export function gapSizeText(displayIn: number): string {
-  return displayIn === 12 ? '12"' : formatLength(displayIn, 16);
-}
-
-function freeStart(walls: readonly WallObject[], report: GapReport): Point {
-  const first = walls.find((w) => sameId(w.id, report.wallIds[0] ?? ''));
-  const second = walls.find((w) => sameId(w.id, report.wallIds[1] ?? ''));
-  if (!first) return { x: 0, y: 0 };
-  const { start, end } = first.data.geometry;
-  if (!second) return { x: start.x, y: start.y };
-  const g = second.data.geometry;
-  const joined = pointsEqual(start, g.start) || pointsEqual(start, g.end);
-  const p0 = joined ? end : start;
-  return { x: p0.x, y: p0.y };
-}
-
-export function gapBoxes(
-  objects: Objects,
-  level: string,
-  opts: { canEdit: boolean; drawingWallIds: readonly string[] },
-): GapBox[] {
-  const lvl = level.toLowerCase();
-  const model = toModelObjects(objects, level);
-  const walls = model.filter((o): o is WallObject => o.type === 'wall');
-  const rooms = model.filter(
-    (o): o is RoomObject => o.type === 'room' && o.data.level.toLowerCase() === lvl,
-  );
-  const drawing = new Set(opts.drawingWallIds.map((id) => id.toLowerCase()));
-  const boxes: GapBox[] = [];
-  for (const report of findClosures(walls, level)) {
-    if (report.kind !== 'gap') continue;
-    if (report.wallIds.some((id) => drawing.has(id.toLowerCase()))) continue;
-    const resolved = rooms.some(
-      (r) =>
-        r.data.closureOverride !== null &&
-        pointsEqual(r.data.closureOverride.gap, report.gap) &&
-        sameBoundary(r.data.geometry.boundary, report.boundary),
-    );
-    if (resolved) continue;
-    const p0 = freeStart(walls, report);
-    const actions: GapAction[] = !opts.canEdit
-      ? []
-      : report.parallelWallIds.length > 0
-        ? ['absorb', 'keep']
-        : ['keep'];
-    boxes.push({
-      wallIds: [...report.wallIds],
-      at: { x: p0.x - report.gap.x / 2, y: p0.y - report.gap.y / 2 },
-      gap: { x: report.gap.x, y: report.gap.y },
-      sizeIn: report.sizeIn,
-      displayIn: report.displayIn,
-      sizeText: gapSizeText(report.displayIn),
-      actions,
-      note: opts.canEdit && actions.length === 1 ? 'office.tools.gap.use_move' : null,
-    });
-  }
-  return boxes;
-}
+// EZD-2212: the gap boxes themselves (gapBoxes, gapSizeText and their types) are in gap-boxes.ts, which the drawing
+// shell in the editor's first download imports; the actions below load with the drawing engine.
+export { gapBoxes, gapSizeText, type GapAction, type GapBox } from './gap-boxes';
 
 export type PickState = { readonly gapWallIds: readonly string[] } | null;
 
