@@ -25,6 +25,7 @@ import { fixtureOutline } from '../../../fixtures/fixtures';
 import { fireplaceOutline } from '../../../fireplaces/fireplace-symbol';
 import { countertopPieceAreaSqFt } from '../../../countertops/piece';
 import { deviceMountHeight } from '../../../electrical/device-place';
+import { hostedFacts } from '../../hosted-facts';
 import { pointInRing } from '../../../rooms/area';
 import { WIRE_SIZES, sunroomCategory, type ModelDocument, type ModelObject, type ObjectType, type Point } from '../../../schema';
 import type { CodeRule, RuleContext, RuleOutcome, RuleSet, RuleType } from '../../engine';
@@ -59,7 +60,6 @@ import {
 import {
   bareCabinets,
   cabinetPlans,
-  counterLines,
   covers,
   cutoutOutline,
   distanceToSegment,
@@ -70,8 +70,6 @@ import {
   minRect,
   outerEnd,
   overhangNear,
-  pieceKind,
-  pieceTop,
   project,
   shadow,
   spacesOf,
@@ -361,7 +359,12 @@ const kitchenPiece = (model: ModelDocument, piece: Piece) => {
   const r = pieceRoom(model, piece);
   return r !== null && (isKitchen(model, r) || r.data.attributes.roomType === 'living');
 };
-const pieceDepth = (piece: Piece) => minRect(piece.data.geometry.outline).short;
+// EZD-3115: the countertop rules (NE2-100 to 106) read a piece's kind, top, wall lines and depth, and a receptacle's
+// place and height, from the hosted facts (code-check/hosted-facts.ts), worked out once per model.
+const pieceFacts = (model: ModelDocument, piece: Piece) => hostedFacts(model).piece(piece);
+const pieceDepth = (model: ModelDocument, piece: Piece) => pieceFacts(model, piece).depth;
+const placeOf = (model: ModelDocument, d: Device) => hostedFacts(model).device(d).point;
+const heightAt = (model: ModelDocument, d: Device): number | null => numberOf(hostedFacts(model).device(d).height);
 
 type Serving = { piece: Piece; line: number | null; s: number };
 
@@ -372,12 +375,13 @@ type Serving = { piece: Piece; line: number | null; s: number };
  */
 function servesPiece(model: ModelDocument, d: Device, piece: Piece, edition: string): Serving | null {
   if (!live(piece) || !sameLevel(piece, d)) return null;
-  const p = devicePoint(model, d);
+  const p = placeOf(model, d);
   if (p === null) return null;
-  const h = heightOf(d);
-  const top = pieceTop(model, piece);
+  const h = heightAt(model, d);
+  const pf = pieceFacts(model, piece);
+  const top = pf.top;
   const aboveOk = h === null || (h >= top - tol && h <= top + N.aboveTop + tol);
-  const kind = pieceKind(piece);
+  const kind = pf.kind;
   if (kind !== 'wall') {
     if (distanceToOutline(p, piece.data.geometry.outline) > ISLAND_REACH_IN + tol) return null;
     if (aboveOk) return { piece, line: null, s: 0 };
@@ -386,7 +390,7 @@ function servesPiece(model: ModelDocument, d: Device, piece: Piece, edition: str
     return null;
   }
   if (!aboveOk) return null;
-  const lines = counterLines(piece);
+  const lines = pf.lines;
   let best: Serving | null = null;
   let bd = Infinity;
   lines.forEach((l, i) => {
@@ -418,9 +422,18 @@ const servingReceptacles = (model: ModelDocument, piece: Piece, edition: string)
 /** A countertop's wall line breaks (NE2-101): its sink and cooktop cutouts and the ranges, cooktops, sinks and
  * refrigerators standing in it. */
 function counterBreaks(model: ModelDocument, piece: Piece, line: Line): Interval[] {
-  const near = pieceDepth(piece) + NEAR_WALL_IN;
+  const near = pieceDepth(model, piece) + NEAR_WALL_IN;
   const out: Interval[] = [];
   for (const c of piece.data.attributes.cutouts ?? []) out.push(...shadow(line, cutoutOutline(c), near));
+  // EZD-3115: the sink bases and range spaces of the hosted counter runs under the piece break it too.
+  for (const run of hostedFacts(model).counterRuns) {
+    if (!sameId(run.level, piece.data.level)) continue;
+    for (const b of run.breaks) {
+      if (b.kind === 'end' || b.outline.length === 0) continue;
+      if (distanceToOutline(centroid(b.outline), piece.data.geometry.outline) > 2 + tol) continue;
+      out.push(...shadow(line, b.outline, near));
+    }
+  }
   for (const o of model.objects) {
     if (!isFixtureOf(COUNTER_BREAK_KINDS)(o) || !live(o) || !sameLevel(o, piece)) continue;
     const outline = fixtureOutline(o.data);
@@ -434,7 +447,7 @@ function counterBreaks(model: ModelDocument, piece: Piece, line: Line): Interval
 function counterSpacing(model: ModelDocument, piece: Piece, edition: string): number {
   const recs = servingReceptacles(model, piece, edition);
   let worst = 0;
-  counterLines(piece).forEach((line, i) => {
+  pieceFacts(model, piece).lines.forEach((line, i) => {
     const spaces = subtract([[0, line.length]], counterBreaks(model, piece, line));
     for (const sp of spaces) {
       if (sp[1] - sp[0] < N.minCounterDepth - tol) continue;
@@ -447,7 +460,7 @@ function counterSpacing(model: ModelDocument, piece: Piece, edition: string): nu
 
 /** NE2-102 and 105: the space behind each sink or cooktop cutout set back 12 in. (18 in. at a corner) or more. */
 function behindCutouts(model: ModelDocument, piece: Piece, edition: string, countBlocked: boolean): { worst: number; depth: number } {
-  const lines = counterLines(piece);
+  const lines = pieceFacts(model, piece).lines;
   const recs = servingReceptacles(model, piece, edition);
   let worst = 0;
   let depthAt = 0;
@@ -493,7 +506,7 @@ const islandNeeds = (piece: Piece) => {
 };
 
 const pieceApplies = (o: ModelObject, ctx: RuleContext): o is Piece =>
-  isPiece(o) && live(o) && altered(ctx.model, o) && kitchenPiece(ctx.model, o) && pieceDepth(o) >= N.minCounterDepth - tol;
+  isPiece(o) && live(o) && altered(ctx.model, o) && kitchenPiece(ctx.model, o) && pieceDepth(ctx.model, o) >= N.minCounterDepth - tol;
 
 // ---------------------------------------------------------------------------------------------------------------
 // The room's wall line (NE2-092 to 096).
@@ -548,7 +561,7 @@ function roomLine(model: ModelDocument, room: Room, floorWindows = false): RoomL
   for (const outline of bareCabinets(model, room)) raw.push(...shadow(line, outline, NEAR_WALL_IN));
   const counter: Interval[] = [];
   for (const piece of piecesOn(model, room)) {
-    for (const cl of counterLines(piece)) {
+    for (const cl of pieceFacts(model, piece).lines) {
       for (let i = 0; i + 1 < cl.pts.length; i++) counter.push(...shadow(line, [cl.pts[i]!, cl.pts[i + 1]!], NEAR_WALL_IN));
     }
   }
@@ -892,7 +905,7 @@ function basinReceptacle(o: ModelObject, ctx: RuleContext): RuleOutcome {
   let best = Infinity;
   for (const d of ctx.model.objects) {
     if (!isDuplex(d) || !live(d) || !sameLevel(d, f)) continue;
-    const p = devicePoint(ctx.model, d);
+    const p = placeOf(ctx.model, d);
     if (p !== null) best = Math.min(best, distanceToOutline(p, outline));
   }
   if (best <= N.basinReach + tol) return pass;
@@ -1015,7 +1028,7 @@ function hvacReceptacle(o: ModelObject, ctx: RuleContext): RuleOutcome {
 // or peninsula may have none: NE2-103).
 function counterHasReceptacle(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const piece = o as Piece;
-  if (ctx.edition === FBC9 && pieceKind(piece) !== 'wall') return pass;
+  if (ctx.edition === FBC9 && pieceFacts(ctx.model, piece).kind !== 'wall') return pass;
   return servingReceptacles(ctx.model, piece, ctx.edition).length > 0 ? pass : fail({ measure: 'no_receptacle' });
 }
 
@@ -1050,10 +1063,10 @@ function islandCount(o: ModelObject, ctx: RuleContext): RuleOutcome {
   if (recs.length === 0) return pass;
   const needs = islandNeeds(piece);
   if (recs.length < needs) return fail({ measure: 'island_count', receptacles: recs.length, needs });
-  if (pieceKind(piece) === 'peninsula') {
+  if (pieceFacts(ctx.model, piece).kind === 'peninsula') {
     const end = outerEnd(piece);
     const near = (r: (typeof recs)[number]) => {
-      const p = devicePoint(ctx.model, r.d);
+      const p = placeOf(ctx.model, r.d);
       return p !== null && end !== null && distanceToSegment(p, end[0], end[1]) <= N.peninsulaEnd + tol;
     };
     if (end !== null && !recs.some(near))
@@ -1061,7 +1074,7 @@ function islandCount(o: ModelObject, ctx: RuleContext): RuleOutcome {
   }
   return pass;
 }
-const islandApplies = (o: ModelObject, ctx: RuleContext) => pieceApplies(o, ctx) && pieceKind(o) !== 'wall';
+const islandApplies = (o: ModelObject, ctx: RuleContext) => pieceApplies(o, ctx) && pieceFacts(ctx.model, o).kind !== 'wall';
 // NE2-103 (2023): the Checklist item on an island or peninsula with no receptacle.
 const islandWithout = (o: ModelObject, ctx: RuleContext) =>
   islandApplies(o, ctx) && servingReceptacles(ctx.model, o as Piece, ctx.edition).length === 0;
@@ -1070,28 +1083,28 @@ const islandWithout = (o: ModelObject, ctx: RuleContext) =>
 // below where the top overhangs 6 in. or less; at the 9th none may serve it.
 function belowTop(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const d = o as Device;
-  const h = heightOf(d) as number;
+  const h = heightAt(ctx.model, d) as number;
   for (const piece of islandsBeside(ctx.model, d)) {
-    const top = pieceTop(ctx.model, piece);
+    const top = pieceFacts(ctx.model, piece).top;
     if (h >= top - tol) continue;
     const below = round(top - h);
     if (ctx.edition === FBC9) return fail({ measure: 'below_top', below });
-    const p = devicePoint(ctx.model, d);
+    const p = placeOf(ctx.model, d);
     if (top - h > N.belowTop + tol || (p !== null && overhangNear(piece, p) > N.maxOverhang + tol)) return fail({ measure: 'below_top', below });
   }
   return pass;
 }
 const islandsBeside = (model: ModelDocument, d: Device) => {
-  const at = devicePoint(model, d);
+  const at = placeOf(model, d);
   if (at === null) return [];
   return piecesOn(model, d).filter(
-    (p) => pieceKind(p) !== 'wall' && kitchenPiece(model, p) && distanceToOutline(at, p.data.geometry.outline) <= ISLAND_REACH_IN + tol,
+    (p) => pieceFacts(model, p).kind !== 'wall' && kitchenPiece(model, p) && distanceToOutline(at, p.data.geometry.outline) <= ISLAND_REACH_IN + tol,
   );
 };
 const belowTopApplies = (o: ModelObject, ctx: RuleContext) => {
   if (!isReceptacle(o) || !isNew(o)) return false;
-  const h = heightOf(o);
-  return h !== null && islandsBeside(ctx.model, o).some((p) => h < pieceTop(ctx.model, p) - tol);
+  const h = heightAt(ctx.model, o);
+  return h !== null && islandsBeside(ctx.model, o).some((p) => h < pieceFacts(ctx.model, p).top - tol);
 };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1198,7 +1211,7 @@ const RULES_COMMON: readonly CodeRule[] = [
   }),
   roomRule('NE2-099', isKitchen, counterCircuits),
   pieceRule('NE2-100', counterHasReceptacle),
-  pieceRule('NE2-101', counterSpacingRule, (o, ctx) => pieceApplies(o, ctx) && pieceKind(o as Piece) === 'wall'),
+  pieceRule('NE2-101', counterSpacingRule, (o, ctx) => pieceApplies(o, ctx) && pieceFacts(ctx.model, o as Piece).kind === 'wall'),
   pieceRule('NE2-102', behindRule('NE2-102')),
 ];
 

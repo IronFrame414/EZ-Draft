@@ -22,6 +22,7 @@ import { pointInRing } from '../../../rooms/area';
 import { generalCircuitAmps, voltageDrop } from '../../../rules/voltage-drop';
 import type { ModelDocument, ModelObject, ObjectType, Point } from '../../../schema';
 import type { CodeRule, RuleContext, RuleOutcome, RuleSet, RuleTrigger, RuleType } from '../../engine';
+import { hostedFacts, type DeviceFacts } from '../../hosted-facts';
 import { wallPieces } from '../nec-100-230-1/panel';
 import {
   circuitOf,
@@ -342,7 +343,7 @@ function crosses(a: Point, b: Point, poly: readonly Point[]): boolean {
 export function reach(model: ModelDocument, d: Device, edition: string, targets: readonly (readonly Point[])[]): number {
   if (targets.length === 0) return Infinity;
   const windowsOpen = edition === FBC9;
-  const a = devicePoint(model, d);
+  const a = hostedFacts(model).device(d).point;
   // EZD-3013: a device with no place reaches nothing.
   if (a === null) return Infinity;
   const pieces: Point[][] = [];
@@ -384,8 +385,20 @@ const sinkOutlines = (model: ModelDocument, d: Device) => outlinesOf(model, d, i
 const tubShowerOutlines = (model: ModelDocument, d: Device) =>
   outlinesOf(model, d, (o) => isFixtureOf(TUB_SHOWER_KINDS)(o) || o.type === 'tile_shower');
 
+// EZD-3115: a receptacle serves the countertop when the hosted facts put it on a counter run (its wall face, its
+// offset inside the run, from the top to 20 in. above it as NE2-104 reads "on or above") or on a side of an island
+// or peninsula run, or when its place is within reach of a piece.
+const ABOVE_TOP_IN = 20;
+const onCounterRun = (facts: DeviceFacts) => {
+  const run = facts.counterRun;
+  if (run === null) return false;
+  const h = facts.height;
+  return h === null || (h >= run.top - tol && h <= run.top + ABOVE_TOP_IN + tol);
+};
 const countertopsBeside = (model: ModelDocument, d: Device) => {
-  const p = devicePoint(model, d);
+  const facts = hostedFacts(model).device(d);
+  if (onCounterRun(facts) || facts.island !== null) return true;
+  const p = facts.point;
   return (
     p !== null &&
     model.objects.some(

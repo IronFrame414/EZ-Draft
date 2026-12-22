@@ -659,3 +659,57 @@ describe('EZD-631 AC-EZD-631-3: each Reminder appears when its trigger object ex
     none('NE2-081', [ROOM('kitchen'), rec(D1, at(60, 0))]);
   });
 });
+
+// EZD-3115 AC-EZD-3115-3: NE2-050's tests with the model in the new shapes. The room's south wall runs west to east
+// on y 0 with its thickness outside, so its room face is its left one and a receptacle at (x, 0) is offset x on it.
+// Base boxes x 120 to 200 (34 1/2 in.) are hosted on that face in a run on the wall: the hosted facts give a counter
+// run 120 to 200 with a 36 in. top, with no countertop piece drawn.
+describe('EZD-3115 AC-EZD-3115-3: NE2-050 with hosted cabinets and hosted devices', () => {
+  const WS = uid(30);
+  const SOUTH = wallObj(WS, at(0, 0), at(240, 0), 'right');
+  const onSouth = (offset: number, height: number, protection?: 'gfci'): ModelObject =>
+    ({
+      id: D1,
+      type: 'device',
+      data: {
+        geometry: { host: { kind: 'wall', wallId: WS, side: 'left', offset, height } },
+        status: 'new',
+        level: F1,
+        attributes: { kind: 'receptacle_duplex', ...(protection ? { protection } : {}) },
+      },
+    }) as ModelObject;
+  const COUNTER: ModelObject[] = [
+    {
+      id: uid(40),
+      type: 'cabinet_run',
+      data: { geometry: { hostWallId: WS, start: at(0, 0), axis: { x: 1, y: 0 } }, level: F1, attributes: { name: 'Run', base: [uid(41)], upper: [] } },
+    } as ModelObject,
+    {
+      id: uid(41),
+      type: 'cabinet_box',
+      data: {
+        geometry: { host: { kind: 'wall', wallId: WS, side: 'left' }, offset: 120 },
+        status: 'new',
+        level: F1,
+        attributes: { code: 'B80', boxType: 'base', width: 80, depth: 24, height: 34.5, faceLayout: 'doors_2', hingeSide: 'pair', finishedEnds: 'none', catalogItemId: null, finish: null, group: 'base', counter: true },
+      },
+    } as ModelObject,
+  ];
+  const base = () => [ROOM('kitchen'), SOUTH, SINK()];
+
+  it('9th Edition: a hosted Kitchen receptacle 96 in. from the sink without GFCI warns; GFCI passes', () => {
+    // Offset 141: (141, 0), 96 in. from the sink's corner (45, 1).
+    failsOn('NE2-050', D1, [...base(), onSouth(141, 16)]);
+    none('NE2-050', [...base(), onSouth(141, 16, 'gfci')]);
+  });
+
+  it('8th Edition: the same passes; one on the hosted counter run (42 in., 6 in. over its 36 in. top) or 60 in. from the sink warns', () => {
+    none('NE2-050', [...base(), onSouth(141, 16)], FBC8);
+    // Offset 160 lies in the counter run 120 to 200.
+    failsOn('NE2-050', D1, [...base(), ...COUNTER, onSouth(160, 42)], FBC8);
+    // At 16 in. it is under the top, not serving it, and 115 in. from the sink's corner (45, 1): it passes.
+    none('NE2-050', [...base(), ...COUNTER, onSouth(160, 16)], FBC8);
+    // Offset 105: (105, 0) is 60.01 in. from the sink's corner (45, 1), inside 6 ft.
+    failsOn('NE2-050', D1, [...base(), onSouth(105, 16)], FBC8);
+  });
+});

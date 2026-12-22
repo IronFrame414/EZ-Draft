@@ -11,7 +11,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { F1, uid } from '../../../rooms/test-utils/fixtures';
-import type { ModelObject, Point } from '../../../schema';
+import { CURRENT_SCHEMA_VERSION, parseStoredObject, type ModelObject, type Point } from '../../../schema';
+import { createWallData } from '../../../walls/wall';
 import { createRuleRegistry, runCodeCheck, type CheckResult, type CodeRule } from '../../engine';
 import { necRuleSets100230Part1 } from '../nec-100-230-1';
 import { necRuleSets100230Part2 } from '../nec-100-230-2';
@@ -641,5 +642,225 @@ describe('EZD-656 NE2-116 on a New gas furnace', () => {
     none('NE2-116', [hvac(H, 'gas_furnace', at(0, 0), 22, 30), rec(D1, at(311, 0))]);
     failsOn('NE2-116', H, [hvac(H, 'gas_furnace', at(0, 0), 22, 30), rec(D1, at(311.0625, 0))]);
     none('NE2-116', [hvac(H, 'oil_furnace', at(0, 0), 22, 30), rec(D1, at(311.0625, 0))]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// EZD-3115 AC-EZD-3115-3: the countertop tests above with their model in the new shapes. The room's four walls
+// stand on its outline with their thickness outside, cabinets are hosted on a wall face or on an island or
+// peninsula run (with the run listing them), and receptacles are hosted on a wall face or a run side at an offset
+// and a height. Each hosted place is the old point read along its wall: the top wall runs west to east from (0, 120),
+// its room face its right one, so a receptacle at (x, 120) is offset x on it. A run side's offset is from the run's
+// start (front and back) or from its back toward its front (the ends). The old receptacles with no height are given
+// 42 in. (6 in. over a 36 in. top, inside NE2-104's 20 in.). Expected results are the hand-worked ones above.
+describe('EZD-3115 AC-EZD-3115-3: countertops (NE2-100 to 106) with hosted cabinets and hosted devices', () => {
+  const W_SOUTH = uid(30);
+  const W_EAST = uid(31);
+  const W_NORTH = uid(32);
+  const W_WEST = uid(33);
+  const wall = (id: string, start: Point, end: Point, thicknessSide: 'left' | 'right'): ModelObject => {
+    const made = createWallData({ start, end, level: F1, thicknessSide, status: 'existing' });
+    if (!made.ok) throw new Error(id);
+    return { id, type: 'wall', data: made.data } as ModelObject;
+  };
+  // South and east walls have the room on their left face, north and west on their right.
+  const WALLS = [
+    wall(W_SOUTH, at(0, 0), at(240, 0), 'right'),
+    wall(W_EAST, at(240, 0), at(240, 120), 'right'),
+    wall(W_NORTH, at(0, 120), at(240, 120), 'left'),
+    wall(W_WEST, at(0, 0), at(0, 120), 'left'),
+  ];
+  const KITCHEN = [ROOM('kitchen'), ...WALLS];
+  type HostOpts = { height?: number; protection?: 'gfci' };
+  const hosted = (id: string, host: Record<string, unknown>, o: HostOpts = {}): ModelObject =>
+    ({
+      id,
+      type: 'device',
+      data: {
+        geometry: { host: { ...host, height: o.height ?? 42 } },
+        status: 'new',
+        level: F1,
+        attributes: { kind: 'receptacle_duplex', ...(o.protection ? { protection: o.protection } : {}) },
+      },
+    }) as ModelObject;
+  const onNorth = (id: string, x: number, o: HostOpts = {}) => hosted(id, { kind: 'wall', wallId: W_NORTH, side: 'right', offset: x }, o);
+  const onRun = (id: string, runId: string, side: string, offset: number, o: HostOpts = {}) => hosted(id, { kind: 'run_side', runId, side, offset }, o);
+
+  type BoxSpec = { id: string; offset: number; width: number; depth?: number; height?: number; boxType?: string };
+  const box = (b: BoxSpec, host: Record<string, unknown>): ModelObject =>
+    ({
+      id: b.id,
+      type: 'cabinet_box',
+      data: {
+        geometry: { host, offset: b.offset },
+        status: 'new',
+        level: F1,
+        attributes: {
+          code: 'B',
+          boxType: b.boxType ?? 'base',
+          width: b.width,
+          depth: b.depth ?? 24,
+          height: b.height ?? 34.5,
+          faceLayout: 'doors_2',
+          hingeSide: 'pair',
+          finishedEnds: 'none',
+          catalogItemId: null,
+          finish: null,
+          group: 'base',
+          counter: true,
+        },
+      },
+    }) as ModelObject;
+  /** Base boxes hosted on the north wall's room face, in a run hosted on that wall from its start. */
+  const northRun = (boxes: BoxSpec[]): ModelObject[] => [
+    {
+      id: uid(40),
+      type: 'cabinet_run',
+      data: { geometry: { hostWallId: W_NORTH, start: at(0, 120), axis: { x: 1, y: 0 } }, level: F1, attributes: { name: 'Run', base: boxes.map((b) => b.id), upper: [] } },
+    } as ModelObject,
+    ...boxes.map((b) => box(b, { kind: 'wall', wallId: W_NORTH, side: 'right' })),
+  ];
+  /** An island or peninsula run from `start` along `axis`, its front on the axis's left, its boxes hosted on it. */
+  const islandRun = (runId: string, start: Point, axis: Point, boxes: BoxSpec[], kind: 'island' | 'peninsula' = 'island', overhang = 0): ModelObject[] => [
+    {
+      id: runId,
+      type: 'cabinet_run',
+      data: {
+        geometry: { hostWallId: null, start, axis },
+        level: F1,
+        attributes: {
+          name: 'Island',
+          base: boxes.map((b) => b.id),
+          upper: [],
+          kind,
+          ...(kind === 'peninsula' ? { attachedWallId: W_NORTH } : {}),
+          overhang: { front: overhang, back: overhang, left: overhang, right: overhang },
+        },
+      },
+    } as ModelObject,
+    ...boxes.map((b) => box(b, { kind: 'run', runId })),
+  ];
+  const WALL_TOP = (o: { cutouts?: CutoutSpec[] } = {}, y0 = 95) => piece(P1, rect(0, y0, 120, 120), ['exposed', 'exposed', 'wall', 'exposed'], o);
+  // Boxes x 0 to 120 under the wall top (24 in. deep, y 96 to 120): its top stays 34 1/2 + 1 1/2 = 36 in.
+  const UNDER = northRun([{ id: uid(41), offset: 0, width: 120 }]);
+
+  it('the hosted fixtures are valid stored objects', () => {
+    const all = [...WALLS, ...UNDER, ...islandRun(uid(50), at(100, 30), { x: 1, y: 0 }, [{ id: uid(51), offset: 0, width: 36, depth: 36 }]), onNorth(D1, 60), onRun(D2, uid(50), 'front', 18, { height: 26 })];
+    for (const o of all) expect(parseStoredObject({ ...o, schema_version: CURRENT_SCHEMA_VERSION } as never).ok, `${o.type} ${o.id}`).toBe(true);
+  });
+
+  it('NE2-100: a kitchen countertop with no receptacle warns; with one hosted on its wall it passes; 11 in. deep needs none', () => {
+    failsOn('NE2-100', P1, [...KITCHEN, ...UNDER, WALL_TOP()]);
+    none('NE2-100', [...KITCHEN, ...UNDER, WALL_TOP(), onNorth(D1, 60)]);
+    none('NE2-100', [...KITCHEN, WALL_TOP({}, 109)]);
+  });
+
+  it('NE2-101: hosted receptacles at offsets 96, 48 and 24 pass; 24 1/16 leaves the end 24 1/16 in. away', () => {
+    none('NE2-101', [...KITCHEN, ...UNDER, WALL_TOP(), onNorth(D1, 96), onNorth(D2, 48), onNorth(D3, 24)]);
+    failsOn('NE2-101', P1, [...KITCHEN, ...UNDER, WALL_TOP(), onNorth(D1, 96), onNorth(D2, 48), onNorth(D3, 24.0625)]);
+  });
+
+  it('NE2-101: a hosted sink base (x 45 to 75) breaks the run as the sink cutout did', () => {
+    // Boxes 0-45, a 30 in. sink base 45-75, 75-120. Its plan outline (y 96 to 120) shadows x 45 to 75 (s 45 to 75)
+    // of the wall line, as the 30 in. cutout at x 45 to 75 did: offsets 96 and 24 (s 24 and 96) pass, 96 and 20
+    // (s 24 and 100: s 75 is 25 in. away) warn.
+    const sinkRun = northRun([
+      { id: uid(41), offset: 0, width: 45 },
+      { id: uid(42), offset: 45, width: 30, boxType: 'sink_base' },
+      { id: uid(43), offset: 75, width: 45 },
+    ]);
+    none('NE2-101', [...KITCHEN, ...sinkRun, WALL_TOP(), onNorth(D1, 96), onNorth(D2, 24)]);
+    failsOn('NE2-101', P1, [...KITCHEN, ...sinkRun, WALL_TOP(), onNorth(D1, 96), onNorth(D2, 20)]);
+    // Without the sink base the line is unbroken: the wall line runs from x 120 to x 0 (s = 120 - x), so offsets 96
+    // and 24 are s 24 and 96, and the middle s 60 is 36 in. from each: it warns.
+    failsOn('NE2-101', P1, [...KITCHEN, ...UNDER, WALL_TOP(), onNorth(D1, 96), onNorth(D2, 24)]);
+  });
+
+  it('NE2-102 and NE2-105: the space behind a sink set 13 in. from the wall, with hosted cabinets and receptacles', () => {
+    const top = (cy: number) => piece(P1, rect(0, 80, 120, 120), ['exposed', 'exposed', 'wall', 'exposed'], { cutouts: [{ kind: 'sink', center: at(60, cy), width: 30, depth: 20 }] });
+    const deep = northRun([{ id: uid(41), offset: 0, width: 120, depth: 39 }]);
+    failsOn('NE2-102', P1, [...KITCHEN, ...deep, top(97), onNorth(D1, 110)]);
+    none('NE2-102', [...KITCHEN, ...deep, top(99), onNorth(D1, 110)]);
+    none('NE2-102', [...KITCHEN, ...deep, top(97), onNorth(D1, 80), onNorth(D2, 40)]);
+    failsOn('NE2-105', P1, [...KITCHEN, ...deep, top(97), onNorth(D1, 60)]);
+    none('NE2-105', [...KITCHEN, ...deep, top(97), onNorth(D1, 80), onNorth(D2, 40)]);
+    none('NE2-102', [...KITCHEN, ...deep, top(97), onNorth(D1, 60)]);
+  });
+
+  it('NE2-103 (8th): a hosted island 9 sq ft with one receptacle passes; 10 sq ft with one warns; two pass', () => {
+    // Island boxes x 100 to 100 + w, y 30 to 66 (36 deep), the run along x from (100, 30), front north (y 66). A
+    // receptacle on the front at offset 18 is at (118, 66), 26 in. high: 10 in. under the 36 in. top with 1 1/2 in.
+    // of overhang, so it serves at the 8th Edition.
+    const island = (w: number) => [
+      ...islandRun(uid(50), at(100, 30), { x: 1, y: 0 }, [{ id: uid(51), offset: 0, width: w, depth: 36 }]),
+      piece(P1, rect(100, 30, 100 + w, 66), ['exposed', 'exposed', 'exposed', 'exposed']),
+    ];
+    const front = (id: string, offset: number) => onRun(id, uid(50), 'front', offset, { height: 26 });
+    none('NE2-103', [...KITCHEN, ...island(36), front(D1, 18)], FBC8);
+    expect(one('NE2-103', [...KITCHEN, ...island(40), front(D1, 18)], FBC8)).toMatchObject({
+      status: 'fail',
+      values: { measure: 'island_count', receptacles: 1, needs: 2 },
+    });
+    none('NE2-103', [...KITCHEN, ...island(40), front(D1, 10), front(D2, 30)], FBC8);
+  });
+
+  it('NE2-103 (8th): a hosted peninsula needs a receptacle within 2 ft of its outer end', () => {
+    // Peninsula boxes along y from the north wall (y 120) south to y 40, x 100 to 130: the run starts at (100, 120)
+    // with axis (0, -1), so its front (the axis's left) faces east, x 130. A front receptacle at offset t is at
+    // (130, 120 - t): offsets 10 and 20 are 70 and 60 in. from the outer end y 40; offset 56 (y 64) is 24 in.
+    const pen = [
+      ...islandRun(uid(50), at(100, 120), { x: 0, y: -1 }, [{ id: uid(51), offset: 0, width: 80, depth: 30 }], 'peninsula'),
+      piece(P1, rect(100, 40, 130, 120), ['exposed', 'exposed', 'wall', 'exposed']),
+    ];
+    const front = (id: string, offset: number) => onRun(id, uid(50), 'front', offset, { height: 26 });
+    failsOn('NE2-103', P1, [...KITCHEN, ...pen, front(D1, 10), front(D2, 20)], FBC8);
+    none('NE2-103', [...KITCHEN, ...pen, front(D1, 10), front(D2, 56)], FBC8);
+  });
+
+  it('NE2-100 (9th): a hosted island may have no receptacle; at the 8th it warns', () => {
+    const island = [
+      ...islandRun(uid(50), at(100, 30), { x: 1, y: 0 }, [{ id: uid(51), offset: 0, width: 40, depth: 36 }]),
+      piece(P1, rect(100, 30, 140, 66), ['exposed', 'exposed', 'exposed', 'exposed']),
+    ];
+    none('NE2-100', [...KITCHEN, ...island]);
+    failsOn('NE2-100', P1, [...KITCHEN, ...island], FBC8);
+  });
+
+  it('NE2-104: a receptacle on the island\'s end 10 in. below its top with 6 in. overhang passes at 8th and warns at 9th', () => {
+    // Boxes x 106 to 134, y 36 to 60 under a top grown 6 in. each way (x 100 to 140, y 30 to 66). The run starts at
+    // (106, 36); its right end (its start end) is x 106, and a receptacle there at offset 12 from the back is at
+    // (106, 48), 6 in. in from the top's edge x 100, as before.
+    const island = (overhang: number) => {
+      const x0 = 100 + overhang;
+      return [
+        ...islandRun(uid(50), at(x0, 30 + overhang), { x: 1, y: 0 }, [{ id: uid(51), offset: 0, width: 40 - 2 * overhang, depth: 36 - 2 * overhang }], 'island', overhang),
+        piece(P1, rect(100, 30, 140, 66), ['exposed', 'exposed', 'exposed', 'exposed'], { overhang }),
+      ];
+    };
+    const end = (h: number, overhang = 6) => onRun(D1, uid(50), 'right', 18 - overhang, { height: h });
+    none('NE2-104', [...KITCHEN, ...island(6), end(26)], FBC8);
+    failsOn('NE2-104', D1, [...KITCHEN, ...island(6), end(26)], FBC9);
+    failsOn('NE2-104', D1, [...KITCHEN, ...island(6), end(23)], FBC8);
+    // 7 in. of overhang: the receptacle at (107, 48) is 7 in. in, and the 2020 allowance is gone.
+    failsOn('NE2-104', D1, [...KITCHEN, ...island(7), end(26, 7)], FBC8);
+  });
+
+  it('NE2-104: the hosted island\'s top is its 30 in. box plus the piece (31 1/2 in.)', () => {
+    // A 36 x 24 box 30 in. tall at x 102 to 138, y 36 to 60; the receptacle on its start end at offset 12: (102, 48).
+    const island = [
+      ...islandRun(uid(50), at(102, 36), { x: 1, y: 0 }, [{ id: uid(51), offset: 0, width: 36, depth: 24, height: 30 }]),
+      piece(P1, rect(100, 30, 140, 66), ['exposed', 'exposed', 'exposed', 'exposed'], { overhang: 6 }),
+    ];
+    none('NE2-104', [...KITCHEN, ...island, onRun(D1, uid(50), 'right', 12, { height: 19.5 })], FBC8);
+    failsOn('NE2-104', D1, [...KITCHEN, ...island, onRun(D1, uid(50), 'right', 12, { height: 19.4375 })], FBC8);
+  });
+
+  it('NE2-106: a receptacle hosted on the bath wall 36 in. from the basin passes; 36 1/16 in. warns', () => {
+    // A 20 x 18 lavatory against the south wall, centred at (30, 9): x 20 to 40, y 0 to 18. A receptacle on the south
+    // wall's room face at offset x is at (x, 0), x - 40 in. from the basin: 76 is 36 in., 76 1/16 is 36 1/16 in.
+    const bath = [ROOM('bath'), ...WALLS, fixture(F, 'lavatory', at(30, 9), 20, 18), fixture(uid(611), 'toilet', at(200, 100), 20, 28)];
+    const onSouth = (x: number) => hosted(D1, { kind: 'wall', wallId: W_SOUTH, side: 'left', offset: x }, { height: 16 });
+    none('NE2-106', [...bath, onSouth(76)]);
+    failsOn('NE2-106', F, [...bath, onSouth(76.0625)]);
   });
 });
