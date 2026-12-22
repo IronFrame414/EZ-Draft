@@ -1058,7 +1058,8 @@
     "EZD-3154",
     "EZD-3013",
     "EZD-3033",
-    "EZD-3030"
+    "EZD-3030",
+    "EZD-3115"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6910,6 +6911,14 @@
       "ts": "2026-12-22T07:51:11Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3115",
+      "title": "Code check reads hosted devices, counter runs and island sizes from the new model",
+      "commit": "15829961b",
+      "ts": "2026-12-22T08:33:21Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -7098,7 +7107,8 @@
     "EZD-3007": 1,
     "EZD-3024": 1,
     "EZD-3017": 1,
-    "EZD-3154": 1
+    "EZD-3154": 1,
+    "EZD-2212": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -8038,6 +8048,12 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-2212": {
+      "ts": "2026-12-22T08:48:44Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
@@ -8055,26 +8071,15 @@
         {
           "pgid": 68868,
           "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
-    "EZD-3115": {
-      "lane": 4,
-      "title": "Code check reads hosted devices, counter runs and island sizes from the new model",
-      "started": "2026-12-22T06:13:00Z",
-      "develop": "8200f541a",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 57566,
-          "boot": "2026-12-18T14:23:06Z"
         },
         {
-          "pgid": 96600,
+          "pgid": 83373,
           "boot": "2026-12-18T14:23:06Z"
         }
       ],
-      "merge_turn_taken": true
+      "merge_turn_taken": true,
+      "counted": true,
+      "carry": false
     },
     "EZD-2213": {
       "lane": 3,
@@ -8098,6 +8103,19 @@
       "groups": [
         {
           "pgid": 64982,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3119": {
+      "lane": 4,
+      "title": "Ceiling over fixtures measured at the fixture's area",
+      "started": "2026-12-22T08:34:49Z",
+      "develop": "a4572efa0",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 74783,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
@@ -8518,29 +8536,28 @@
   "interrupted": {},
   "carried": {},
   "merge_turn": {
-    "ticket": "EZD-3115",
-    "since": "2026-12-22T07:51:11Z",
+    "ticket": "EZD-2212",
+    "since": "2026-12-22T08:33:21Z",
     "round": 0,
     "held": [
       {
-        "msg": "docs(build): EZD-3030 merged",
+        "msg": "docs(build): EZD-3115 merged",
         "files": [
           "vault/build/state.json",
           "vault/build/set-aside.md",
           "vault/build/usage.jsonl",
           "vault/build/trial-report.md"
         ],
-        "owner": "EZD-3030",
-        "ts": "2026-12-22T07:51:18Z"
+        "owner": "EZD-3115",
+        "ts": "2026-12-22T08:33:30Z"
       },
       {
-        "msg": "docs(build): assumptions index after EZD-3030",
+        "msg": "docs(build): assumptions index after EZD-3115",
         "files": [
-          "vault/build/assumptions.md",
-          "vault/build/wording-for-josh.md"
+          "vault/build/assumptions.md"
         ],
-        "owner": "EZD-3030",
-        "ts": "2026-12-22T07:51:19Z"
+        "owner": "EZD-3115",
+        "ts": "2026-12-22T08:33:30Z"
       }
     ],
     "handed": true
