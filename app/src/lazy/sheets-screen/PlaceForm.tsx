@@ -215,6 +215,14 @@ export function View3dPlaceForm({
             value={chosen}
             data-testid="sheet-place-3d-view"
             onChange={(e) => setPicked(e.target.value)}
+            onKeyDown={(e) => {
+              // EZD-2211: Enter on a closed picker submits the form only in Chromium on a Mac; on Linux and Windows
+              // it opens the list instead, so Enter is taken here (once: no popup, no second native submit).
+              if (e.key !== 'Enter' || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.nativeEvent.isComposing)
+                return;
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }}
           >
             {views.map((v) => (
               <option key={v.id} value={v.id}>
