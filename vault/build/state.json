@@ -1068,7 +1068,8 @@
     "EZD-3032",
     "EZD-2215",
     "EZD-3019",
-    "EZD-2216"
+    "EZD-2216",
+    "EZD-2217"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7002,11 +7003,19 @@
       "kind": "ticket",
       "lane": 1,
       "group": "EZD-3019"
+    },
+    {
+      "id": "EZD-2217",
+      "title": "Fix: the render view no-cost browser test fails when a timestamp on the page happens to contain 0.14",
+      "commit": "e88148256",
+      "ts": "2026-12-22T19:19:18Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8154,19 +8163,6 @@
     }
   },
   "running": {
-    "EZD-2217": {
-      "lane": 2,
-      "title": "Fix: the render view no-cost browser test fails when a timestamp on the page happens to contain 0.14",
-      "started": "2026-12-22T17:07:56Z",
-      "develop": "34d0d21be",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 25778,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3120": {
       "lane": 3,
       "title": "Needs data rules ask in the inspector; countertop GFCI check confirmed",
@@ -8176,6 +8172,36 @@
       "groups": [
         {
           "pgid": 95390,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 74496,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3014b": {
+      "lane": 1,
+      "title": "Rewrite test fixtures and generated models in the new model shapes",
+      "started": "2026-12-22T18:38:13Z",
+      "develop": "656cdf0cf",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 60474,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3020": {
+      "lane": 4,
+      "title": "Cabinet placement: 8\" snap, nearest free side, refusal message",
+      "started": "2026-12-22T18:38:15Z",
+      "develop": "656cdf0cf",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 60476,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
