@@ -8,3 +8,4 @@ export * from './hosting';
 export * from './run';
 export * from './run-view';
 export * from './catalog';
+export * from './zones';

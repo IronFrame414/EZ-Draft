@@ -275,7 +275,9 @@ function LayerInner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openSeq]);
 
-  useEffect(() => {
+  // Listens from the commit that draws the layer (a layout effect), so no key falls between the lazy bar's held
+  // listener and this one (EZD-3019: a digit typed in that gap was lost under load).
+  useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target === inputRef.current) return;
       const typing = isTypingTarget(e.target);
