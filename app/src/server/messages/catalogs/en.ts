@@ -5998,6 +5998,15 @@ export const en = {
   'office.device.height_note.edit_failed': 'The height note could not be changed',
   'office.device.fan_clearance.wall': 'Fan blade is {gap} from a wall. Clearance is {clearance}.',
   'office.device.fan_clearance.beam': 'Fan blade is {gap} from a beam. Clearance is {clearance}.',
+  // EZD-3065: the device inspector's Type, Height to center, From wall start and Circuit (2.5D build spec "Inspector
+  // fields" Device row; vault/build/assumptions/EZD-3065.md wording rows).
+  'office.device.fields.type': 'Type',
+  'office.device.fields.height_to_center': 'Height to center',
+  'office.device.fields.from_wall_start': 'From wall start',
+  'office.device.fields.circuit': 'Circuit',
+  'office.device.fields.circuit_none': 'None',
+  'office.device.fields.past_wall_end': 'That is past the end of the wall',
+  'office.device.fields.edit_failed': 'The device could not be changed',
   // EZD-508: the left panel's fixture schedule (S05 Fixture schedule rows; board S05Ceiling "Fixture schedule", "×8").
   'office.ceiling.schedule.heading': 'Fixture schedule',
   'office.ceiling.schedule.count': '×{count}',
