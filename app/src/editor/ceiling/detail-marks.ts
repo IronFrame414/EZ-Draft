@@ -6,6 +6,9 @@ import {
   DRAWING_FONTS,
   fixtureOutline,
   measureTextPt,
+  planSymbol,
+  type DeviceKind,
+  type SymbolId,
   type DrawingItem,
   type ModelObject,
   type Point,
@@ -43,7 +46,26 @@ export const DETECTOR_TEXT = {
 // EZD-507 (board S05Ceiling cans and fan; vault/build/assumptions.md EZD-507): a recessed light is a plain circle of
 // the detector's radius; a ceiling fan is a circle of this radius with three blades from its centre.
 export const FAN_RADIUS_IN = 12;
-const FAN_BLADE_DEG = [90, 210, 330] as const;
+
+// EZD-3030: the symbol library id each device kind draws on the plan. The kinds not listed (detectors, speaker,
+// camera, Wi-Fi AP, data, TV, doorbell, EV charger, disconnect) keep their marks here.
+export const DEVICE_SYMBOL = {
+  receptacle_duplex: 'receptacle',
+  receptacle_gfci: 'receptacle_gfci',
+  receptacle_dedicated: 'receptacle_dedicated',
+  receptacle_240v: 'receptacle_240v',
+  receptacle_floor: 'receptacle_floor',
+  switch_single: 'switch',
+  switch_3way: 'switch_3way',
+  switch_dimmer: 'switch_dimmer',
+  wall_sconce: 'wall_sconce',
+  recessed_light: 'recessed_light',
+  pendant: 'pendant',
+  ceiling_fan: 'ceiling_fan',
+  ice_maker_box: 'ice_maker_box',
+} as const satisfies Partial<Record<DeviceKind, SymbolId>>;
+const hasLibrarySymbol = (k: DeviceKind): k is keyof typeof DEVICE_SYMBOL =>
+  Object.hasOwn(DEVICE_SYMBOL, k);
 
 // EZD-731 (AC-EZD-731-1; vault/build/assumptions.md EZD-731): the letters inside a piece of mechanical equipment's
 // outline.
@@ -266,62 +288,23 @@ export function existingDetailItems(
         });
       }
       if (kind === 'disconnect') continue;
-      const circle = (radius: number): DrawingItem => ({
-        ...base,
-        kind: 'arc',
-        role: 'beyond',
-        center,
-        radius,
-        startAngle: 0,
-        endAngle: 360,
-      });
-      // EZD-3009 (assumptions EZD-3009 "Plan marks"): the sconce, pendant and ice maker box draw as a plain circle, as
-      // the recessed light does, until their own symbols are ticketed.
-      if (
-        kind === 'recessed_light' ||
-        kind === 'wall_sconce' ||
-        kind === 'pendant' ||
-        kind === 'ice_maker_box'
-      ) {
-        out.push(circle(DETECTOR_RADIUS_IN));
-        continue;
-      }
-      if (kind === 'ceiling_fan') {
-        out.push(circle(FAN_RADIUS_IN));
-        for (const deg of FAN_BLADE_DEG) {
-          const r = (deg * Math.PI) / 180;
-          const tip = {
-            x: center.x + FAN_RADIUS_IN * Math.cos(r),
-            y: center.y + FAN_RADIUS_IN * Math.sin(r),
-          };
-          out.push(line('beyond', center, tip));
-        }
-        continue;
-      }
-      // EZD-3009: the GFCI, dedicated and floor receptacles draw the duplex symbol for now.
-      if (
-        kind === 'receptacle_duplex' ||
-        kind === 'receptacle_gfci' ||
-        kind === 'receptacle_dedicated' ||
-        kind === 'receptacle_floor'
-      ) {
-        // EZD-602: the duplex receptacle symbol, a circle crossed by two parallel lines a third of its radius apart.
-        out.push(circle(DETECTOR_RADIUS_IN));
-        const r = DETECTOR_RADIUS_IN * 1.5;
-        const g = DETECTOR_RADIUS_IN / 3;
-        for (const dx of [-g, g])
-          out.push(
-            line(
-              'beyond',
-              { x: center.x + dx, y: center.y - r },
-              { x: center.x + dx, y: center.y + r },
-            ),
-          );
+      // EZD-3030: a receptacle, switch, light, fan or ice maker box draws its symbol from the symbol library
+      // (@ezdraft/geometry drawing/symbols.ts), the one drawing of each symbol.
+      if (hasLibrarySymbol(kind)) {
+        out.push(...planSymbol(DEVICE_SYMBOL[kind], center, 0, { ...base, textPt }));
         continue;
       }
       const text = DETECTOR_TEXT[kind];
       const sizePt = textPt;
-      out.push(circle(DETECTOR_RADIUS_IN));
+      out.push({
+        ...base,
+        kind: 'arc',
+        role: 'beyond',
+        center,
+        radius: DETECTOR_RADIUS_IN,
+        startAngle: 0,
+        endAngle: 360,
+      });
       out.push({
         ...base,
         kind: 'text',

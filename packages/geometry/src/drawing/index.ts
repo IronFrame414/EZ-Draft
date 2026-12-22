@@ -26,3 +26,5 @@ export * from './model-layers';
 export * from './sheet-layers';
 // EZD-3084: stacked wall-hosted symbols on a sheet, spaced 10" apart with leaders from their true offsets.
 export * from './stacked-symbols';
+// EZD-3030: the symbol drawing library, one plan and one elevation drawing per symbol.
+export * from './symbols';
