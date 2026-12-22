@@ -82,6 +82,9 @@ export function useEditorOpen({
           onSessionRef.current?.(null);
         };
         onSessionRef.current?.(result.session);
+        // EZD-3155: the page's first tool (Trace by hand) is on as the plan opens; a reopen keeps the user's tool.
+        const first = page.takeFirstTool();
+        if (first !== null) made.controllers.drawing.selectTool(first);
         setState({ kind: 'ready', session: result.session, ...made.controllers });
         return;
       }

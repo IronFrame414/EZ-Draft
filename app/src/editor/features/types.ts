@@ -50,6 +50,8 @@ export type FeatureProps = {
   readonly canSeeCosts?: boolean;
   // EZD-1991: Sheets; EZD-1111: Render (the Render view's New render opens Render setup).
   readonly initialView?: 'sheets' | 'render';
+  // EZD-3155 (AC-EZD-3155-1): `?tool=wall`, Trace by hand from a layout import: the Wall tool is on once the plan opens.
+  readonly initialTool?: 'wall';
   // EZD-1105: the page's dev hooks switch (off in production); Render on this device's test size reads it.
   readonly devHooks?: boolean;
 };

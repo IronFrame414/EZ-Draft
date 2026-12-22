@@ -228,6 +228,9 @@ export const en = {
     "Couldn't check the key with Anthropic. Nothing was saved. Try again in a minute.",
   'error.ai_key_throttled': 'Too many tries. Try again in 15 minutes.',
   'error.ai_key_unavailable': "Keys can't be saved right now. Nothing was saved. Try again later.",
+  // EZD-3155: a layout read with no AI key set (wording for Josh, vault/build/assumptions/EZD-3155.md).
+  'error.layout_ai_key_not_set':
+    'An AI key is needed to read the drawing. Your EZ Draft administrator can add one. You can still trace the walls by hand.',
   // EZD-5602 Build step 13 (vault/plans/EZD-5602.md section 6): the assistant's errors.
   'error.assistant_no_key': 'Add your Anthropic API key to use the assistant.',
   'error.assistant_key_refused':
@@ -6383,6 +6386,17 @@ export const en = {
   'office.review.layout_status_source': 'Hand sketch',
   'office.review.layout_status_walls': 'Walls',
   'office.review.layout_status_unresolved': 'To resolve',
+  // EZD-3155: the layout import's states (wording for Josh to confirm, vault/build/assumptions/EZD-3155.md).
+  'office.review.layout_unreadable':
+    'Nothing could be read from {name}. Trace the walls by hand with the Wall tool over the drawing.',
+  'office.review.layout_ai_unavailable': "Couldn't read {name} right now. The AI service is busy. Try again.",
+  'office.review.layout_trace': 'Trace by hand',
+  'office.review.layout_tracing': 'Opening the plan…',
+  'office.review.layout_missing_count': {
+    one: '{count} wall needs a length: {walls}',
+    other: '{count} walls need a length: {walls}',
+  },
+  'office.review.layout_cost': 'Estimated cost of the read: {cost}',
   // EZD-605 (board S06Electrical toolbar "Switch leg"; other wording for Josh to confirm, vault/build/assumptions.md
   // EZD-605).
   'office.electrical.tool.switch_leg': 'Switch leg',

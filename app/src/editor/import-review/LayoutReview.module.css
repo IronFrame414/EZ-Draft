@@ -166,3 +166,11 @@
     min-width: var(--ez-touch-target);
   }
 }
+
+/* EZD-3155: the count of walls that need a length, under the panel's summary line. */
+.missingLine {
+  margin: 8px 0 0;
+  color: var(--ez-amber-text);
+  font-size: var(--ez-text-13);
+  font-weight: 600;
+}

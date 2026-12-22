@@ -18,6 +18,10 @@
 // read by the sketch read) is not a list of detected items to accept: its items and saved corrections (deleted walls
 // and openings, typed wall lengths, opening kinds) come back as `layout`, with a short-lived link to the plan image,
 // and the page solves the layout from them (lib/imports/layout-review.ts). `items` stays empty for it.
+// EZD-3155 (decision "Spec Q3. Layout import"; AC-EZD-3155-1, -2): a failed layout import says why (failedCode): the
+// read answered unreadable (sketch_unreadable), the AI provider was busy or did not answer (ai_unavailable: rate
+// limit, timeout, provider down; Retry reads it again), or no AI key is set (ai_key_not_set). Its failed file is the
+// plan image.
 import { z } from 'zod';
 import { effectiveValue } from '../../lib/defaults/values';
 import {
@@ -81,7 +85,18 @@ export type ImportReviewView = {
   entityLimit?: { entities: number; limit: number };
   /** EZD-3152: the layout read from a plan image, with its saved corrections (a layout import only). */
   layout?: LayoutReviewData;
+  /** EZD-3155: why a layout import failed (a failed layout import only). */
+  failedCode?: LayoutFailedCode;
 };
+
+export type LayoutFailedCode = 'sketch_unreadable' | 'ai_unavailable' | 'ai_key_not_set';
+
+// EZD-3155: the job or session error codes a layout import shows its own state for (server/ai/errors.ts).
+const AI_UNAVAILABLE = new Set(['ai_rate_limited', 'ai_provider_timeout', 'ai_provider_unavailable']);
+function layoutFailedCode(error: string | null): LayoutFailedCode | null {
+  if (error === 'sketch_unreadable' || error === 'ai_key_not_set') return error;
+  return error !== null && AI_UNAVAILABLE.has(error) ? 'ai_unavailable' : null;
+}
 
 const pt = z.object({ x: z.number(), y: z.number() });
 const confidence = z.number().min(0).max(100);
@@ -212,7 +227,7 @@ export async function readImportReview(
 ): Promise<ImportReviewView | null> {
   const job = await client
     .from('job')
-    .select('id, project_id, kind, status, payload')
+    .select('id, project_id, kind, status, payload, error')
     .eq('id', jobId)
     .eq('project_id', projectId)
     .eq('kind', 'import')
@@ -250,6 +265,8 @@ export async function readImportReview(
     detectedCount: 0,
   };
   const firstScan = ordered.find((f) => f.kind === 'polycam_dxf')?.name ?? null;
+  // EZD-3155: a layout import (a plan image read for a layout) names its plan image when it fails.
+  const planImage = ordered.find((f) => f.kind === 'plan_image')?.name ?? null;
 
   if (job.data.status === 'queued' || job.data.status === 'running') {
     // EZD-314: the job writes one session per file as it reads it, so the files read so far give the count.
@@ -274,7 +291,15 @@ export async function readImportReview(
     };
   }
   if (job.data.status === 'failed') {
-    return { ...base, status: 'failed', failedFile: firstScan, items: [], meshUrl: null };
+    const code = planImage === null ? null : layoutFailedCode(job.data.error);
+    return {
+      ...base,
+      status: 'failed',
+      failedFile: firstScan ?? planImage,
+      items: [],
+      meshUrl: null,
+      ...(code ? { failedCode: code } : {}),
+    };
   }
 
   const sessions = await client
@@ -295,6 +320,7 @@ export async function readImportReview(
       (failed.source_file_id === null ? undefined : files.get(failed.source_file_id.toLowerCase()))?.name ??
       firstScan;
     const entityLimit = entityLimitOf(failed.error, failed.summary);
+    const code = failed.source_kind === 'layout' ? layoutFailedCode(failed.error) : null;
     return {
       ...base,
       status: 'failed',
@@ -302,6 +328,7 @@ export async function readImportReview(
       items: [],
       meshUrl: null,
       ...(entityLimit ? { entityLimit } : {}),
+      ...(code ? { failedCode: code } : {}),
     };
   }
   if (sessions.data.some((s) => s.status === 'detecting')) {

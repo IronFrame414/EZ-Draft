@@ -177,6 +177,10 @@ export function LayoutReview({
             .join(', '),
         });
 
+  // EZD-3155 (ticket state (2) "Missing dimensions"; AC-EZD-3155-3): the review opens with the count of walls that
+  // need a length, each listed.
+  const missingWalls = result.unresolved.flatMap((u) => (u.kind === 'missing_dimension' ? [u.wall] : []));
+
   return (
     <>
       <div className={styles.body} data-testid="layout-review" data-blocked={blocked ? 'true' : 'false'}>
@@ -184,6 +188,19 @@ export function LayoutReview({
           <div className={styles.leftHead}>
             <h1 className={styles.title}>{t('office.review.layout_title')}</h1>
             <p className={styles.summary}>{t('office.review.layout_summary')}</p>
+            {missingWalls.length > 0 ? (
+              <p
+                className={own.missingLine}
+                role="status"
+                data-testid="layout-missing-line"
+                data-count={missingWalls.length}
+              >
+                {t('office.review.layout_missing_count', {
+                  count: missingWalls.length,
+                  walls: missingWalls.map(wallName).join(', '),
+                })}
+              </p>
+            ) : null}
           </div>
           <div className={styles.section} data-testid="layout-unresolved">
             <h2 className={styles.sectionTitle}>{t('office.review.layout_unresolved')}</h2>

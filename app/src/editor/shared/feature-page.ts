@@ -10,6 +10,7 @@
 // - EZD-717: the newest Rev issued on the Sheets screen; EZD-719: a client send numbered Rev N;
 // - EZD-301: an upload from the header (the PDF underlay reads the project's files again);
 // - EZD-5604b: what createControllers takes from the page (the surface, the Assistant loader).
+// - EZD-3155 (AC-EZD-3155-1): the tool the page opens on (`?tool=wall`, Trace by hand), taken once by the first open.
 import type { EditorView } from '../../components/shell/editor-views';
 import type { ToolBase } from '../electrical';
 import { createReceiverSlot, type ReceiverSlot } from '../electrical/receiver-slot';
@@ -37,10 +38,16 @@ export type FeaturePage = {
   readonly filesChanged: Listeners;
   /** EZD-1913c: what createControllers takes from the page. */
   readonly controllerDeps: Pick<CreateControllersDeps, 'surface' | 'loadAssistant'>;
+  /** EZD-3155: the tool the page opens on, once: the first call answers it, later calls null. */
+  takeFirstTool(): 'wall' | null;
 };
 
-export function createFeaturePage(initialView: EditorView = 'plan'): FeaturePage {
+export function createFeaturePage(
+  initialView: EditorView = 'plan',
+  initialTool: 'wall' | null = null,
+): FeaturePage {
   const surface = createSurfaceSetting();
+  let firstTool = initialTool;
   return {
     surface,
     deviceChoice: createDeviceChoice(),
@@ -52,5 +59,10 @@ export function createFeaturePage(initialView: EditorView = 'plan'): FeaturePage
     revSent: createListeners<[number]>(),
     filesChanged: createListeners(),
     controllerDeps: { surface, loadAssistant: () => assistantPanelModule.load() },
+    takeFirstTool() {
+      const tool = firstTool;
+      firstTool = null;
+      return tool;
+    },
   };
 }

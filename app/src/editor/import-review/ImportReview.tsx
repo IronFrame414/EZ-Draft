@@ -46,6 +46,10 @@
 // its review is LayoutReview.tsx, loaded on demand (so its code is in no first load), and the header's primary button
 // is Confirm, enabled only when nothing in the layout is unresolved. Confirm sends what the save queue holds and
 // finishes the import (EZD-3153 writes the layout to the model); Cancel is Cancel import, as for every import.
+// EZD-3155 (decision "Spec Q3. Layout import"; AC-EZD-3155-1, -2): a failed layout import says why. An unreadable
+// drawing and a missing AI key offer Trace by hand, which cancels the import (nothing reaches the model) and opens
+// Plan with the Wall tool on (?tool=wall); the plan image stays the underlay. A busy or silent AI provider (rate limit,
+// timeout) shows its own message with Retry, which puts the read back on the queue.
 import { appNavigate } from '../../lib/nav/app-navigate';
 import {
   lazy,
@@ -178,7 +182,12 @@ export type ImportReviewData = {
   viewerId?: string;
   /** EZD-3152: the layout read from a plan image, with its saved corrections (a layout import only). */
   layout?: LayoutReviewData;
+  /** EZD-3155: why a layout import failed. */
+  failedCode?: 'sketch_unreadable' | 'ai_unavailable' | 'ai_key_not_set';
 };
+
+/** EZD-3155: Plan with the Wall tool on, where Trace by hand goes. */
+export const planToTrace = (projectId: string): string => `/projects/${projectId}?tool=wall`;
 
 type Load =
   { kind: 'loading' } | { kind: 'not_found' } | { kind: 'loaded'; review: ImportReviewData };
@@ -249,7 +258,7 @@ export function ImportReview({
   const setControl = useCallback((c: ReviewControl | null) => {
     control.current = c;
   }, []);
-  const [busy, setBusy] = useState<'finish' | 'cancel' | null>(null);
+  const [busy, setBusy] = useState<'finish' | 'cancel' | 'trace' | null>(null);
   const [closeError, setCloseError] = useState<MessageKey | null>(null);
   const [confirming, setConfirming] = useState(false);
   // The dialog answers once per opening (its Action also closes it, which reports cancel after confirm).
@@ -402,6 +411,29 @@ export function ImportReview({
     }
   };
 
+  // EZD-3155: Trace by hand closes the import (Cancel import, so nothing is imported) and opens Plan on the Wall tool.
+  const traceByHand = async () => {
+    if (busy !== null || readOnly) return;
+    setBusy('trace');
+    setCloseError(null);
+    try {
+      const res = await post('cancel');
+      if (!res.ok) {
+        setCloseError(await refusalOf(res));
+        return;
+      }
+      await res.text().catch(() => '');
+      control.current?.dispose();
+      navigate(planToTrace(projectId));
+    } catch {
+      setCloseError('office.review.close_failed');
+    } finally {
+      setBusy(null);
+    }
+  };
+  const failedCode = review?.status === 'failed' ? review.failedCode : undefined;
+  const canTrace = failedCode === 'sketch_unreadable' || failedCode === 'ai_key_not_set';
+
   return (
     <div
       className={styles.frame}
@@ -544,8 +576,14 @@ export function ImportReview({
                   </a>
                 </>
               ) : review?.status === 'failed' ? (
-                <span data-testid="import-review-failed">
-                  {review.entityLimit
+                <span data-testid="import-review-failed" data-code={failedCode}>
+                  {failedCode === 'sketch_unreadable'
+                    ? t('office.review.layout_unreadable', { name: review.failedFile ?? '' })
+                    : failedCode === 'ai_key_not_set'
+                    ? t('error.layout_ai_key_not_set')
+                    : failedCode === 'ai_unavailable'
+                    ? t('office.review.layout_ai_unavailable', { name: review.failedFile ?? '' })
+                    : review.entityLimit
                     ? t('office.upload.dxf_too_many_entities', {
                         n: review.entityLimit.entities.toLocaleString('en-US'),
                         limit: review.entityLimit.limit.toLocaleString('en-US'),
@@ -562,7 +600,19 @@ export function ImportReview({
                 </span>
               )}
             </div>
-            {review?.status === 'failed' ? (
+            {review?.status === 'failed' && canTrace ? (
+              <div className={styles.messageActions}>
+                <HeaderButton
+                  variant="primary"
+                  data-testid="import-review-trace"
+                  disabled={busy !== null || readOnly}
+                  aria-busy={busy === 'trace'}
+                  onClick={() => void traceByHand()}
+                >
+                  {busy === 'trace' ? t('office.review.layout_tracing') : t('office.review.layout_trace')}
+                </HeaderButton>
+              </div>
+            ) : review?.status === 'failed' ? (
               <div className={styles.messageActions}>
                 <HeaderButton
                   data-testid="import-review-retry"

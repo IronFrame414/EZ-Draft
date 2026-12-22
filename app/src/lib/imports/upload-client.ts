@@ -13,6 +13,8 @@
 // set-scale step; nothing is imported from it (the import reads no plan image).
 // EZD-921 (R31; vault/build/assumptions/EZD-921.md Settled "Where the letter is typed"): chooseLayers also answers the
 // drawing's architect revision letter, converted or reference only; the letters go with the import (dxfRevLabels).
+// EZD-3155 (AC-EZD-3155-2): an import start refused for no AI key (409 ai_key_not_set) is ImportUploadError
+// ai_key_not_set, so the dialog shows the no-key message and the uploaded files stay (the underlay still shows).
 import { dxfTooLargeLimit } from '../defaults/dxf-limits';
 import { uploadFile, type SignedUpload } from '../storage/upload';
 import type { DxfLayerChoice } from './dxf-layers';
@@ -28,7 +30,9 @@ export type UploadFailure =
   | 'import_failed'
   // EZD-1702: a DXF over the company's largest-file limit (limit: the limit in MB) or entity limit (entities, limit).
   | 'dxf_too_large'
-  | 'dxf_too_many_entities';
+  | 'dxf_too_many_entities'
+  // EZD-3155: a layout read was asked for and no AI key is set for it (nothing was started).
+  | 'ai_key_not_set';
 
 export class ImportUploadError extends Error {
   readonly code: UploadFailure;
@@ -163,6 +167,10 @@ export async function uploadAndStartImport(
     );
   } catch {
     throw new ImportUploadError('import_failed', null);
+  }
+  if (res.status === 409) {
+    const refusal = (await res.json().catch(() => null)) as { error?: { code?: unknown } } | null;
+    if (refusal?.error?.code === 'ai_key_not_set') throw new ImportUploadError('ai_key_not_set', null);
   }
   if (res.status !== 202) throw new ImportUploadError('import_failed', null);
   if (opts.onStarted) {

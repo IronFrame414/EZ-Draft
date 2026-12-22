@@ -227,6 +227,9 @@ export const es = {
   'error.ai_key_throttled': 'Demasiados intentos. Inténtalo de nuevo en 15 minutos.',
   'error.ai_key_unavailable':
     'Ahora no se pueden guardar claves. No se guardó nada. Inténtalo más tarde.',
+  // EZD-3155: a layout read with no AI key set.
+  'error.layout_ai_key_not_set':
+    'Se necesita una clave de IA para leer el dibujo. El administrador de EZ Draft puede agregarla. Aún puedes trazar las paredes a mano.',
   // EZD-5602 Build step 13 (vault/plans/EZD-5602.md section 6): the assistant's errors.
   'error.assistant_no_key': 'Agrega tu clave de API de Anthropic para usar el asistente.',
   'error.assistant_key_refused':

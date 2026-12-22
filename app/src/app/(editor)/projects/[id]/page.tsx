@@ -86,6 +86,8 @@ export default async function EditorPage({
   const bench = query?.benchmark === 'run' ? { benchmark: true } : {};
   // EZD-313 (S02 Decisions): `?imported=walls.windows.doors.rooms` shows the Finish import notice once.
   const imported = parseImported(query?.imported);
+  // EZD-3155: `?tool=wall` (Trace by hand from a layout import) opens Plan with the Wall tool on.
+  const firstTool = query?.tool === 'wall' ? { initialTool: 'wall' as const } : {};
   // EZD-1991 (Q-0813): `?view=sheets` opens the Sheets screen (Settings > Title block "Open Sheets").
   // EZD-1111 (S08b Controls "New render | Filmstrip, last tile | Opens Render setup (08)"): `?view=render` opens Render.
   const view =
@@ -138,6 +140,7 @@ export default async function EditorPage({
           {...costs}
           {...defaultsLink}
           {...view}
+          {...firstTool}
         />
       </StateHost>
     </MessagesProvider>
