@@ -32390,6 +32390,30 @@
    "acs_source": "overwatch 2026-12-21 (release PR #102 failed three times in e2e devices:4/4 with no test named in the log)"
   },
   {
+   "id": "EZD-2211",
+   "phase": 10,
+   "title": "Fix: the 3D line drawing keyboard test fails on every GitHub check run and blocks the release",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-21. Release PR #102 (develop to main) has failed its GitHub check on every commit since EZD-3095 merged (45363e9dd, 2026-12-21 10:42Z): job \"e2e (devices:4/4)\" failed on 465c8abb, 341bfc80, 4496e4fa, 5e2f9d94, da8f6944, e549eb4b, 25109e77 and 3ed13824; every other job passed on the last five. After EZD-2210 the job log of run 50916105126 (3ed13824) names the one failing test: \"e2e/sheet-viewport-3d.spec.ts:48 AC-EZD-3095-4 Add 3D line drawing has a keyboard path; Enter places the drawing on A2.0 [desktop] :: Error: expect(locator).toHaveCount(expected) failed\". In that job the lane database, build and \"database again\" steps passed and the e2e step ran 638 s. The test was added by EZD-3095 and passes in the Mac lanes' checks (EZD-3095 and every ticket merged since passed the full local check). The runner is Linux with Playwright's headless Chromium. Nothing can be released to main until this passes: 10 tickets wait. Files: app/e2e/sheet-viewport-3d.spec.ts, the sheet viewport and 3D line drawing code EZD-3095 added (git show --stat 45363e9dd), app/playwright.config.ts.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2211-1",
+    "AC-EZD-2211-2",
+    "AC-EZD-2211-3",
+    "AC-EZD-2211-4",
+    "AC-EZD-2211-5",
+    "AC-EZD-2211-6"
+   ],
+   "acs_source": "overwatch 2026-12-21 (release PR #102: sheet-viewport-3d.spec.ts:48 fails on every GitHub run)"
+  },
+  {
    "id": "EZD-3001",
    "phase": 59,
    "title": "Sample kitchen fixture model",
