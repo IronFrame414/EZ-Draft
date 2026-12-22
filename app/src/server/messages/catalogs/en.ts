@@ -4796,6 +4796,7 @@ export const en = {
   'office.catalog.category.paint': 'Paint',
   'office.catalog.category.windows_doors': 'Windows and doors',
   'office.catalog.category.trim_beams': 'Trim and beams',
+  'office.catalog.category.electrical': 'Electrical',
   'office.catalog.line': 'Line: {line}',
   'office.catalog.empty': 'No items in this category yet.',
   'office.catalog.load_failed': "Couldn't load the catalog. Try again.",

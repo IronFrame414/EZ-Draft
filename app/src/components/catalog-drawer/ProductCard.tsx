@@ -37,6 +37,7 @@ export const CATEGORY_ICONS: Readonly<Record<CatalogCategory, IconName>> = {
   paint: 'format_paint',
   windows_doors: 'window',
   trim_beams: 'view_week',
+  electrical: 'bolt',
 };
 // EZD-1609: a company's custom category has no drawing of its own.
 export const CUSTOM_CATEGORY_ICON: IconName = 'category';

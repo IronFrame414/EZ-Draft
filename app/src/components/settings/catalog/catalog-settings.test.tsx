@@ -55,6 +55,7 @@ const STANDARD = [
   'paint',
   'windows_doors',
   'trim_beams',
+  'electrical',
 ] as const;
 const STANDARD_NAMES = [
   'Cabinets',
@@ -67,6 +68,7 @@ const STANDARD_NAMES = [
   'Paint',
   'Windows and doors',
   'Trim and beams',
+  'Electrical',
 ];
 
 const SETTINGS: CatalogSettings = {
@@ -102,7 +104,7 @@ describe('EZD-1609 Catalog settings page', () => {
     expect(plain).toContain('Open catalog 426');
     expect(plain).toContain('Categories + pricing');
     const rows = html.match(/data-testid="catalog-category-row"/g) ?? [];
-    expect(rows).toHaveLength(11);
+    expect(rows).toHaveLength(12);
     for (const name of STANDARD_NAMES) expect(plain).toContain(name);
     // Standard rows have no remove control; the custom one does, with its name editable and the Custom badge.
     expect(html.match(/data-testid="catalog-category-remove"/g)).toHaveLength(1);
@@ -237,7 +239,7 @@ describe('EZD-1617 Default markup', () => {
     expect(plain).toContain('Default markup');
     expect(plain).toContain('Sell = cost x (1 + markup)');
     expect(plain).toContain('Markup shown with See sell prices only');
-    expect(html.match(/data-testid="catalog-category-markup"/g)).toHaveLength(11);
+    expect(html.match(/data-testid="catalog-category-markup"/g)).toHaveLength(12);
     expect(html).toContain('value="30"');
     expect(html).toContain('value="20"');
   });
