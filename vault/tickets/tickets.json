@@ -32509,6 +32509,52 @@
    "acs_source": "overwatch 2026-12-22 (editor-states.spec.ts:216 failed on release PR #103)"
   },
   {
+   "id": "EZD-2216",
+   "phase": 10,
+   "title": "Fix: the copy and paste browser test can copy before the wall is selected and has cost a ticket a try",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-22 (Josh: flaky tests first; rule: a flaky ticket is filed when the same test hits a second ticket). e2e/edit-commands.spec.ts:198 \"EZD-217 B2 copy and paste at the cursor\" [desktop] cost EZD-2215 its try 1 on 2026-12-22 14:50Z in the re-check after merging newer develop: expected 5 walls after Ctrl+V, still 4 after 5 s; 1,494 other tests passed (vault/plans/EZD-2215.md Attempt 1). The build loop's note says the same test also failed on EZD-3066 and that the test clicks a wall and presses copy without waiting for the selection, so the copy can be empty. Unrelated to both tickets.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2216-1",
+    "AC-EZD-2216-2",
+    "AC-EZD-2216-3",
+    "AC-EZD-2216-4",
+    "AC-EZD-2216-5"
+   ],
+   "acs_source": "overwatch 2026-12-22 (edit-commands.spec.ts:198 cost EZD-2215 a try and failed on EZD-3066)"
+  },
+  {
+   "id": "EZD-2217",
+   "phase": 10,
+   "title": "Fix: the render view no-cost browser test fails when a timestamp on the page happens to contain 0.14",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-22 (Josh: flaky tests first). e2e/render-view.spec.ts:164 \"S08b Decision 5 and Permissions: no cost, no code edit and no New render without the switches\" cost EZD-3066 its try 1 on 2026-12-22 15:28Z in the re-check after merging newer develop: line 179 found 0.14 in the page HTML. The build loop's note (vault/plans/EZD-3066.md Attempt 1) says the match came from the render's created time, not a cost, so the result depends on the clock, and that the same test also failed on EZD-1113, EZD-1114, EZD-1116, EZD-1411 and EZD-2162. Unrelated to EZD-3066.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2217-1",
+    "AC-EZD-2217-2",
+    "AC-EZD-2217-3",
+    "AC-EZD-2217-4",
+    "AC-EZD-2217-5"
+   ],
+   "acs_source": "overwatch 2026-12-22 (render-view.spec.ts:164 cost EZD-3066 a try; failed on five earlier tickets)"
+  },
+  {
    "id": "EZD-3001",
    "phase": 59,
    "title": "Sample kitchen fixture model",
