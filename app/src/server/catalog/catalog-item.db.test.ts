@@ -18,6 +18,14 @@ import {
 import { TENANT_1_ID } from '../../../test-utils/seed-ids';
 
 const WIDTHS = [9, 12, 15, 18, 21, 24, 27, 30, 33, 36];
+// EZD-3031: the standard configurations added to the line (standard-cabinets.db.test.ts checks them).
+const STANDARD = [
+  ...WIDTHS.flatMap((w) => [12, 15, 18, 24, 30, 36, 42].map((h) => `W${w}${h}`)),
+  ...WIDTHS.flatMap((w) => [84, 90, 96].map((h) => `T${w}${h}`)),
+  'RNG30',
+  'DW24',
+  'REF36',
+];
 
 async function codeOf(work: PromiseLike<unknown>): Promise<string | null> {
   try {
@@ -62,13 +70,14 @@ describe('EZD-401 catalog_item table', () => {
     const [{ n }] = await harnessSql()<{ n: number }[]>`
       select count(*)::int as n from public.catalog_item
       where tenant_id = ${TENANT_1_ID}::uuid and line = 'Generic'`;
-    expect(n).toBe(42);
+    // EZD-3031: the R23 42 plus 103 standard configurations (standard-cabinets.db.test.ts).
+    expect(n).toBe(145);
   });
 
   it('seeding a company gives it the R23 generic cabinet line, 42 items', async () => {
     const rows = await harnessSql()<(Seeded & { category: string; line: string })[]>`
       select category, line, model, subcategory, name, width::text, depth::text, height::text
-      from public.catalog_item where tenant_id = ${tenantA}::uuid`;
+      from public.catalog_item where tenant_id = ${tenantA}::uuid and model <> all (${STANDARD}::text[])`;
     expect(rows.length).toBe(42);
     expect(new Set(rows.map((r) => r.category))).toEqual(new Set(['cabinets']));
     expect(new Set(rows.map((r) => r.line))).toEqual(new Set(['Generic']));
@@ -95,7 +104,7 @@ describe('EZD-401 catalog_item table', () => {
     await harnessSql()`select private.seed_catalog_generic_line(${tenantA}::uuid)`;
     const [{ n }] = await harnessSql()<{ n: number }[]>`
       select count(*)::int as n from public.catalog_item where tenant_id = ${tenantA}::uuid`;
-    expect(n).toBe(42);
+    expect(n).toBe(145);
   });
 
   it('accepts the S09 categories only, a non-blank name and positive sizes', async () => {
@@ -125,7 +134,7 @@ describe('EZD-401 catalog_item table', () => {
     const session = await signIn(member.email);
     const { data, error } = await session.serverDb.from('catalog_item').select('tenant_id');
     expect(error).toBeNull();
-    expect(data!.length).toBe(42);
+    expect(data!.length).toBe(145);
     expect(new Set(data!.map((r) => r.tenant_id))).toEqual(new Set([tenantB]));
   });
 

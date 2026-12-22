@@ -228,6 +228,9 @@ export const en = {
     "Couldn't check the key with Anthropic. Nothing was saved. Try again in a minute.",
   'error.ai_key_throttled': 'Too many tries. Try again in 15 minutes.',
   'error.ai_key_unavailable': "Keys can't be saved right now. Nothing was saved. Try again later.",
+  // EZD-3155: a layout read with no AI key set (wording for Josh, vault/build/assumptions/EZD-3155.md).
+  'error.layout_ai_key_not_set':
+    'An AI key is needed to read the drawing. Your EZ Draft administrator can add one. You can still trace the walls by hand.',
   // EZD-5602 Build step 13 (vault/plans/EZD-5602.md section 6): the assistant's errors.
   'error.assistant_no_key': 'Add your Anthropic API key to use the assistant.',
   'error.assistant_key_refused':
@@ -4211,6 +4214,12 @@ export const en = {
   'office.selection.duplicate': 'Duplicate',
   'office.selection.copy': 'Copy',
   'office.selection.paste': 'Paste',
+  // EZD-3024: Delete of a wall that hosts openings, cabinets or devices asks first (wording for Josh to confirm).
+  'office.selection.delete_hosted_title': 'Delete wall?',
+  'office.selection.delete_hosted_message': {
+    one: 'This wall hosts {count} item. It will be deleted too.',
+    other: 'This wall hosts {count} items. They will be deleted too.',
+  },
   // EZD-233: the context menu, the inspector More menu, Save as group and the Fixtures panel's Saved section.
   'office.edit.menu': 'Object actions',
   'office.edit.more': 'More',
@@ -5989,6 +5998,15 @@ export const en = {
   'office.device.height_note.edit_failed': 'The height note could not be changed',
   'office.device.fan_clearance.wall': 'Fan blade is {gap} from a wall. Clearance is {clearance}.',
   'office.device.fan_clearance.beam': 'Fan blade is {gap} from a beam. Clearance is {clearance}.',
+  // EZD-3065: the device inspector's Type, Height to center, From wall start and Circuit (2.5D build spec "Inspector
+  // fields" Device row; vault/build/assumptions/EZD-3065.md wording rows).
+  'office.device.fields.type': 'Type',
+  'office.device.fields.height_to_center': 'Height to center',
+  'office.device.fields.from_wall_start': 'From wall start',
+  'office.device.fields.circuit': 'Circuit',
+  'office.device.fields.circuit_none': 'None',
+  'office.device.fields.past_wall_end': 'That is past the end of the wall',
+  'office.device.fields.edit_failed': 'The device could not be changed',
   // EZD-508: the left panel's fixture schedule (S05 Fixture schedule rows; board S05Ceiling "Fixture schedule", "×8").
   'office.ceiling.schedule.heading': 'Fixture schedule',
   'office.ceiling.schedule.count': '×{count}',
@@ -6166,6 +6184,15 @@ export const en = {
   'office.sheets.place.bad_text': 'Use letters, numbers and common symbols only.',
   'office.sheets.place.ok': 'Place',
   'office.sheets.place.cancel': 'Cancel',
+  // EZD-3095: the 3D line drawing viewport (wording for Josh, vault/build/assumptions/EZD-3095.md).
+  'office.sheets.add.3d': '3D line drawing',
+  'office.sheets.viewport.saved_view': 'Saved view',
+  'office.sheets.viewport.add_3d': 'Add 3D line drawing',
+  'office.sheets.viewport.saved_view_missing': 'This saved view was deleted. Pick another or remove the viewport.',
+  'office.sheets.place.view3d': 'Add 3D line drawing',
+  'office.sheets.place.view3d_loading': 'Loading saved views…',
+  'office.sheets.place.view3d_none': 'No saved views yet. Save a view on the 3D tab first.',
+  'office.sheets.place.view3d_failed': 'Saved views could not be loaded. Try again.',
   'office.sheets.callout.section': 'Section',
   'office.sheets.callout.elevation': 'Elevation',
   'office.sheets.callout.detail': 'Detail',
@@ -6336,6 +6363,49 @@ export const en = {
   // EZD-1418 (S02 header source subtitle, status bar accuracy for rooms sent from the phone; wording for Josh).
   'office.review.subtitle_field_measure': 'Rooms sent from Field measure',
   'office.review.status_accuracy_field_measure': 'Typed on site',
+  // EZD-3152: the layout import's review (wording for Josh to confirm, vault/build/assumptions/EZD-3152.md).
+  'office.review.confirm': 'Confirm',
+  'office.review.confirming': 'Confirming…',
+  'office.review.layout_title': 'Review the detected layout',
+  'office.review.layout_summary': 'Lengths come from the written dimensions. Type a length to correct a wall.',
+  'office.review.layout_unresolved': 'To resolve',
+  'office.review.layout_unresolved_none': 'Nothing to resolve',
+  'office.review.layout_missing': '{wall} needs a length',
+  'office.review.layout_conflict': 'Written lengths do not close: {walls}',
+  'office.review.layout_wall_written': "{wall} ({text})",
+  'office.review.layout_unplaced': 'Not used: {text} does not measure one wall',
+  'office.review.layout_walls': 'Walls',
+  'office.review.layout_wall': 'Wall {n}',
+  'office.review.layout_source_written': 'Written',
+  'office.review.layout_source_computed': 'Computed',
+  'office.review.layout_source_estimated': 'Estimated',
+  'office.review.layout_length_label': 'Length of {wall}',
+  'office.review.layout_length_placeholder': "12'6\"",
+  'office.review.layout_set_length': 'Set',
+  'office.review.layout_delete': 'Delete',
+  'office.review.layout_restore': 'Restore',
+  'office.review.layout_openings': 'Openings',
+  'office.review.layout_opening': '{kind} {n} on {wall}',
+  'office.review.layout_kind_label': 'Kind of {opening}',
+  'office.review.layout_kind_door': 'Door',
+  'office.review.layout_kind_window': 'Window',
+  'office.review.layout_kind_cased_opening': 'Cased opening',
+  'office.review.layout_canvas': 'Detected layout over the drawing',
+  'office.review.layout_no_image': 'The drawing could not be shown',
+  'office.review.layout_status_source': 'Hand sketch',
+  'office.review.layout_status_walls': 'Walls',
+  'office.review.layout_status_unresolved': 'To resolve',
+  // EZD-3155: the layout import's states (wording for Josh to confirm, vault/build/assumptions/EZD-3155.md).
+  'office.review.layout_unreadable':
+    'Nothing could be read from {name}. Trace the walls by hand with the Wall tool over the drawing.',
+  'office.review.layout_ai_unavailable': "Couldn't read {name} right now. The AI service is busy. Try again.",
+  'office.review.layout_trace': 'Trace by hand',
+  'office.review.layout_tracing': 'Opening the plan…',
+  'office.review.layout_missing_count': {
+    one: '{count} wall needs a length: {walls}',
+    other: '{count} walls need a length: {walls}',
+  },
+  'office.review.layout_cost': 'Estimated cost of the read: {cost}',
   // EZD-605 (board S06Electrical toolbar "Switch leg"; other wording for Josh to confirm, vault/build/assumptions.md
   // EZD-605).
   'office.electrical.tool.switch_leg': 'Switch leg',

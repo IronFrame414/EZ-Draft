@@ -114,3 +114,18 @@ describe('EZD-3006 cabinet fields keep version 9', () => {
     }
   });
 });
+
+// EZD-3007 (AC-EZD-3007-4): run kind, base height, overhang, attached wall and a run-hosted member's position and
+// rotation are optional under version 9, so the version stays 9 and every committed earlier sample still parses.
+describe('EZD-3007 island and peninsula fields keep version 9', () => {
+  test('AC-EZD-3007-4 CURRENT_SCHEMA_VERSION is 9 and every committed sample still parses', () => {
+    expect(CURRENT_SCHEMA_VERSION).toBe(9);
+    expect(Object.keys(STORED_SAMPLES).length).toBeGreaterThanOrEqual(9);
+    for (const [v, s] of Object.entries(STORED_SAMPLES)) {
+      for (const obj of s.objects) {
+        const migrated = migrateStoredObject(obj);
+        expect(parseStoredObject(migrated as StoredObject).ok, `v${v} ${obj.id}`).toBe(true);
+      }
+    }
+  });
+});

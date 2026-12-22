@@ -6,5 +6,6 @@ export {
   sheetFixturesJobInput,
   sheetJobInputs,
   sheetPanelJobInput,
+  sheetViewportAreas,
 } from './renderer';
 export type { RunSheetJob, SheetRenderer, SheetRenderRequest } from './renderer';

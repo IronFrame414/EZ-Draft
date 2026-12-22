@@ -91,16 +91,18 @@ export function keepDevelopOwned(git, wt, ticket) {
 }
 
 // Renames the branch's migrations that sort at or before develop's newest, in one commit. Returns the renames.
-export function orderMigrations(git, wt, ticket) {
-  const dev = git(['ls-tree', '--name-only', 'develop', MIGRATIONS_DIR], wt).out.split('\n').filter(Boolean);
-  const added = git(['diff', '--name-only', '--diff-filter=A', 'develop...HEAD', '--', MIGRATIONS_DIR], wt).out.split('\n').filter(Boolean);
+// EZD-2207: `base` (default develop) is what the migrations must sort after; a merge group passes the combined tree
+// built so far, so a later member's migrations apply after an earlier member's.
+export function orderMigrations(git, wt, ticket, { base = 'develop' } = {}) {
+  const dev = git(['ls-tree', '--name-only', base, MIGRATIONS_DIR], wt).out.split('\n').filter(Boolean);
+  const added = git(['diff', '--name-only', '--diff-filter=A', `${base}...HEAD`, '--', MIGRATIONS_DIR], wt).out.split('\n').filter(Boolean);
   const renames = migrationRenames(dev, added);
   if (!renames.length) return { ok: true, renames };
   for (const r of renames) {
     const mv = git(['mv', '--', r.from, r.to], wt);
     if (!mv.ok) return { ok: false, renames, error: `git mv ${r.from} ${r.to}: ${mv.err || mv.out}` };
   }
-  const msg = `chore(${ticket}): migrations renamed to apply after develop's newest\n\n${renames.map((r) => `${r.from} -> ${r.to}`).join('\n')}`;
+  const msg = `chore(${ticket}): migrations renamed to apply after ${base === 'develop' ? "develop's" : 'the merge group\'s'} newest\n\n${renames.map((r) => `${r.from} -> ${r.to}`).join('\n')}`;
   const cm = git(['commit', '-q', '-m', msg], wt);
   if (!cm.ok) return { ok: false, renames, error: cm.err || cm.out };
   return { ok: true, renames };

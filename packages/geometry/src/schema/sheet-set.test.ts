@@ -198,3 +198,64 @@ describe('EZD-704 sheet annotations on the set', () => {
     expect(withNotes([{ ...keynote(A, 1), sheet: '' }])).toBe(false);
   });
 });
+
+// EZD-3095 (spec additions 2026-12-19-model-2-5d-build-spec.md "Export": a 3D line drawing placed on a sheet; ticket:
+// "an optional field so stored viewports stay valid and the schema version stays"; AC-EZD-3095-1): a '3d' viewport
+// names the saved 3D view it draws; no other kind names one.
+describe('EZD-3095 sheet_set 3D line drawing viewports', () => {
+  const VP = '77777777-7777-4777-8777-777777777777';
+  const VIEW = '88888888-8888-4888-8888-888888888888';
+  const vp = (over: Record<string, unknown> = {}) => ({
+    id: VP,
+    sheet: 'A2.0',
+    kind: '3d',
+    level: null,
+    view: 'proposed',
+    scale: 'nts',
+    savedView: VIEW,
+    ...over,
+  });
+  const without = (key: string) => Object.fromEntries(Object.entries(vp()).filter(([k]) => k !== key));
+
+  it('AC-EZD-3095-1 a 3d viewport with a saved view id parses', () => {
+    expect(ok({ ...permit(), viewports: [vp()] })).toBe(true);
+    expect(ok({ ...permit(), kind: 'client', viewports: [vp({ sheet: 'A1.0', level: FLOOR })] })).toBe(true);
+  });
+
+  it('AC-EZD-3095-1 a 3d viewport with no view id, or one that is not an id, is refused', () => {
+    expect(ok({ ...permit(), viewports: [without('savedView')] })).toBe(false);
+    expect(ok({ ...permit(), viewports: [vp({ savedView: null })] })).toBe(false);
+    expect(ok({ ...permit(), viewports: [vp({ savedView: 'Kitchen view' })] })).toBe(false);
+  });
+
+  it('AC-EZD-3095-1 a plan or elevation viewport carrying a view id is refused', () => {
+    expect(ok({ ...permit(), viewports: [vp({ kind: 'plan', scale: '1/4' })] })).toBe(false);
+    expect(ok({ ...permit(), viewports: [vp({ kind: 'elevation', scale: '1/2' })] })).toBe(false);
+    // Without it, the same viewports are valid as ever.
+    const plan = Object.fromEntries(Object.entries(vp({ kind: 'plan', scale: '1/4' })).filter(([k]) => k !== 'savedView'));
+    expect(ok({ ...permit(), viewports: [plan] })).toBe(true);
+  });
+
+  it('AC-EZD-3095-1 every stored sample still parses and the schema version is the newest sample’s', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { migrateStoredObject } = await import('./migrate');
+    const dir = join(import.meta.dirname, 'samples');
+    const versions = readdirSync(dir)
+      .map((f) => /^v(\d+)\.json$/.exec(f)?.[1])
+      .filter((v): v is string => v !== undefined)
+      .map(Number);
+    expect(versions.length).toBeGreaterThan(0);
+    // The field is optional: no new version (and no new sample) is needed for it.
+    expect(CURRENT_SCHEMA_VERSION).toBe(Math.max(...versions));
+    for (const v of versions) {
+      const sample = JSON.parse(readFileSync(join(dir, `v${v}.json`), 'utf8')) as {
+        objects: { id: string; type: string; schema_version: number; data: unknown }[];
+      };
+      for (const obj of sample.objects) {
+        const migrated = migrateStoredObject(obj as never);
+        expect(migrated === null ? false : parseStoredObject(migrated).ok, `v${v} ${obj.id}`).toBe(true);
+      }
+    }
+  });
+});

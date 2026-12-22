@@ -222,3 +222,145 @@ describe('EZD-3006 cabinet host, offset, group, counter and height override', ()
     expect(CURRENT_SCHEMA_VERSION).toBe(9);
   });
 });
+
+// EZD-3007 (2.5D build spec "Model data > Island or peninsula run"; AC-EZD-3007-1, AC-EZD-3007-3). The run is v6.json's
+// cabinet run with the AC's values typed in; its host wall is cleared for the island and peninsula cases.
+const ATTACHED_WALL_ID = '5d3f9c20-4e6f-4a01-9c8d-3e4f5a6b7c8d';
+const runWith = (change: (d: Data) => void) => withData('cabinet_run', change);
+const peninsula = (change: (d: Data) => void = () => {}) =>
+  runWith((d) => {
+    d.geometry.hostWallId = null;
+    d.attributes.kind = 'peninsula';
+    d.attributes.baseHeight = 36;
+    d.attributes.overhang = { front: 12, back: 0, left: 0, right: 0 };
+    d.attributes.attachedWallId = ATTACHED_WALL_ID;
+    change(d);
+  });
+
+describe('EZD-3007 island and peninsula runs', () => {
+  it('AC-EZD-3007-1: a peninsula with baseHeight 36, a 12" front overhang and an attached wall parses', () => {
+    const o = peninsula();
+    const r = parseStoredObject(o);
+    expect(r.ok).toBe(true);
+    if (!r.ok || r.object.type !== 'cabinet_run') throw new Error('refused');
+    expect(r.object.data.attributes.kind).toBe('peninsula');
+    expect(r.object.data.attributes.baseHeight).toBe(36);
+    expect(r.object.data.attributes.overhang).toEqual({ front: 12, back: 0, left: 0, right: 0 });
+    expect(r.object.data.attributes.attachedWallId).toBe(ATTACHED_WALL_ID);
+    expect(r.object.data).toEqual(o.data);
+  });
+
+  it('AC-EZD-3007-1: an attached wall on an island or a wall run is refused', () => {
+    // Explicit island and explicit wall run.
+    expect(ok(peninsula((d) => (d.attributes.kind = 'island')))).toBe(false);
+    expect(ok(peninsula((d) => (d.attributes.kind = 'wall')))).toBe(false);
+    // No kind: off every wall it reads as an island, on a wall as a wall run.
+    expect(ok(peninsula((d) => delete d.attributes.kind))).toBe(false);
+    expect(
+      ok(
+        peninsula((d) => {
+          delete d.attributes.kind;
+          d.geometry.hostWallId = WALL_ID;
+        }),
+      ),
+    ).toBe(false);
+    // The same runs with no attached wall parse.
+    for (const kind of ['island', 'wall'])
+      expect(
+        ok(
+          peninsula((d) => {
+            d.attributes.kind = kind;
+            delete d.attributes.attachedWallId;
+          }),
+        ),
+        kind,
+      ).toBe(true);
+  });
+
+  it('AC-EZD-3007-1: a negative overhang or a baseHeight of 0 is refused', () => {
+    for (const side of ['front', 'back', 'left', 'right'])
+      expect(ok(peninsula((d) => ((d.attributes.overhang as Rec)[side] = -1))), side).toBe(false);
+    expect(ok(peninsula((d) => (d.attributes.baseHeight = 0)))).toBe(false);
+    // Also refused: an unknown kind, an overhang missing a side, an attached wall that is not an id.
+    expect(ok(peninsula((d) => (d.attributes.kind = 'bar')))).toBe(false);
+    expect(ok(peninsula((d) => delete (d.attributes.overhang as Rec).back))).toBe(false);
+    expect(ok(peninsula((d) => (d.attributes.attachedWallId = 'north wall')))).toBe(false);
+  });
+
+  it('AC-EZD-3007-3: a run-hosted box parses with a position and a rotation', () => {
+    const o = hosted((d) => {
+      d.geometry = {
+        host: { kind: 'run', runId: RUN_ID },
+        offset: 24,
+        position: { x: 73.75, y: 93.75 },
+        rotation: 90,
+      };
+    });
+    const r = parseStoredObject(o);
+    expect(r.ok).toBe(true);
+    if (!r.ok || r.object.type !== 'cabinet_box') throw new Error('refused');
+    expect(r.object.data.geometry).toEqual({
+      host: { kind: 'run', runId: RUN_ID },
+      offset: 24,
+      position: { x: 73.75, y: 93.75 },
+      rotation: 90,
+    });
+    // Either alone also parses on a run host.
+    expect(
+      ok(
+        hosted(
+          (d) => (d.geometry = { host: { kind: 'run', runId: RUN_ID }, offset: 0, rotation: 0 }),
+        ),
+      ),
+    ).toBe(true);
+    expect(
+      ok(
+        hosted(
+          (d) =>
+            (d.geometry = {
+              host: { kind: 'run', runId: RUN_ID },
+              offset: 0,
+              position: { x: 1, y: 2 },
+            }),
+        ),
+      ),
+    ).toBe(true);
+  });
+
+  it('AC-EZD-3007-3: a position or a rotation on a wall-hosted box is refused', () => {
+    expect(ok(hosted())).toBe(true);
+    expect(ok(hosted((d) => (d.geometry.position = { x: 73.75, y: 93.75 })))).toBe(false);
+    expect(ok(hosted((d) => (d.geometry.rotation = 0)))).toBe(false);
+    // The same holds for every run member type.
+    for (const t of ['cabinet_filler', 'cabinet_panel', 'cabinet_corner', 'cabinet_shelf'])
+      expect(
+        ok(
+          withData(t, (d) => {
+            d.geometry = {
+              host: { kind: 'wall', wallId: WALL_ID, side: 'right' },
+              offset: 0,
+              rotation: 0,
+            };
+          }),
+        ),
+        t,
+      ).toBe(false);
+  });
+
+  it('a rotation outside 0 to under 360 degrees is refused', () => {
+    const at = (rotation: number) =>
+      hosted((d) => (d.geometry = { host: { kind: 'run', runId: RUN_ID }, offset: 0, rotation }));
+    expect(ok(at(359.5))).toBe(true);
+    expect(ok(at(360))).toBe(false);
+    expect(ok(at(-90))).toBe(false);
+  });
+
+  it('AC-EZD-3007-4: a run with none of the new fields still parses; the version is still 9', () => {
+    const plain = sampleOf('cabinet_run');
+    const attrs = (plain.data as Data).attributes;
+    for (const k of ['kind', 'baseHeight', 'overhang', 'attachedWallId'])
+      expect(k in attrs).toBe(false);
+    expect(ok(plain)).toBe(true);
+    expect(CURRENT_SCHEMA_VERSION).toBe(9);
+  });
+});

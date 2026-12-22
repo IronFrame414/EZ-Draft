@@ -21,12 +21,18 @@
 // EZD-921 (R31; S11 Decisions 9): dxfRevLabels carries the architect's revision letter typed for each DXF drawing
 // (1–3 of A–Z and 0–9); its reference_convert job stores it as reference_drawing.rev_label. An entry for a file that
 // is not one of this import's dxf drawings is 400.
+// EZD-3152 (decision "Spec Q3. Layout import"): a plan image (kind plan_image) named in layoutIds is read for a
+// layout too. A plan image the body leaves out is an underlay only (EZD-3073 "Nothing is imported from a plan
+// image"). An entry that is not one of this import's plan images is 400.
+// EZD-3155 (ticket state (3) "No AI key"; AC-EZD-3155-2): with layoutIds and no AI key for the read, nothing starts:
+// 409 ai_key_not_set (error.layout_ai_key_not_set), no job is queued and no import.started is sent.
 import { z } from 'zod';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
 import { reportRouteFailure } from '../../../../../server/errors/route-failure';
 import { emit } from '../../../../../server/events';
 import { checkImportFiles } from '../../../../../server/imports/start-import';
+import { layoutReadKey } from '../../../../../server/jobs/ai-purposes/sketch-read-start';
 import { enqueueJob } from '../../../../../server/jobs/enqueue';
 import { MAX_PAYLOAD_BYTES } from '../../../../../server/jobs/payload-limit';
 // One import takes at most this many files (the wizard's list; no spec limit, see assumptions).
@@ -64,6 +70,11 @@ const bodySchema = z.strictObject({
     .max(IMPORT_MAX_FILES)
     .refine((d) => new Set(d.map((f) => f.sourceFileId.toLowerCase())).size === d.length)
     .optional(),
+  layoutIds: z
+    .array(z.uuid())
+    .max(IMPORT_MAX_FILES)
+    .refine((ids) => new Set(ids.map((i) => i.toLowerCase())).size === ids.length)
+    .optional(),
 });
 
 export async function POST(
@@ -97,11 +108,17 @@ export async function POST(
     const revLabels = new Map(
       (body.data.dxfRevLabels ?? []).map((d) => [d.sourceFileId.toLowerCase(), d.revLabel]),
     );
+    const planImageIds = new Set((checked.layoutIds ?? []).map((i) => i.toLowerCase()));
+    const layoutIds = body.data.layoutIds ?? [];
     if (
+      layoutIds.some((fileId) => !planImageIds.has(fileId.toLowerCase())) ||
       dxfLayers.some((d) => !dxfIds.has(d.sourceFileId.toLowerCase())) ||
       [...revLabels.keys()].some((fileId) => !dxfIds.has(fileId))
     ) {
       return fail(400, 'invalid_input');
+    }
+    if (layoutIds.length > 0 && layoutReadKey() === 'not_set') {
+      return fail(409, 'ai_key_not_set', 'error.layout_ai_key_not_set');
     }
     // EZD-305: a PDF drawing is detected too (S01 PDF: detect type).
     const detectIds = [
@@ -110,6 +127,7 @@ export async function POST(
       ...(checked.pdfIds ?? []),
       ...supplierPdfIds,
       ...orderReportIds,
+      ...layoutIds,
     ];
     const meshIds = checked.meshIds ?? [];
     const payload: ImportPayload = { sourceFileIds: detectIds };

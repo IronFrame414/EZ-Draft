@@ -71,6 +71,14 @@ select
   timestamptz '2026-10-01T12:00:00Z' - (i - 1) * interval '1 hour'
 from generate_series(1, 200) as i;
 
+-- EZD-3014a (2.5D build spec "Storage"; audit decision 8 "Only test data"): seeded projects are rebuilt in the
+-- current model shape, not migrated on load. The first-floor trigger writes each project's floor at version 1; the
+-- seed stores it at version 9 in the shape of packages/geometry/src/schema/samples/v9.json. The seed writes no
+-- openings, cabinets or devices.
+update public.model_object
+set schema_version = 9, data = '{"name":"Floor 1","order":1,"heightToNext":null}'::jsonb
+where type = 'floor' and schema_version = 1;
+
 -- EZD-401 (R23): the generic cabinet line for every seeded company (the migration seeds only companies that
 -- exist when it runs; locally that is none).
 select private.seed_catalog_generic_line(id) from public.tenant;

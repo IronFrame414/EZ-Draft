@@ -30,7 +30,7 @@ import { TRACK as SECURITY_TRACK, readSeen, recordFixTicket, runAudit, unseen } 
 import { effectiveStatuses } from './loop/holds.mjs';
 import { BUILD_FILES } from './loop/build-files.mjs';
 import { runCheck } from './loop/check-run.mjs';
-import { createEvents, failureSummary, msToSecondEnd, oneLine, sameSecondEvents, secondOf } from './loop/failure-lines.mjs';
+import { createEvents, failureSummary, msToSecondEnd, oneLine, sameSecondEvents, secondOf, withoutBlock } from './loop/failure-lines.mjs';
 import { withImportingTests } from './loop/import-graph.mjs';
 import { changedFiles, createSelfRestart, runDryRun } from './loop/self-restart.mjs';
 import { buildOrder, phaseRank } from './loop/order.mjs';
@@ -47,7 +47,8 @@ import { acReviewLines, traceTicket } from './loop/ac-review.mjs';
 import { traceBeforeCheck } from './loop/ac-review.mjs';
 import { prepRowsLine } from './loop/prep-rows.mjs';
 import { checkBackups } from './loop/backup-status.mjs';
-import { advisoryWaits, awaitTurn, endTurn, flushHeld, holdCommit, holding, planHeldFor, takeTurn, turnEnd, turnOf, vaultGit } from './loop/merge-turn.mjs';
+import { advisoryWaits, awaitTurn, endTurn, flushHeld, holdCommit, holding, planHeldFor, takeFirstTurn, takeTurn, turnEnd, turnOf, vaultGit } from './loop/merge-turn.mjs';
+import { createBoard, formGroup, passTurn, runGroup } from './loop/merge-group.mjs';
 import { createAloneNote, interruptedFirst, interruptedPrompt, leftoverGroups, predictWithRetry, psList, recoverAll, resumeFiles, resumeWorktree, STOP_GRACE_MS, stopGroups } from './loop/recovery.mjs';
 import { carriedPrompt, carriesCommits, markCarry, removeWorktree, startWorktree, takeCarry, worktreeFailed, worktreeMade } from './loop/recovery.mjs';
 import { traceDone } from './conventions/ac-trace.mjs';
@@ -92,9 +93,16 @@ const DEFAULTS = {
   // run and fix rounds. Each failed try is assessed with retry_model within assess_timeout_min (scripts/loop/attempts.mjs).
   retry_model: 'claude-fable-5-2',
   assess_timeout_min: 15,
-  // EZD-2060 (overwatch 2026-12-02): a ticket that lost a merge round holds the merge turn for at most this long
+  // EZD-2060 (overwatch 2026-12-02): a ticket that lost a merge round (EZD-2209: or took in develop first) holds the
+  // merge turn for at most this long
   // (scripts/loop/merge-turn.mjs).
   merge_turn_max_min: 60,
+  // EZD-2207 (Josh 2026-12-21): the ticket holding the merge turn takes the reviewed tickets waiting for its turn into
+  // one merge group: one combined full check, then each member lands on develop as its own commit
+  // (scripts/loop/merge-group.mjs). merge_group: false switches it off (each ticket merges alone, as before);
+  // merge_group_max caps the group, holder included.
+  merge_group: true,
+  merge_group_max: 3,
 };
 const SECURITY_PATHS = /(supabase\/migrations|\/server\/|rls|auth|permission|share|price|money|cost|webhook|invite|role)/i;
 
@@ -382,6 +390,8 @@ function checkOnce(cwd, lane = 0) {
   // Past 90 min: SIGTERM, then SIGKILL 10 s later if the check is still running (audit 2026-11-23 W6).
   return runCheck({ cmd: 'node', args: [path.join(ROOT, 'scripts/check.mjs'), cwd], cwd, env: laneEnv(lane, cwd), timeoutMs: 90 * 60000, onSpawn: (p) => track(p, path.basename(cwd), false) })
     .then(({ code, out, timedOut }) => {
+      // EZD-2210: the failing-tests block check.mjs prints is taken out first, so pass, detail and summary read as before.
+      out = withoutBlock(out);
       const pass = code === 0 && /CHECK PASS/.test(out);
       events.note(`lane ${lane} check ended (${path.basename(cwd)}): ${pass ? 'pass' : 'red'}`, new Date(), path.basename(cwd));
       let detail = out.trim();
@@ -618,6 +628,13 @@ function finishTurn(s, why) {
     tail = `; held loop commits: ${f.committed} committed${f.skipped ? `, ${f.skipped} with nothing left to commit` : ''}${f.failed.length ? `, ${f.failed.length} failed (${f.failed[0].err})` : ''}`;
   }
   log(`MERGE TURN of ${e.ticket} ended (${why})${tail}`);
+  // EZD-2209: turns now follow one another under load, so a due advisory check runs here, between two turns (no turn
+  // is held at this moment, so its fix-ticket commit goes straight onto develop), instead of waiting for a gap.
+  try { checkAdvisories(s, cfg()); } catch (err) { log(`advisory check error: ${err?.message || err}`); }
+  // EZD-2207, EZD-2209: whatever ended the turn (merge, requeue, set-aside, time limit), the reviewed tickets waiting
+  // for it form the next group: the oldest takes the turn and takes the others in when it takes in develop.
+  const { next, waiters } = passTurn(s, cfg(), GROUPS, e.ticket);
+  if (next) log(`MERGE TURN ${next}: handed on by ${e.ticket} (${waiters.length} reviewed ticket${waiters.length === 1 ? '' : 's'} wait); it takes the others into a merge group when it takes in develop`);
   saveState(s);
 }
 // Ends a turn whose holder left `running` or that ran past merge_turn_max_min (each main-loop pass and at start).
@@ -625,6 +642,8 @@ function tickTurn(s) {
   const why = turnEnd(s, { maxMin: cfg().merge_turn_max_min });
   if (why) finishTurn(s, why);
 }
+// EZD-2207: the reviewed tickets waiting for a merge turn (this process's coroutines), for merge groups.
+const GROUPS = createBoard();
 const noteHeld = (s) => (h, holder) => { log(`held until ${holder}'s merge turn ends: ${String(h.msg).split('\n')[0]}`); saveState(s); };
 // git for the loop's own vault commits on develop made for `owner`: held back while another ticket holds the turn.
 function loopGit(s, owner) { return vaultGit(s, git, owner, { onHold: noteHeld(s) }); }
@@ -841,7 +860,11 @@ async function doTicket(t, s, lane, kind = 'ticket') {
   for (let round = 0; ; round++) {
     // EZD-2060: while another ticket holds the merge turn this ticket waits here, before the ancestor test and before
     // taking in develop. The wait is not a merge round. Only synchronous steps follow up to the squash.
-    await awaitTurn(s, t.id, { maxMin: cfg().merge_turn_max_min, sleep, log, finish: (why) => finishTurn(s, why) });
+    // EZD-2207: a waiting ticket can be taken into the holder's merge group; once the group lands it, it is merged.
+    await awaitTurn(s, t.id, { maxMin: cfg().merge_turn_max_min, sleep, log, finish: (why) => finishTurn(s, why),
+      onWait: (h) => GROUPS.wait(t.id, h, { branch: `t/${t.id}`, title: t.title, kind, lane, message: mergeMsg(t, buildModel, label, rv) }),
+      hold: () => GROUPS.busy(t.id), done: () => GROUPS.merged(t.id) });
+    if (GROUPS.leave(t.id)?.merged) return 'merged';
     // EZD-2051: the generated wording checklist is develop's alone. The branch's copy is set back to develop's before
     // every ancestor test (synchronous, and a commit on the branch keeps develop an ancestor), so the squash never
     // carries a branch copy of it into develop.
@@ -859,6 +882,19 @@ async function doTicket(t, s, lane, kind = 'ticket') {
     if (round >= c.merge_rounds) { await setAside(s, t, `develop kept moving: ${c.merge_rounds} merge rounds`, '', wt); return 'aside'; }
     // EZD-2060: develop moved during this ticket's re-check (a lost round): it takes the merge turn if free.
     if (takeTurn(s, t.id, round)) { log(`MERGE TURN ${t.id}: lost merge round ${round} (develop moved during its re-check); other tickets wait before taking in develop`); saveState(s); }
+    // EZD-2209: the first take-in of develop takes the turn too when no ticket holds it, so only one merge re-check
+    // runs at a time and tickets reaching the merge step meanwhile wait for it and join its group.
+    if (round === 0 && takeFirstTurn(s, t.id)) { log(`MERGE TURN ${t.id}: first take-in of develop (no ticket held the turn); other tickets wait before taking in develop`); saveState(s); }
+    // EZD-2207: the turn holder takes the reviewed tickets waiting for its turn into one merge group with one combined
+    // check. A dropped group (clash, red check, any failure) goes on below as today, the holder first, no try counted;
+    // develop moving during the combined check costs this one round for the whole group.
+    const group = turnOf(s)?.ticket === t.id ? formGroup(cfg(), t.id, GROUPS.waitersFor(t.id)) : null;
+    if (group) {
+      const g = await mergeGroup(s, t, wt, lane, group, { kind, message: mergeMsg(t, buildModel, label, rv) });
+      if (g.result === 'merged') return 'merged';
+      if (g.result === 'stuck') { await setAside(s, t, 'worktree not back on its branch after a merge group', g.reason, wt); return 'aside'; }
+      if (g.result === 'moved') continue;
+    }
     const m = git(['merge', '-q', '--no-edit', 'develop'], wt);
     if (!m.ok) {
       const all = git(['diff', '--name-only', '--diff-filter=U'], wt).out;
@@ -893,6 +929,17 @@ async function doTicket(t, s, lane, kind = 'ticket') {
       // Just generated from these migrations and committed: equal by construction, no second database reset.
       typesOk = !git(['status', '--porcelain', '--', TYPES_FILE], wt).out;
     }
+    // EZD-2209: tickets that reached the merge step after this holder's take-in (during a conflict fix or the types
+    // regeneration) and before its check starts join its group now; one combined check replaces this one. A ticket
+    // arriving once the check runs waits for the next group. Not after a group already tried this round.
+    const late = !group && turnOf(s)?.ticket === t.id ? formGroup(cfg(), t.id, GROUPS.waitersFor(t.id)) : null;
+    if (late) {
+      log(`MERGE TURN ${t.id}: ${late.slice(1).join(', ')} reached the merge step before its check started; they join its merge group`);
+      const g = await mergeGroup(s, t, wt, lane, late, { kind, message: mergeMsg(t, buildModel, label, rv) });
+      if (g.result === 'merged') return 'merged';
+      if (g.result === 'stuck') { await setAside(s, t, 'worktree not back on its branch after a merge group', g.reason, wt); return 'aside'; }
+      if (g.result === 'moved') continue;
+    }
     ck = await check(wt, lane);
     if (!ck.pass) { await setAside(s, t, 'check red after merging newer develop', ck.detail.slice(-3000), wt, [], ck.summary); return 'aside'; }
   }
@@ -908,7 +955,7 @@ async function doTicket(t, s, lane, kind = 'ticket') {
   if (staged) { return setAside(s, t, 'files are staged in the main checkout; not merging over them', staged, wt).then(() => 'aside'); }
   const sq = git(['merge', '--squash', `t/${t.id}`]);
   if (!sq.ok) { git(['reset', '--merge']); return setAside(s, t, 'squash merge failed', sq.err || sq.out, wt).then(() => 'aside'); }
-  const msg = `feat(${t.id}): ${t.title.slice(0, 90)}\n\nBuild v3 loop: ${buildModel} builder (${label}), ${rv.model} review pass${rv.notes ? ` (${rv.notes.slice(0, 200)})` : ''}.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`;
+  const msg = mergeMsg(t, buildModel, label, rv);
   const cm = git(['commit', '-q', '-m', msg]);
   if (!cm.ok) { git(['reset', '--merge']); await setAside(s, t, 'commit on develop failed', cm.err || cm.out, wt); return 'aside'; }
   const sha = git(['rev-parse', '--short', 'HEAD']).out;
@@ -923,6 +970,50 @@ async function doTicket(t, s, lane, kind = 'ticket') {
   log(`MERGED ${t.id} as ${sha} (lane ${lane})`);
   if (SELF.onMerge(sha, changedFiles(sha, git))) log(`loop change ${sha} merged: no new tickets; restarting once running tickets finish`);
   return 'merged';
+}
+
+// The squash commit message of a ticket on develop.
+function mergeMsg(t, buildModel, label, rv) {
+  return `feat(${t.id}): ${t.title.slice(0, 90)}\n\nBuild v3 loop: ${buildModel} builder (${label}), ${rv.model} review pass${rv.notes ? ` (${rv.notes.slice(0, 200)})` : ''}.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`;
+}
+
+// ---------- merge groups (EZD-2207, scripts/loop/merge-group.mjs) ----------
+// The holder t (in its worktree wt, on its lane) runs one group attempt for `ids` (holder first). The combined check is
+// the same check() a ticket gets, on the holder's lane and heavy-check slot. Returns runGroup's result, or
+// { result: 'stuck' } when the holder's worktree could not be put back on its branch.
+async function mergeGroup(s, t, wt, lane, ids, self) {
+  const holder = { id: t.id, title: t.title, kind: self.kind, lane, branch: `t/${t.id}`, message: self.message };
+  const g = await runGroup({ git, wt, root: ROOT, holder, ids, board: GROUPS, log,
+    regen: () => regenerateTypes(laneRun(wt, lane), wt),
+    check: () => check(wt, lane),
+    ready: groupReady,
+    // One member's records failing never leaves the later members (already on develop) unrecorded.
+    onLanded: (commits) => commits.forEach((c, i) => {
+      try { recordGroupMerge(s, c.id === t.id ? holder : GROUPS.get(c.id), c.sha, t.id, i + 1, commits.length); } catch (e) { log(`${c.id} merge records failed after its merge group landed: ${e?.message || e}`); }
+    }),
+  });
+  if (g.result !== 'merged' && git(['rev-parse', '--abbrev-ref', 'HEAD'], wt).out !== holder.branch) return { result: 'stuck', reason: `${wt} is not on ${holder.branch}` };
+  return g;
+}
+// The squash path's tests before develop takes a commit (synchronous): '' or why not.
+function groupReady() {
+  if (git(['rev-parse', '--abbrev-ref', 'HEAD']).out !== 'develop') return 'main checkout is not on develop';
+  git(['reset', '-q', '--', ...BUILD_FILES]);
+  const staged = git(['diff', '--cached', '--name-only']).out;
+  return staged ? `files are staged in the main checkout (${staged.split('\n').slice(0, 3).join(', ')}); not merging over them` : '';
+}
+// One member's merge records, as the single-ticket merge writes them (synchronous, right after develop took the group).
+function recordGroupMerge(s, m, sha, holderId, n, of) {
+  s.done.push(m.id);
+  s.merged.push({ id: m.id, title: m.title, commit: sha, ts: now(), kind: m.kind || 'ticket', lane: m.lane, group: holderId });
+  s.red_streak = 0; s.push_pending = true;
+  if (s.hold) delete s.hold[m.id];
+  endRun(s, m.id);
+  saveFootprint(m.id, null);
+  saveState(s);
+  cleanupWorktree(m.id, { merged: true });
+  log(`MERGED ${m.id} as ${sha} (lane ${m.lane}, merge group of ${holderId}, ${n} of ${of})`);
+  if (SELF.onMerge(sha, changedFiles(sha, git))) log(`loop change ${sha} merged: no new tickets; restarting once running tickets finish`);
 }
 
 function push(s) {

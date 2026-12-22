@@ -234,3 +234,121 @@ export function msToSecondEnd(at, pad = 100) {
   const ms = new Date(at).getTime();
   return 1000 - (ms % 1000) + pad;
 }
+
+// ---------- the failing tests on the check's own stdout (EZD-2210) ----------
+// A failed GitHub check showed only "FAIL e2e (846s)" and "CHECK FAIL at e2e …; details: …/check-failures.log" in its
+// job log; the failing test was only in the uploaded log bundle. check.mjs now prints, after the step's FAIL line and
+// before its CHECK FAIL line, a block built from the same text it writes to check-failures.log: the failing tests with
+// the first error line of each, or, when no test is named, the step's first failure lines. The block sits between two
+// marker lines, so the build loop takes it out again (withoutBlock) and reads the same summary and detail as before.
+export const BLOCK_MAX_TESTS = 20;
+export const BLOCK_MAX_LINES = 40;
+export const BLOCK_LINE_LEN = 300;
+export const BLOCK_TESTS_HEAD = '== failing tests (full text in check-failures.log) ==';
+export const BLOCK_LINES_HEAD = '== first failure lines, no failing test named (full text in check-failures.log) ==';
+export const BLOCK_END = '== end of failure lines ==';
+
+// Values that look like a key, token, password or connection string are masked; check-failures.log itself has no
+// redaction, so this applies to the printed block only.
+const SECRETS = [
+  [/\b([a-z][\w+.-]*:\/\/)[^\s/:@]+:[^\s/@]+@/gi, '$1[masked]@'],
+  [/\beyJ[\w-]{6,}\.[\w-]{6,}\.[\w-]*/g, '[masked]'],
+  [/\b(?:sk|pk|rk|sbp|sb_secret|sb_publishable|ghp|gho|ghs|ghu|github_pat|xox[abpr])[-_][\w-]{10,}/gi, '[masked]'],
+  [/\b(Bearer|Basic)\s+[\w.~+/=-]{8,}/gi, '$1 [masked]'],
+  [/\b([\w-]*(?:key|token|secret|password|passwd|pwd|credential|apikey|auth)[\w-]*["']?\s*[:=]\s*)(["']?)(?!\[masked\])[^\s"',;)}\]]{4,}\2/gi, '$1[masked]'],
+  [/\b(?=[A-Za-z_+-]*\d)(?=[\d_+-]*[A-Za-z])[A-Za-z0-9_+-]{40,}={0,2}/g, '[masked]'],
+];
+export function maskSecrets(line) {
+  let s = String(line ?? '');
+  for (const [re, to] of SECRETS) s = s.replace(re, to);
+  return s;
+}
+
+const blockLine = (l) => oneLine(maskSecrets(strip(l)), BLOCK_LINE_LEN - 2)
+  // A printed line never reads as the check's own result line (failedStage also reads stdout).
+  .replace(/CHECK (FAIL|PASS)/g, 'check $1');
+
+const isHeader = (l) => /^\s*\d+\) \[[\w-]+\] › /.test(l) || /^\s*FAIL\s+\S/.test(l) || /^\s*(not ok|ok) \d+ - /.test(l);
+const ERR = /\b(\w*Error|\w*Exception|expected|Expected|Timeout|timeout|timed out|exceeded|failed|Failed)\b/;
+// The first error line after line i (a test's header), before the next test's header.
+function errorAfter(lines, i) {
+  for (let j = i + 1; j < Math.min(lines.length, i + 80); j++) {
+    const l = lines[j];
+    if (isHeader(l)) return '';
+    const yaml = /^\s*error:\s*(.*?)\s*$/.exec(l);
+    if (yaml) {
+      const v = yaml[1].replace(/^'(.*)'$/, '$1');
+      if (v && !/^[|>][-+]?$/.test(v)) return v;
+      const next = lines.slice(j + 1, j + 4).find((x) => x.trim());
+      return next ? next.trim() : '';
+    }
+    if (/^\s*(❯|at |location:|stack:|Retry #|[─⎯-]{3,})/.test(l) || /^\s*\d+ \|/.test(l)) continue;
+    if (ERR.test(l)) return l.trim();
+  }
+  return '';
+}
+
+// The header lines a named test (failingTests' form) can come from: the line index of each.
+const norm = (n) => n.replace(/^(\S+?):\d+(?= )/, '$1');
+function headersOf(lines, root) {
+  const out = [];
+  lines.forEach((l, i) => {
+    let m = /^\s*\d+\) /.test(l) && !/Retry #\d/.test(l) && PW.exec(l);
+    if (m) { out.push({ i, match: (n) => norm(n) === norm(pwTest(m)) }); return; }
+    m = /^\s*FAIL\s+(?:\|[^|]+\|\s+)?(\S+\.(?:test|spec)\.[cm]?[jt]sx?) > (.+?)\s*$/.exec(l);
+    if (m) { const key = `${relPath(m[1], root)} ${m[2].split(' > ').pop().trim()}`; out.push({ i, match: (n) => norm(n) === key }); return; }
+    m = /^\s*not ok \d+ - (.+?)\s*$/.exec(l);
+    if (m) { const t = m[1].replace(/\s+#\s+(TODO|SKIP)\b.*$/, ''); out.push({ i, match: (n) => n === t || n.endsWith(` ${t}`) || n.startsWith(`${relPath(t, root)} (whole file`) }); }
+  });
+  return out;
+}
+
+function section(text, name) {
+  const m = new RegExp(`== ${name} ==\\n([\\s\\S]*?)(?:\\n== |$)`).exec(text);
+  return m ? m[1].split('\n') : [];
+}
+
+// The lines check.mjs prints for a failed step, from its check-failures.log text; [] for no text.
+export function failureBlock(failures, root = '') {
+  const text = String(failures ?? '');
+  if (!text.trim()) return [];
+  const lines = text.split('\n').map(strip);
+  const tests = failingTests(text, root);
+  const body = [];
+  let left = 0;
+  const room = BLOCK_MAX_LINES - 3; // the head, the end and the "left out" line
+  if (tests.length) {
+    const heads = headersOf(lines, root);
+    const shown = tests.slice(0, Math.min(BLOCK_MAX_TESTS, room));
+    for (const t of shown) {
+      let err = '';
+      for (const h of heads) { if (h.match(t)) { err = errorAfter(lines, h.i); if (err) break; } }
+      body.push(blockLine(err ? `${t} :: ${err}` : t));
+    }
+    left = tests.length - shown.length;
+    return [BLOCK_TESTS_HEAD, ...body, ...(left ? [`+${left} more failing test${left === 1 ? '' : 's'} left out`] : []), BLOCK_END];
+  }
+  // No test named: the line before "step:" (a DOWN line), the first error line, then the failure lines.
+  const said = (ls) => ls.map((l) => l.trim()).filter((l) => l && !NOISE.test(l));
+  const first = lines[0] && !/^step: /.test(lines[0]) ? [lines[0]] : [];
+  const fe = /^first error:[ \t]*(.+?)\s*$/m.exec(text);
+  let picked = [...new Set(said([...first, ...(fe ? [fe[1]] : []), ...section(text, 'failure lines')]))];
+  if (!picked.length) picked = said([...section(text, 'last lines'), ...section(text, `last ${DB_TAIL_LINES} lines of output`)]).slice(-10);
+  if (!picked.length) return [];
+  const shown = picked.slice(0, room);
+  left = picked.length - shown.length;
+  return [BLOCK_LINES_HEAD, ...shown.map(blockLine), ...(left ? [`+${left} more failure line${left === 1 ? '' : 's'} left out`] : []), BLOCK_END];
+}
+
+// The check's stdout without the block: what the build loop read before EZD-2210.
+export function withoutBlock(out) {
+  const ls = String(out ?? '').split('\n');
+  const kept = [];
+  let inBlock = false;
+  for (const l of ls) {
+    if (!inBlock && (l === BLOCK_TESTS_HEAD || l === BLOCK_LINES_HEAD)) { inBlock = true; continue; }
+    if (inBlock) { if (l === BLOCK_END) inBlock = false; continue; }
+    kept.push(l);
+  }
+  return kept.join('\n');
+}

@@ -22,6 +22,8 @@
 // EZD-718 (09h Revision rules; Q-0200; board S13Sheets "Clouds {n}"): the draft revision's clouds over the drawing
 // (RevisionCloudsLayer), and the bar's Clouds tool: this sheet's clouds, each with Remove cloud (Edit model and the
 // lock; an automatic cloud is hidden for the draft revision, a manual one removed).
+// EZD-3095 (AC-EZD-3095-2): each 3D line drawing on the sheet draws its fitted segments as SVG lines in the dark pen
+// (sheet-viewport-3d.ts), inside its viewport's column; one whose saved view was deleted draws empty.
 import { appNavigate } from '../../lib/nav/app-navigate';
 import {
   useEffect,
@@ -65,6 +67,7 @@ import { useSheetsScreen } from './use-sheets-screen';
 import { detailAt } from './sheet-detail-open';
 import { calloutHref, detailHref } from '../../editor/details/detail-rail';
 import { elevationAt, elevationSectionRequest, type SheetElevation } from './sheet-elevation-section';
+import { VIEW3D_INK, VIEW3D_PEN_IN, type View3dItem } from './sheet-viewport-3d';
 
 // EZD-2035: a press that moves less than this (screen px) before its lift is a click, as the plan tool (EZD-811).
 const SECTION_DRAG_PX = 6;
@@ -101,7 +104,9 @@ function SheetPage({
   svgRef,
   pan,
   clouds,
+  views3d,
 }: {
+  views3d: readonly View3dItem[];
   clouds: readonly SheetCloud[];
   annotations: readonly SheetAnnotation[];
   selected: string | null;
@@ -141,6 +146,23 @@ function SheetPage({
       {drawing !== null ? (
         <g data-testid="sheet-drawing" dangerouslySetInnerHTML={{ __html: drawing }} />
       ) : null}
+      {views3d.map((v) => (
+        <g
+          key={`${v.index}-${v.savedView}`}
+          data-testid="sheet-3d-drawing"
+          data-viewport-index={v.index}
+          data-saved-view={v.savedView}
+          data-missing={v.missing ? '' : undefined}
+          fill="none"
+          stroke={VIEW3D_INK}
+          strokeWidth={VIEW3D_PEN_IN}
+          strokeLinecap="round"
+        >
+          {v.lines.map((l, i) => (
+            <line key={i} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} />
+          ))}
+        </g>
+      ))}
       {sheet.number === COVER_SHEET ? (
         <CoverSheet
           layout={coverLayout({
@@ -491,6 +513,11 @@ export function SheetsCanvas({ screen, canEdit = false }: SheetsCanvasProps): Re
             pan={state.pan}
             annotations={state.annotations}
             clouds={state.kind === 'permit' ? state.revision.clouds : []}
+            views3d={
+              state.views3d !== null && state.views3d.sheet === sheet.number && state.views3d.size === size
+                ? state.views3d.items
+                : []
+            }
             selected={state.selected}
             draft={draft}
             sheet={sheet}

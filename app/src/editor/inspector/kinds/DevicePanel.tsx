@@ -15,6 +15,8 @@
 // Receptacle and In-use cover (shown for Receptacle only), Volts, Output amps, Load management, Holster height";
 // vault/build/assumptions/EZD-671.md Settled wording row): an EV charger's section. Each change is one edit (one undo
 // step); its height is the height note's.
+// EZD-3065 (2.5D build spec "Inspector fields" Device row "Type, height to center, from wall start, circuit";
+// AC-EZD-3065-1..4; vault/build/assumptions/EZD-3065.md): the device's own fields, in device-fields.ts.
 import {
   fanClearanceWarnings,
   formatLength,
@@ -36,6 +38,7 @@ import type { MessageKey } from '../../../server/messages/catalog';
 import { heightNoteEdit, heightNoteView, type HeightNoteEdit } from '../../electrical/height-note';
 import { disconnectChange, type DisconnectPatch } from '../../electrical/disconnect';
 import { evChargerEdit, evChargerView, type EvChargerEdit } from './ev-charger-view';
+import { deviceFieldEdit, deviceFieldsView, type DeviceFieldEdit } from './device-fields';
 import { disconnectView } from './disconnect-view';
 import { servesPick } from '../../electrical/serves-pick';
 import { levelModelObjects } from '../inspector-edits';
@@ -447,6 +450,116 @@ export function EvChargerSection({
   );
 }
 
+const NO_CIRCUIT = '';
+
+/** EZD-3065: Type, Height to center, From wall start and Circuit; nothing when the id names no device. */
+export function DeviceFieldsSection({
+  store,
+  objects,
+  deviceId,
+  canEdit,
+}: {
+  store: Pick<ModelStore, 'getState' | 'applyEdit'>;
+  objects: Objects;
+  deviceId: string;
+  canEdit: boolean;
+}): ReactElement | null {
+  const t = useT();
+  const [refusal, setRefusal] = useState<MessageKey | null>(null);
+  const view = deviceFieldsView(objects, deviceId);
+  if (view === null) return null;
+  const apply = (edit: DeviceFieldEdit): MessageKey | null => {
+    const r = deviceFieldEdit(store.getState().objects, deviceId, edit);
+    if (!r.ok) return r.messageKey;
+    if (r.changes.length > 0) store.applyEdit(r.changes);
+    return null;
+  };
+  const onText = (field: 'heightToCenter' | 'fromWallStart', text: string) =>
+    apply(
+      field === 'heightToCenter' ? { field: 'height', text } : { field: 'fromWallStart', text },
+    );
+  return (
+    <div className={styles.section} data-testid="device-fields">
+      <label className={styles.field}>
+        {t('office.device.fields.type')}
+        <select
+          className={styles.select}
+          data-testid="device-kind"
+          value={view.kind}
+          disabled={!canEdit}
+          onChange={(e) =>
+            setRefusal(apply({ field: 'kind', value: e.target.value as typeof view.kind }))
+          }
+        >
+          {view.types.map((k) => (
+            <option key={k} value={k}>
+              {t(`office.fixtures.detail.${k}` as MessageKey)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {view.height === null && view.fromWallStart === null ? null : (
+        <div className={styles.grid2}>
+          {view.height === null ? null : view.heightReadOnly ? (
+            <div className={styles.field}>
+              {t('office.device.fields.height_to_center')}
+              <span data-testid="device-heightToCenter-readonly">
+                {view.height === '' ? t('office.code.not_set') : view.height}
+              </span>
+            </div>
+          ) : (
+            <TypeText
+              field="heightToCenter"
+              label="office.device.fields.height_to_center"
+              value={view.height}
+              disabled={!canEdit}
+              onText={onText}
+            />
+          )}
+          {view.fromWallStart === null ? null : (
+            <TypeText
+              field="fromWallStart"
+              label="office.device.fields.from_wall_start"
+              value={view.fromWallStart}
+              disabled={!canEdit}
+              onText={onText}
+            />
+          )}
+        </div>
+      )}
+      <label className={styles.field}>
+        {t('office.device.fields.circuit')}
+        <select
+          className={styles.select}
+          data-testid="device-circuit"
+          value={view.circuit ?? NO_CIRCUIT}
+          disabled={!canEdit}
+          onChange={(e) =>
+            setRefusal(
+              apply({
+                field: 'circuit',
+                value: e.target.value === NO_CIRCUIT ? null : e.target.value,
+              }),
+            )
+          }
+        >
+          <option value={NO_CIRCUIT}>{t('office.device.fields.circuit_none')}</option>
+          {view.circuits.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {refusal === null ? null : (
+        <span className={styles.error} role="alert" data-testid="device-fields-error">
+          {t(refusal)}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function DevicePanel({
   store,
   deviceId,
@@ -481,6 +594,8 @@ export function DevicePanel({
     };
   }, [known, loadCatalog]);
   if (note === null) return null;
+  // EZD-3008: a hosted device may not carry attributes.height (the note's Height field).
+  const hosted = (deviceFieldsView(objects, deviceId)?.host ?? null) !== null;
 
   const applyNote = (edit: HeightNoteEdit): MessageKey | null => {
     const r = heightNoteEdit(store.getState().objects, deviceId, edit);
@@ -525,6 +640,7 @@ export function DevicePanel({
         )}
       </div>
       <CeilingFlags objects={objects} id={deviceId} canEdit={canEdit} fanClearance={fanClearance} />
+      <DeviceFieldsSection store={store} objects={objects} deviceId={deviceId} canEdit={canEdit} />
       <DisconnectSection store={store} objects={objects} deviceId={deviceId} canEdit={canEdit} />
       <EvChargerSection store={store} objects={objects} deviceId={deviceId} canEdit={canEdit} />
       {view === null ? null : (
@@ -634,13 +750,16 @@ export function DevicePanel({
             disabled={!canEdit}
             onText={onNoteText}
           />
-          <TypeText
-            field="height"
-            label="office.device.height_note.height"
-            value={note.height}
-            disabled={!canEdit}
-            onText={onNoteText}
-          />
+          {/* EZD-3065: a hosted device's height is Height to center (its host's) or none, not this field. */}
+          {hosted ? null : (
+            <TypeText
+              field="height"
+              label="office.device.height_note.height"
+              value={note.height}
+              disabled={!canEdit}
+              onText={onNoteText}
+            />
+          )}
         </div>
         {noteRefusal === null ? null : (
           <span className={styles.error} role="alert" data-testid="device-height-note-error">

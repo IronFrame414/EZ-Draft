@@ -1419,7 +1419,8 @@ function RunDrawing({
   const { layout } = view;
   const { base, upper, wall, windows, heights } = layout;
   const all = [...base, ...upper];
-  const rightEnd = Math.max(layout.total, ...upper.map((s) => s.x + s.width), 0);
+  // EZD-3012b: a hosted base row with gaps reaches past the run total.
+  const rightEnd = Math.max(layout.total, ...all.map((s) => s.x + s.width), 0);
   const leftEnd = Math.min(0, wall?.from ?? 0, ...windows.map((w) => w.x));
   const farRight = Math.max(rightEnd, wall?.to ?? 0, ...windows.map((w) => w.x + w.width));
   const dimX = farRight + DIM_OFFSET;
@@ -1718,16 +1719,18 @@ function RunDrawing({
             />
           </g>
         ))}
-        {layout.toeKick !== null ? (
+        {/* EZD-3012b: one toe kick per stretch of butted base members, none across a gap. */}
+        {layout.toeKicks.map((k, i) => (
           <rect
-            x={layout.toeKick.x}
-            y={yAt(layout.toeKick.height)}
-            width={layout.toeKick.width}
-            height={layout.toeKick.height}
+            key={`toe-${i}`}
+            x={k.x}
+            y={yAt(k.height)}
+            width={k.width}
+            height={k.height}
             className={styles.toeKick}
             data-testid="cabinet-toe-kick"
           />
-        ) : null}
+        ))}
         {layout.countertops.map((c, i) => (
           <rect
             key={i}

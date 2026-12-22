@@ -8,22 +8,12 @@
 // EZD-1614 (AC-EZD-1614-1 "wall tile is cut around openings in the elevation"; AC-EZD-1614-2): the wall's openings are
 // cut out of that tile, and the 3D scene draws the same pieces (`wallTilePieces3d`).
 import type { CabinetFaceLayout, CabinetRow, ModelObject, Point, TileWallSide } from '../schema';
-import {
-  tileLayoutRegion,
-  tileSpecOf,
-  wallTileLayout,
-  type TileLayoutObject,
-} from '../tile/hosts';
+import { tileLayoutRegion, tileSpecOf, wallTileLayout, type TileLayoutObject } from '../tile/hosts';
 import { COMPARISON_TOLERANCE_IN } from '../tolerance';
 import { tilePieces, type TilePiece, type TilePieces, type TileSpec } from '../tile/layout';
 import { cutTileOpenings, wallTileOpenings, type TileOpening } from '../tile/openings';
-import {
-  cabinetRowMembers,
-  cabinetRunTotal,
-  objectLookup,
-  type CabinetRun,
-  type CabinetRunMember,
-} from './run';
+import { cabinetRunRowPlaces, cabinetRunViews, type CabinetRunViewMember } from './run-view';
+import { cabinetRunTotal, objectLookup, type CabinetRun, type CabinetRunMember } from './run';
 import { dot, sub } from '../vec';
 
 // Board S04's height dimensions: 34 1/2" boxes (S04 Height) under a 36" countertop top, an 18" gap, 30" uppers.
@@ -73,6 +63,10 @@ export type CabinetRunLayout = {
   chain: CabinetChainLink[];
   total: number;
   toeKick: (CabinetSpan & { height: number }) | null;
+  // EZD-3012b: the toe kick under each stretch of base members that butt together, so a gap between hosted cabinets
+  // has none. `toeKick` is their overall extent, first member to last (from the run start, the run total wide, for a
+  // row with no host).
+  toeKicks: (CabinetSpan & { height: number })[];
   countertops: (CabinetSpan & { bottom: number; top: number })[];
   heights: CabinetHeightDim[];
   windows: CabinetWindow[];
@@ -173,13 +167,14 @@ export function cabinetFaces(
   }
 }
 
+// EZD-3012a: each member stands at its own x (cabinetRunRowPlaces): a hosted member at its offset, gaps kept; a member
+// with no host just after the one before it, as before.
 function slotsOf(
-  members: CabinetRunMember[],
+  members: CabinetRunViewMember[],
   row: CabinetRow,
   bottomOf: (m: CabinetRunMember) => number,
 ): CabinetSlot[] {
-  let x = 0;
-  return members.map((m) => {
+  return members.map(({ member: m, x }) => {
     const a = m.data.attributes;
     const bottom = bottomOf(m);
     const top = row === 'base' ? a.height : bottom + a.height;
@@ -203,7 +198,6 @@ function slotsOf(
       top,
       faces,
     };
-    x += a.width;
     return slot;
   });
 }
@@ -230,13 +224,17 @@ export function cabinetRunLayout(
       ? toeKickTrim.data.attributes.height
       : CABINET_DEFAULT_TOE_KICK;
 
-  const baseMembers = cabinetRowMembers(run, 'base', lookup);
-  const base = slotsOf(baseMembers, 'base', () => toeKick);
+  const views = cabinetRunViews(objects, run.data.level);
+  const base = slotsOf(cabinetRunRowPlaces(run, 'base', objects, views), 'base', () => toeKick);
   const counterBase = base.filter((s) => !isTall(s));
   const baseTop = counterBase.reduce((h, s) => Math.max(h, s.top), 0);
   const counterTop = counterBase.length > 0 ? baseTop + CABINET_COUNTERTOP_THICKNESS : 0;
   const upperBottom = (counterBase.length > 0 ? counterTop : 0) + CABINET_BACKSPLASH_GAP;
-  const upper = slotsOf(cabinetRowMembers(run, 'upper', lookup), 'upper', () => upperBottom);
+  const upper = slotsOf(
+    cabinetRunRowPlaces(run, 'upper', objects, views),
+    'upper',
+    () => upperBottom,
+  );
 
   // The countertop covers each stretch of base boxes between tall boxes.
   const countertops: CabinetRunLayout['countertops'] = [];
@@ -248,6 +246,14 @@ export function cabinetRunLayout(
   }
 
   const total = cabinetRunTotal(run, lookup);
+  const toeKicks: CabinetRunLayout['toeKicks'] = [];
+  for (const s of base) {
+    const last = toeKicks[toeKicks.length - 1];
+    if (last !== undefined && Math.abs(last.x + last.width - s.x) < 1e-9) last.width += s.width;
+    else toeKicks.push({ x: s.x, width: s.width, height: toeKick });
+  }
+  const kickFrom = Math.min(...toeKicks.map((k) => k.x));
+  const kickTo = Math.max(...toeKicks.map((k) => k.x + k.width));
   const heights: CabinetHeightDim[] = [];
   if (counterBase.length > 0) heights.push({ kind: 'base', from: 0, to: counterTop });
   if (upper.length > 0) {
@@ -299,7 +305,8 @@ export function cabinetRunLayout(
     upper,
     chain: base.map((s) => ({ id: s.id, x: s.x, width: s.width })),
     total,
-    toeKick: base.length > 0 ? { x: 0, width: total, height: toeKick } : null,
+    toeKick: base.length > 0 ? { x: kickFrom, width: kickTo - kickFrom, height: toeKick } : null,
+    toeKicks,
     countertops,
     heights,
     windows,

@@ -78,6 +78,8 @@ export function UploadFilesDialog({
                 n: (e.entities ?? 0).toLocaleString('en-US'),
                 limit: (e.limit ?? 0).toLocaleString('en-US'),
               })
+            : code === 'ai_key_not_set'
+            ? t('error.layout_ai_key_not_set')
             : code === 'import_failed'
             ? t('office.upload.import_failed')
             : code === 'layers_failed'

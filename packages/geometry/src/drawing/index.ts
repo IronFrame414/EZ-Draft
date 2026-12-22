@@ -24,3 +24,5 @@ export * from './detail-annotations';
 export * from './model-layers';
 // EZD-3074: each plan sheet's visible and dark layers, and the filter that applies them to a drawing list.
 export * from './sheet-layers';
+// EZD-3084: stacked wall-hosted symbols on a sheet, spaced 10" apart with leaders from their true offsets.
+export * from './stacked-symbols';

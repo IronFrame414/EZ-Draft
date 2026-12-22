@@ -32291,6 +32291,129 @@
    "acs_source": "Josh 2026-12-21 (chat: \"put this ticket next in line\")"
   },
   {
+   "id": "EZD-2207",
+   "phase": 10,
+   "title": "Fix: reviewed tickets waiting for the merge turn merge as one checked group instead of one at a time",
+   "depends_raw": "",
+   "spec_ref": "Josh 2026-12-21 (chat, to \"Should I have that ticket filed and put next in line — file it, or not yet?\": \"File it, next in line\"). Evidence, overnight 2026-12-21 00:40Z to 11:06Z on 4 lanes with heavy_slots 2 (vault/build/loop.log): 11 merges in 10.4 hours. Every merge turn ran 34 to 48 minutes (EZD-3004 35, EZD-3150 44, EZD-3005 48, EZD-3151 47, EZD-3006 48); EZD-3095 and EZD-3015 each lost a try inside their turn to an unrelated browser test. The cause is that each ticket takes in develop and runs its own full check, one ticket at a time (scripts/loop.mjs merge rounds near lines 817 to 890, scripts/loop/merge-turn.mjs), while one or two reviewed tickets usually wait behind the holder. Wanted: the holder and the reviewed tickets waiting behind it are combined, checked once, and merged one after another as separate commits. Safeguards stay exactly as they are (scripts/loop/lanes.mjs drift and claims, scripts/loop/merge-files.mjs keepDevelopOwned, orderMigrations, regenerateTypes, settleGeneratedConflicts; merge_rounds and merge_turn_max_min in scripts/loop.mjs; EZD-2060 merge turn, EZD-2204 slot order). Read scripts/loop.mjs (the merge section and awaitTurn), scripts/loop/merge-turn.mjs, scripts/loop/merge-files.mjs, scripts/loop/heavy-lock.mjs and their tests in scripts/loop/__tests__ first. This changes the loop itself: when it merges the loop restarts itself, so running tickets must keep their work across the restart as they do today. The mechanism is the builder's choice.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2207-1",
+    "AC-EZD-2207-2",
+    "AC-EZD-2207-3",
+    "AC-EZD-2207-4",
+    "AC-EZD-2207-5",
+    "AC-EZD-2207-6",
+    "AC-EZD-2207-7",
+    "AC-EZD-2207-8"
+   ],
+   "acs_source": "Josh 2026-12-21 (chat: \"File it, next in line\")"
+  },
+  {
+   "id": "EZD-2208",
+   "phase": 10,
+   "title": "Fix: the resumable-upload storage test runs out its 15 s limit on a busy Mac though Storage answers quickly",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-21 (vault/build/loop.log, vault/plans/EZD-3007.md Attempt 1). EZD-3007 lost try 1 at 11:45Z on lane 3: after merging newer develop, the test stage failed one test of 13,332, app/src/server/storage/storage.db.test.ts:507 \"EZD-132 T13 an interrupted real upload resumes from the stored offset\", which timed out at 15 s (its afterAll hook too). EZD-3007 changes only packages/geometry. The loop's note lists the same test failing on EZD-2032, EZD-2049, EZD-2151, EZD-722 and EZD-738: six tickets. EZD-2071 already changed this test once (it waits for Storage to hold the upload at the stored offset before resuming). Evidence from the lane 3 Storage container log for 11:32Z to 11:46Z: Storage restarted cleanly at 11:32:18Z to 11:32:20Z with the database step, then answered 3,538 requests with none slower than 3 s and no connection errors; the resumable POST and PATCH calls took 4 to 33 ms. So the 15 s went on the test's side of the wire, not in Storage. Load average was 22 to 29 with four lanes running. Rules, as for EZD-2203: wait on the real condition; never loosen or skip an assertion; no retry; no longer timeout. Read app/src/server/storage/storage.db.test.ts (T13 near line 507 and its helpers waitForResumableUploadOffset, caught, startSourceFileUpload), the upload code it calls (uploadFile) and vault/plans/EZD-2071.md if it exists first. Tests use only the local lane stack.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2208-1",
+    "AC-EZD-2208-2",
+    "AC-EZD-2208-3",
+    "AC-EZD-2208-4",
+    "AC-EZD-2208-5"
+   ],
+   "acs_source": "overwatch 2026-12-21 (storage.db.test.ts T13 timed out on a sixth ticket, EZD-3007)"
+  },
+  {
+   "id": "EZD-2209",
+   "phase": 10,
+   "title": "Fix: the first reviewed ticket at the merge step takes the merge turn, so tickets reviewed close together merge as one group",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-21, follow-up to EZD-2207 (requested by the spec session). Evidence in vault/build/loop.log: EZD-3024 passed review at 16:05:25Z and EZD-2208 at 16:21:21Z; each took in develop and ran its own full re-check side by side; EZD-3024 merged at 16:48:22Z; EZD-2208 then failed the ancestor test and logged \"MERGE TURN EZD-2208: lost merge round 1\" at 17:13:16Z, its 50-minute check wasted. No \"waits for\" line and no merge group line was logged. Cause in the merged code: scripts/loop/merge-turn.mjs takeTurn returns false when round < 1, and scripts/loop.mjs forms a group only for the turn holder (formGroup is called when turnOf(s).ticket is the ticket), or after a holder merges with two or more tickets waiting (handOn). A ticket that never loses a round never holds the turn, so tickets reviewed close together never group. merge_group was on (default true; no key in vault/build/config.json) and no fallback was logged. Files: scripts/loop.mjs (merge rounds), scripts/loop/merge-turn.mjs, scripts/loop/merge-group.mjs, scripts/loop/__tests__/. EZD-2207's choices are in vault/build/assumptions/EZD-2207.md. This ticket changes the loop, so the loop restarts itself after it merges.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2209-1",
+    "AC-EZD-2209-2",
+    "AC-EZD-2209-3",
+    "AC-EZD-2209-4",
+    "AC-EZD-2209-5",
+    "AC-EZD-2209-6",
+    "AC-EZD-2209-7"
+   ],
+   "acs_source": "overwatch 2026-12-21 (EZD-3024 and EZD-2208 did not merge as a group)"
+  },
+  {
+   "id": "EZD-2210",
+   "phase": 10,
+   "title": "Fix: a failed check names the failing tests in its own output, so a failed GitHub check can be read from the job log",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-21 (requested by the spec session). A failed GitHub check cannot be diagnosed from its job log: the log shows only \"ok install / ok database / ok build / ok database again / FAIL e2e (846s)\" and \"CHECK FAIL at e2e after 1165s; details: /home/runner/work/EZ-Draft/EZ-Draft/check-failures.log\"; the failing test is only in the uploaded log bundle. Evidence: release PR #102, job \"e2e (devices:4/4)\" failed on 465c8abb, 341bfc80 and 4496e4fa (runs 50839692461, 50850286419, 50864895701) with no test named; \"e2e (devices:3/4)\" failed on 341bfc80 likewise; on 2026-12-20 eight push runs failed in \"e2e (devices:3/4)\" the same way. Files: scripts/check.mjs (the failure branch near the end writes check-failures.log from r.keyLines and r.tail and prints only the CHECK FAIL line; failDown, the Docker and busy-port branches do the same), its helpers under scripts/check/ if any, scripts/loop.mjs check() and whatever parses a check's summary and detail, .github/workflows/ci.yml, scripts/ci/__tests__/ci.test.mjs.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2210-1",
+    "AC-EZD-2210-2",
+    "AC-EZD-2210-3",
+    "AC-EZD-2210-4",
+    "AC-EZD-2210-5",
+    "AC-EZD-2210-6",
+    "AC-EZD-2210-7"
+   ],
+   "acs_source": "overwatch 2026-12-21 (release PR #102 failed three times in e2e devices:4/4 with no test named in the log)"
+  },
+  {
+   "id": "EZD-2211",
+   "phase": 10,
+   "title": "Fix: the 3D line drawing keyboard test fails on every GitHub check run and blocks the release",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-21. Release PR #102 (develop to main) has failed its GitHub check on every commit since EZD-3095 merged (45363e9dd, 2026-12-21 10:42Z): job \"e2e (devices:4/4)\" failed on 465c8abb, 341bfc80, 4496e4fa, 5e2f9d94, da8f6944, e549eb4b, 25109e77 and 3ed13824; every other job passed on the last five. After EZD-2210 the job log of run 50916105126 (3ed13824) names the one failing test: \"e2e/sheet-viewport-3d.spec.ts:48 AC-EZD-3095-4 Add 3D line drawing has a keyboard path; Enter places the drawing on A2.0 [desktop] :: Error: expect(locator).toHaveCount(expected) failed\". In that job the lane database, build and \"database again\" steps passed and the e2e step ran 638 s. The test was added by EZD-3095 and passes in the Mac lanes' checks (EZD-3095 and every ticket merged since passed the full local check). The runner is Linux with Playwright's headless Chromium. Nothing can be released to main until this passes: 10 tickets wait. Files: app/e2e/sheet-viewport-3d.spec.ts, the sheet viewport and 3D line drawing code EZD-3095 added (git show --stat 45363e9dd), app/playwright.config.ts.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2211-1",
+    "AC-EZD-2211-2",
+    "AC-EZD-2211-3",
+    "AC-EZD-2211-4",
+    "AC-EZD-2211-5",
+    "AC-EZD-2211-6"
+   ],
+   "acs_source": "overwatch 2026-12-21 (release PR #102: sheet-viewport-3d.spec.ts:48 fails on every GitHub run)"
+  },
+  {
    "id": "EZD-3001",
    "phase": 59,
    "title": "Sample kitchen fixture model",

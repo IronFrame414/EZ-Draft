@@ -2,6 +2,8 @@
 // "Paste point", "Duplicate", "Clipboard", "Selection after", "Tool active", "Permission", "Keys", "EditUi"; S03
 // Controls; Q-0630 rows 19-21, 36; Q-0640 row 117; Q-0647 (a)): Delete, Copy, Paste, Duplicate, Undo and Redo on
 // the open floor, outside React. Every command is one `applyEdit` (one undo step); the clipboard is in memory only.
+// EZD-3024 (AC-EZD-3024-1, -3): Delete of walls that host openings, cabinets or wall devices asks first with their
+// count (`confirm`); Cancel leaves the model as it is.
 // EZD-233 (S03 Context menu; vault/build/assumptions.md EZD-233): `run` applies one context menu command (Mirror,
 // Align, Group, Ungroup, Set status) built by the lazy context menu module, as one edit, and selects what it says.
 // EZD-6001 (vault/plans/EZD-6001.md D-Wire): "the open floor" is the floor the user chose.
@@ -21,7 +23,14 @@ import type { SelectionController } from '../selection/selection-controller';
 import type { DrawingController, ToolKeyEvent } from '../tools/drawing-controller';
 import { newObjectId } from '../tools/model-changes';
 import { isTypingTarget } from '../typed-entry/typed-entry';
+import type { ConfirmChoice, ConfirmOptions } from '../../components/states/confirm-controller';
+import type { Objects } from '../model/patches';
+import { editMenuModule } from '../shared/edit-menu-module';
 import { copyItems, deleteChanges, pasteChanges, type ClipItem } from './edit-changes';
+
+// EZD-3024 (11 Budgets): the wall delete cascade and its question ride in the edit menu module (as EZD-301's Upload
+// dialog does, so the editor gains no chunk entry), fetched once something is selected.
+const noop = () => {};
 import { createListeners } from '../shared/value-store';
 
 export type EditUi = {
@@ -45,6 +54,8 @@ export type EditDeps = {
   floors?: FloorChoice;
   // EZD-222 (S15d Keyboard shortcuts): the company key map in force; the default map without it.
   keys?: () => ShortcutBindings;
+  // EZD-3024: the page's confirm dialog (components/states/ConfirmProvider); without it Delete does not ask.
+  confirm?: (options: ConfirmOptions) => Promise<ConfirmChoice>;
 };
 
 export type EditController = {
@@ -70,17 +81,17 @@ const NO_UI: EditUi = Object.freeze({
   hasClip: false,
 });
 
+// EZD-3024 (11 Budgets): every field compared by one loop, for room in the editor's first download.
 const sameUi = (a: EditUi, b: EditUi) =>
-  a.canEdit === b.canEdit &&
-  a.canUndo === b.canUndo &&
-  a.canRedo === b.canRedo &&
-  a.hasSelection === b.hasSelection &&
-  a.hasClip === b.hasClip;
+  (Object.keys(NO_UI) as (keyof EditUi)[]).every((k) => a[k] === b[k]);
 
 export function createEditController(deps: EditDeps): EditController {
   const { store, selection, drawing, handle, canEdit } = deps;
   const newId = deps.newId ?? newObjectId;
   const newStatus = deps.newStatus ?? (() => 'existing' as const);
+
+  // The open floor's id among `objects`; null when there is none.
+  const levelOf = (objects: Objects) => openFloorId(objects, chosenFloor(deps.floors));
 
   let disposed = false;
   let clip: readonly ClipItem[] = [];
@@ -107,6 +118,8 @@ export function createEditController(deps: EditDeps): EditController {
     const next = compute();
     if (sameUi(next, ui)) return;
     ui = next;
+    // EZD-3024: fetched once something is selected, so a Delete that asks is not left waiting for it.
+    if (ui.hasSelection) editMenuModule.preload();
     listeners.notify();
   };
 
@@ -153,7 +166,7 @@ export function createEditController(deps: EditDeps): EditController {
   const pasteItems = (items: readonly ClipItem[], at: Point | null) => {
     if (items.length === 0 || at === null) return;
     const { objects, numberHighs } = store.getState();
-    const level = openFloorId(objects, chosenFloor(deps.floors));
+    const level = levelOf(objects);
     if (level === null) return;
     const r = pasteChanges(objects, level, items, at, newId, numberHighs, newStatus());
     if (r.changes.length === 0) return;
@@ -180,9 +193,18 @@ export function createEditController(deps: EditDeps): EditController {
   function deleteSelection(): void {
     run(() => {
       const objects = store.getState().objects;
-      const level = openFloorId(objects, chosenFloor(deps.floors));
+      const level = levelOf(objects);
       if (level === null) return;
-      const changes = deleteChanges(objects, level, selection.getUi().ids, newId, newStatus());
+      const ids = selection.getUi().ids;
+      // EZD-3024: walls that host anything are deleted by the lazy module, which asks first. It starts loading with
+      // the selection; a Delete pressed before it has arrived waits for it and runs again.
+      const m = editMenuModule.peek();
+      if (m === undefined) {
+        editMenuModule.load().then(deleteSelection, noop);
+        return;
+      }
+      if (m.deleteWalls(ids, deps, levelOf, run)) return;
+      const changes = deleteChanges(objects, level, ids, newId, newStatus());
       if (changes.length === 0) return;
       store.applyEdit(changes);
       selection.clear();
@@ -192,7 +214,7 @@ export function createEditController(deps: EditDeps): EditController {
   function copy(): void {
     run(() => {
       const objects = store.getState().objects;
-      const level = openFloorId(objects, chosenFloor(deps.floors));
+      const level = levelOf(objects);
       if (level === null) return;
       const items = copyItems(objects, level, selection.getUi().ids);
       if (items.length > 0) clip = items;
@@ -211,7 +233,7 @@ export function createEditController(deps: EditDeps): EditController {
     run(() => {
       endTool();
       const objects = store.getState().objects;
-      const level = openFloorId(objects, chosenFloor(deps.floors));
+      const level = levelOf(objects);
       if (level === null) return;
       pasteItems(copyItems(objects, level, selection.getUi().ids), viewPoint('view'));
     });
@@ -222,7 +244,7 @@ export function createEditController(deps: EditDeps): EditController {
     run(() => {
       endTool();
       const { objects, numberHighs } = store.getState();
-      const level = openFloorId(objects, chosenFloor(deps.floors));
+      const level = levelOf(objects);
       if (level === null) return;
       const r = build({
         objects,
@@ -247,23 +269,33 @@ export function createEditController(deps: EditDeps): EditController {
     if (disposed || !canEdit || e.defaultPrevented || isTypingTarget(e.target)) return false;
     // EZD-222: Undo, Redo, Copy and Paste keys come from the company key map.
     const command = commandForKey(deps.keys?.() ?? DEFAULT_BINDINGS, e);
+    const del = e.key === 'Delete' || e.key === 'Backspace';
     // EZD-2037 (Q-0916): with Sketch on, Delete removes the selected stroke and Undo takes back the last stroke drawn or
     // deleted (sketches are markup, never in the model's undo); when Sketch has none to take they come here as before.
     if (
       deps.drawing?.getUi().tool === 'sketch' &&
-      (command === 'undo' || e.key === 'Delete' || e.key === 'Backspace') &&
+      (command === 'undo' || del) &&
       deps.drawing.keyDown?.(e) === true
     )
       return true;
-    if (command === 'undo' || command === 'redo' || command === 'copy' || command === 'paste') {
-      if (command === 'undo') undo();
-      else if (command === 'redo') redo();
-      else if (command === 'copy') copy();
-      else paste('cursor');
+    // EZD-3024 (11 Budgets): each command named once, for room in the editor's first download.
+    const act =
+      command === 'undo'
+        ? undo
+        : command === 'redo'
+          ? redo
+          : command === 'copy'
+            ? copy
+            : command === 'paste'
+              ? () => paste('cursor')
+              : null;
+    if (act !== null) {
+      act();
       return true;
     }
     if (e.ctrlKey || e.metaKey) return false;
-    if ((e.key === 'Delete' || e.key === 'Backspace') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    // EZD-3024 (11 Budgets): Ctrl and Cmd have returned above, so only Alt is left to check.
+    if (del && !e.altKey) {
       deleteSelection();
       return true;
     }

@@ -1,12 +1,19 @@
 // EZD-217 K1-K8 (vault/plans/EZD-217.md section 3 K1-K4, section 4; Decided "Keys", "Permission", "EditUi",
 // "Paste point", "Duplicate", "Selection after", "Tool active", "Clipboard"; AC-EZD-217-1 to -4, -7, -9 to -11, -13
 // to -15). A real model store; the selection, the handle and the drawing controller are fakes.
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { editMenuModule } from '../shared/edit-menu-module';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import { createModelStore } from '../model/model-store';
 import type { ToolKeyEvent } from '../tools/drawing-controller';
 import { createEditController, type EditDeps } from './edit-controller';
 import { ROOM, idSeq, p, uid, dataOf } from './test-utils/fixtures';
+
+// EZD-3024: Delete waits for the edit menu module (the wall cascade) until it has loaded; the editor fetches it once
+// something is selected. It is loaded before these tests, which select before the controller exists.
+beforeAll(async () => {
+  await editMenuModule.load();
+});
 
 const VIEW = { x: -48, y: 144, ppi: 8 / 3 };
 

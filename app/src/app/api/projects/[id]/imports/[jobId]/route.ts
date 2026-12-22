@@ -12,7 +12,11 @@
 // EZD-916 (Q-0323 "EZD-132 keeps See company costs on supplier files and order reports"): the review of an import
 // that read an order report shows the report's own lines, so GET and PATCH also need See company costs on the
 // project then (403 permission_denied), checked after the import is found (GET) and before any save (PATCH).
+// EZD-3152 (AC-EZD-3152-1..3): a layout import's corrections are fixes too: a typed wall length { lengthIn, text }
+// (a wall length, more than 0 and at most 2,400 in.) and an opening's kind { kind }; a deleted wall or opening is the
+// decision rejected. save_import_review checks the item is one of the import's.
 import { z } from 'zod';
+import { SKETCH_OPENING_KINDS, SKETCH_TEXT_MAX } from '../../../../../../lib/sketch/sketch-read';
 import { createSessionClient } from '../../../../../../server/auth/supabase-server';
 import { endedSessionResponse } from '../../../../../../server/auth/ended-session';
 import { reportRouteFailure } from '../../../../../../server/errors/route-failure';
@@ -108,6 +112,14 @@ const fixSchema = z.union([
       pitchPer12: z.number().finite().min(0).max(MAX_PITCH),
     })
     .strict(),
+  // EZD-3152: a layout wall's typed length and a layout opening's kind.
+  z
+    .object({
+      lengthIn: z.number().finite().positive().max(2400),
+      text: z.string().min(1).max(SKETCH_TEXT_MAX),
+    })
+    .strict(),
+  z.object({ kind: z.enum(SKETCH_OPENING_KINDS) }).strict(),
 ]);
 const bodySchema = z
   .object({

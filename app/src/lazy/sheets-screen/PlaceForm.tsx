@@ -4,6 +4,8 @@
 // elevation / detail marker naming any sheet of the set)"): the small form a press on the sheet opens with Text,
 // Keynote or Callout, at the press. Place adds the note there; Cancel or Escape closes it. A note takes the characters
 // the sheet prints (TEXT_CHARS); a keynote is one line.
+// EZD-3095 (AC-EZD-3095-2, -4): View3dPlaceForm, the viewport tool's Add 3D line drawing form: a saved 3D view picker
+// (focused when it opens), Place and Cancel; Enter places, Escape cancels, as the note form.
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import {
   CALLOUT_KINDS,
@@ -152,6 +154,100 @@ export function PlaceForm({
           {t('office.sheets.place.cancel')}
         </button>
         <button type="submit" className={styles.placeOk} data-testid="sheet-place-ok" disabled={!ready}>
+          {t('office.sheets.place.ok')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function View3dPlaceForm({
+  status,
+  views,
+  onPlace,
+  onCancel,
+}: {
+  status: 'idle' | 'loading' | 'ready' | 'failed';
+  views: readonly { id: string; name: string }[];
+  onPlace: (savedView: string) => void;
+  onCancel: () => void;
+}): ReactElement {
+  const t = useT();
+  const [picked, setPicked] = useState<string | null>(null);
+  const pick = useRef<HTMLSelectElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const chosen = picked !== null && views.some((v) => v.id === picked) ? picked : (views[0]?.id ?? null);
+  const ready = status === 'ready' && chosen !== null;
+  useEffect(() => {
+    (ready ? pick.current : cancel.current)?.focus();
+  }, [ready]);
+  const note =
+    status === 'failed'
+      ? t('office.sheets.place.view3d_failed')
+      : status !== 'ready'
+        ? t('office.sheets.place.view3d_loading')
+        : views.length === 0
+          ? t('office.sheets.place.view3d_none')
+          : null;
+  return (
+    <form
+      className={`${styles.placeForm} ${styles.place3d}`}
+      data-testid="sheet-place-3d-form"
+      aria-label={t('office.sheets.place.view3d')}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (ready) onPlace(chosen);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          onCancel();
+        }
+      }}
+    >
+      <p className={styles.placeTitle}>{t('office.sheets.place.view3d')}</p>
+      {ready ? (
+        <label className={styles.viewportField}>
+          <span>{t('office.sheets.viewport.saved_view')}</span>
+          <select
+            ref={pick}
+            value={chosen}
+            data-testid="sheet-place-3d-view"
+            onChange={(e) => setPicked(e.target.value)}
+            onKeyDown={(e) => {
+              // EZD-2211: Enter on a closed picker submits the form only in Chromium on a Mac; on Linux and Windows
+              // it opens the list instead, so Enter is taken here (once: no popup, no second native submit).
+              if (e.key !== 'Enter' || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.nativeEvent.isComposing)
+                return;
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }}
+          >
+            {views.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {note !== null ? (
+        <p className={styles.note} role="status" data-testid="sheet-place-3d-note">
+          {note}
+        </p>
+      ) : null}
+      <div className={styles.placeActions}>
+        <button
+          ref={cancel}
+          type="button"
+          className={styles.placeCancel}
+          data-testid="sheet-place-3d-cancel"
+          onClick={onCancel}
+        >
+          {t('office.sheets.place.cancel')}
+        </button>
+        <button type="submit" className={styles.placeOk} data-testid="sheet-place-3d-ok" disabled={!ready}>
           {t('office.sheets.place.ok')}
         </button>
       </div>

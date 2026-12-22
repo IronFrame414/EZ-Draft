@@ -117,9 +117,9 @@ describe('EZD-401 GET /api/catalog', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toBe('no-store');
     const items = json.items as Item[];
-    expect(items.length).toBe(43);
+    expect(items.length).toBe(146); // EZD-3031: 145 Generic (42 R23 + 103 standard configurations) + 1
     const generic = items.filter((i) => i.category === 'cabinets' && i.line === 'Generic');
-    expect(generic.length).toBe(42);
+    expect(generic.length).toBe(145);
     const tile = items.filter((i) => i.category === 'tile');
     expect(tile.map((i) => i.name)).toEqual(['Subway 3x6']);
     expect(items.find((i) => i.model === 'SB36')).toMatchObject({

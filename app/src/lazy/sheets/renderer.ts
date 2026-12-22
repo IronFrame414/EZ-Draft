@@ -24,7 +24,7 @@
 // EZD-810 (AC-EZD-810-1): on a details sheet the placed details are one more job (`details`), whatever its viewports.
 // EZD-1119 (AC-EZD-1119-1): R1.0 and its continuations are one job (`finishRenders`): the finish schedule rows and the
 // client-ready renders the Sheets screen read, with their signed links (lib/sheets/renders-sheet.ts).
-import type { SheetSize, SheetSvg, StoredObject } from '@ezdraft/geometry';
+import type { SheetArea, SheetSize, SheetSvg, StoredObject } from '@ezdraft/geometry';
 import type { FinishScheduleRow } from '../../lib/sheets/finish-schedule';
 import { isFinishRendersSheet, type SheetRender } from '../../lib/sheets/renders-sheet';
 import { isCountertopSheet } from '../../lib/sheets/sheet-set';
@@ -220,6 +220,27 @@ function* storedOf(objects: Objects): Iterable<StoredObject> {
   for (const [id, v] of objects) yield { id, type: v.type, schema_version: v.schemaVersion, data: v.data };
 }
 
+// The area the sheet's viewports share: the drawing area, or the part of it above A4.0's cabinet schedule (EZD-707),
+// an RCP sheet's fixture schedule (EZD-708a) or a tile sheet's tiled wall elevations (EZD-738).
+// EZD-3095: one function, so a 3D line drawing (sheets-screen/sheet-viewport-3d.ts) takes the same column.
+export function sheetViewportArea(request: SheetRenderRequest): SheetArea {
+  const table = sheetTableJobInput(request);
+  const fixtures = sheetFixturesJobInput(request);
+  const tile = tileSheetOf(request);
+  return table !== null && request.sheet !== undefined && schedulePage(request.sheet) === 0
+    ? schedulePlan(request.size, table.table.rows.length).elevations
+    : fixtures !== null
+      ? fixtureTablePlan(request.size, fixtures.fixtures.rows.length).drawing
+      : tile !== null
+        ? tileSheetPlan(request.size, tile.faces).drawing
+        : sheetDrawingArea(request.size);
+}
+
+// Each viewport's column of that area, in list order.
+export function sheetViewportAreas(request: SheetRenderRequest): SheetArea[] {
+  return viewportAreas(sheetViewportArea(request), request.viewports.length);
+}
+
 // The jobs' inputs, one per plan or elevation viewport: every stored object (the worker keeps those on the floor and in the view)
 // and where the viewport goes. Empty when the model has no floor.
 export function sheetJobInputs(request: SheetRenderRequest): SheetJobInput[] {
@@ -227,24 +248,11 @@ export function sheetJobInputs(request: SheetRenderRequest): SheetJobInput[] {
   const objects: StoredObject[] = [];
   for (const [id, v] of request.objects)
     objects.push({ id, type: v.type, schema_version: v.schemaVersion, data: v.data });
-  // EZD-707: on A4.0 the viewports stand above the cabinet schedule table.
-  const table = sheetTableJobInput(request);
-  // EZD-708a: on an RCP sheet the viewports stand above the fixture schedule.
-  const fixtures = sheetFixturesJobInput(request);
   const rcp = isRcpSheet(request.sheet);
   const electrical = isElectricalSheet(request.sheet);
   // EZD-738: a plumbing or mechanical layout sheet, and a tile sheet's plans above its tiled wall elevations.
   const trade = tradeLayoutFloor(request.sheet, listFloors(request.objects).length)?.trade;
-  const tile = tileSheetOf(request);
-  const area =
-    table !== null && request.sheet !== undefined && schedulePage(request.sheet) === 0
-      ? schedulePlan(request.size, table.table.rows.length).elevations
-      : fixtures !== null
-        ? fixtureTablePlan(request.size, fixtures.fixtures.rows.length).drawing
-        : tile !== null
-          ? tileSheetPlan(request.size, tile.faces).drawing
-          : sheetDrawingArea(request.size);
-  const areas = viewportAreas(area, request.viewports.length);
+  const areas = sheetViewportAreas(request);
   const out: SheetJobInput[] = [];
   request.viewports.forEach((vp, i) => {
     if (vp.kind !== 'plan' && vp.kind !== 'elevation') return;

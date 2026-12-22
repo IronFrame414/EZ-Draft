@@ -14,6 +14,14 @@
 // EZD-314 (S02 States Loading "progress with item count so far", Error "Retry"; Validation "Bearing walls detected
 // or marked: flagged"): while detecting, detectedCount is the items of the files already read (each file is one
 // session, written as it is read); a wall item keeps its bearing flag; retryImport runs retry_import.
+// EZD-3152 (decision "Spec Q3. Layout import"; AC-EZD-3152-1..3): a layout session (source kind layout, a plan image
+// read by the sketch read) is not a list of detected items to accept: its items and saved corrections (deleted walls
+// and openings, typed wall lengths, opening kinds) come back as `layout`, with a short-lived link to the plan image,
+// and the page solves the layout from them (lib/imports/layout-review.ts). `items` stays empty for it.
+// EZD-3155 (decision "Spec Q3. Layout import"; AC-EZD-3155-1, -2): a failed layout import says why (failedCode): the
+// read answered unreadable (sketch_unreadable), the AI provider was busy or did not answer (ai_unavailable: rate
+// limit, timeout, provider down; Retry reads it again), or no AI key is set (ai_key_not_set). Its failed file is the
+// plan image.
 import { z } from 'zod';
 import { effectiveValue } from '../../lib/defaults/values';
 import {
@@ -27,6 +35,14 @@ import {
 } from '../../lib/imports/review';
 import { parseFix, type ItemFix, type ReviewChange } from '../../lib/imports/review-fix';
 import { reviewTolerance } from '../../lib/imports/review-conflicts';
+import {
+  parseLayoutFix,
+  parseLayoutItem,
+  type LayoutChange,
+  type LayoutCorrection,
+  type LayoutItem,
+  type LayoutReviewData,
+} from '../../lib/imports/layout-review';
 import type { Json } from '../db/database.types';
 import { loadTenantDefaults } from '../defaults/defaults';
 import { signedDownloadUrl, StorageError, type DbClient } from '../storage/objects';
@@ -67,7 +83,20 @@ export type ImportReviewView = {
   detectedCount: number;
   /** EZD-1702: the failed file had more DXF entities than the company allows (its count and the limit). */
   entityLimit?: { entities: number; limit: number };
+  /** EZD-3152: the layout read from a plan image, with its saved corrections (a layout import only). */
+  layout?: LayoutReviewData;
+  /** EZD-3155: why a layout import failed (a failed layout import only). */
+  failedCode?: LayoutFailedCode;
 };
+
+export type LayoutFailedCode = 'sketch_unreadable' | 'ai_unavailable' | 'ai_key_not_set';
+
+// EZD-3155: the job or session error codes a layout import shows its own state for (server/ai/errors.ts).
+const AI_UNAVAILABLE = new Set(['ai_rate_limited', 'ai_provider_timeout', 'ai_provider_unavailable']);
+function layoutFailedCode(error: string | null): LayoutFailedCode | null {
+  if (error === 'sketch_unreadable' || error === 'ai_key_not_set') return error;
+  return error !== null && AI_UNAVAILABLE.has(error) ? 'ai_unavailable' : null;
+}
 
 const pt = z.object({ x: z.number(), y: z.number() });
 const confidence = z.number().min(0).max(100);
@@ -198,7 +227,7 @@ export async function readImportReview(
 ): Promise<ImportReviewView | null> {
   const job = await client
     .from('job')
-    .select('id, project_id, kind, status, payload')
+    .select('id, project_id, kind, status, payload, error')
     .eq('id', jobId)
     .eq('project_id', projectId)
     .eq('kind', 'import')
@@ -236,6 +265,8 @@ export async function readImportReview(
     detectedCount: 0,
   };
   const firstScan = ordered.find((f) => f.kind === 'polycam_dxf')?.name ?? null;
+  // EZD-3155: a layout import (a plan image read for a layout) names its plan image when it fails.
+  const planImage = ordered.find((f) => f.kind === 'plan_image')?.name ?? null;
 
   if (job.data.status === 'queued' || job.data.status === 'running') {
     // EZD-314: the job writes one session per file as it reads it, so the files read so far give the count.
@@ -260,12 +291,20 @@ export async function readImportReview(
     };
   }
   if (job.data.status === 'failed') {
-    return { ...base, status: 'failed', failedFile: firstScan, items: [], meshUrl: null };
+    const code = planImage === null ? null : layoutFailedCode(job.data.error);
+    return {
+      ...base,
+      status: 'failed',
+      failedFile: firstScan ?? planImage,
+      items: [],
+      meshUrl: null,
+      ...(code ? { failedCode: code } : {}),
+    };
   }
 
   const sessions = await client
     .from('import_session')
-    .select('id, source_file_id, status, items, mode, created_at, error, summary')
+    .select('id, source_file_id, source_kind, status, items, mode, created_at, error, summary')
     .eq('job_id', jobId)
     .eq('project_id', projectId)
     .order('created_at', { ascending: true });
@@ -281,6 +320,7 @@ export async function readImportReview(
       (failed.source_file_id === null ? undefined : files.get(failed.source_file_id.toLowerCase()))?.name ??
       firstScan;
     const entityLimit = entityLimitOf(failed.error, failed.summary);
+    const code = failed.source_kind === 'layout' ? layoutFailedCode(failed.error) : null;
     return {
       ...base,
       status: 'failed',
@@ -288,6 +328,7 @@ export async function readImportReview(
       items: [],
       meshUrl: null,
       ...(entityLimit ? { entityLimit } : {}),
+      ...(code ? { failedCode: code } : {}),
     };
   }
   if (sessions.data.some((s) => s.status === 'detecting')) {
@@ -305,8 +346,18 @@ export async function readImportReview(
   }
 
   const items: ReviewItem[] = [];
+  const layoutList: LayoutItem[] = [];
+  let layoutFile: string | null = null;
   for (const s of sessions.data) {
     const list = Array.isArray(s.items) ? s.items : [];
+    if (s.source_kind === 'layout') {
+      layoutFile ??= s.source_file_id;
+      for (const raw of list) {
+        const parsed = parseLayoutItem(raw);
+        if (parsed) layoutList.push(parsed);
+      }
+      continue;
+    }
     for (const raw of list) {
       const parsed = itemSchema.safeParse(raw);
       if (parsed.success) items.push(parsed.data);
@@ -320,9 +371,18 @@ export async function readImportReview(
     .eq('project_id', projectId);
   if (saved.error) throw saved.error;
   const byId = new Map(items.map((i) => [i.id, i] as const));
+  const layoutById = new Map(layoutList.map((i) => [i.id, i] as const));
   const decisions: Record<string, Decision> = {};
   const fixes: Record<string, ItemFix> = {};
+  const corrections: Record<string, LayoutCorrection> = {};
   for (const row of saved.data) {
+    const layoutItem = layoutById.get(row.item_id);
+    if (layoutItem) {
+      const fix = row.fix === null ? null : parseLayoutFix(layoutItem, row.fix);
+      const deleted = row.decision === 'rejected';
+      if (deleted || fix) corrections[layoutItem.id] = { deleted, fix };
+      continue;
+    }
     const item = byId.get(row.item_id);
     if (!item) continue;
     if (row.decision === 'accepted' || row.decision === 'rejected')
@@ -343,7 +403,31 @@ export async function readImportReview(
       if (!(e instanceof StorageError)) throw e;
     }
   }
-  return { ...base, status: 'ready', failedFile: null, items, meshUrl, decisions, fixes, mode };
+  let layout: LayoutReviewData | undefined;
+  if (layoutFile !== null) {
+    const image = files.get(layoutFile.toLowerCase());
+    let imageUrl: string | null = null;
+    if (image?.uploaded) {
+      try {
+        imageUrl = await signedDownloadUrl(client, { bucket: 'sources', path: image.storagePath });
+      } catch (e) {
+        // A missing or refused image only hides the picture; the walls are still drawn and listed.
+        if (!(e instanceof StorageError)) throw e;
+      }
+    }
+    layout = { items: layoutList, corrections, imageUrl };
+  }
+  return {
+    ...base,
+    status: 'ready',
+    failedFile: null,
+    items,
+    meshUrl,
+    decisions,
+    fixes,
+    mode,
+    ...(layout ? { layout } : {}),
+  };
 }
 
 export type SaveReviewResult = 'saved' | 'locked' | 'closed';
@@ -364,7 +448,15 @@ export async function saveImportReview(
   client: DbClient,
   projectId: string,
   jobId: string,
-  batch: { mode: ReviewMode | null; changes: readonly ReviewChange[] },
+  batch: {
+    mode: ReviewMode | null;
+    // EZD-3152: a layout import's corrections carry their own fixes.
+    changes: readonly {
+      item_id: string;
+      decision: Decision | null;
+      fix: ReviewChange['fix'] | LayoutChange['fix'];
+    }[];
+  },
 ): Promise<SaveReviewResult> {
   const { data, error } = await client.rpc('save_import_review', {
     p_project: projectId,

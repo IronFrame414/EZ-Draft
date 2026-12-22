@@ -48,6 +48,11 @@
 // (`review`).
 // EZD-810 (AC-EZD-810-1): a sheet a detail is placed on (A5.0, A5.1 ...) draws its details through the renderer's
 // details job, and the permit set takes A5.0's continuation sheets the placed details name (lib/sheets/detail-series.ts).
+// EZD-3095 (spec additions 2026-12-19-model-2-5d-build-spec.md "Export"; AC-EZD-3095-2, -3): a sheet's '3d' viewports
+// draw the hidden-line drawing of their saved 3D view (sheet-viewport-3d.ts), worked out on the same watch while the
+// screen is shown and again when the model changes; only the viewport and its view reference are stored. The saved
+// views are read (GET /api/projects/[id]/camera-views) the first time a 3D viewport is shown or Add 3D line drawing is
+// pressed, and again on each showing after that. place3d() adds one through editViewport, one undo step.
 import {
   parseStoredObject,
   type CalloutKind,
@@ -160,6 +165,15 @@ import {
   type ApplianceDefaultsSource,
 } from '../../lib/appliance-ratings/defaults-source';
 import { createCatalogSpecs } from '../../lib/catalog/catalog-specs';
+import { new3dViewport } from '../../lib/sheets/viewport';
+import {
+  createHiddenLineRunner,
+  readSavedViews,
+  sheet3dDrawings,
+  type RunHiddenLine,
+  type SavedViewRef,
+  type View3dItem,
+} from './sheet-viewport-3d';
 
 // EZD-717: where the Issue button is. `blocked` carries the checklist gates the server named.
 export type IssueRun =
@@ -279,6 +293,11 @@ export type SheetsScreenState = {
   // viewport tool comes into view and takes the focus on each press.
   canEditTitleBlock: boolean;
   viewportCalls: number;
+  // EZD-3095: the open sheet's 3D line drawings (in memory only), for the sheet and size they were drawn for; the
+  // project's saved 3D views; and whether the Add 3D line drawing form is open.
+  views3d: { sheet: string; size: SheetSize; items: View3dItem[] } | null;
+  savedViews: { status: 'idle' | 'loading' | 'ready' | 'failed'; views: SavedViewRef[] };
+  place3d: boolean;
 };
 
 // EZD-704: what the sheet rail places; the id, the sheet and the keynote or callout number are the store's.
@@ -380,6 +399,8 @@ export type SheetsScreenDeps = {
   applianceDefaults?: ApplianceDefaultsSource;
   // EZD-1119: the clock R1's signed render links are timed by (ms).
   now?: () => number;
+  // EZD-3095: runs one hidden-line job; by default on the hidden-line worker.
+  runHiddenLine?: RunHiddenLine;
 };
 
 // EZD-1119: how long a signed render link lasts (server/storage/objects.ts SIGNED_DOWNLOAD_SECONDS, 900 s).
@@ -433,6 +454,12 @@ export type SheetsScreen = {
   // again at the new size (continuation sheets, the drawing). False when nothing was changed, or 11x17 on the permit set.
   setSheetSize(size: SheetSize): boolean;
   startViewportTool(): void;
+  // EZD-3095: Add 3D line drawing opens its form (and reads the saved views); Cancel closes it; Place adds the saved
+  // view's drawing to the open sheet as one viewport (Edit model, plus the lock, is the caller's check). False when
+  // nothing was placed.
+  startPlace3d(): void;
+  cancelPlace3d(): void;
+  place3d(savedView: string): boolean;
   // One note on the open sheet; false when nothing was placed.
   placeAnnotation(input: AnnotationInput): boolean;
   removeAnnotation(id: string): boolean;
@@ -453,6 +480,7 @@ export type SheetsScreen = {
 };
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
+type SavedViewsList = SheetsScreenState['savedViews'];
 
 export function createSheetsScreen(
   projectId: string,
@@ -496,6 +524,9 @@ export function createSheetsScreen(
     revision: NO_REVISION,
     canEditTitleBlock: false,
     viewportCalls: 0,
+    views3d: null,
+    savedViews: { status: 'idle', views: [] },
+    place3d: false,
   };
   const listeners = new Set<() => void>();
   const update = (next: Partial<SheetsScreenState>) => {
@@ -633,6 +664,92 @@ export function createSheetsScreen(
   } | null = null;
   // EZD-1975: the latest model found to draw the same as `drawn.objects`, so it is compared once.
   let same: Objects | null = null;
+  // EZD-3095: the 3D drawings' runner (made on the first job), and what they were last asked for.
+  let hiddenLine: { run: RunHiddenLine; dispose(): void } | null = null;
+  const run3d: RunHiddenLine = (input) => {
+    if (deps.runHiddenLine !== undefined) return deps.runHiddenLine(input);
+    hiddenLine ??= createHiddenLineRunner();
+    return hiddenLine.run(input);
+  };
+  let asked3d: { objects: Objects; sheet: string; size: SheetSize; vps: string; views: SavedViewsList } | null = null;
+  let busy3d = false;
+  let viewsRead = 0;
+  const loadSavedViews = async () => {
+    const n = ++viewsRead;
+    if (state.savedViews.status !== 'ready') update({ savedViews: { ...state.savedViews, status: 'loading' } });
+    let views: SavedViewRef[] | null = null;
+    try {
+      const res = await fetchFn(`/api/projects/${encodeURIComponent(projectId)}/camera-views`, { cache: 'no-store' });
+      views = res.ok ? readSavedViews(await res.json()) : null;
+    } catch {
+      views = null;
+    }
+    if (n !== viewsRead || disposed) return;
+    if (views === null) {
+      if (state.savedViews.status !== 'ready') update({ savedViews: { status: 'failed', views: [] } });
+    } else if (state.savedViews.status !== 'ready' || JSON.stringify(views) !== JSON.stringify(state.savedViews.views))
+      update({ savedViews: { status: 'ready', views } });
+    refresh();
+  };
+  const refresh3d = () => {
+    if (!shown || source === null || state.load !== 'ready') return;
+    const set = setOf(state.kind);
+    const sheet = state.open;
+    const has3d = state.viewports.some((v) => v.kind === '3d');
+    if (set === null || sheet === null || !has3d) {
+      asked3d = null;
+      if (state.views3d !== null) update({ views3d: null });
+      return;
+    }
+    if (state.savedViews.status === 'idle') {
+      void loadSavedViews();
+      return;
+    }
+    if (state.savedViews.status === 'loading' || busy3d) return;
+    const now = {
+      objects: source.getState().objects,
+      sheet,
+      size: set.size,
+      vps: vpKey,
+      views: state.savedViews,
+    };
+    if (
+      asked3d !== null &&
+      asked3d.sheet === now.sheet &&
+      asked3d.size === now.size &&
+      asked3d.vps === now.vps &&
+      asked3d.views === now.views &&
+      (asked3d.objects === now.objects || sameDrawing(asked3d.objects, now.objects))
+    )
+      return;
+    asked3d = now;
+    busy3d = true;
+    const viewports = state.viewports;
+    void sheetsRenderer
+      .load()
+      .then((m) =>
+        sheet3dDrawings({
+          objects: now.objects,
+          areas: m.sheetViewportAreas({ objects: now.objects, size: now.size, viewports, sheet: now.sheet }),
+          viewports,
+      views: now.views.views,
+          known: now.views.status === 'ready',
+          run: run3d,
+        }),
+      )
+      .then(
+      (items) => {
+        busy3d = false;
+        if (disposed) return;
+        if (asked3d === now) update({ views3d: { sheet: now.sheet, size: now.size, items } });
+        refresh();
+      },
+      () => {
+        busy3d = false;
+        if (asked3d === now) asked3d = null;
+      },
+    );
+  };
 
   // EZD-2176: the company's abbreviations (GET /api/projects/[id]/notes `abbreviations`); none until loaded.
   let abbreviations: readonly Abbreviation[] = [];
@@ -1194,6 +1311,7 @@ export function createSheetsScreen(
     if (shown) refreshViewports();
     if (shown) refreshAnnotations();
     refreshRevision();
+    refresh3d();
     if (busy || !shown || source === null || state.load !== 'ready') return;
     const set = setOf(state.kind);
     const sheet = set?.sheets.find((s) => s.number === state.open) ?? null;
@@ -1369,6 +1487,8 @@ export function createSheetsScreen(
       if (shown && state.load === 'ready') void reloadIssue();
       // EZD-1119: renders marked client-ready elsewhere, and fresh links, are read again on each return.
       if (shown) finishAsked = null;
+      // EZD-3095: views saved or deleted on the 3D tab meanwhile.
+      if (shown && state.savedViews.status !== 'idle') void loadSavedViews();
       refresh();
     },
     editViewport(change) {
@@ -1472,6 +1592,20 @@ export function createSheetsScreen(
     },
     startViewportTool() {
       update({ viewportCalls: state.viewportCalls + 1 });
+    },
+    startPlace3d() {
+      if (!state.place3d) update({ place3d: true });
+      if (state.savedViews.status !== 'loading') void loadSavedViews();
+    },
+    cancelPlace3d() {
+      if (state.place3d) update({ place3d: false });
+    },
+    place3d(savedView) {
+      const sheet = state.open;
+      if (sheet === null || !state.savedViews.views.some((v) => v.id === savedView)) return false;
+      const placed = screen.editViewport({ kind: 'add', viewport: new3dViewport(sheet, savedView) });
+      if (placed && state.place3d) update({ place3d: false });
+      return placed;
     },
     placeAnnotation(input) {
       const set = setOf(state.kind);
@@ -1591,6 +1725,8 @@ export function createSheetsScreen(
       const r = renderer;
       renderer = null;
       void r?.then((x) => x.dispose(), () => {});
+      hiddenLine?.dispose();
+      hiddenLine = null;
     },
   };
   return screen;

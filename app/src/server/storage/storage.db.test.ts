@@ -28,6 +28,7 @@ import {
   waitForStorageReady,
 } from '../../../test-harness/storage/storage-state';
 import { recordSignedAsks, signedLinkSpan, spanFitsAsk } from '../../../test-harness/storage/signed-links';
+import { stepTimer } from '../../../test-harness/storage/step-timer';
 import { SOURCE_FILE_KINDS, type SourceFileKind } from '../../lib/storage/source-file-kinds';
 import { uploadFile, UploadError } from '../../lib/storage/upload';
 import {
@@ -504,8 +505,16 @@ describe('EZD-132 file storage', () => {
     expect(await later.text()).toContain('InvalidJWT');
   }, 15_000);
 
-  it('EZD-132 T13 an interrupted real upload resumes from the stored offset', async () => {
-    const { sourceFile, upload } = await startSourceFileUpload(db(sA), startInput(a));
+  it('EZD-132 T13 an interrupted real upload resumes from the stored offset', async ({ onTestFailed }) => {
+    // EZD-2208 (AC-EZD-2208-1): each step is timed, and a failure (the 15 s limit included) prints the steps with
+    // their milliseconds and the step still running, so a timeout on a busy lane names the step that held it.
+    const steps = stepTimer();
+    onTestFailed(() => {
+      console.error(`EZD-2208 T13 failed; its steps: ${steps.report()}`);
+    });
+    const { sourceFile, upload } = await steps.step('start', () =>
+      startSourceFileUpload(db(sA), startInput(a)),
+    );
     objects.push({ bucket: 'sources', path: sourceFile.storagePath });
 
     let patches = 0;
@@ -514,14 +523,16 @@ describe('EZD-132 file storage', () => {
         init?.method ?? (input instanceof Request ? input.method : 'GET')
       ).toUpperCase();
       if (method === 'PATCH' && ++patches === 2) throw new TypeError('fetch failed');
-      return fetch(input, init);
+      return steps.step(`interrupted upload ${method}`, () => fetch(input, init));
     }) as typeof fetch;
-    const err = await caught(
-      uploadFile(upload, new Blob([X]), {
-        contentType: PDF,
-        retryDelaysMs: [],
-        fetchImpl: failing,
-      }),
+    const err = await steps.step('interrupted upload', () =>
+      caught(
+        uploadFile(upload, new Blob([X]), {
+          contentType: PDF,
+          retryDelaysMs: [],
+          fetchImpl: failing,
+        }),
+      ),
     );
     expect(err).toBeInstanceOf(UploadError);
     const e = err as UploadError;
@@ -532,13 +543,15 @@ describe('EZD-132 file storage', () => {
     // EZD-2071 (AC-EZD-2071-2): the resume starts once Storage itself holds the upload at the stored offset and
     // answers for it, and it runs with no retry. Before, uploadFile's own retries (fixed waits of 0, 1, 3 and 5 s)
     // took a refused HEAD or PATCH here; they could not pass the two-call check below, only use up the 15 s limit.
-    await waitForResumableUploadOffset(e.resumeUrl ?? '', upload.token, CHUNK, { withinMs: 5000 });
+    await steps.step('wait for stored offset', () =>
+      waitForResumableUploadOffset(e.resumeUrl ?? '', upload.token, CHUNK, { withinMs: 5000 }),
+    );
 
     const calls: Array<{ method: string; bytes: number; offset: string | null }> = [];
     const recording = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const req = new Request(input, init);
       const bytes = (await req.clone().arrayBuffer()).byteLength;
-      const res = await fetch(req);
+      const res = await steps.step(`resume ${req.method.toUpperCase()}`, () => fetch(req));
       calls.push({
         method: req.method.toUpperCase(),
         bytes,
@@ -546,17 +559,21 @@ describe('EZD-132 file storage', () => {
       });
       return res;
     }) as typeof fetch;
-    await uploadFile(upload, new Blob([X]), {
-      contentType: PDF,
-      resumeUrl: e.resumeUrl ?? undefined,
-      retryDelaysMs: [],
-      fetchImpl: recording,
-    });
+    await steps.step('resume', () =>
+      uploadFile(upload, new Blob([X]), {
+        contentType: PDF,
+        resumeUrl: e.resumeUrl ?? undefined,
+        retryDelaysMs: [],
+        fetchImpl: recording,
+      }),
+    );
     expect(calls.map((c) => c.method)).toEqual(['HEAD', 'PATCH']);
     expect(calls[0].offset).toBe(String(CHUNK));
     expect(calls[1].bytes).toBe(TAIL);
 
-    const back = await readObject(db(sA), sourcesTarget(sourceFile.storagePath));
+    const back = await steps.step('read back', () =>
+      readObject(db(sA), sourcesTarget(sourceFile.storagePath)),
+    );
     expect(back).not.toBeNull();
     expect(sha(back ?? new Uint8Array())).toBe(sha(X));
   });

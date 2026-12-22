@@ -1035,7 +1035,26 @@
     "EZD-3022",
     "EZD-3151",
     "EZD-3006",
-    "EZD-3010"
+    "EZD-3010",
+    "EZD-3095",
+    "EZD-3152",
+    "EZD-2207",
+    "EZD-3007",
+    "EZD-3024",
+    "EZD-2208",
+    "EZD-3015",
+    "EZD-3012a",
+    "EZD-3014a",
+    "EZD-2209",
+    "EZD-3084",
+    "EZD-3011",
+    "EZD-2210",
+    "EZD-3012b",
+    "EZD-3155",
+    "EZD-3065",
+    "EZD-2211",
+    "EZD-3096",
+    "EZD-3031"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6697,6 +6716,164 @@
       "ts": "2026-12-21T09:20:52Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-3095",
+      "title": "Place a 3D line drawing on a sheet",
+      "commit": "45363e9dd",
+      "ts": "2026-12-21T10:42:16Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3152",
+      "title": "Review the detected layout: confirm, correct, and see what could not be resolved",
+      "commit": "e71a083b8",
+      "ts": "2026-12-21T13:04:05Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2207",
+      "title": "Fix: reviewed tickets waiting for the merge turn merge as one checked group instead of one at a time",
+      "commit": "abc98ce6b",
+      "ts": "2026-12-21T14:39:14Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3007",
+      "title": "Island and peninsula runs: base height, overhang, attached wall, cabinet position and rotation",
+      "commit": "180e4d054",
+      "ts": "2026-12-21T15:55:05Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-3024",
+      "title": "Deleting a wall deletes what it hosts, after a warning with the count",
+      "commit": "12bce79ca",
+      "ts": "2026-12-21T16:48:15Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-2208",
+      "title": "Fix: the resumable-upload storage test runs out its 15 s limit on a busy Mac though Storage answers quickly",
+      "commit": "ae93edd5e",
+      "ts": "2026-12-21T18:04:00Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3015",
+      "title": "Wall frame functions: direction, inside normal, inside length, offset from wall start",
+      "commit": "11629c5dd",
+      "ts": "2026-12-21T18:50:06Z",
+      "kind": "ticket",
+      "lane": 4
+    },
+    {
+      "id": "EZD-3012a",
+      "title": "Run view from hosted cabinets, read by the cabinet elevation layout",
+      "commit": "da8f69445",
+      "ts": "2026-12-21T19:43:53Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-3014a",
+      "title": "Reseed database seed and bootstrap projects in the new model shapes",
+      "commit": "84c61acb8",
+      "ts": "2026-12-21T20:20:04Z",
+      "kind": "ticket",
+      "lane": 3,
+      "group": "EZD-3014a"
+    },
+    {
+      "id": "EZD-2209",
+      "title": "Fix: the first reviewed ticket at the merge step takes the merge turn, so tickets reviewed close together merge as one group",
+      "commit": "6a273452e",
+      "ts": "2026-12-21T20:20:14Z",
+      "kind": "ticket",
+      "lane": 1,
+      "group": "EZD-3014a"
+    },
+    {
+      "id": "EZD-3084",
+      "title": "Stacked symbols: 10\" spacing and leaders",
+      "commit": "25109e777",
+      "ts": "2026-12-21T22:04:45Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-3011",
+      "title": "Room line object for open plans",
+      "commit": "511ff3698",
+      "ts": "2026-12-21T22:36:09Z",
+      "kind": "ticket",
+      "lane": 1,
+      "group": "EZD-3011"
+    },
+    {
+      "id": "EZD-2210",
+      "title": "Fix: a failed check names the failing tests in its own output, so a failed GitHub check can be read from the job log",
+      "commit": "ac47eba27",
+      "ts": "2026-12-21T22:36:13Z",
+      "kind": "ticket",
+      "lane": 3,
+      "group": "EZD-3011"
+    },
+    {
+      "id": "EZD-3012b",
+      "title": "Cabinet run screen, countertops, takeoff and code checks read the run view",
+      "commit": "fc7303b07",
+      "ts": "2026-12-21T23:38:53Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-3155",
+      "title": "Layout import states: unreadable drawing, missing dimensions, no AI key, cost line",
+      "commit": "a11c8132b",
+      "ts": "2026-12-22T00:46:39Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3065",
+      "title": "Device inspector: type, height to center, from wall start, circuit",
+      "commit": "c3989fa45",
+      "ts": "2026-12-22T01:20:30Z",
+      "kind": "ticket",
+      "lane": 3,
+      "group": "EZD-3065"
+    },
+    {
+      "id": "EZD-2211",
+      "title": "Fix: the 3D line drawing keyboard test fails on every GitHub check run and blocks the release",
+      "commit": "f43daf4f1",
+      "ts": "2026-12-22T01:20:34Z",
+      "kind": "ticket",
+      "lane": 4,
+      "group": "EZD-3065"
+    },
+    {
+      "id": "EZD-3096",
+      "title": "3D line drawing exports to PDF as vector lines",
+      "commit": "85a786e8a",
+      "ts": "2026-12-22T03:42:39Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-3031",
+      "title": "Seed: standard cabinet configurations with editable sizes",
+      "commit": "14b0f701e",
+      "ts": "2026-12-22T04:24:31Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -6880,7 +7057,12 @@
     "EZD-3042": 1,
     "EZD-3092": 1,
     "EZD-3004": 1,
-    "EZD-3095": 1
+    "EZD-3095": 1,
+    "EZD-3015": 1,
+    "EZD-3007": 1,
+    "EZD-3024": 1,
+    "EZD-3017": 1,
+    "EZD-3154": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -7790,60 +7972,77 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-3015": {
+      "ts": "2026-12-21T09:56:33Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
+    },
+    "EZD-3007": {
+      "ts": "2026-12-21T11:45:04Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
+    },
+    "EZD-3024": {
+      "ts": "2026-12-21T11:49:15Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
+    },
+    "EZD-3017": {
+      "ts": "2026-12-22T01:52:22Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
+    },
+    "EZD-3154": {
+      "ts": "2026-12-22T02:36:47Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-3015": {
-      "lane": 3,
-      "title": "Wall frame functions: direction, inside normal, inside length, offset from wall start",
-      "started": "2026-12-21T07:15:27Z",
-      "develop": "2733a5160",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 4027,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 55291,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 55315,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
-    "EZD-3095": {
-      "lane": 1,
-      "title": "Place a 3D line drawing on a sheet",
-      "started": "2026-12-21T07:50:38Z",
-      "develop": "6f6db4d0c",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 83013,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
-    "EZD-3152": {
+    "EZD-3013": {
       "lane": 2,
-      "title": "Review the detected layout: confirm, correct, and see what could not be resolved",
-      "started": "2026-12-21T08:43:08Z",
-      "develop": "63781c9d5",
+      "title": "Plan point built from hosted devices, so electrical tools, circuits and wire keep working",
+      "started": "2026-12-22T01:53:56Z",
+      "develop": "49a33acbf",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 63166,
+          "pgid": 28833,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 7623,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3154": {
+      "lane": 1,
+      "title": "Detection on a to-scale scan",
+      "started": "2026-12-22T02:38:06Z",
+      "develop": "3333d7d0a",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 70444,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 44608,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-21T07:14:46Z",
+  "advisories_checked_at": "2026-12-22T02:37:30Z",
   "hold": {},
-  "perf_trend_at": "2026-12-21T00:37:05Z",
+  "perf_trend_at": "2026-12-22T00:46:49Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
@@ -8252,7 +8451,7 @@
       "by": "josh"
     }
   ],
-  "backups_checked_at": "2026-12-20T23:01:57Z",
+  "backups_checked_at": "2026-12-21T23:02:23Z",
   "interrupted": {},
   "carried": {}
 }

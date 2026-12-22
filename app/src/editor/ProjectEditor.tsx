@@ -131,7 +131,7 @@ export function ProjectEditor({
   const t = useT();
   // EZD-1913b: what the plan's features share for this page (the plan's surface first, EZD-502). EZD-505: made before
   // the session, which selection reads. EZD-1913c: the header tab chosen starts at the page's.
-  const [page] = useState(() => createFeaturePage(props.initialView));
+  const [page] = useState(() => createFeaturePage(props.initialView, props.initialTool));
   const [canvasFailed, setCanvasFailed] = useState(false);
   const [canvasAttempt, setCanvasAttempt] = useState(0);
   // EZD-1401 (11 Offline): this page's copy of the open project's data, and the header icon's state.

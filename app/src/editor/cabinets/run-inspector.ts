@@ -6,12 +6,11 @@
 import {
   CABINET_BASE_DEPTH,
   CURRENT_SCHEMA_VERSION,
-  cabinetRowMembers,
-  objectLookup,
   type CabinetRunMember,
   type ModelObject,
   type Point,
 } from '@ezdraft/geometry';
+import { cabinetRunRowMembers, cabinetRunViews } from '@ezdraft/geometry/cabinets';
 import type { Change } from '../model/patches';
 import { sameId } from '../shared/ids';
 import type { CabinetView } from './cabinet-view';
@@ -49,11 +48,12 @@ function shared(values: readonly (string | null)[]): RunSelection {
   return { kind: 'one', value: set[0]! };
 }
 
+// EZD-3012b: both rows as the run view places them, each in x order (a hosted member at its offset).
 function members(view: CabinetView, objects: readonly ModelObject[]): CabinetRunMember[] {
-  const lookup = objectLookup(objects);
+  const views = cabinetRunViews(objects, view.run.data.level);
   return [
-    ...cabinetRowMembers(view.run, 'base', lookup),
-    ...cabinetRowMembers(view.run, 'upper', lookup),
+    ...cabinetRunRowMembers(view.run, 'base', objects, views),
+    ...cabinetRunRowMembers(view.run, 'upper', objects, views),
   ];
 }
 
@@ -68,22 +68,26 @@ function inside(p: Point, outline: readonly Point[]): boolean {
   return hit;
 }
 
-// The countertop pieces over the run: pieces on the run's floor whose outline holds the middle of the run's base row,
-// half a base depth off the run line on either side (a piece has no link to its run; assumptions.md EZD-419).
+// The countertop pieces over the run: pieces on the run's floor whose outline holds the middle of one of the run's
+// countertop stretches (the base row's middle when it has none), half a base depth off the run line on either side
+// (a piece has no link to its run; assumptions.md EZD-419). EZD-3012b: a hosted row with a gap has one stretch, and
+// so one piece, on each side of the gap; the pieces come in model order.
 export function runCountertops(
   view: CabinetView,
   objects: readonly ModelObject[],
 ): Extract<ModelObject, { type: 'countertop_piece' }>[] {
   const { start, axis } = view.run.data.geometry;
-  const mid = {
-    x: start.x + axis.x * (view.summary.total / 2),
-    y: start.y + axis.y * (view.summary.total / 2),
-  };
+  const stretches = view.layout.countertops;
+  const middles =
+    stretches.length === 0 ? [view.summary.total / 2] : stretches.map((c) => c.x + c.width / 2);
   const off = CABINET_BASE_DEPTH / 2;
-  const points = [
-    { x: mid.x - axis.y * off, y: mid.y + axis.x * off },
-    { x: mid.x + axis.y * off, y: mid.y - axis.x * off },
-  ];
+  const points = middles.flatMap((u) => {
+    const mid = { x: start.x + axis.x * u, y: start.y + axis.y * u };
+    return [
+      { x: mid.x - axis.y * off, y: mid.y + axis.x * off },
+      { x: mid.x + axis.y * off, y: mid.y - axis.x * off },
+    ];
+  });
   const level = view.run.data.level;
   return objects.filter(
     (o): o is Extract<ModelObject, { type: 'countertop_piece' }> =>
@@ -97,7 +101,7 @@ export function runInspectorView(
   view: CabinetView,
   objects: readonly ModelObject[],
 ): RunInspectorView {
-  const base = cabinetRowMembers(view.run, 'base', objectLookup(objects));
+  const base = cabinetRunRowMembers(view.run, 'base', objects);
   const panels = base.filter((m) => m.type === 'cabinet_panel');
   const tops = runCountertops(view, objects);
   return {
