@@ -167,3 +167,71 @@ test('the loop starts the trend on a free lane once a day and keeps it out of th
   assert.match(src, /runPerfTrend\(/);
   assert.match(src, /s\.running\[PERF_TREND_ID\]/);
 });
+
+// EZD-2218: since EZD-1701 (2026-12-08) the default perf config has `{benchmark}` editor rows. The trend passes no
+// --benchmark-project, and the perf check threw a TypeError (fillUrl(null)) before it wrote its results; node exits 1
+// on an uncaught error, the same code as a run with a failed row, so the trend logged only "wrote no history line".
+// This test runs the repo's real perf CLI with its real default config, as the trend does, pointed at a closed port
+// (--base-url) so no server or browser starts: the run must still write exactly one history line.
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+
+test('EZD-2218: the real perf check with the default config and no benchmark project writes one history line', { timeout: 120000 }, async () => {
+  const h = harness();
+  const { runCheck } = await import('../check-run.mjs');
+  const real = async (o) => {
+    if (!o.args.includes('--out')) return { code: 0, out: '', timedOut: false };
+    // The trend's own CLI path, pointed at this checkout (the stub worktree has no files) and a closed port.
+    const args = [path.join(REPO, 'scripts/perf/run.mjs'), ...o.args.slice(1), '--base-url', 'http://127.0.0.1:1'];
+    return runCheck({ ...o, args, cwd: REPO, env: { ...process.env, ...o.env } });
+  };
+  try {
+    const r = await runPerfTrend({ ...h.opts, run: real });
+    assert.equal(r.ok, true, h.logs.join('\n'));
+    const hist = readFileSync(path.join(h.root, 'perf-results/history.jsonl'), 'utf8').trim().split('\n');
+    assert.equal(hist.length, 1, 'exactly one history line');
+    const entry = JSON.parse(hist[0]);
+    assert.equal(entry.error, 'base_url_unreachable', 'the run error is recorded as it happened, no values made up');
+    assert.match(h.logs[0], /^perf trend recorded for develop /);
+  } finally { h.done(); }
+});
+
+test('EZD-2218: a perf check that exits 1 without writing names the measuring step and quotes its error', async () => {
+  const h = harness();
+  const crash = async (o) => o.args.includes('--out')
+    ? { code: 1, out: "file:///x/check.mjs:151\nTypeError: Cannot read properties of null (reading 'includes')\n    at fillUrl (file:///x/check.mjs:151:33)\n\nNode.js v22.23.3\n", timedOut: false }
+    : { code: 0, out: '', timedOut: false };
+  try {
+    const r = await runPerfTrend({ ...h.opts, run: crash });
+    assert.equal(r.ok, false);
+    assert.match(h.logs[0], /^perf trend not recorded: the measuring step \(perf check, exit 1\) stopped before it wrote any results/);
+    assert.match(h.logs[0], /TypeError: Cannot read properties of null \(reading 'includes'\)/);
+  } finally { h.done(); }
+});
+
+test('EZD-2218: an older history line left last is not taken for this run; the line says when that one is from', async () => {
+  const h = harness();
+  const old = { ...results(400000), runAt: '2026-12-08T13:11:23.465Z' };
+  mkdirSync(path.join(h.root, 'perf-results'), { recursive: true });
+  appendFileSync(path.join(h.root, 'perf-results/history.jsonl'), JSON.stringify(old) + '\n');
+  const quiet = async (o) => ({ code: o.args.includes('--out') ? 1 : 0, out: 'PERF FAIL', timedOut: false });
+  try {
+    const r = await runPerfTrend({ ...h.opts, run: quiet });
+    assert.equal(r.ok, false);
+    assert.match(h.logs[0], /measuring step \(perf check, exit 1\) stopped before it wrote this run's history line \(the last one is from 2026-12-08T13:11:23\.465Z\)/);
+  } finally { h.done(); }
+});
+
+test('EZD-2218: an unreadable last history line names the write step', async () => {
+  const h = harness();
+  const bad = async (o) => {
+    if (!o.args.includes('--out')) return { code: 0, out: '', timedOut: false };
+    mkdirSync(path.join(h.root, 'perf-results'), { recursive: true });
+    appendFileSync(path.join(h.root, 'perf-results/history.jsonl'), '{"schema":1,"runAt":\n');
+    return { code: 0, out: 'PERF PASS', timedOut: false };
+  };
+  try {
+    const r = await runPerfTrend({ ...h.opts, run: bad });
+    assert.equal(r.ok, false);
+    assert.match(h.logs[0], /^perf trend not recorded: the write step left a last history line that is not readable/);
+  } finally { h.done(); }
+});
