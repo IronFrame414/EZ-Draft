@@ -1096,7 +1096,8 @@
     "EZD-3099",
     "EZD-3125",
     "EZD-3034",
-    "EZD-3100"
+    "EZD-3100",
+    "EZD-3126"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7261,11 +7262,19 @@
       "ts": "2026-12-23T18:40:38Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3126",
+      "title": "Color selections",
+      "commit": "3af4b3bd3",
+      "ts": "2026-12-23T19:26:06Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8423,18 +8432,53 @@
         {
           "pgid": 16206,
           "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 68477,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 60189,
+          "boot": "2026-12-18T14:23:06Z"
         }
-      ]
+      ],
+      "merge_turn_taken": true
     },
-    "EZD-3126": {
-      "lane": 3,
-      "title": "Color selections",
-      "started": "2026-12-23T17:21:31Z",
-      "develop": "4f1392080",
+    "EZD-3101": {
+      "lane": 2,
+      "title": "Countertop length and area with overhang",
+      "started": "2026-12-23T18:40:48Z",
+      "develop": "8e8dcc770",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 16530,
+          "pgid": 66985,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3135a": {
+      "lane": 4,
+      "title": "Surface approval: table, frozen surfaces on a send, and the client and member functions",
+      "started": "2026-12-23T18:40:50Z",
+      "develop": "8e8dcc770",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 66987,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3127": {
+      "lane": 3,
+      "title": "Product images at real size, from an uploaded photo",
+      "started": "2026-12-23T19:26:17Z",
+      "develop": "3af4b3bd3",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 73092,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
@@ -8853,5 +8897,33 @@
   ],
   "backups_checked_at": "2026-12-22T23:02:43Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-3036",
+    "since": "2026-12-23T19:26:06Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(build): EZD-3126 merged",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-3126",
+        "ts": "2026-12-23T19:26:14Z"
+      },
+      {
+        "msg": "docs(build): assumptions index after EZD-3126",
+        "files": [
+          "vault/build/assumptions.md",
+          "vault/build/wording-for-josh.md"
+        ],
+        "owner": "EZD-3126",
+        "ts": "2026-12-23T19:26:15Z"
+      }
+    ],
+    "handed": true
+  }
 }
