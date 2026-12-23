@@ -3,7 +3,7 @@
 // is computed only inside `get`, cached by the objects and lists its compute read, and recomputed only when one of
 // those changed. Pure TypeScript: no DOM, no Node API.
 import type { ModelObject } from '../schema';
-import { roomAreaSqFt } from '../rooms/area';
+import { roomAreaSqFt, roomAreaTenthsSqFt } from '../rooms/area';
 
 export type DerivedObjectType = Exclude<ModelObject['type'], 'floor'>;
 export type ObjectOf<T extends DerivedObjectType> = Extract<ModelObject, { type: T }>;
@@ -124,5 +124,14 @@ export const ROOM_AREA: DerivedDef<number | null> = {
   compute(read, key) {
     const o = read.object(key);
     return o !== null && o.type === 'room' ? roomAreaSqFt(o.data.geometry.boundary) : null;
+  },
+};
+
+// EZD-3026: the area of a room in square feet to one decimal, as its label shows it; null for anything else.
+export const ROOM_AREA_TENTHS: DerivedDef<number | null> = {
+  name: 'room-area-tenths',
+  compute(read, key) {
+    const o = read.object(key);
+    return o !== null && o.type === 'room' ? roomAreaTenthsSqFt(o.data.geometry.boundary) : null;
   },
 };

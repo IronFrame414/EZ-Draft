@@ -5,7 +5,13 @@
 import type { Point } from '../schema';
 import { COMPARISON_TOLERANCE_IN, pointsEqual } from '../tolerance';
 import { findWallJoins } from '../walls/joins';
-import { wallFaceLines, wallLength, type WallLine, type WallObject } from '../walls/wall';
+import {
+  DEFAULT_WALL_HEIGHT_IN,
+  wallFaceLines,
+  wallLength,
+  type WallLine,
+  type WallObject,
+} from '../walls/wall';
 import { outlineAreaSqIn, pointInRing, ringSignedAreaSqIn } from './area';
 import { cross, dot, sub } from '../vec';
 
@@ -105,9 +111,45 @@ function joinHole(ring: Point[], hole: Point[], m: number): Point[] | null {
   return [...ring.slice(0, best + 1), ...spliced, ...ring.slice(best + 1)];
 }
 
-export function findRoomOutlines(walls: readonly WallObject[], level: string): RoomOutline[] {
+// EZD-3026 (2.5D build spec "Rooms and areas": "Open plans: a room boundary can be closed with a non-wall room line
+// the user draws"): a room line as the outline graph reads it, on one level from start to end.
+export type RoomLineEdge = {
+  id: string;
+  data: { geometry: { start: Point; end: Point }; level: string };
+};
+
+// A room line as an edge of no thickness: its face lines are its own line, so an outline runs along it. It is never a
+// wall: its id is kept out of `wallIds`.
+function roomLineEdge(line: RoomLineEdge): WallObject {
+  return {
+    id: line.id,
+    type: 'wall',
+    data: {
+      geometry: { start: copy(line.data.geometry.start), end: copy(line.data.geometry.end) },
+      status: 'existing',
+      level: line.data.level,
+      attributes: {
+        thickness: 0,
+        thicknessSide: 'center',
+        height: DEFAULT_WALL_HEIGHT_IN,
+        topCutToCeiling: false,
+        bearing: false,
+        layers: [],
+      },
+    },
+  };
+}
+
+// Demo walls count toward the loop like any other wall (2.5D build spec "Rooms and areas"); room lines (EZD-3026)
+// are edges too.
+export function findRoomOutlines(
+  walls: readonly WallObject[],
+  level: string,
+  roomLines: readonly RoomLineEdge[] = [],
+): RoomOutline[] {
   const lvl = level.toLowerCase();
-  const levelWalls = walls.filter(
+  const lineEdges = roomLines.map(roomLineEdge);
+  const levelWalls = [...walls, ...lineEdges].filter(
     (w) =>
       w.data.level.toLowerCase() === lvl && wallLength(w.data.geometry) > COMPARISON_TOLERANCE_IN,
   );

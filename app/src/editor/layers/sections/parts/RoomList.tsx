@@ -41,7 +41,7 @@ export function RoomList({
             >
               <span className={styles.roomName}>{row.name}</span>
               <span className={styles.area}>
-                {t('office.left_panel.area', { area: row.areaSqFt })}
+                {t('office.left_panel.area', { area: row.areaText })}
               </span>
             </button>
             {selected && children !== undefined ? children(row) : null}

@@ -344,6 +344,19 @@ export function roomFinishTakeoff(
       (o.data.attributes.kind === 'door' || o.data.attributes.kind === 'window'),
   );
   const rooms = objects.filter((o): o is Room => o.type === 'room' && notDemo(o));
+  // EZD-3026: a room line closes a room but is not a wall, so an outline edge along one takes no base trim.
+  const roomLines = objects.filter(
+    (o): o is Extract<ModelObject, { type: 'room_line' }> => o.type === 'room_line',
+  );
+  const alongRoomLine = (r: Room, e: RoomEdge) => {
+    if (e.face !== null) return false;
+    const mid = { x: (e.a.x + e.b.x) / 2, y: (e.a.y + e.b.y) / 2 };
+    return roomLines.some(
+      (l) =>
+        same(l.data.level, r.data.level) &&
+        onSegment(mid, l.data.geometry.start, l.data.geometry.end),
+    );
+  };
   const layouts = objects.filter((o): o is TileLayout => o.type === 'tile_layout' && counted(o));
   const showers = objects.filter((o): o is TileShower => o.type === 'tile_shower' && counted(o));
   const footprints = [
@@ -608,6 +621,7 @@ export function roomFinishTakeoff(
       const base = new Map<null, Acc>();
       addTo(base, null, 0, [r.id]);
       for (const e of edges(r)) {
+        if (alongRoomLine(r, e)) continue;
         addTo(base, null, e.length, []);
         for (const o of e.openings) {
           if (o.data.attributes.kind === 'door')

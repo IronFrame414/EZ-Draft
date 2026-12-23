@@ -34,26 +34,26 @@ describe('EZD-235 model derived', () => {
   test("EZD-235 M1 done when: moving the east wall recomputes the east room's area only", () => {
     const { store, d, list } = setup();
     const first = list();
-    expect(d.stats().computes).toEqual({ 'room-area': 2 });
-    expect(label(first, WEST_ROOM)).toBe('ROOM 1 \u00b7 48 SF');
-    expect(label(first, EAST_ROOM)).toBe('ROOM 2 \u00b7 68 SF');
+    expect(d.stats().computes).toEqual({ 'room-area-tenths': 2 });
+    expect(label(first, WEST_ROOM)).toBe('ROOM 1 \u00b7 48.1 SF');
+    expect(label(first, EAST_ROOM)).toBe('ROOM 2 \u00b7 68.1 SF');
     store.applyEdit(moveChanges(store.getState().objects, EAST_WALL, { x: 6, y: 0 }));
     const second = list();
-    expect(d.stats().computes).toEqual({ 'room-area': 3 });
-    expect(d.stats().hits['room-area']).toBe(1);
-    expect(label(second, WEST_ROOM)).toBe('ROOM 1 \u00b7 48 SF');
-    expect(label(second, EAST_ROOM)).toBe('ROOM 2 \u00b7 73 SF');
+    expect(d.stats().computes).toEqual({ 'room-area-tenths': 3 });
+    expect(d.stats().hits['room-area-tenths']).toBe(1);
+    expect(label(second, WEST_ROOM)).toBe('ROOM 1 \u00b7 48.1 SF');
+    expect(label(second, EAST_ROOM)).toBe('ROOM 2 \u00b7 73.1 SF');
   });
 
   test('EZD-235 M2 moving the partition recomputes both rooms', () => {
     const { store, d, list } = setup();
     list();
-    expect(d.stats().computes).toEqual({ 'room-area': 2 });
+    expect(d.stats().computes).toEqual({ 'room-area-tenths': 2 });
     store.applyEdit(moveChanges(store.getState().objects, PARTITION, { x: 6, y: 0 }));
     const after = list();
-    expect(d.stats().computes).toEqual({ 'room-area': 4 });
-    expect(label(after, WEST_ROOM)).toBe('ROOM 1 \u00b7 53 SF');
-    expect(label(after, EAST_ROOM)).toBe('ROOM 2 \u00b7 63 SF');
+    expect(d.stats().computes).toEqual({ 'room-area-tenths': 4 });
+    expect(label(after, WEST_ROOM)).toBe('ROOM 1 \u00b7 53.1 SF');
+    expect(label(after, EAST_ROOM)).toBe('ROOM 2 \u00b7 63.1 SF');
   });
 
   test("EZD-235 M3 only the open floor's rooms are computed, and a change elsewhere computes nothing", () => {
@@ -66,7 +66,7 @@ describe('EZD-235 model derived', () => {
     const { store, d, list } = setup(bench);
     const snap = () => {
       const s = d.stats();
-      return [s.computes['room-area'], s.hits['room-area'] ?? 0, s.entries];
+      return [s.computes['room-area-tenths'], s.hits['room-area-tenths'] ?? 0, s.entries];
     };
     list();
     expect(snap()).toEqual([360, 0, 360]);
@@ -93,13 +93,13 @@ describe('EZD-235 model derived', () => {
     ]);
     expect(d.stats()).toEqual({ computes: {}, hits: {}, entries: 0 });
     list();
-    expect(d.stats().computes).toEqual({ 'room-area': 2 });
+    expect(d.stats().computes).toEqual({ 'room-area-tenths': 2 });
     const objects = new Map(store.getState().objects);
     objects.set(EAST_ROOM, renamed(objects.get(EAST_ROOM)!, 'Den'));
     store.setState({ objects });
     const after = list();
-    expect(d.stats().computes).toEqual({ 'room-area': 3 });
-    expect(label(after, EAST_ROOM)).toBe('DEN \u00b7 68 SF');
+    expect(d.stats().computes).toEqual({ 'room-area-tenths': 3 });
+    expect(label(after, EAST_ROOM)).toBe('DEN \u00b7 68.1 SF');
   });
 
   test('EZD-235 M5 objectsSource parses once per value and id and lists by floor', () => {

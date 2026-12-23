@@ -1,10 +1,10 @@
 // EZD-235 Build step 6 (vault/plans/EZD-235.md Decided "D-Parse", "D-List", "D-Binding", "D-RoomArea"; 11 rule 2):
 // the open model's derived values: a DerivedSource over the store's objects, and one cache bound to the store.
 import {
-  ROOM_AREA,
+  ROOM_AREA_TENTHS,
   createDerivedCache,
   parseStoredObject,
-  roomAreaSqFt,
+  roomAreaTenthsSqFt,
   type DerivedDef,
   type DerivedObjectType,
   type DerivedSource,
@@ -25,6 +25,7 @@ export type ParsedObjects = WeakMap<
 
 export type ModelDerived = {
   get<V>(def: DerivedDef<V>, key: string): V;
+  // EZD-3026: square feet to one decimal, as the room label and room list show it.
   roomAreaSqFt: (room: RoomObject) => number;
   prune(): number;
   stats(): DerivedStats;
@@ -91,9 +92,12 @@ export function createModelDerived(store: Pick<ModelStore, 'getState'>): ModelDe
       const source = current();
       const stored = source.object(room.id);
       if (stored !== null && stored.type === 'room') {
-        return cache.get(ROOM_AREA, room.id, source) ?? roomAreaSqFt(room.data.geometry.boundary);
+        return (
+          cache.get(ROOM_AREA_TENTHS, room.id, source) ??
+          roomAreaTenthsSqFt(room.data.geometry.boundary)
+        );
       }
-      return roomAreaSqFt(room.data.geometry.boundary);
+      return roomAreaTenthsSqFt(room.data.geometry.boundary);
     },
     prune: () => cache.prune(current()),
     stats: () => cache.stats(),

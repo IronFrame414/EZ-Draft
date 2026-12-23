@@ -9,7 +9,8 @@ import {
   floorTileLayout,
   parseStoredObject,
   ROOM_TYPES,
-  roomAreaSqFt,
+  formatAreaTenths,
+  roomAreaTenthsSqFt,
   TILE_PATTERNS,
   type CeilingType,
   type ModelObject,
@@ -25,6 +26,8 @@ export type RoomRow = {
   name: string;
   status: ObjectStatus;
   areaSqFt: number;
+  // EZD-3026: the area as the list and inspector show it, one decimal (80.0, 1,234.5).
+  areaText: string;
   roomType: RoomType | null;
   floorFinish: string;
   ceilingType: CeilingType | null;
@@ -39,11 +42,11 @@ function parsedRoom(id: string, objects: Objects): RoomObject | null {
   return r.ok && r.object.type === 'room' ? r.object : null;
 }
 
-// The open floor's rooms in stored order, each with its area in whole square feet (halves up).
+// The open floor's rooms in stored order, each with its area in square feet to one decimal (halves up; EZD-3026).
 export function roomRows(
   objects: Objects,
   floorId: string | null,
-  area: (room: RoomObject) => number = (room) => roomAreaSqFt(room.data.geometry.boundary),
+  area: (room: RoomObject) => number = (room) => roomAreaTenthsSqFt(room.data.geometry.boundary),
 ): RoomRow[] {
   if (floorId === null) return [];
   const floor = floorId.toLowerCase();
@@ -52,11 +55,13 @@ export function roomRows(
     const room = parsedRoom(id, objects);
     if (room === null || room.data.level.toLowerCase() !== floor) continue;
     const a = room.data.attributes;
+    const sqFt = area(room);
     out.push({
       id: room.id,
       name: a.name,
       status: room.data.status,
-      areaSqFt: area(room),
+      areaSqFt: sqFt,
+      areaText: formatAreaTenths(sqFt),
       roomType: a.roomType,
       floorFinish: a.floorFinish,
       ceilingType: a.ceilingType,

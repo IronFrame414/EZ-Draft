@@ -11,7 +11,7 @@ import {
   DRAWING_FONTS,
   interiorPoint,
   measureTextPt,
-  roomLabelText,
+  roomAreaLabelText,
   ROOM_LABEL_LETTER_SPACING_EM,
   type Point,
   type WallObject,
@@ -124,7 +124,7 @@ type Geo = { start: Point; end: Point };
 const geoOf = (list: Obj[], objId: string) =>
   list.find((o) => o.id === objId)!.data.geometry as unknown as Geo;
 const label = (room: Obj) =>
-  roomLabelText(
+  roomAreaLabelText(
     (room.data.attributes as { name: string }).name,
     (room.data.geometry as { boundary: Point[] }).boundary,
   );
@@ -234,8 +234,8 @@ test.describe('EZD-212c handles and chips', () => {
     nearTol(p.end.x, 62.25);
     nearTol(p.end.y, 120);
     const labels = list.filter((o) => o.type === 'room').map(label);
-    expect(labels.some((l) => l.endsWith('50 SF'))).toBe(true);
-    expect(labels.some((l) => l.endsWith('66 SF'))).toBe(true);
+    expect(labels.some((l) => l.endsWith('· 50.0 SF'))).toBe(true);
+    expect(labels.some((l) => l.endsWith('· 66.3 SF'))).toBe(true);
     await expect(id(page, 'selection-chip-left')).toHaveText('5\' 0"');
     await saved(page);
   });
@@ -513,7 +513,7 @@ test.describe('EZD-212c handles and chips', () => {
       .toBe(1);
     const room = (await objects(page)).find((o) => o.type === 'room')!;
     const text = label(room);
-    expect(text).toBe('ROOM 1 · 120 SF');
+    expect(text).toBe('ROOM 1 · 120.0 SF');
     const boundary = (room.data.geometry as { boundary: Point[] }).boundary;
     const center = interiorPoint(boundary);
     const PT = 11.25;

@@ -125,7 +125,7 @@ test.describe('EZD-373 plan text without the fallback fonts', () => {
 
     expect(await glyphs(page)).toBe(0);
     await addR1(page);
-    // EZD-216: the label's 13 glyphs and the room's auto dimensions, 11' 9 1/2" (8) and 14' 0" (5), spaces aside (Q-0664).
-    await expect.poll(() => glyphs(page)).toBe(26);
+    // EZD-216: the label's 15 glyphs (EZD-3026: one decimal) and the room's auto dimensions, 11' 9 1/2" (8) and 14' 0" (5), spaces aside (Q-0664).
+    await expect.poll(() => glyphs(page)).toBe(28);
   });
 });

@@ -20,7 +20,10 @@ export function toModelObjects(objects: Objects, level: string): ModelObject[] {
   for (const [id, v] of objects) {
     const keep =
       v.type === 'room' ||
-      (v.type === 'wall' && typeof v.data.level === 'string' && v.data.level.toLowerCase() === lvl);
+      // EZD-3026: the level's room lines, which close rooms as walls do.
+      ((v.type === 'wall' || v.type === 'room_line') &&
+        typeof v.data.level === 'string' &&
+        v.data.level.toLowerCase() === lvl);
     if (!keep) continue;
     const r = parseStoredObject({
       id,

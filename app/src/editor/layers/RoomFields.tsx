@@ -551,7 +551,7 @@ export function RoomFields({
       <div className={styles.field}>
         <span>{t('office.left_panel.field.area')}</span>
         <span className={styles.plain} data-testid="room-area">
-          {t('office.left_panel.area', { area: row.areaSqFt })}
+          {t('office.left_panel.area', { area: row.areaText })}
         </span>
       </div>
       {field(
