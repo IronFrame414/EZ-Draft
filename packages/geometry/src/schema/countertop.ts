@@ -12,6 +12,7 @@ import {
   polygonSchema,
   unitVectorSchema,
 } from './common';
+import { counterMaterialsSchema } from './material-slot';
 
 // A piece is a handful of sides; the cap keeps one stored object bounded (as group.ts).
 export const COUNTERTOP_OUTLINE_MAX = 200;
@@ -108,6 +109,8 @@ export const countertopPieceDataSchema = z
       // brackets go to"): the project detail holding the top's steel brackets, made when the top first needs support.
       // Absent or null = none yet.
       supportDetailId: z.optional(z.nullable(z.uuid())),
+      // EZD-3121 (material-slot.ts): the counter slot; empty reads materialItemId.
+      materials: counterMaterialsSchema,
     }),
   })
   .check(

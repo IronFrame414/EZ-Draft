@@ -142,6 +142,12 @@ export const SEND_CLASSIFICATION: Readonly<Record<string, 'send' | 'never'>> = {
   'room.attributes.framing.lines[].spacing': 'never',
   // EZD-665: not on the Q-0637 send list, as the room type (vault/build/assumptions/EZD-665.md).
   'room.attributes.sunroomCategory': 'never',
+  // EZD-3121: the room's material slot selections, never sent, as the catalog finish ids.
+  'room.attributes.materials.floor.selectionId': 'never',
+  'room.attributes.materials.ceiling.selectionId': 'never',
+  'room.attributes.materials.trim_base.selectionId': 'never',
+  'room.attributes.materials.trim_casing.selectionId': 'never',
+  'room.attributes.materials.trim_crown.selectionId': 'never',
   'room.closureOverride.who': 'never',
   'room.closureOverride.when': 'never',
   'room.closureOverride.gap.x': 'never',

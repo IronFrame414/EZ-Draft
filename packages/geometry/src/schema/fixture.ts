@@ -18,6 +18,7 @@
 // only, so the version stays.
 import * as z from 'zod/mini';
 import { levelSchema, objectStatusSchema, pointSchema, unitVectorSchema } from './common';
+import { fixtureMaterialsSchema } from './material-slot';
 
 export const FIXTURE_KINDS = [
   'toilet',
@@ -84,6 +85,8 @@ export const fixtureDataSchema = z
       catalogItemId: z.optional(z.nullable(z.uuid())),
       mount: z.optional(z.nullable(z.enum(MICROWAVE_MOUNTS))),
       connection: z.optional(z.nullable(z.enum(APPLIANCE_CONNECTIONS))),
+      // EZD-3121 (material-slot.ts): the body slot of a fixture or appliance.
+      materials: fixtureMaterialsSchema,
     }),
   })
   .check(
