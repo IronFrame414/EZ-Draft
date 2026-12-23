@@ -1085,7 +1085,8 @@
     "EZD-3023",
     "EZD-3123",
     "EZD-3098",
-    "EZD-3124"
+    "EZD-3124",
+    "EZD-3118"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7160,11 +7161,19 @@
       "ts": "2026-12-23T08:45:03Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3118",
+      "title": "Check for receptacles outside the over-counter rule",
+      "commit": "4b298b1ea",
+      "ts": "2026-12-23T09:43:58Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8346,24 +8355,6 @@
         }
       ]
     },
-    "EZD-3118": {
-      "lane": 4,
-      "title": "Check for receptacles outside the over-counter rule",
-      "started": "2026-12-23T07:02:40Z",
-      "develop": "7a7d8c9de",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 7461,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 23520,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
     "EZD-3131": {
       "lane": 2,
       "title": "Company selections catalog reused across projects",
@@ -8378,7 +8369,7 @@
       ]
     }
   },
-  "advisories_checked_at": "2026-12-23T03:30:06Z",
+  "advisories_checked_at": "2026-12-23T09:43:58Z",
   "hold": {},
   "perf_trend_at": "2026-12-23T00:47:03Z",
   "set_aside_history": [
@@ -8791,33 +8782,5 @@
   ],
   "backups_checked_at": "2026-12-22T23:02:43Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-3118",
-    "since": "2026-12-23T08:45:03Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-3124 merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3124",
-        "ts": "2026-12-23T08:45:07Z"
-      },
-      {
-        "msg": "docs(build): assumptions index after EZD-3124",
-        "files": [
-          "vault/build/assumptions.md",
-          "vault/build/wording-for-josh.md"
-        ],
-        "owner": "EZD-3124",
-        "ts": "2026-12-23T08:45:07Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
