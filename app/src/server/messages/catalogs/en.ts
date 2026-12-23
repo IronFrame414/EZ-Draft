@@ -1526,6 +1526,8 @@ export const en = {
   'office.plan.zoom_out': 'Zoom out',
   'office.plan.fit': 'Fit to screen',
   'office.plan.empty_hint': 'Draw walls with Wall (W) or Room rectangle (R).',
+  // EZD-3021: the corner conflict marker's hover text (vault/build/assumptions/EZD-3021.md, wording for Josh).
+  'office.plan.corner_conflict': 'Cabinets on these two walls overlap at the corner',
   // EZD-6001 (vault/plans/EZD-6001.md section 6; Q-0666): the floor switcher in the status bar.
   'office.floors.label': 'Floor',
   'office.floors.default_name': 'Floor {n}',

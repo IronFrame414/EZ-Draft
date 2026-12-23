@@ -23,6 +23,7 @@ import {
   type LineWeightRole,
   type ModelObject,
   type Point,
+  cornerConflictMarkerItems,
 } from '@ezdraft/geometry';
 import { ShapeUtils, Vector2 } from 'three';
 import { objectShownBy, type PhaseFilter } from '../../lib/plan/phase-view';
@@ -126,7 +127,8 @@ export function planDrawingList(
       ? pinItems(o as PinObject)
       : [],
   );
-  const extra = [...plumbing, ...pins];
+  // EZD-3021 (AC-EZD-3021-3): the corner conflict flags of the shown cabinets, on the working plan only.
+  const extra = [...plumbing, ...pins, ...cornerConflictMarkerItems(shown, level)];
   return extra.length === 0 ? list : { ...list, items: [...list.items, ...extra] };
 }
 

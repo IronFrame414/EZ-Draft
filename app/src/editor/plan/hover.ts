@@ -4,6 +4,7 @@
 // EZD-208a Build step 3 (vault/plans/EZD-208a.md section 3 A1-A3; section 1 R11): the hover modes, the picker and
 // body lookup types, and one object set's drawn geometry for the selection and the hover.
 import {
+  CORNER_CONFLICT_MARKER_PREFIX,
   SNAP_CAPTURE_PX,
   createWallSnapIndex,
   parseStoredObject,
@@ -200,4 +201,38 @@ export function createHoverIndex(): HoverIndex {
       return count;
     },
   };
+}
+
+// EZD-3021 (AC-EZD-3021-3; vault/build/assumptions/EZD-3021.md): the corner conflict marker under a model point, by
+// its drawn triangle's box grown by `toleranceIn` (the hover capture), so the plan can show the marker's hover text.
+// Null when no marker is there.
+export function cornerConflictMarkerAt(
+  list: DrawingList | null,
+  p: Point,
+  toleranceIn: number,
+): string | null {
+  if (list === null || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return null;
+  const boxes = new Map<string, { minX: number; minY: number; maxX: number; maxY: number }>();
+  for (const item of list.items) {
+    if (item.kind !== 'line' || !item.objectId.startsWith(CORNER_CONFLICT_MARKER_PREFIX)) continue;
+    const b = boxes.get(item.objectId) ?? {
+      minX: Infinity,
+      minY: Infinity,
+      maxX: -Infinity,
+      maxY: -Infinity,
+    };
+    for (const q of [item.from, item.to]) {
+      b.minX = Math.min(b.minX, q.x);
+      b.minY = Math.min(b.minY, q.y);
+      b.maxX = Math.max(b.maxX, q.x);
+      b.maxY = Math.max(b.maxY, q.y);
+    }
+    boxes.set(item.objectId, b);
+  }
+  const t = Math.max(0, toleranceIn);
+  for (const [id, b] of boxes) {
+    if (p.x >= b.minX - t && p.x <= b.maxX + t && p.y >= b.minY - t && p.y <= b.maxY + t)
+      return id;
+  }
+  return null;
 }
