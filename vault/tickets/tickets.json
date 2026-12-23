@@ -32579,6 +32579,29 @@
    "acs_source": "overwatch 2026-12-23 (perf trend not recorded on four daily runs in a row)"
   },
   {
+   "id": "EZD-2219",
+   "phase": 10,
+   "title": "Fix: the iPad offline icon browser test fails now and then and broke a three-ticket merge group",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-23 (Josh: flaky tests first; rule from the spec session: a test that breaks a merge group and then passes in every member's single check is flaky and is filed at once). e2e/offline-icon-tap.spec.ts:142 \"AC-EZD-2143-1 AC-EZD-2143-2 AC-EZD-2143-3 in the editor on an iPad a tap shows the icon label and it follows the queued count\" @ipad [ipad-landscape] was the only failing test of 1,524 in the combined check of the merge group EZD-3118, EZD-3021, EZD-3064 on 2026-12-23 09:10Z: expect(locator).toHaveCount(0), received 1. The group was dropped and the three tickets merged one at a time (09:44Z, 10:18Z, 10:48Z); the test passed in all three single checks. It cost one combined check of 1,499 s and three single checks.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2219-1",
+    "AC-EZD-2219-2",
+    "AC-EZD-2219-3",
+    "AC-EZD-2219-4",
+    "AC-EZD-2219-5"
+   ],
+   "acs_source": "overwatch 2026-12-23 (offline-icon-tap.spec.ts:142 broke the merge group of EZD-3118)"
+  },
+  {
    "id": "EZD-3001",
    "phase": 59,
    "title": "Sample kitchen fixture model",
