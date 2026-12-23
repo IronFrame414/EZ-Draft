@@ -297,6 +297,9 @@ export function lineItemId(
   line: Pick<TakeoffViewLine, 'item' | 'sourceIds'>,
   objectOf: (id: string) => ObjectLike | undefined,
 ): string | null {
+  // EZD-3101: the countertop length and area lines list the cabinets under the counter, whose catalog items are not
+  // the counter's, so no item (and no cost) is read from them.
+  if (line.item === 'countertop_length' || line.item === 'countertop_area') return null;
   const field =
     line.item === 'floor_tile'
       ? 'floorFinishItemId'

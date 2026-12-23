@@ -35,6 +35,14 @@ totals round up to whole feet. Count lines (EA) have no waste; their total is th
 2. Countertop B: 72 x 36 = 2,592 sq in = **18 SF**; x 1.10 = **19.8 SF**. C is Existing: no line.
 3. Edge A: the two exposed edges 25.5 + 96 = 121.5" = 10.125 -> **10.2 LF**.
 4. Edge B: all four edges are exposed (seating counts), 2 x (72 + 36) = 216" = **18 LF**.
+4a. EZD-3101 countertop length: the New base-row members the counter runs over (cabinets/heights.ts
+    cabinetHasCounter: a box with no counter flag that is not tall, a filler, an end panel). Along the run from
+    x = 0: B36 0-36, B36 36-72, SB36 72-108, F3 108-111, " b36" 111-147, (B15 Existing 147-162, B18 Demo 162-180),
+    EP24 180-180.75. 36 + 36 + 36 + 3 + 36 + 0.75 = 147.75" = 12.31 -> **12.3 LF** (nearest 0.1). No waste.
+4b. EZD-3101 countertop area: a member is covered when the middle of its footprint (24" deep off the run line at
+    y = 144, so y = 132) is inside a counted piece: A (x 0-96) covers B36 (18), B36 (54) and SB36 (90). B is over no
+    cabinet; C is Existing. Left: F3 + " b36" adjoining, 39 x 24 = 936; EP24 alone (B15 is not counted, so a gap),
+    0.75 x 24 = 18. A wall run has no overhang. 954 sq in = 6.625 -> **6.6 SF**; x 1.10 = 1,049.4 = 7.29 -> **7.3 SF**.
 5. Cabinet B36: B36, B36 and " b36" (trimmed, upper case) = **3**. B15 Existing and B18 Demo are left out; the end
    panel is not a box or filler.
 6. Cabinet F3: **1**.

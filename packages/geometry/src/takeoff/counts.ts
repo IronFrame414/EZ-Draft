@@ -7,6 +7,8 @@
 // (EZD-1611a), and Existing walls and rooms are used to measure. Demo is never counted in either. Count lines carry a key (piece
 // label, cabinet code, fixture kind, device kind, circuit id), never display text; the Takeoff screen (EZD-1613)
 // names them. Pure: no DOM, no Node API.
+import { cabinetHasCounter } from '../cabinets/heights';
+import { cabinetGroup, cabinetRunKind, cabinetRunOverhang } from '../cabinets/hosting';
 import { cabinetRunRowPlaces, cabinetRunViewsByLevel } from '../cabinets/run-view';
 import { countertopScheduleRows } from '../countertops/schedule';
 import { deviceMountHeight, devicePlanPoint } from '../electrical/device-place';
@@ -21,6 +23,7 @@ import type {
   ValveKind,
 } from '../schema';
 import { ceilingHeightAt, ceilingSurface } from '../scene3d/ceiling-mesh';
+import { COMPARISON_TOLERANCE_IN } from '../tolerance';
 import { dist } from '../vec';
 import { DEFAULT_WALL_HEIGHT_IN } from '../walls/wall';
 import { actTakeoff, type TakeoffActLine, type TakeoffActSettings } from './act';
@@ -28,6 +31,7 @@ import {
   roomFinishTakeoff,
   takeoffCounted,
   type TakeoffOptions,
+  roundTenth,
   roundUpTenth,
   roundUpWhole,
   type TakeoffLine,
@@ -44,6 +48,9 @@ export type TakeoffCountSettings = {
 export const TAKEOFF_COUNT_ITEMS = [
   'countertop',
   'countertop_edge',
+  // EZD-3101: the length of the counter-bearing cabinets, and the area of the counter over those no drawn piece covers.
+  'countertop_length',
+  'countertop_area',
   'cabinet',
   'fixture',
   // EZD-2033: the phase 57 objects (stairs, skylights, garage doors, valves and the rest), one count line per kind.
@@ -57,6 +64,8 @@ export type TakeoffCountTrade = 'countertops' | 'cabinets' | 'fixtures' | 'elect
 export const TAKEOFF_COUNT_TRADE: Readonly<Record<TakeoffCountItem, TakeoffCountTrade>> = {
   countertop: 'countertops',
   countertop_edge: 'countertops',
+  countertop_length: 'countertops',
+  countertop_area: 'countertops',
   cabinet: 'cabinets',
   fixture: 'fixtures',
   code_object: 'fixtures',
@@ -504,6 +513,121 @@ export function countTakeoff(
           m.id,
         );
       }
+    }
+  }
+
+  // EZD-3101 (2.5D build spec "Takeoff > Finish and fixture quantities": "Countertop: length of counter-bearing
+  // cabinets; area includes the overhang"; "Cabinet heights" rule 6; vault/build/assumptions/EZD-3101.md): per room,
+  // one length line, the summed widths of the counted base-row members the counter runs over (cabinetHasCounter, the
+  // EZD-3017 reader; a wall-group member never), on walls and in island and peninsula runs; and one area line for those
+  // no counted drawn piece covers (a member is covered when the middle of its footprint is inside a piece's outline on
+  // its level). Each run of adjoining uncovered counter members is (length + left and right overhang) x (its deepest
+  // member + front and back overhang); only island and peninsula runs have an overhang, the left one on the part
+  // holding the run's first counter member and the right one on the part holding its last. Lines round to the nearest 0.1; the area carries the countertop
+  // waste. A member stands in the room holding the middle of its footprint, as the cabinet count reads it.
+  type CounterAcc = {
+    room: Room | null;
+    lengthIn: number;
+    areaSqIn: number;
+    len: string[];
+    area: string[];
+  };
+  const counter = new Map<string, CounterAcc>();
+  const counterOf = (room: Room | null) => {
+    const k = room?.id ?? '';
+    let a = counter.get(k);
+    if (a === undefined) {
+      a = { room, lengthIn: 0, areaSqIn: 0, len: [], area: [] };
+      counter.set(k, a);
+    }
+    return a;
+  };
+  const coveredAt = (p: Point, level: string) =>
+    pieces.some((q) => key(q.data.level) === key(level) && pointInRing(p, q.data.geometry.outline));
+  for (const run of objects) {
+    if (run.type !== 'cabinet_run') continue;
+    const { start, axis } = run.data.geometry;
+    const lvl = run.data.level;
+    const over =
+      cabinetRunKind(run) === 'wall'
+        ? { front: 0, back: 0, left: 0, right: 0 }
+        : cabinetRunOverhang(run);
+    type Seg = { x0: number; x1: number; depth: number; room: Room | null; ids: string[] };
+    const segs: Seg[] = [];
+    let seg: Seg | null = null;
+    // The run's first and last counter-bearing members: only the part holding them takes the end overhang, so a
+    // covered end leaves its overhang to the piece over it.
+    let firstId: string | null = null;
+    let lastId: string | null = null;
+    for (const { member: m, x } of cabinetRunRowPlaces(run, 'base', objects, viewsOn(lvl))) {
+      if (!counted(m) || !cabinetHasCounter(m, 'base') || cabinetGroup(m, 'base') === 'wall')
+        continue;
+      const { width, depth } = m.data.attributes;
+      const s = x + width / 2;
+      const mid = { x: start.x + axis.x * s, y: start.y + axis.y * s };
+      const left = { x: mid.x - (axis.y * depth) / 2, y: mid.y + (axis.x * depth) / 2 };
+      const right = { x: mid.x + (axis.y * depth) / 2, y: mid.y - (axis.x * depth) / 2 };
+      const room = roomAt(left, lvl) ?? roomAt(right, lvl);
+      const at = roomAt(left, lvl) !== null || roomAt(right, lvl) === null ? left : right;
+      const acc = counterOf(room);
+      acc.lengthIn += width;
+      acc.len.push(m.id);
+      firstId ??= m.id;
+      lastId = m.id;
+      if (coveredAt(at, lvl)) {
+        seg = null;
+        continue;
+      }
+      if (seg !== null && Math.abs(x - seg.x1) <= COMPARISON_TOLERANCE_IN) {
+        seg.x1 = x + width;
+        seg.depth = Math.max(seg.depth, depth);
+        seg.ids.push(m.id);
+      } else {
+        seg = { x0: x, x1: x + width, depth, room, ids: [m.id] };
+        segs.push(seg);
+      }
+    }
+    segs.forEach((g) => {
+      const len =
+        g.x1 -
+        g.x0 +
+        (g.ids[0] === firstId ? over.left : 0) +
+        (g.ids[g.ids.length - 1] === lastId ? over.right : 0);
+      const acc = counterOf(g.room);
+      acc.areaSqIn += len * (g.depth + over.front + over.back);
+      acc.area.push(...g.ids);
+    });
+  }
+  for (const a of counter.values()) {
+    if (a.len.length > 0) {
+      const lf = roundTenth(a.lengthIn / IN_PER_FT);
+      place(a.room, 'countertop_length', '', 0, {
+        ...lineRoom(a.room),
+        trade: 'countertops',
+        item: 'countertop_length',
+        key: '',
+        unit: 'LF',
+        qty: lf,
+        waste: null,
+        total: lf,
+        count: null,
+        sourceIds: a.len,
+      });
+    }
+    if (a.area.length > 0) {
+      const sf = a.areaSqIn / SQ_IN_PER_SQ_FT;
+      place(a.room, 'countertop_area', '', 0, {
+        ...lineRoom(a.room),
+        trade: 'countertops',
+        item: 'countertop_area',
+        key: '',
+        unit: 'SF',
+        qty: roundTenth(sf),
+        waste: { material: 'countertop', pct: ctWaste },
+        total: ctWaste === null ? null : roundTenth((sf * (100 + ctWaste)) / 100),
+        count: null,
+        sourceIds: a.area,
+      });
     }
   }
 

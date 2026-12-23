@@ -278,11 +278,32 @@ describe('EZD-1611b countertop, cabinet, fixture, device and wire takeoff', () =
     });
     const finish = kbExpected.lines;
     const of = (room: number) => finish.filter((l) => l.roomId === uid(room));
+    // EZD-3101: the counter runs over every one of them (no counter flag, none tall), and no piece is drawn. Kitchen:
+    // SB36 and B36 adjoin (offsets 74.25 and 110.25), 72" = 6.0 LF and 72 x 24 = 1,728 sq in = 12.0 SF. Bath: V30,
+    // 30" = 2.5 LF and 30 x 21 = 630 sq in = 4.375 -> 4.4 SF. No countertop waste entered: no area total.
+    const counter = (room: number, name: string, lf: number, sf: number, ids: number[]) => {
+      const at = { roomId: uid(room), roomName: name, trade: 'countertops', key: '', count: null };
+      const sourceIds = ids.map(uid);
+      return [
+        { ...at, item: 'countertop_length', unit: 'LF', qty: lf, waste: null, total: lf, sourceIds },
+        {
+          ...at,
+          item: 'countertop_area',
+          unit: 'SF',
+          qty: sf,
+          waste: { material: 'countertop', pct: null },
+          total: null,
+          sourceIds,
+        },
+      ];
+    };
     expect(takeoff(parse(kbModel.objects), all, { scope: 'new' })).toEqual([
       ...of(0x31),
+      ...counter(0x31, 'Kitchen', 6, 12, [0x41, 0x42]),
       box(0x31, 'Kitchen', 'B36', 0x41),
       box(0x31, 'Kitchen', 'SB36', 0x42),
       ...of(0x32),
+      ...counter(0x32, 'Bath', 2.5, 4.4, [0x44]),
       box(0x32, 'Bath', 'V30', 0x44),
       ...of(0x33),
     ]);

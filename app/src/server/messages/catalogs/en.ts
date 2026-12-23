@@ -7652,6 +7652,10 @@ export const en = {
   'office.takeoff.item.casing': 'Casing',
   'office.takeoff.item.countertop': 'Countertop',
   'office.takeoff.item.countertop_edge': 'Exposed edge',
+  // EZD-3101 (2.5D build spec "Takeoff > Finish and fixture quantities" Countertop row; wording for Josh,
+  // vault/build/assumptions/EZD-3101.md).
+  'office.takeoff.item.countertop_length': 'Countertop length',
+  'office.takeoff.item.countertop_area': 'Countertop area, no piece drawn',
   'office.takeoff.item.cabinet': 'Cabinet',
   'office.takeoff.item.fixture': 'Fixture',
   'office.takeoff.item.device': 'Device',

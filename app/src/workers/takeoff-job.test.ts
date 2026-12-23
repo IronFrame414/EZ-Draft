@@ -36,13 +36,34 @@ const box = (room: number, roomName: string, key: string, id: number) => ({
   sourceIds: [uid(id)],
 });
 const of = (room: number) => kb.lines.filter((l) => l.roomId === uid(room));
+// EZD-3101: the counter runs over all three boxes and no piece is drawn (worked by hand, as counts.test.ts): kitchen
+// 36 + 36 = 72" = 6.0 LF, 72 x 24 = 1,728 sq in = 12.0 SF; bath V30 30" = 2.5 LF, 30 x 21 = 630 sq in = 4.4 SF. No
+// countertop waste entered: no area total.
+const counter = (room: number, roomName: string, lf: number, sf: number, ids: number[]) => {
+  const at = { roomId: uid(room), roomName, trade: 'countertops', key: '', count: null };
+  const sourceIds = ids.map(uid);
+  return [
+    { ...at, item: 'countertop_length', unit: 'LF', qty: lf, waste: null, total: lf, sourceIds },
+    {
+      ...at,
+      item: 'countertop_area',
+      unit: 'SF',
+      qty: sf,
+      waste: { material: 'countertop', pct: null },
+      total: null,
+      sourceIds,
+    },
+  ];
+};
 const expected = {
   settings: { ...kb.settings, countertopWaste: null, wireSlack: 15 },
   lines: [
     ...of(0x31),
+    ...counter(0x31, 'Kitchen', 6, 12, [0x41, 0x42]),
     box(0x31, 'Kitchen', 'B36', 0x41),
     box(0x31, 'Kitchen', 'SB36', 0x42),
     ...of(0x32),
+    ...counter(0x32, 'Bath', 2.5, 4.4, [0x44]),
     box(0x32, 'Bath', 'V30', 0x44),
     ...of(0x33),
   ],
