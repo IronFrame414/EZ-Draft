@@ -1084,7 +1084,8 @@
     "EZD-3062",
     "EZD-3023",
     "EZD-3123",
-    "EZD-3098"
+    "EZD-3098",
+    "EZD-3124"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7151,6 +7152,14 @@
       "kind": "ticket",
       "lane": 3,
       "group": "EZD-3023"
+    },
+    {
+      "id": "EZD-3124",
+      "title": "Selection types: color, product image, tile or plank, stone or slab",
+      "commit": "519440b18",
+      "ts": "2026-12-23T08:45:03Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -8303,19 +8312,6 @@
     }
   },
   "running": {
-    "EZD-3124": {
-      "lane": 2,
-      "title": "Selection types: color, product image, tile or plank, stone or slab",
-      "started": "2026-12-23T06:31:15Z",
-      "develop": "95c80be4c",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 46491,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3021": {
       "lane": 1,
       "title": "Corner conflicts between runs on two walls are flagged",
@@ -8325,6 +8321,10 @@
       "groups": [
         {
           "pgid": 6940,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 31093,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
@@ -8338,6 +8338,41 @@
       "groups": [
         {
           "pgid": 6942,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 36227,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3118": {
+      "lane": 4,
+      "title": "Check for receptacles outside the over-counter rule",
+      "started": "2026-12-23T07:02:40Z",
+      "develop": "7a7d8c9de",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 7461,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 23520,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ],
+      "merge_turn_taken": true
+    },
+    "EZD-3131": {
+      "lane": 2,
+      "title": "Company selections catalog reused across projects",
+      "started": "2026-12-23T08:46:01Z",
+      "develop": "519440b18",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 38997,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
@@ -8756,5 +8791,33 @@
   ],
   "backups_checked_at": "2026-12-22T23:02:43Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-3118",
+    "since": "2026-12-23T08:45:03Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(build): EZD-3124 merged",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-3124",
+        "ts": "2026-12-23T08:45:07Z"
+      },
+      {
+        "msg": "docs(build): assumptions index after EZD-3124",
+        "files": [
+          "vault/build/assumptions.md",
+          "vault/build/wording-for-josh.md"
+        ],
+        "owner": "EZD-3124",
+        "ts": "2026-12-23T08:45:07Z"
+      }
+    ],
+    "handed": true
+  }
 }
