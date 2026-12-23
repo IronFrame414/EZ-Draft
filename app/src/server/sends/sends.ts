@@ -186,6 +186,20 @@ export async function sendToClient(
   const row = data as unknown as SendRow;
   const link = appOrigin(env) + clientLinkPath(token);
 
+  // EZD-3135a: every client send freezes the surfaces of its version that hold a selection, before the email. The
+  // send is already made, so a failure is reported and the send still succeeds (the page then lists no surface).
+  try {
+    // Loaded here, as the job queue below: the client page imports this file, and the model code stays out of it.
+    const { freezeSendSurfaces } = await import('./surfaces');
+    await freezeSendSurfaces(client, {
+      projectId: input.projectId,
+      sentPackageId: row.sent_package_id,
+      modelVersionId: row.model_version_id,
+    });
+  } catch {
+    captureToSentry(new Error('send_surfaces_freeze_failed'), { source: 'function', location: 'sends.surfaces' });
+  }
+
   if (Array.isArray(row.option_groups) && row.option_groups.length > 0) {
     await copyOptionSnapshots(client, input.projectId, row.option_groups);
     await optionsSentEvents(row, input.projectId, deps.emit);

@@ -16,6 +16,8 @@ const SIGNED_OUT_DEFINERS = [
   'add_client_comment',
   // EZD-1211: the client's Approve (S18 Approve; the email is checked again inside).
   'approve_selection_set',
+  // EZD-3135a: the client's approval of one frozen surface of a send.
+  'approve_surface',
   // EZD-1208: the client's selection choice (S18 Selections rows; S18b Choose).
   'choose_selection',
   // EZD-1204: the client pins and their replies a live client link shows (S18 Comment list item).
