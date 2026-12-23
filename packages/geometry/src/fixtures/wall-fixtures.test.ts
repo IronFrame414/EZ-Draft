@@ -239,7 +239,7 @@ describe('EZD-2044 shower head and shower handle', () => {
     );
     const handle = on(V, placeWallFixture({ data: draft('shower_handle'), at: { x: 30, y: -10 }, objects: [w1], captureIn: 12 }));
     const oldHandle = on('00000000-0000-4000-8000-0000000000c4', placeWallFixture({ data: draft('shower_handle', 'existing'), at: { x: 90, y: -10 }, objects: [w1], captureIn: 12 }));
-    const lines = countTakeoff([w1, ...heads, handle, oldHandle], { countertopWaste: null, wireSlack: null }).filter(
+    const lines = countTakeoff([w1, ...heads, handle, oldHandle], { countertopWaste: null, wireSlack: null }, { scope: 'new' }).filter(
       (l) => l.item === 'fixture',
     );
     expect(lines.map((l) => [l.key, l.unit, l.qty])).toEqual([

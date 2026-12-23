@@ -76,7 +76,7 @@ describe('EZD-673 phase 58 kinds in the takeoff (AC-EZD-673-4)', () => {
       obj(0x23, 'fixture', 'microwave', { center: { x: 60, y: 30 } }, 'existing'),
       obj(0x33, 'device', 'ev_charger', { point: { x: 550, y: 0 } }, 'demo'),
     ]);
-    const lines = countTakeoff(objects, SETTINGS).filter((l) => PHASE_58.has(l.key));
+    const lines = countTakeoff(objects, SETTINGS, { scope: 'new' }).filter((l) => PHASE_58.has(l.key));
     expect(lines.map(ea)).toEqual([
       ['Kitchen', 'fixtures', 'fixture', 'microwave', 'EA', 1, [uid(0x20)]],
       ['Kitchen', 'fixtures', 'fixture', 'wall_oven', 'EA', 2, [uid(0x21), uid(0x22)]],

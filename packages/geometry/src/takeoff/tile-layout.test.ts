@@ -82,7 +82,7 @@ const win: ModelObject = {
 
 describe('EZD-1614 tileLayoutTakeoff', () => {
   it('a wall layout: 40 SF measured, 44 SF with waste, 5 boxes', () => {
-    expect(tileLayoutTakeoff([wall, layout()], SETTINGS, T)).toEqual({
+    expect(tileLayoutTakeoff([wall, layout()], SETTINGS, T, { scope: 'new' })).toEqual({
       measured: 40,
       sf: 44,
       boxes: 5,
@@ -90,7 +90,7 @@ describe('EZD-1614 tileLayoutTakeoff', () => {
   });
 
   it('less the window: 37 SF measured, 40.7 SF with waste, 5 boxes', () => {
-    expect(tileLayoutTakeoff([wall, win, layout()], SETTINGS, T)).toEqual({
+    expect(tileLayoutTakeoff([wall, win, layout()], SETTINGS, T, { scope: 'new' })).toEqual({
       measured: 37,
       sf: 40.7,
       boxes: 5,
@@ -99,7 +99,7 @@ describe('EZD-1614 tileLayoutTakeoff', () => {
 
   it('no SF with waste and no boxes while the tile waste is not entered', () => {
     const unset = { ...SETTINGS, waste: { ...SETTINGS.waste, tile: null } };
-    expect(tileLayoutTakeoff([wall, layout()], unset, T)).toEqual({
+    expect(tileLayoutTakeoff([wall, layout()], unset, T, { scope: 'new' })).toEqual({
       measured: 40,
       sf: null,
       boxes: null,
@@ -107,6 +107,6 @@ describe('EZD-1614 tileLayoutTakeoff', () => {
   });
 
   it('none for a layout the takeoff does not count (not New)', () => {
-    expect(tileLayoutTakeoff([wall, layout('existing')], SETTINGS, T)).toBeNull();
+    expect(tileLayoutTakeoff([wall, layout('existing')], SETTINGS, T, { scope: 'new' })).toBeNull();
   });
 });

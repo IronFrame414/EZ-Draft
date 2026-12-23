@@ -3,7 +3,8 @@
 // Mains at 4 ft", "ACT cross tees | 4 ft tees at 2 ft on center between mains; for a 2 x 2 grid, one 2 ft tee per 4 ft
 // tee", "ACT wall angle | Room perimeter / 12 ft pieces", "Hanger wire | One per 4 ft along each main | 4 ft spacing";
 // vault/build/assumptions/EZD-1611c.md Settled "ACT lines"): the takeoff's ACT ceiling lines, from EZD-511's laid-out
-// grid. New grids only, in the grid's room, under the Ceiling trade.
+// grid. Grids not Demo (EZD-3097 `all` scope, the default) or New grids only (`new` scope), in the grid's room, under
+// the Ceiling trade.
 // - Tile: the grid's cells, full and cut, that lie in the room; total = cells x (1 + ACT waste), rounded up.
 // - Mains: ceil(across-dimension / main spacing) mains, each the room's run along the mains; pieces = ceil(LF / 12).
 // - Cross tees: the grid's tee segments between mains (cut ones too). On a 2 x 2 grid every other grid line across
@@ -14,7 +15,7 @@
 import { actGridLayout, actMinBorderShare, type ActGridLayout } from '../ceiling/act-grid';
 import { pointInRing } from '../rooms/area';
 import type { ModelObject, Point } from '../schema';
-import { roundUpTenth, roundUpWhole } from './takeoff';
+import { roundUpTenth, roundUpWhole, takeoffCounted, type TakeoffOptions } from './takeoff';
 
 export type TakeoffActSettings = {
   // Defaults "ACT waste" (percent; formulas table 5%). Null when not entered: the tile line keeps its count only.
@@ -89,7 +90,9 @@ function perimeterIn(ring: readonly Point[]): number {
 export function actTakeoff(
   objects: readonly ModelObject[],
   settings: TakeoffActSettings,
+  opts: TakeoffOptions = {},
 ): TakeoffActLine[] {
+  const counted = takeoffCounted(opts);
   const waste = settings.actWaste === undefined ? ACT_DEFAULTS.actWaste : settings.actWaste;
   const spacing =
     settings.actMainSpacingIn !== undefined && settings.actMainSpacingIn > 0
@@ -106,7 +109,7 @@ export function actTakeoff(
 
   const out: TakeoffActLine[] = [];
   for (const o of objects) {
-    if (o.type !== 'act_grid' || o.data.status !== 'new') continue;
+    if (o.type !== 'act_grid' || !counted(o)) continue;
     const grid: Grid = o;
     const room = rooms.get(grid.data.geometry.roomId);
     if (room === undefined || room.data.status === 'demo') continue;

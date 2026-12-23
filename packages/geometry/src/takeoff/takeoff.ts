@@ -1,8 +1,9 @@
 // EZD-1611a (09i Takeoff rules, formulas table; S19 Takeoff; S15d Decision 6; Q-0697 03; 13a P3; 13b R8;
 // vault/build/assumptions/EZD-1611a.md): the room-finish takeoff from the working model, by room and trade: floor and
 // wall tile SF and boxes (tile showers included), drywall SF and sheets, paint SF and gallons (walls and ceilings),
-// base trim and casing LF. Only New objects are counted; existing walls and rooms are used to measure; demolished
-// objects are never counted. Every number the formulas name comes in through `TakeoffSettings` (the effective
+// base trim and casing LF. EZD-3097 (audit decision 7 "Takeoff counts every non-demo wall"; "new work only" stays as
+// a view option): in the `all` scope (the default) every object that is not Demo is counted; in the `new` scope only
+// New objects are counted and Existing walls and rooms are used to measure. Demolished objects are never counted. Every number the formulas name comes in through `TakeoffSettings` (the effective
 // Defaults); a waste factor the owner has not entered is null, and the lines it feeds keep their quantity with no total
 // and no order count ("Set in Defaults"), never 0%. Lengths are model inches, areas are summed in square inches and
 // turned into SF or LF once; SF and LF round up to 0.1, boxes, sheets and gallons up to whole units. Object types and
@@ -113,6 +114,15 @@ const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 const isNew = (o: { data: { status: string } }) => o.data.status === 'new';
 const notDemo = (o: { data: { status: string } }) => o.data.status !== 'demo';
 
+// EZD-3097: which objects the takeoff counts. `all` (the default): every object that is not Demo; `new`: New objects
+// only (the rule before EZD-3097). Demo is never counted in either.
+export const TAKEOFF_SCOPES = ['all', 'new'] as const;
+export type TakeoffScope = (typeof TAKEOFF_SCOPES)[number];
+export type TakeoffOptions = { readonly scope?: TakeoffScope };
+type Counted = (o: { data: { status: string } }) => boolean;
+export const takeoffCounted = (opts: TakeoffOptions = {}): Counted =>
+  opts.scope === 'new' ? isNew : notDemo;
+
 function project(p: Point, a: Point, b: Point): { t: number; off: number } | null {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
@@ -164,12 +174,16 @@ function openingAreaBelow(o: Opening, height: number): number {
   return width * Math.max(0, Math.min(sillHeight + h, height) - Math.max(sillHeight, 0));
 }
 
-type Placed = { id: string; at: Point; areaSqIn: number; isNew: boolean };
+type Placed = { id: string; at: Point; areaSqIn: number; counted: boolean };
 
 // The base-row cabinet boxes, each at the middle of its footprint (its depth runs off the run line to the side that
 // is inside a room). EZD-3012b: each base-row member stands at its x in the run view (cabinetRunRowPlaces): a hosted
 // member at its offset, gaps kept; a member with no host just after the one before it in the run's list.
-function baseBoxFootprints(objects: readonly ModelObject[], rooms: readonly Room[]): Placed[] {
+function baseBoxFootprints(
+  objects: readonly ModelObject[],
+  rooms: readonly Room[],
+  counted: Counted,
+): Placed[] {
   const inRoom = (p: Point) => rooms.some((r) => pointInRing(p, r.data.geometry.boundary));
   const viewsOn = cabinetRunViewsByLevel(objects);
   const out: Placed[] = [];
@@ -188,14 +202,14 @@ function baseBoxFootprints(objects: readonly ModelObject[], rooms: readonly Room
         id: m.id,
         at: inRoom(left) ? left : right,
         areaSqIn: width * depth,
-        isNew: isNew(m),
+        counted: counted(m),
       });
     }
   }
   return out;
 }
 
-function tubFootprints(objects: readonly ModelObject[]): Placed[] {
+function tubFootprints(objects: readonly ModelObject[], counted: Counted): Placed[] {
   return objects.flatMap((o) =>
     o.type === 'fixture' && o.data.attributes.kind === 'tub' && notDemo(o)
       ? [
@@ -203,7 +217,7 @@ function tubFootprints(objects: readonly ModelObject[]): Placed[] {
             id: o.id,
             at: o.data.geometry.center,
             areaSqIn: o.data.attributes.width * o.data.attributes.depth,
-            isNew: isNew(o),
+            counted: counted(o),
           },
         ]
       : [],
@@ -284,7 +298,9 @@ const addTo = <K>(map: Map<K, Acc>, key: K, amount: number, ids: readonly string
 export function roomFinishTakeoff(
   objects: readonly ModelObject[],
   settings: TakeoffSettings,
+  opts: TakeoffOptions = {},
 ): TakeoffLine[] {
+  const counted = takeoffCounted(opts);
   const walls = objects.filter((o): o is Wall => o.type === 'wall' && notDemo(o));
   // Doors and windows only: any other opening kind is not read at all (a later ticket adds its kind).
   const openings = objects.filter(
@@ -294,9 +310,12 @@ export function roomFinishTakeoff(
       (o.data.attributes.kind === 'door' || o.data.attributes.kind === 'window'),
   );
   const rooms = objects.filter((o): o is Room => o.type === 'room' && notDemo(o));
-  const layouts = objects.filter((o): o is TileLayout => o.type === 'tile_layout' && isNew(o));
-  const showers = objects.filter((o): o is TileShower => o.type === 'tile_shower' && isNew(o));
-  const footprints = [...baseBoxFootprints(objects, rooms), ...tubFootprints(objects)];
+  const layouts = objects.filter((o): o is TileLayout => o.type === 'tile_layout' && counted(o));
+  const showers = objects.filter((o): o is TileShower => o.type === 'tile_shower' && counted(o));
+  const footprints = [
+    ...baseBoxFootprints(objects, rooms, counted),
+    ...tubFootprints(objects, counted),
+  ];
   const edgesOf = new Map(rooms.map((r) => [r, roomEdges(r, walls, openings)]));
   const ring = (r: Room) => r.data.geometry.boundary;
   const edges = (r: Room) => edgesOf.get(r)!;
@@ -315,11 +334,11 @@ export function roomFinishTakeoff(
   const openingRooms = (o: Opening) =>
     rooms.filter((r) => edges(r).some((e) => e.openings.includes(o)));
 
-  // A room has new work when it is New, it holds a New object, or its outline runs along a New wall or a wall with a
-  // New opening.
-  const wallsWithNewOpening = new Set(
+  // A room has work when it is counted (New, or in the all scope any room not Demo), it holds a counted object, or its
+  // outline runs along a counted wall or a wall with a counted opening.
+  const wallsWithCountedOpening = new Set(
     openings
-      .filter(isNew)
+      .filter(counted)
       .flatMap((o) =>
         o.data.geometry.hostWallId === null ? [] : [o.data.geometry.hostWallId.toLowerCase()],
       ),
@@ -328,19 +347,19 @@ export function roomFinishTakeoff(
   for (const r of rooms) {
     const inside = (p: Point) => pointInRing(p, ring(r));
     const holds =
-      objects.some((o) => o.type === 'fixture' && isNew(o) && inside(o.data.geometry.center)) ||
+      objects.some((o) => o.type === 'fixture' && counted(o) && inside(o.data.geometry.center)) ||
       showers.some((s) => inside(showerCentre(s))) ||
       layouts.some((t) => {
         const h = t.data.geometry.host;
         return h.kind === 'floor' ? same(h.roomId, r.id) : onFace(r, h.wallId, h.side);
       }) ||
-      footprints.some((f) => f.isNew && inside(f.at));
-    const alongNew = edges(r).some(
+      footprints.some((f) => f.counted && inside(f.at));
+    const alongCounted = edges(r).some(
       (e) =>
         e.face !== null &&
-        (isNew(e.face.wall) || wallsWithNewOpening.has(e.face.wall.id.toLowerCase())),
+        (counted(e.face.wall) || wallsWithCountedOpening.has(e.face.wall.id.toLowerCase())),
     );
-    if (isNew(r) || holds || alongNew) workIn.add(r);
+    if (counted(r) || holds || alongCounted) workIn.add(r);
   }
 
   const perRoom = new Map<Room | null, TakeoffLine[]>();
@@ -353,8 +372,10 @@ export function roomFinishTakeoff(
   // EZD-2179: the finish item of a tile layout's host (a floor layout: its room's floor finish; a wall layout: the
   // finish of the face it is on); its coverage per box, else the Defaults "Tile box coverage".
   const boxesFor = (itemId: string | null | undefined): Count => {
-    const own = typeof itemId === 'string' ? settings.tileBoxSqFtByItem?.[itemId.toLowerCase()] : undefined;
-    const per = typeof own === 'number' && Number.isFinite(own) && own > 0 ? own : settings.tileBoxSqFt;
+    const own =
+      typeof itemId === 'string' ? settings.tileBoxSqFtByItem?.[itemId.toLowerCase()] : undefined;
+    const per =
+      typeof own === 'number' && Number.isFinite(own) && own > 0 ? own : settings.tileBoxSqFt;
     return { unit: 'boxes', per };
   };
   const boxes = boxesFor(null);
@@ -420,7 +441,14 @@ export function roomFinishTakeoff(
       const sf = Math.max(0, acc.amount) / SQ_IN_PER_SQ_FT;
       push(
         r,
-        line(lineRoom(r), 'wall_tile', sf, tileWaste(t.data.attributes.pattern), faceBoxes, acc.ids),
+        line(
+          lineRoom(r),
+          'wall_tile',
+          sf,
+          tileWaste(t.data.attributes.pattern),
+          faceBoxes,
+          acc.ids,
+        ),
       );
     }
   }
@@ -432,11 +460,11 @@ export function roomFinishTakeoff(
     push(r, line(lineRoom(r), 'wall_tile', sf, tileWaste('straight'), boxes, [s.id]));
   }
 
-  // Drywall: each drywall face of a New wall, its full length x height, in the wall's room; plus the ceiling of each
-  // New room; x (1 + drywall waste) / sheet area.
+  // Drywall: each drywall face of a counted wall, its full length x height, in the wall's room; plus the ceiling of
+  // each counted room; x (1 + drywall waste) / sheet area.
   const dry = new Map<Room | null, Acc>();
   for (const w of walls) {
-    if (!isNew(w)) continue;
+    if (!counted(w)) continue;
     const layers = w.data.attributes.layers;
     const faces = [layers[0], layers[layers.length - 1]].filter(
       (l) => l?.material === 'drywall',
@@ -446,7 +474,7 @@ export function roomFinishTakeoff(
         w.id,
       ]);
   }
-  for (const r of rooms) if (isNew(r)) addTo(dry, r, outlineAreaSqIn(ring(r)), [r.id]);
+  for (const r of rooms) if (counted(r)) addTo(dry, r, outlineAreaSqIn(ring(r)), [r.id]);
   const drywallWaste: Waste = { material: 'drywall', pct: settings.waste.drywall };
   const sheets: Count = { unit: 'sheets', per: settings.drywallSheetSqFt };
   for (const [r, acc] of dry) {
@@ -456,12 +484,12 @@ export function roomFinishTakeoff(
     );
   }
 
-  // Casing: New doors and windows, 2 x height + width per trimmed side, in the opening's room. A door has two sides
+  // Casing: counted doors and windows, 2 x height + width per trimmed side, in the opening's room. A door has two sides
   // when rooms lie on both its faces, else one; a window one. Other opening kinds get none.
   const casing = new Map<Room, Acc>();
   for (const o of openings) {
     const { kind, height, width } = o.data.attributes;
-    if (!isNew(o)) continue;
+    if (!counted(o)) continue;
     const on = openingRooms(o);
     if (on.length === 0) continue;
     const sides = kind === 'door' && on.length > 1 ? 2 : 1;
@@ -557,13 +585,14 @@ export function roomFinishTakeoff(
 // the tile layout bar, from the EZD-1611a functions (no second formula)"; 09i Data shown "floor and wall tile SF with
 // waste"): one tile layout's floor or wall tile lines of the takeoff above, summed: the SF with waste and the boxes,
 // both null while the tile waste or the pattern adjustment is not entered, and the measured SF before waste. Null
-// when the layout has no line (it is not New, or its host is gone).
+// when the layout has no line (it is not counted in the scope, EZD-3097, or its host is gone).
 export function tileLayoutTakeoff(
   objects: readonly ModelObject[],
   settings: TakeoffSettings,
   layoutId: string,
+  opts: TakeoffOptions = {},
 ): { measured: number; sf: number | null; boxes: number | null } | null {
-  const lines = roomFinishTakeoff(objects, settings).filter(
+  const lines = roomFinishTakeoff(objects, settings, opts).filter(
     (l) =>
       (l.item === 'floor_tile' || l.item === 'wall_tile') &&
       l.sourceIds[0] !== undefined &&
