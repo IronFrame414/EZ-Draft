@@ -221,35 +221,37 @@ describe('EZD-707 elevation drawing list', () => {
     expect(elevationTitle('B')).toBe('ELEVATION B');
   });
 
-  it("AC-EZD-707-1: a wall with a run is drawn in the run's frame with its boxes and door faces", () => {
+  it('AC-EZD-707-1: a wall with a run is drawn by the viewer rule with its boxes and door faces', () => {
     const w = walls();
     const base = [box('B15', 15), box('B18', 18)];
-    // The run starts 6" along the south wall, so the wall runs from -6" to 186" in the run's x.
+    // EZD-3016: the room is north of the south wall (its left face), so the viewer faces south and the wall's start
+    // is on their right: x = 192 - distance along the wall. The run starts 6" along it: B15 stands 6" to 21" along
+    // (x 186 to 171), B18 21" to 39" (x 171 to 153); the wall's line runs from x 192 to 0.
     const r = run(base, w[SOUTH]!.id, { x: 6, y: 0 }, { x: 1, y: 0 });
     const objects = [...w, r, ...base];
     const list = elevationDrawingList({ letter: 'A', wallId: w[SOUTH]!.id, side: 'left', runId: null }, objects, OPTS);
-    expect(lines(list.items, w[SOUTH]!.id)[0]).toEqual([-6, 0, 186, 0, 'cut']);
-    // B15: the box from 0 to 15, 4" toe kick to 34 1/2" (board S04), then its one door the same size.
+    expect(lines(list.items, w[SOUTH]!.id)[0]).toEqual([192, 0, 0, 0, 'cut']);
+    // B15: the box from 171 to 186, 4" toe kick to 34 1/2" (board S04), then its one door the same size.
     const b15 = lines(list.items, base[0]!.id);
     expect(b15.slice(0, 4)).toEqual([
-      [0, 4, 15, 4, 'beyond'],
-      [15, 4, 15, 34.5, 'beyond'],
-      [15, 34.5, 0, 34.5, 'beyond'],
-      [0, 34.5, 0, 4, 'beyond'],
+      [171, 4, 186, 4, 'beyond'],
+      [186, 4, 186, 34.5, 'beyond'],
+      [186, 34.5, 171, 34.5, 'beyond'],
+      [171, 34.5, 171, 4, 'beyond'],
     ]);
     expect(b15).toHaveLength(8);
-    expect(lines(list.items, base[1]!.id)[0]).toEqual([15, 4, 33, 4, 'beyond']);
+    expect(lines(list.items, base[1]!.id)[0]).toEqual([153, 4, 171, 4, 'beyond']);
     // The run's 1 1/2" countertop over both boxes (34 1/2" to 36"), then the toe kick line at 4".
     expect(lines(list.items, r.id)).toEqual([
-      [0, 34.5, 33, 34.5, 'beyond'],
-      [33, 34.5, 33, 36, 'beyond'],
-      [33, 36, 0, 36, 'beyond'],
-      [0, 36, 0, 34.5, 'beyond'],
-      [0, 4, 33, 4, 'beyond'],
+      [153, 34.5, 186, 34.5, 'beyond'],
+      [186, 34.5, 186, 36, 'beyond'],
+      [186, 36, 153, 36, 'beyond'],
+      [153, 36, 153, 34.5, 'beyond'],
+      [153, 4, 186, 4, 'beyond'],
     ]);
   });
 
-  it('a run drawn the other way along its wall is mirrored into the lead run frame', () => {
+  it('a run drawn the other way along its wall is drawn by the same viewer rule as the lead run', () => {
     const w = walls();
     const a = [box('B24', 24)];
     const b = [box('B12', 12)];
@@ -261,8 +263,10 @@ describe('EZD-707 elevation drawing list', () => {
       [...w, lead, back, ...a, ...b],
       OPTS,
     );
-    // B12 stands from 100 back to 88 along the wall.
-    expect(lines(list.items, b[0]!.id)[0]).toEqual([88, 4, 100, 4, 'beyond']);
+    // B12 stands from 100 back to 88 along the wall; seen from the room north of it, x = 192 - 100 to 192 - 88.
+    expect(lines(list.items, b[0]!.id)[0]).toEqual([92, 4, 104, 4, 'beyond']);
+    // B24 stands 0 to 24 along the wall: x 168 to 192.
+    expect(lines(list.items, a[0]!.id)[0]).toEqual([168, 4, 192, 4, 'beyond']);
   });
 
   it('AC-EZD-707-1: runs on opposite faces of one wall get an elevation each, with only their own boxes', () => {
@@ -280,14 +284,16 @@ describe('EZD-707 elevation drawing list', () => {
       { letter: 'B', wallId: w[SOUTH]!.id, side: 'right', runId: null },
     ]);
     const a = elevationDrawingList(subjects[0]!, objects, OPTS);
-    expect(lines(a.items, k[0]!.id)[0]).toEqual([0, 4, 24, 4, 'beyond']);
+    // EZD-3016: the kitchen face (left, the room to the north) is mirrored: 0 to 24 along is x 192 - 24 to 192.
+    expect(lines(a.items, k[0]!.id)[0]).toEqual([168, 4, 192, 4, 'beyond']);
     expect(lines(a.items, v[0]!.id)).toEqual([]);
     expect(lines(a.items, vanity.id)).toEqual([]);
     const b = elevationDrawingList(subjects[1]!, objects, OPTS);
-    // In the vanity run's own frame its box stands from 0 to 21 and the wall runs from -10 to 182.
-    expect(lines(b.items, v[0]!.id)[0]).toEqual([0, 4, 21, 4, 'beyond']);
+    // The vanity face (right, viewed from the south) is not mirrored: x = offset, so its box stands from 10 to 31
+    // and the wall's line runs from 0 to 192.
+    expect(lines(b.items, v[0]!.id)[0]).toEqual([10, 4, 31, 4, 'beyond']);
     expect(lines(b.items, k[0]!.id)).toEqual([]);
-    expect(lines(b.items, w[SOUTH]!.id)[0]).toEqual([-10, 0, 182, 0, 'cut']);
+    expect(lines(b.items, w[SOUTH]!.id)[0]).toEqual([0, 0, 192, 0, 'cut']);
   });
 
   it('a tile shower against the wall draws its extent, its curb in section and the niche on that side', () => {

@@ -11,6 +11,9 @@ gallons up to whole units. Gallons = SF x coats x (1 + paint waste) / coverage =
 
 ## Model
 
+- EZD-3014b: stored in the new shapes. Each opening carries its offset from its wall's start to its centre (window
+  74.25 on the north wall, which starts at x = 146.25; kitchen door 62.25 on the west wall; bath door 32.25 on the hall
+  wall), and each box its wall host, face and offset; no place or size changes.
 - Walls 4 1/2" thick (drywall, stud, drywall), centred, 96" high; rooms have no ceiling set, so paint runs to the
   wall height.
 - Kitchen: inside faces 0..144 x 0..120 (12' x 10' = 120 SF, perimeter 44'). Its east side is a **New** 10' wall

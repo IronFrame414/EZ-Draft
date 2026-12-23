@@ -64,8 +64,21 @@ export function wallInsideLength(
   side: WallFaceSide | undefined,
   walls: readonly WallObject[],
 ): number {
+  const range = wallInsideRange(wall, side, walls);
+  return range === null ? 0 : Math.max(0, range[1] - range[0]);
+}
+
+/**
+ * EZD-3020: the same face's ends as offsets from the wall's start (wallInsideLength is their difference), so a
+ * placement along the face can be clamped to it. Null for a zero-length wall.
+ */
+export function wallInsideRange(
+  wall: WallObject,
+  side: WallFaceSide | undefined,
+  walls: readonly WallObject[],
+): readonly [start: number, end: number] | null {
   const u = wallDirection(wall);
-  if (u === null) return 0;
+  if (u === null) return null;
   const s = side ?? wallInsideSide(wall);
   const n = wallInsideNormal(wall, s)!;
   const L = wallLength(wall.data.geometry);
@@ -103,7 +116,7 @@ export function wallInsideLength(
     if (wrapped.length > 0) return pick(wrapped, false);
     return end === 'start' ? 0 : L;
   };
-  return Math.max(0, bound('end') - bound('start'));
+  return [bound('start'), bound('end')];
 }
 
 /** The offset of `point`: inches from the wall's start to the point's foot along the wall; 0 on a zero-length wall. */

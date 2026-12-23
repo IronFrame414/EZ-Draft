@@ -20,8 +20,18 @@ const stored = (id: string, type: string, data: unknown): StoredObject => ({
   data,
 });
 
-const box = (id: string, code: string, boxType: string, width: number, level: string) =>
+// EZD-3014b: each box is hosted on the back wall's room (left, +y) face, the wall's stored line, at its offset from
+// the wall's start (EZD-3006): 0, 15 and 51, where the run's list stands them, so no footprint moves.
+const box = (
+  id: string,
+  code: string,
+  boxType: string,
+  width: number,
+  level: string,
+  offset: number,
+) =>
   stored(id, 'cabinet_box', {
+    geometry: { host: { kind: 'wall', wallId: M_WALL, side: 'left' }, offset },
     status: 'new',
     level,
     attributes: {
@@ -35,6 +45,7 @@ const box = (id: string, code: string, boxType: string, width: number, level: st
       finishedEnds: 'none',
       catalogItemId: null,
       finish: null,
+      group: 'base',
     },
   });
 
@@ -63,9 +74,9 @@ export function measureObjects(level: string = M_FLOOR): StoredObject[] {
       level,
       attributes: { name: 'Back wall', base: [M_B15, M_SB36, M_B18], upper: [] },
     }),
-    box(M_B15, 'B15', 'base', 15, level),
-    box(M_SB36, 'SB36', 'sink_base', 36, level),
-    box(M_B18, 'B18', 'base', 18, level),
+    box(M_B15, 'B15', 'base', 15, level, 0),
+    box(M_SB36, 'SB36', 'sink_base', 36, level, 15),
+    box(M_B18, 'B18', 'base', 18, level, 51),
   ];
 }
 

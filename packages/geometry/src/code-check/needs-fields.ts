@@ -873,10 +873,13 @@ export function fieldsForRule(ruleId: string): CodeField[] {
 export const isObjectPlace = (place: CodeFieldPlace): place is readonly CodeFieldTarget[] =>
   Array.isArray(place);
 
+// EZD-3120 (vault/build/assumptions/EZD-3120.md): a cabinet box carries no kind; its box type (base, sink_base, tall
+// ...) stands for it, so a field target may name cabinet box types as it names device kinds. A hosted object (a wall
+// device, a hosted box) is matched by its type and kind alone; its host is not read.
 function kindOf(object: ModelObject): string | null {
   const a = (object.data as { attributes?: unknown }).attributes;
   if (typeof a !== 'object' || a === null) return null;
-  const kind = (a as { kind?: unknown }).kind;
+  const kind = object.type === 'cabinet_box' ? (a as { boxType?: unknown }).boxType : (a as { kind?: unknown }).kind;
   return typeof kind === 'string' ? kind : null;
 }
 

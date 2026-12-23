@@ -101,7 +101,8 @@ export function seededStored(): StoredObject[] {
   ];
   objects.push(
     stored(DEVICE, 'device', {
-      geometry: { point: { x: 75, y: 63 } },
+      // EZD-3014b: ceiling-hosted at its point (EZD-3008).
+      geometry: { point: { x: 75, y: 63 }, host: { kind: 'ceiling' } },
       status: 'new',
       level: F1,
       attributes: { kind: 'smoke_detector' },

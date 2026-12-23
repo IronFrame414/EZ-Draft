@@ -17,7 +17,13 @@ import {
   cabinetView,
   modelObjects,
 } from './cabinet-view';
-import { boardModel, CAB_FLOOR, CAB_RUN, cabId } from './test-utils/board-run';
+import {
+  boardModel,
+  boardModelRunListOnly,
+  CAB_FLOOR,
+  CAB_RUN,
+  cabId,
+} from './test-utils/board-run';
 
 const viewOf = (objects: ReturnType<typeof boardModel>) => {
   const v = cabinetView(modelObjects(objects), CAB_FLOOR);
@@ -53,7 +59,8 @@ describe('EZD-405 box edits as model changes', () => {
   });
 
   it('B15 dropped past the middle of SB36 lands after it; the run is the only object written', () => {
-    const objects = boardModel();
+    // EZD-3014b: the run-list drag, on members with no offset of their own.
+    const objects = boardModelRunListOnly();
     const v = viewOf(objects);
     // B15 stands 3..18; DW24 18..42 (middle 30); SB36 42..78 (middle 60); a drop at 70 is past both middles.
     expect(cabinetDropIndex(v, cabId(2), 70)).toBe(3);
@@ -99,7 +106,8 @@ describe('EZD-405 box edits as model changes', () => {
   });
 
   it('typed heights: Upper 36" sets both uppers to 36"; Base 36" keeps the 34 1/2" boxes; Base 37 1/2" makes them 36"', () => {
-    const objects = boardModel();
+    // EZD-3014b: the run's typed heights, on members with no host (a hosted member follows its wall's heights).
+    const objects = boardModelRunListOnly();
     const v = viewOf(objects);
     const up = cabinetHeightChanges(v, modelObjects(objects), 'upper', 36);
     expect(up.map((c) => c.id)).toEqual([cabId(7), cabId(8)]);

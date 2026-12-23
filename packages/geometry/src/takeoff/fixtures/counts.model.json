@@ -254,6 +254,14 @@
    "type": "cabinet_box",
    "schema_version": 9,
    "data": {
+    "geometry": {
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000013",
+      "side": "left"
+     },
+     "offset": 206.25
+    },
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
@@ -266,7 +274,8 @@
      "hingeSide": "pair",
      "finishedEnds": "none",
      "catalogItemId": null,
-     "finish": null
+     "finish": null,
+     "group": "base"
     }
    }
   },
@@ -275,6 +284,14 @@
    "type": "cabinet_box",
    "schema_version": 9,
    "data": {
+    "geometry": {
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000013",
+      "side": "left"
+     },
+     "offset": 170.25
+    },
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
@@ -287,7 +304,8 @@
      "hingeSide": "pair",
      "finishedEnds": "none",
      "catalogItemId": null,
-     "finish": null
+     "finish": null,
+     "group": "base"
     }
    }
   },
@@ -296,6 +314,14 @@
    "type": "cabinet_box",
    "schema_version": 9,
    "data": {
+    "geometry": {
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000013",
+      "side": "left"
+     },
+     "offset": 134.25
+    },
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
@@ -308,7 +334,8 @@
      "hingeSide": "pair",
      "finishedEnds": "none",
      "catalogItemId": null,
-     "finish": null
+     "finish": null,
+     "group": "base"
     }
    }
   },
@@ -317,6 +344,14 @@
    "type": "cabinet_filler",
    "schema_version": 9,
    "data": {
+    "geometry": {
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000013",
+      "side": "left"
+     },
+     "offset": 131.25
+    },
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
@@ -335,6 +370,14 @@
    "type": "cabinet_box",
    "schema_version": 9,
    "data": {
+    "geometry": {
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000013",
+      "side": "left"
+     },
+     "offset": 95.25
+    },
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
@@ -347,7 +390,8 @@
      "hingeSide": "pair",
      "finishedEnds": "none",
      "catalogItemId": null,
-     "finish": null
+     "finish": null,
+     "group": "base"
     }
    }
   },
@@ -356,6 +400,14 @@
    "type": "cabinet_box",
    "schema_version": 9,
    "data": {
+    "geometry": {
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000013",
+      "side": "left"
+     },
+     "offset": 80.25
+    },
     "status": "existing",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
@@ -368,7 +420,8 @@
      "hingeSide": "pair",
      "finishedEnds": "none",
      "catalogItemId": null,
-     "finish": null
+     "finish": null,
+     "group": "base"
     }
    }
   },
@@ -377,6 +430,14 @@
    "type": "cabinet_box",
    "schema_version": 9,
    "data": {
+    "geometry": {
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000013",
+      "side": "left"
+     },
+     "offset": 62.25
+    },
     "status": "demo",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
@@ -389,7 +450,8 @@
      "hingeSide": "pair",
      "finishedEnds": "none",
      "catalogItemId": null,
-     "finish": null
+     "finish": null,
+     "group": "base"
     }
    }
   },
@@ -398,6 +460,14 @@
    "type": "cabinet_panel",
    "schema_version": 9,
    "data": {
+    "geometry": {
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000013",
+      "side": "left"
+     },
+     "offset": 61.5
+    },
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
@@ -416,6 +486,14 @@
    "type": "cabinet_box",
    "schema_version": 9,
    "data": {
+    "geometry": {
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000013",
+      "side": "left"
+     },
+     "offset": 212.25
+    },
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
@@ -428,7 +506,8 @@
      "hingeSide": "pair",
      "finishedEnds": "none",
      "catalogItemId": null,
-     "finish": null
+     "finish": null,
+     "group": "wall"
     }
    }
   },
@@ -437,6 +516,14 @@
    "type": "cabinet_box",
    "schema_version": 9,
    "data": {
+    "geometry": {
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000013",
+      "side": "left"
+     },
+     "offset": 182.25
+    },
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
@@ -449,7 +536,8 @@
      "hingeSide": "pair",
      "finishedEnds": "none",
      "catalogItemId": null,
-     "finish": null
+     "finish": null,
+     "group": "wall"
     }
    }
   },
@@ -824,15 +912,21 @@
     "geometry": {
      "point": {
       "x": 132,
-      "y": 1
+      "y": 0
+     },
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000011",
+      "side": "left",
+      "offset": 134.25,
+      "height": 16
      }
     },
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
      "kind": "receptacle_duplex",
-     "circuit": "00000000-0000-4000-8000-0000000000a1",
-     "height": 16
+     "circuit": "00000000-0000-4000-8000-0000000000a1"
     }
    }
   },
@@ -844,7 +938,14 @@
     "geometry": {
      "point": {
       "x": 180,
-      "y": 1
+      "y": 0
+     },
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000011",
+      "side": "left",
+      "offset": 182.25,
+      "height": 16
      }
     },
     "status": "demo",
@@ -863,7 +964,14 @@
     "geometry": {
      "point": {
       "x": 228,
-      "y": 1
+      "y": 0
+     },
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000011",
+      "side": "left",
+      "offset": 230.25,
+      "height": 16
      }
     },
     "status": "new",
@@ -881,16 +989,22 @@
    "data": {
     "geometry": {
      "point": {
-      "x": 122.5,
+      "x": 122.25,
       "y": 72
+     },
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000015",
+      "side": "right",
+      "offset": 12,
+      "height": 16
      }
     },
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
      "kind": "receptacle_duplex",
-     "circuit": "00000000-0000-4000-8000-0000000000a2",
-     "height": 16
+     "circuit": "00000000-0000-4000-8000-0000000000a2"
     }
    }
   },
@@ -901,16 +1015,22 @@
    "data": {
     "geometry": {
      "point": {
-      "x": 239,
+      "x": 240,
       "y": 72
+     },
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000012",
+      "side": "left",
+      "offset": 74.25,
+      "height": 48
      }
     },
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
      "kind": "switch_single",
-     "circuit": "00000000-0000-4000-8000-0000000000a2",
-     "height": 48
+     "circuit": "00000000-0000-4000-8000-0000000000a2"
     }
    }
   },
@@ -923,6 +1043,9 @@
      "point": {
       "x": 60,
       "y": 72
+     },
+     "host": {
+      "kind": "ceiling"
      }
     },
     "status": "new",
@@ -941,6 +1064,9 @@
      "point": {
       "x": 180,
       "y": 72
+     },
+     "host": {
+      "kind": "ceiling"
      }
     },
     "status": "new",
@@ -959,6 +1085,9 @@
      "point": {
       "x": 120,
       "y": 120
+     },
+     "host": {
+      "kind": "ceiling"
      }
     },
     "status": "existing",
@@ -975,16 +1104,22 @@
    "data": {
     "geometry": {
      "point": {
-      "x": 6,
+      "x": 0,
       "y": 100
+     },
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000014",
+      "side": "left",
+      "offset": 46.25,
+      "height": 16
      }
     },
     "status": "existing",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
      "kind": "receptacle_duplex",
-     "circuit": "00000000-0000-4000-8000-0000000000a3",
-     "height": 16
+     "circuit": "00000000-0000-4000-8000-0000000000a3"
     }
    }
   },
@@ -995,8 +1130,15 @@
    "data": {
     "geometry": {
      "point": {
-      "x": 300,
+      "x": 244.5,
       "y": 50
+     },
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000012",
+      "side": "right",
+      "offset": 52.25,
+      "height": 16
      }
     },
     "status": "new",

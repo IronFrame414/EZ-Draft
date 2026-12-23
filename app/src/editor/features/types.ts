@@ -144,7 +144,11 @@ export type FeatureLeftPanelProps = Partial<
 
 /** EZD-1913b: the selection inspector props a feature fills. */
 export type FeatureInspectorProps = Partial<
-  Pick<InspectorPanelProps, 'fanClearance' | 'actMinShare' | 'surface' | 'framingDrawing'>
+  Pick<
+    InspectorPanelProps,
+    // EZD-3066: and the Nothing selected defaults (the lock feature's).
+    'fanClearance' | 'actMinShare' | 'surface' | 'framingDrawing' | 'defaults' | 'lockEpoch'
+  >
 >;
 
 type Slot = (ctx: EditorFeatureContext) => ReactNode;

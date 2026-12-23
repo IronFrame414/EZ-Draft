@@ -91,3 +91,28 @@ export function checkTime(iso: string, locale = 'en-US', timeZone?: string): str
     ...(timeZone ? { timeZone } : {}),
   });
 }
+
+// EZD-3120 (2.5D build spec "Code checks > Behavior": "A Needs data rule asks for the missing value in the inspector";
+// AC-EZD-3120-1, -2): Go to on a Needs a value result asks the inspector's Code section of that object to open at the
+// field the rule needs. The ask names the rule and the need as the result gives them; the Code section works out the
+// field (CodeSection.tsx askedFieldKey) and takes the ask. A need no field of the object holds (a project value) opens
+// nothing: Go to selects the object as before. Kept here, not with the Code section, so Go to loads no field registry.
+export type CodeAsk = { readonly objectId: string; readonly ruleId: string; readonly need: string | null };
+
+let pendingAsk: CodeAsk | null = null;
+const askListeners = new Set<() => void>();
+
+export const codeAsk = {
+  get: (): CodeAsk | null => pendingAsk,
+  set(next: CodeAsk | null): void {
+    if (next === pendingAsk) return;
+    pendingAsk = next;
+    for (const l of askListeners) l();
+  },
+  subscribe(listener: () => void): () => void {
+    askListeners.add(listener);
+    return () => {
+      askListeners.delete(listener);
+    };
+  },
+};

@@ -24,6 +24,8 @@ import {
 } from './heights';
 import type { CabinetRunOverhang } from '../schema';
 import { dot, sub } from '../vec';
+import { elevationFrameOf, type Frame } from '../elevations/orientation';
+import type { WallObject } from '../walls/wall';
 
 // Board S04's height dimensions: 34 1/2" boxes (S04 Height) under a 36" countertop top, an 18" gap, 30" uppers.
 // The 6" drawer face is not in the spec (assumptions.md EZD-404). EZD-3017: the countertop thickness and the toe kick
@@ -91,6 +93,9 @@ export type CabinetRunLayout = {
   wall: { from: number; to: number } | null;
   // EZD-733: the face of the host wall the run stands against, and its tile layout; null for a run off every wall.
   face: CabinetWallFace | null;
+  // EZD-3016: the run's x in the elevation of that face as viewed from the room (elevations/orientation.ts):
+  // elevation x = elevation.offset + elevation.along * x. Null for a run off every wall.
+  elevation: Frame | null;
   tile: CabinetTile | null;
 };
 
@@ -305,6 +310,7 @@ export function cabinetRunLayout(
   const { start, axis, hostWallId } = run.data.geometry;
   let wall: CabinetRunLayout['wall'] = null;
   let face: CabinetWallFace | null = null;
+  let elevation: Frame | null = null;
   let tile: CabinetTile | null = null;
   const windows: CabinetWindow[] = [];
   const host = hostWallId === null ? null : lookup(hostWallId);
@@ -320,6 +326,15 @@ export function cabinetRunLayout(
       start,
       axis,
     );
+    const walls = objects.filter(
+      (o): o is WallObject => o.type === 'wall' && lower(o.data.level) === lower(host.data.level),
+    );
+    const view = elevationFrameOf(host, face.side, walls);
+    // Run x to the distance along the wall (s = (x - face.offset) * face.along), then into the viewer's frame.
+    elevation = {
+      offset: view.offset - view.along * face.along * face.offset,
+      along: (view.along * face.along) as 1 | -1,
+    };
     const layout = wallTileLayout(objects, host.id, face.side);
     if (layout !== null) tile = elevationTile(layout, objects, face);
     const hostKey = lower(host.id);
@@ -354,6 +369,7 @@ export function cabinetRunLayout(
     windows,
     wall,
     face,
+    elevation,
     tile,
   };
 }

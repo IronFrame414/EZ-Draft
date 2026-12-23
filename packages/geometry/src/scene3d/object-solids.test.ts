@@ -175,13 +175,19 @@ describe('EZD-1001c object solids', () => {
   });
 
   it('sets wall devices at their stored height, or 16" for a receptacle and 48" for a switch', () => {
-    const mid = (id: string) => {
-      const e = extent(solids.get(id)!.boxes[0]!);
+    const mid = (id: string, from = solids) => {
+      const e = extent(from.get(id)!.boxes[0]!);
       return [(e[0]! + e[3]!) / 2, (e[1]! + e[4]!) / 2, (e[2]! + e[5]!) / 2];
     };
-    expect(mid(RECEPTACLE_TYPED)).toEqual([30, 119, 42]);
-    expect(mid(RECEPTACLE)).toEqual([90, 1, 16]);
-    expect(mid(SWITCH)).toEqual([1, 60, 48]);
+    // EZD-3014b: each stands on its host wall's inside face (north y = 120, south y = 0, west x = 0) at its host height.
+    expect(mid(RECEPTACLE_TYPED)).toEqual([30, 120, 42]);
+    expect(mid(RECEPTACLE)).toEqual([90, 0, 16]);
+    expect(mid(SWITCH)).toEqual([0, 60, 48]);
+    // With no host and no height: 16" for a receptacle and 48" for a switch, at the stored point.
+    const unhosted = (id: string) =>
+      moved(id, (d) => ({ ...d, geometry: { point: (d.geometry as { point: Point }).point } }));
+    expect(mid(RECEPTACLE, objectSolids(unhosted(RECEPTACLE), ctx))).toEqual([90, 0, 16]);
+    expect(mid(SWITCH, objectSolids(unhosted(SWITCH), ctx))).toEqual([0, 60, 48]);
   });
 
   it('hangs a light from the ceiling surface above its point', () => {

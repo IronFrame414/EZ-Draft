@@ -27,7 +27,8 @@ const objects = () =>
       { type: o.type, schemaVersion: o.schema_version, data: o.data as Record<string, unknown> },
     ]),
   );
-const attrs = (o: StoredObject) => (o.data as { attributes?: Record<string, unknown> }).attributes ?? {};
+const attrs = (o: StoredObject) =>
+  (o.data as { attributes?: Record<string, unknown> }).attributes ?? {};
 const boxes = (boxType: string) =>
   kitchen.filter((o) => o.type === 'cabinet_box' && attrs(o).boxType === boxType).map((o) => o.id);
 const openings = (kind: string) =>
@@ -128,7 +129,12 @@ describe('EZD-3042 AC-EZD-3042-1: the ten layers, then Ceiling, Beams and Scan m
 describe('EZD-3042 AC-EZD-3042-2: each mesh is under its Plan layer', () => {
   it('turning off Wall cabinets hides the five wall cabinets and leaves base and tall cabinets', () => {
     const wall = boxes('wall');
-    const others = [...boxes('base'), ...boxes('sink_base'), ...boxes('drawer_base'), ...boxes('tall')];
+    const others = [
+      ...boxes('base'),
+      ...boxes('sink_base'),
+      ...boxes('drawer_base'),
+      ...boxes('tall'),
+    ];
     expect(wall).toHaveLength(5);
     expect(boxes('tall').length).toBeGreaterThan(0);
     const scene = createScene3d({ store: createModelStore({ objects: objects() }) });
@@ -150,7 +156,9 @@ describe('EZD-3042 AC-EZD-3042-2: each mesh is under its Plan layer', () => {
     scene.layers.set('doors_windows', { visible: false });
     for (const id of ids) expect(drawn(scene.meshOf(id))).toBe(false);
     // The walls stay.
-    const west = kitchen.find((o) => o.type === 'wall' && (o.data as { status?: string }).status !== 'demo')!;
+    const west = kitchen.find(
+      (o) => o.type === 'wall' && (o.data as { status?: string }).status !== 'demo',
+    )!;
     expect(drawn(scene.meshOf(west.id))).toBe(true);
     scene.dispose();
   });
@@ -161,8 +169,9 @@ describe('EZD-3042 AC-EZD-3042-3: Demo is off when 3D opens', () => {
     expect(demoWalls).toHaveLength(1);
     expect(SAMPLE_KITCHEN_DEMO_WALL_LENGTH).toBe(90);
     const demo = demoWalls[0]!;
-    const g = (demo.data as { geometry: { start: { x: number; y: number }; end: { x: number; y: number } } })
-      .geometry;
+    const g = (
+      demo.data as { geometry: { start: { x: number; y: number }; end: { x: number; y: number } } }
+    ).geometry;
     expect(Math.hypot(g.end.x - g.start.x, g.end.y - g.start.y)).toBe(90);
     const scene = createScene3d({ store: createModelStore({ objects: objects() }) });
     expect(scene.layers.list().find((l) => l.id === 'demo')!.visible).toBe(false);
@@ -175,7 +184,10 @@ describe('EZD-3042 AC-EZD-3042-3: Demo is off when 3D opens', () => {
 
   it('the ten rows are read from and written to the shared session store', () => {
     const shared = createModelLayerState({ demo: { visible: false } });
-    const scene = createScene3d({ store: createModelStore({ objects: objects() }), modelLayers: shared });
+    const scene = createScene3d({
+      store: createModelStore({ objects: objects() }),
+      modelLayers: shared,
+    });
     // Another panel turns Demo on: the 3D row and the wall follow.
     shared.set('demo', { visible: true });
     expect(scene.layers.list().find((l) => l.id === 'demo')!.visible).toBe(true);
@@ -208,17 +220,20 @@ describe('EZD-3042 AC-EZD-3042-4: a hidden layer cannot be picked', () => {
 });
 
 describe('EZD-3042 a moved wall moves its door leaf without a rebuild (11 rule 6)', () => {
-  it('moving the west wall 12" west rebuilds only that wall; the door leaf moves with it', () => {
+  it('moving the west wall 12" west rebuilds only that wall and the devices it hosts; the door leaf moves with it', () => {
     const door = openings('door')[0]!;
-    const host = (kitchen.find((o) => o.id === door)!.data as { geometry: { hostWallId: string } }).geometry
-      .hostWallId;
+    const host = (kitchen.find((o) => o.id === door)!.data as { geometry: { hostWallId: string } })
+      .geometry.hostWallId;
     const store = createModelStore({ objects: objects() });
     const scene = createScene3d({ store });
     const leaf = scene.meshOf(door)!;
     const before = new Box3().setFromObject(leaf);
     const built = scene.stats().built;
     const wall = store.getState().objects.get(host)!;
-    const g = wall.data.geometry as { start: { x: number; y: number }; end: { x: number; y: number } };
+    const g = wall.data.geometry as {
+      start: { x: number; y: number };
+      end: { x: number; y: number };
+    };
     store.applyEdit([
       {
         id: host,
@@ -226,13 +241,26 @@ describe('EZD-3042 a moved wall moves its door leaf without a rebuild (11 rule 6
           ...wall,
           data: {
             ...wall.data,
-            geometry: { start: { x: g.start.x - 12, y: g.start.y }, end: { x: g.end.x - 12, y: g.end.y } },
+            geometry: {
+              start: { x: g.start.x - 12, y: g.start.y },
+              end: { x: g.end.x - 12, y: g.end.y },
+            },
           },
         },
       },
     ]);
-    expect(scene.stats().lastRebuilt).toEqual([host]);
-    expect(scene.stats().built - built).toBe(1);
+    // EZD-3014b: the west wall hosts the sample kitchen's switch and two receptacles (EZD-3008); a hosted device stands
+    // on its wall, so each is rebuilt with it.
+    const onHost = kitchen
+      .filter((o) => o.type === 'device')
+      .filter(
+        (o) =>
+          (o.data as { geometry: { host?: { wallId?: string } } }).geometry.host?.wallId === host,
+      )
+      .map((o) => o.id);
+    expect(onHost).toHaveLength(3);
+    expect(scene.stats().lastRebuilt).toEqual([host, ...onHost]);
+    expect(scene.stats().built - built).toBe(4);
     expect(scene.meshOf(door)).toBe(leaf);
     const after = new Box3().setFromObject(leaf);
     expect(after.min.x).toBeCloseTo(before.min.x - 12, 6);

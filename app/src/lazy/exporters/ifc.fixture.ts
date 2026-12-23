@@ -39,6 +39,8 @@ function wall(start: Point, end: Point, level: string, status: 'existing' | 'new
   return v('wall', { ...made.data, attributes: { ...made.data.attributes, height } });
 }
 
+// EZD-3014b: each opening carries its offset from its wall's start (EZD-3005); every wall here starts at x = 0 and runs
+// east, so the offset is the centre's x.
 function opening(
   kind: 'door' | 'window',
   host: string,
@@ -48,7 +50,7 @@ function opening(
   number?: number,
 ): ObjectValue {
   return v('opening', {
-    geometry: { center, hostWallId: host, axis: null },
+    geometry: { center, hostWallId: host, axis: null, offset: center.x },
     status,
     level: FLOOR_1,
     attributes: {
@@ -67,8 +69,11 @@ function opening(
   });
 }
 
-const box = (code: string, width: number, status: 'new' | 'demo'): ObjectValue =>
+// EZD-3014b: each box is hosted on wall A's right (−y) face, the wall's stored line, at its offset from the wall's start
+// (EZD-3006): the widths before it in the run, B36 at 0, B24 at 36, the Demo B18 at 60.
+const box = (code: string, width: number, status: 'new' | 'demo', offset: number): ObjectValue =>
   v('cabinet_box', {
+    geometry: { host: { kind: 'wall', wallId: WALL_A, side: 'right' }, offset },
     status,
     level: FLOOR_1,
     attributes: {
@@ -104,8 +109,8 @@ export function ifcFixture(): Objects {
         attributes: { name: 'Kitchen run', base: [BOX_36, BOX_24, BOX_DEMO], upper: [] },
       }),
     ],
-    [BOX_36, box('B36', 36, 'new')],
-    [BOX_24, box('B24', 24, 'new')],
-    [BOX_DEMO, box('B18', 18, 'demo')],
+    [BOX_36, box('B36', 36, 'new', 0)],
+    [BOX_24, box('B24', 24, 'new', 36)],
+    [BOX_DEMO, box('B18', 18, 'demo', 60)],
   ]);
 }

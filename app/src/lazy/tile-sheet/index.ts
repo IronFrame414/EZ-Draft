@@ -16,7 +16,6 @@
 // line runs through a door or window.
 import {
   SHEET_SIZES,
-  cabinetRunLayout,
   cutTileOpenings,
   splitPrintMarkBand,
   tileLayoutPieces,
@@ -33,8 +32,9 @@ import {
   type SheetView,
   type StoredObject,
   type TileLayoutObject,
+  type WallObject,
 } from '@ezdraft/geometry';
-import { elevationDrawingList, elevationSubjects } from '@ezdraft/geometry/elevations';
+import { elevationDrawingList, elevationFrameOf, elevationSubjects } from '@ezdraft/geometry/elevations';
 import { elevationCells } from '../../lib/sheets/elevation-sheet';
 import { tileSheetPlan, wallTileFaces } from '../../lib/sheets/trade-tables';
 import { viewportScaleFactor } from '../../lib/sheets/viewport';
@@ -52,21 +52,14 @@ const lower = (s: string) => s.toLowerCase();
 
 export type TileWallDrawing = { list: DrawingList; scale: number; area: SheetArea };
 
-// The elevation's x for a distance along the wall from its start, as wall-elevation.ts lays out the face: the first
-// cabinet run on the face sets it; with none, the left face reads from the wall's end to its start.
-function faceFrame(
-  objects: readonly ModelObject[],
-  wallId: string,
-  side: 'left' | 'right',
-  length: number,
-): (s: number) => number {
-  for (const o of objects) {
-    if (o.type !== 'cabinet_run' || o.data.geometry.hostWallId === null) continue;
-    if (lower(o.data.geometry.hostWallId) !== lower(wallId)) continue;
-    const face = cabinetRunLayout(o, objects).face;
-    if (face !== null && face.side === side) return (s) => face.offset + face.along * s;
-  }
-  return side === 'left' ? (s) => length - s : (s) => s;
+// The elevation's x for a distance along the wall from its start, as wall-elevation.ts lays out the face: EZD-3016's
+// one viewer rule (packages/geometry elevations/orientation.ts), whatever cabinet runs stand on it.
+function faceFrame(objects: readonly ModelObject[], wall: WallObject, side: 'left' | 'right'): (s: number) => number {
+  const walls = objects.filter(
+    (o): o is WallObject => o.type === 'wall' && lower(o.data.level) === lower(wall.data.level),
+  );
+  const f = elevationFrameOf(wall, side, walls);
+  return (s) => f.offset + f.along * s;
 }
 
 // The tile layout's pieces on its wall face, in the elevation's x and y.
@@ -80,8 +73,7 @@ function wallTileItems(t: TileLayoutObject, objects: readonly ModelObject[]): Dr
   if (region === null || laid === null) return [];
   const openings = wallTileOpenings(t, objects);
   const tiles = cutTileOpenings(laid, openings);
-  const { start, end } = wall.data.geometry;
-  const X = faceFrame(objects, wall.id, host.side, Math.hypot(end.x - start.x, end.y - start.y));
+  const X = faceFrame(objects, wall, host.side);
   const at = (p: Point): Point => ({ x: X(p.x), y: p.y });
   return [
     {

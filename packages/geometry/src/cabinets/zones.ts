@@ -31,8 +31,12 @@ export const cabinetZone = (cabinet: CabinetRunMember, row: CabinetRow = 'base')
 const rowOf = (group: CabinetGroup): CabinetRow => (group === 'wall' ? 'upper' : 'base');
 
 // The box's height span up the wall: the EZD-3017 rules when its host is in the model, else its stored height (a wall
-// cabinet hangs from its override or the default 84" top; anything else stands on the floor).
-function heightSpan(c: CabinetOnWall, objects: readonly ModelObject[]): CabinetHeightSpan {
+// cabinet hangs from its override or the default 84" top; anything else stands on the floor). Exported for EZD-3020's
+// placement, which measures a new tall or wall cabinet against the ones already on the face.
+export function cabinetOnWallHeights(
+  c: CabinetOnWall,
+  objects: readonly ModelObject[],
+): CabinetHeightSpan {
   const ruled = hostedCabinetHeights(c.cabinet, rowOf(c.group), objects);
   if (ruled !== null) return ruled;
   const height = c.cabinet.data.attributes.height;
@@ -60,7 +64,7 @@ function placedOnWall(
   return cabinetsOnWall(objects, wallId, side).map((c) => ({
     ...c,
     span: [c.offset, c.offset + c.cabinet.data.attributes.width] as const,
-    heights: heightSpan(c, objects),
+    heights: cabinetOnWallHeights(c, objects),
   }));
 }
 

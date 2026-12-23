@@ -40,6 +40,8 @@ const FRIDGE = uid(0x73);
 const DISHWASHER = uid(0x74);
 const DEVICES = [uid(0x81), uid(0x82), uid(0x83), uid(0x84)];
 const LIGHT = uid(0x84);
+// EZD-3014b: the receptacle at 42" is hosted on the north wall (HOST_WALL).
+const RECEPTACLE_ON_HOST = uid(0x81);
 const SHOWER = uid(0x91);
 const CABINETS = [B36, SB36, TALL, UPPER_1, UPPER_2];
 const FIXTURES = [SINK, RANGE, FRIDGE, DISHWASHER];
@@ -208,11 +210,14 @@ describe('EZD-1001c 3D cabinets, tops, fixtures and devices', () => {
     move(EAST_WALL, { x: 12, y: 0 });
     expect(scene.stats().lastRebuilt).toEqual([EAST_WALL]);
     expect(scene.stats().built).toBe(built + 1);
-    // The wall the cabinet run stands against moves 6" north: the run keeps its own start, so only the wall is rebuilt.
+    // The wall the cabinet run stands against moves 6" north: the run keeps its own start, so the wall is rebuilt, and
+    // (EZD-3014b) the receptacle hosted on it (EZD-3008), which stands on the wall's face.
     move(HOST_WALL, { x: 0, y: 6 });
-    expect(scene.stats().lastRebuilt).toEqual([HOST_WALL]);
-    expect(scene.stats().built).toBe(built + 2);
-    for (const id of OBJECT_IDS) expect(scene.meshOf(id)).toBe(before.get(id));
+    expect(scene.stats().lastRebuilt).toEqual([HOST_WALL, RECEPTACLE_ON_HOST]);
+    expect(scene.stats().built).toBe(built + 3);
+    for (const id of OBJECT_IDS)
+      if (id !== RECEPTACLE_ON_HOST) expect(scene.meshOf(id)).toBe(before.get(id));
+    expect(scene.meshOf(RECEPTACLE_ON_HOST)).not.toBe(before.get(RECEPTACLE_ON_HOST));
     // Shown from the in-memory store (it has no save hook): one frame asked for per move.
     expect(invalidate).toHaveBeenCalledTimes(2);
     scene.dispose();

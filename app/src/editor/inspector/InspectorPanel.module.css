@@ -472,3 +472,9 @@ button.selection {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* EZD-3066: with nothing selected, the empty inspector's words sit on top of the project defaults and counts. */
+.emptyTop {
+  flex: none;
+  padding: 18px 18px 14px;
+}

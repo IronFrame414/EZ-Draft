@@ -2,6 +2,8 @@
 // it hosts; the user is warned with the count first"; AC-EZD-3024-1 to -4). The sample kitchen fixture (EZD-3001):
 // its north wall hosts the window and the North wall run's 6 base and 4 upper boxes, 11 items. A real model store;
 // the selection, the handle and the confirm dialog are fakes.
+// EZD-3014b: the sample kitchen's wall devices are hosted on their walls now (EZD-3008), so the north wall also hosts
+// its 4 GFCI receptacles: 1 + 6 + 4 + 4 = 15 items (AC-EZD-3024-1 counted 11 before they had a host).
 import {
   CURRENT_SCHEMA_VERSION,
   parseStoredObject,
@@ -123,7 +125,13 @@ const t = createT('en', catalogFor('office', 'en') as Readonly<Record<MessageKey
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-const northHosted = [WINDOW, ...rows(northRun).base, ...rows(northRun).upper];
+const onWall = (wallId: string) =>
+  kitchen
+    .filter((o) => o.type === 'device')
+    .filter((o) => (dataOf(o).geometry as { host?: { wallId?: string } }).host?.wallId === wallId)
+    .map((o) => o.id);
+const northReceptacles = onWall(NORTH);
+const northHosted = [WINDOW, ...rows(northRun).base, ...rows(northRun).upper, ...northReceptacles];
 
 describe('EZD-3024 deleting a wall deletes what it hosts', () => {
   // In the editor the module is fetched as soon as something is selected; here it is loaded before the tests.
@@ -140,17 +148,21 @@ describe('EZD-3024 deleting a wall deletes what it hosts', () => {
     }
   });
 
-  it('AC-EZD-3024-1: the north wall hosts 11 items; the dialog states 11, and confirming removes the wall and all 11 in one change', async () => {
+  it('fixture: the north wall hosts its 4 GFCI receptacles (EZD-3014b)', () => {
+    expect(northReceptacles).toHaveLength(4);
+  });
+
+  it('AC-EZD-3024-1: the north wall hosts 15 items; the dialog states 15, and confirming removes the wall and all 15 in one change', async () => {
     const objects = toMap(kitchen);
-    expect(deleteHosted(objects, floorId, [NORTH])).toBe(11);
+    expect(deleteHosted(objects, floorId, [NORTH])).toBe(15);
     const { store, edit, confirm, asked, settle } = make(objects, [NORTH], 'confirm');
     edit.deleteSelection();
     await settle();
     expect(confirm).toHaveBeenCalledTimes(1);
-    expect(asked[0]!.params).toEqual({ count: 11 });
+    expect(asked[0]!.params).toEqual({ count: 15 });
     expect(asked[0]!.message).toBe('office.selection.delete_hosted_message');
     expect(t(asked[0]!.message!, asked[0]!.params)).toBe(
-      'This wall hosts 11 items. They will be deleted too.',
+      'This wall hosts 15 items. They will be deleted too.',
     );
     const after = store.getState().objects;
     expect(after.has(NORTH)).toBe(false);
@@ -158,7 +170,7 @@ describe('EZD-3024 deleting a wall deletes what it hosts', () => {
     expect(store.getState().past).toHaveLength(1);
   });
 
-  it('AC-EZD-3024-1: the change set holds the wall, the window and the 10 boxes; the north run stays with empty rows', () => {
+  it('AC-EZD-3024-1: the change set holds the wall, the window, the 10 boxes and the 4 receptacles; the north run stays with empty rows', () => {
     const changes = wallDeleteChanges(toMap(kitchen), floorId, [NORTH], () => extraId(99));
     const removed = new Set(changes.filter((c) => c.value === null).map((c) => c.id));
     for (const id of [NORTH, ...northHosted]) expect(removed.has(id)).toBe(true);
@@ -172,7 +184,7 @@ describe('EZD-3024 deleting a wall deletes what it hosts', () => {
     expect(changes.some((c) => c.id === DOOR)).toBe(false);
   });
 
-  it('AC-EZD-3024-2: one undo restores the wall and all 11 items with their offsets and heights unchanged', async () => {
+  it('AC-EZD-3024-2: one undo restores the wall and all 15 items with their offsets and heights unchanged', async () => {
     const objects = toMap(kitchen);
     const { store, edit, settle } = make(objects, [NORTH], 'confirm');
     edit.deleteSelection();
@@ -208,8 +220,9 @@ describe('EZD-3024 deleting a wall deletes what it hosts', () => {
   });
 
   it('AC-EZD-3024-3: deleting a wall that hosts nothing shows no dialog and deletes at once', () => {
-    // The non-demo south wall hosts no opening, no cabinet and no hosted device.
-    const SOUTH = wallAt(90, 0, W, 0);
+    // The demo part of the south wall hosts no opening, no cabinet and no device (EZD-3014b: the non-demo part hosts
+    // the switch and a receptacle now).
+    const SOUTH = wallAt(0, 0, 90, 0);
     const objects = toMap(kitchen);
     expect(deleteHosted(objects, floorId, [SOUTH])).toBe(0);
     const { store, edit, confirm } = make(objects, [SOUTH], 'confirm');
@@ -222,7 +235,7 @@ describe('EZD-3024 deleting a wall deletes what it hosts', () => {
     const floorDevice = device(1, 'receptacle_floor', { x: 60, y: D - 6 }, { kind: 'floor' });
     const ceilingDevice = device(2, 'recessed_light', { x: 60, y: D - 6 }, { kind: 'ceiling' });
     const objects = toMap([...kitchen, floorDevice, ceilingDevice]);
-    expect(deleteHosted(objects, floorId, [NORTH])).toBe(11);
+    expect(deleteHosted(objects, floorId, [NORTH])).toBe(15);
     const { store, edit, settle } = make(objects, [NORTH], 'confirm');
     edit.deleteSelection();
     await settle();
@@ -268,7 +281,7 @@ describe('EZD-3024 deleting a wall deletes what it hosts', () => {
     const { store, edit, asked, settle } = make(objects, [NORTH], 'confirm');
     edit.deleteSelection();
     await settle();
-    expect(asked[0]!.params).toEqual({ count: 12 });
+    expect(asked[0]!.params).toEqual({ count: 16 });
     const after = store.getState().objects;
     expect(after.has(onNorth.id)).toBe(false);
     expect(after.get(onWest.id)).toEqual(objects.get(onWest.id));

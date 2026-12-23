@@ -32,7 +32,8 @@ export type CheckResultsPanelProps = {
   canAccept: boolean;
   // The object's name as the plan shows it (a room's name, a device's kind), or null when it is not in the model.
   objectName: (id: string) => string | null;
-  onGoTo: (objectId: string) => void;
+  // EZD-3120: a Needs a value result also names its rule and need, so the inspector opens at the field it needs.
+  onGoTo: (objectId: string, ask?: { ruleId: string; need: string | null }) => void;
   onRun: () => void;
   onAccept: (item: { ruleId: string; objectId: string; note: string }) => Promise<boolean>;
   onClose: () => void;
@@ -99,6 +100,13 @@ export function checkDetail(t: ReturnType<typeof useT>, r: CheckResult, object: 
   return null;
 }
 
+/** EZD-3120: what Go to asks of the inspector: a Needs a value result its rule and need; any other result nothing. */
+export function goToAsk(
+  r: Pick<CheckResult, 'status' | 'ruleId' | 'need'>,
+): { ruleId: string; need: string | null } | undefined {
+  return r.status === 'cannot_check' ? { ruleId: r.ruleId, need: r.need ?? null } : undefined;
+}
+
 function Item({
   item,
   canAccept,
@@ -109,7 +117,7 @@ function Item({
   item: CheckItem;
   canAccept: boolean;
   objectName: (id: string) => string | null;
-  onGoTo: (objectId: string) => void;
+  onGoTo: CheckResultsPanelProps['onGoTo'];
   onAccept: CheckResultsPanelProps['onAccept'];
 }): ReactElement {
   const t = useT();
@@ -161,7 +169,11 @@ function Item({
               size="panel"
               className={button}
               data-testid="check-go-to"
-              onClick={() => onGoTo(r.objectId)}
+              onClick={() => {
+                const ask = goToAsk(r);
+                if (ask === undefined) onGoTo(r.objectId);
+                else onGoTo(r.objectId, ask);
+              }}
             >
               {t('office.check.go_to')}
             </PanelButton>

@@ -195,7 +195,8 @@ describe('EZD-139 DiffLayer', () => {
 
 // EZD-3092 A1-A3 (AC-EZD-3092-2). Expected values from the AC fixture (compare-fixture.test-helpers.ts): the added B15
 // spans x = 38 to 53 along the north run (20 + 18, 20 + 18 + 15); the moved door spans y = 54 to 90 on the east wall
-// at its new place (72 ± 18), not 42 to 78 (60 ± 18); the removed receptacle is the 12" square on (60, 6) (54 to 66);
+// at its new place (72 ± 18), not 42 to 78 (60 ± 18); the removed receptacle is the 12" square on (60, 0) (54 to 66,
+// -6 to 6: EZD-3014b hosts it on the south wall's face);
 // the changed wall 1 is outlined on the open version. Each kind has its own class and color token.
 const ys = (d: string): number[] => {
   const nums = d.replace(/[MLZ]/g, ' ').trim().split(/\s+/).filter(Boolean).map(Number);
@@ -212,7 +213,7 @@ describe('EZD-3092 DiffLayer: added, removed and moved', () => {
     expect(xs(p.added)).toContain(RUN_START_X + 18 + 15);
     expect(p.removed).not.toBe('');
     expect(xs(p.removed)).toEqual(expect.arrayContaining([54, 66]));
-    expect(ys(p.removed)).toEqual(expect.arrayContaining([0, 12]));
+    expect(ys(p.removed)).toEqual(expect.arrayContaining([-6, 6]));
     expect(p.moved).not.toBe('');
     expect(ys(p.moved)).toContain(DOOR_NEW_Y - DOOR_WIDTH / 2);
     expect(ys(p.moved)).toContain(DOOR_NEW_Y + DOOR_WIDTH / 2);

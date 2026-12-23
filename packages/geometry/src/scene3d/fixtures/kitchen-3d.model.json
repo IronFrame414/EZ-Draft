@@ -3,16 +3,17 @@
   {
    "id": "00000000-0000-4000-8000-000000000001",
    "type": "floor",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
     "name": "First floor",
-    "order": 1
+    "order": 1,
+    "heightToNext": null
    }
   },
   {
    "id": "00000000-0000-4000-8000-000000000011",
    "type": "wall",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
     "geometry": {
      "start": {
@@ -52,7 +53,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000012",
    "type": "wall",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
     "geometry": {
      "start": {
@@ -92,7 +93,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000013",
    "type": "wall",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
     "geometry": {
      "start": {
@@ -132,7 +133,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000014",
    "type": "wall",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
     "geometry": {
      "start": {
@@ -172,7 +173,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000015",
    "type": "wall",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
     "geometry": {
      "start": {
@@ -212,7 +213,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000016",
    "type": "wall",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
     "geometry": {
      "start": {
@@ -252,7 +253,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000017",
    "type": "wall",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
     "geometry": {
      "start": {
@@ -292,7 +293,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000031",
    "type": "room",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
     "geometry": {
      "boundary": [
@@ -331,7 +332,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000032",
    "type": "room",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
     "geometry": {
      "boundary": [
@@ -370,8 +371,16 @@
   {
    "id": "00000000-0000-4000-8000-000000000041",
    "type": "cabinet_box",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
+    "geometry": {
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000013",
+      "side": "left"
+     },
+     "offset": 110.25
+    },
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
@@ -384,15 +393,24 @@
      "hingeSide": "pair",
      "finishedEnds": "none",
      "catalogItemId": "c0000000-0000-4000-8000-000000000001",
-     "finish": null
+     "finish": null,
+     "group": "base"
     }
    }
   },
   {
    "id": "00000000-0000-4000-8000-000000000042",
    "type": "cabinet_box",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
+    "geometry": {
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000013",
+      "side": "left"
+     },
+     "offset": 74.25
+    },
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
@@ -405,15 +423,24 @@
      "hingeSide": "pair",
      "finishedEnds": "none",
      "catalogItemId": null,
-     "finish": null
+     "finish": null,
+     "group": "base"
     }
    }
   },
   {
    "id": "00000000-0000-4000-8000-000000000043",
    "type": "cabinet_box",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
+    "geometry": {
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000013",
+      "side": "left"
+     },
+     "offset": 50.25
+    },
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
@@ -426,15 +453,24 @@
      "hingeSide": "pair",
      "finishedEnds": "none",
      "catalogItemId": null,
-     "finish": null
+     "finish": null,
+     "group": "tall"
     }
    }
   },
   {
    "id": "00000000-0000-4000-8000-000000000044",
    "type": "cabinet_box",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
+    "geometry": {
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000013",
+      "side": "left"
+     },
+     "offset": 110.25
+    },
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
@@ -447,15 +483,24 @@
      "hingeSide": "pair",
      "finishedEnds": "none",
      "catalogItemId": null,
-     "finish": null
+     "finish": null,
+     "group": "wall"
     }
    }
   },
   {
    "id": "00000000-0000-4000-8000-000000000045",
    "type": "cabinet_box",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
+    "geometry": {
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000013",
+      "side": "left"
+     },
+     "offset": 74.25
+    },
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
@@ -468,14 +513,15 @@
      "hingeSide": "pair",
      "finishedEnds": "none",
      "catalogItemId": null,
-     "finish": null
+     "finish": null,
+     "group": "wall"
     }
    }
   },
   {
    "id": "00000000-0000-4000-8000-000000000051",
    "type": "cabinet_run",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
     "geometry": {
      "hostWallId": "00000000-0000-4000-8000-000000000013",
@@ -506,7 +552,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000061",
    "type": "countertop_piece",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
     "geometry": {
      "outline": [
@@ -584,7 +630,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000071",
    "type": "fixture",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
     "geometry": {
      "center": {
@@ -608,7 +654,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000072",
    "type": "fixture",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
     "geometry": {
      "center": {
@@ -633,7 +679,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000073",
    "type": "fixture",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
     "geometry": {
      "center": {
@@ -657,7 +703,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000074",
    "type": "fixture",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
     "geometry": {
      "center": {
@@ -681,31 +727,44 @@
   {
    "id": "00000000-0000-4000-8000-000000000081",
    "type": "device",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
     "geometry": {
      "point": {
       "x": 30,
-      "y": 119
+      "y": 120
+     },
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000013",
+      "side": "left",
+      "offset": 116.25,
+      "height": 42
      }
     },
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
     "attributes": {
-     "kind": "receptacle_duplex",
-     "height": 42
+     "kind": "receptacle_duplex"
     }
    }
   },
   {
    "id": "00000000-0000-4000-8000-000000000082",
    "type": "device",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
     "geometry": {
      "point": {
       "x": 90,
-      "y": 1
+      "y": 0
+     },
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000011",
+      "side": "left",
+      "offset": 92.25,
+      "height": 16
      }
     },
     "status": "new",
@@ -718,12 +777,19 @@
   {
    "id": "00000000-0000-4000-8000-000000000083",
    "type": "device",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
     "geometry": {
      "point": {
-      "x": 1,
+      "x": 0,
       "y": 60
+     },
+     "host": {
+      "kind": "wall",
+      "wallId": "00000000-0000-4000-8000-000000000014",
+      "side": "left",
+      "offset": 62.25,
+      "height": 48
      }
     },
     "status": "new",
@@ -736,12 +802,15 @@
   {
    "id": "00000000-0000-4000-8000-000000000084",
    "type": "device",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
     "geometry": {
      "point": {
       "x": 72,
       "y": 60
+     },
+     "host": {
+      "kind": "ceiling"
      }
     },
     "status": "new",
@@ -754,7 +823,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000091",
    "type": "tile_shower",
-   "schema_version": 7,
+   "schema_version": 9,
    "data": {
     "geometry": {
      "footprint": [

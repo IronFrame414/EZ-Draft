@@ -17,7 +17,13 @@ import {
   swapBoxChanges,
 } from './box-inspector';
 import { cabinetView, modelObjects } from './cabinet-view';
-import { boardModel, CAB_FLOOR, CAB_RUN, cabId } from './test-utils/board-run';
+import {
+  boardModel,
+  boardModelRunListOnly,
+  CAB_FLOOR,
+  CAB_RUN,
+  cabId,
+} from './test-utils/board-run';
 
 const F3 = cabId(1);
 const B15 = cabId(2);
@@ -224,7 +230,8 @@ describe('EZD-406 Swap box', () => {
   });
 
   it('swapping to another width keeps the place; the boxes after it shift', () => {
-    const { objects, parsed, view } = setup();
+    // EZD-3014b: the run-list swap, on members with no offset of their own.
+    const { objects, parsed, view } = setup(boardModelRunListOnly());
     const b18 = CATALOG.find((i) => i.model === 'B18')!;
     const after = setup(apply(objects, swapBoxChanges(view, parsed, B15, b18)));
     expect(after.view.run.data.attributes.base.indexOf(B15)).toBe(1);

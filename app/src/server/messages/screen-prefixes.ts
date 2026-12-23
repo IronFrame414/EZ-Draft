@@ -92,6 +92,15 @@ export const SCREEN_MESSAGES = {
     'office.fixtures.mount_height',
     'office.inspector.',
     'office.pin.',
+    // EZD-3066: the inspector with nothing selected.
+    'office.nothing_selected.',
+    // EZD-3066: the answers of the project settings save a Nothing selected default makes (field and save refusals).
+    'office.project_settings.address_required',
+    'office.project_settings.default_required',
+    'office.project_settings.name_required',
+    'office.project_settings.permit_date_invalid',
+    'office.project_settings.save_failed',
+    'office.project_settings.too_long',
     'office.review.gap_back',
     'office.tools.gap.',
   ],

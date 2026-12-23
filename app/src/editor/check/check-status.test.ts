@@ -5,6 +5,7 @@ import type { CheckResult } from '@ezdraft/geometry';
 import { describe, expect, it } from 'vitest';
 import {
   checkTime,
+  codeAsk,
   groupOf,
   groupResults,
   openCount,
@@ -88,5 +89,23 @@ describe('EZD-612 check results', () => {
 
   it('the time reads as the board does ("10:41 AM")', () => {
     expect(checkTime(AT, 'en-US', 'America/New_York')).toBe('10:41 AM');
+  });
+});
+
+// EZD-3120: the ask Go to leaves for the inspector's Code section; a listener hears each change, and setting the same
+// ask again tells no one.
+describe('EZD-3120 code ask', () => {
+  it('holds the latest ask and tells its listeners', () => {
+    const heard: unknown[] = [];
+    const off = codeAsk.subscribe(() => heard.push(codeAsk.get()));
+    const ask = { objectId: 'd1', ruleId: 'NE2-078', need: 'Single or duplex' };
+    codeAsk.set(ask);
+    codeAsk.set(ask);
+    codeAsk.set(null);
+    off();
+    codeAsk.set(ask);
+    expect(heard).toEqual([ask, null]);
+    expect(codeAsk.get()).toBe(ask);
+    codeAsk.set(null);
   });
 });

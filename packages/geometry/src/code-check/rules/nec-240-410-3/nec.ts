@@ -62,7 +62,9 @@ export const textOf = (v: unknown): string | null => (typeof v === 'string' && v
 export const numberOf = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
 export const SWITCH_KINDS: ReadonlySet<string> = new Set(['switch_single', 'switch_3way', 'switch_dimmer']);
-export const RECEPTACLE_KINDS: ReadonlySet<string> = new Set(['receptacle_duplex', 'receptacle_240v']);
+// EZD-3120 (AC-EZD-3120-3): GFCI is a device type in the 2.5D model (EZD-3009 receptacle_gfci, GFCI at the device by
+// deviceHasGfci); before, a duplex with protection 'gfci'. It is a receptacle to every rule, as that duplex was.
+export const RECEPTACLE_KINDS: ReadonlySet<string> = new Set(['receptacle_duplex', 'receptacle_240v', 'receptacle_gfci']);
 const LEG_KINDS: ReadonlySet<string> = new Set(['recessed_light', 'ceiling_fan']);
 
 export const isDeviceOf =

@@ -12,6 +12,7 @@ import type { FeaturePage } from '../shared/feature-page';
 import { lazyPart } from '../shared/lazy-part';
 import { useCommandKey } from '../shared/use-command-key';
 import { CheckPill } from './CheckPill';
+import { codeAsk } from './check-status';
 import { useCodeCheck } from './use-code-check';
 
 // EZD-612 (11 Budgets): the code check list loads when it is first opened.
@@ -24,6 +25,9 @@ const checkPanelModule = lazyModule(() =>
 );
 
 const LazyCheckPanel = lazyPart(checkPanelModule, 'CheckResultsPanel');
+
+// EZD-3120: frames Go to keeps trying to select an object not yet in the selection's index (about one second).
+const SELECT_TRIES = 60;
 
 export type EditorCheckDeps = {
   readonly projectId: string;
@@ -70,8 +74,11 @@ export function useEditorCheck({
   // EZD-1616: through the shared key listener (shared/use-command-key.ts).
   useCommandKey(bindings, 'check', keyOn && runCheck);
   const goToObject = useCallback(
-    (id: string) => {
+    (id: string, ask?: { ruleId: string; need: string | null }) => {
       if (plan === null) return;
+      // EZD-3120: a Needs a value result asks the inspector's Code section to open at its field (check-status.ts
+      // codeAsk); any other Go to drops an ask not yet taken.
+      codeAsk.set(ask === undefined ? null : { objectId: id, ruleId: ask.ruleId, need: ask.need });
       const status = (
         session?.store.getState().objects.get(id)?.data as { status?: string } | undefined
       )?.status;
@@ -86,9 +93,22 @@ export function useEditorCheck({
         page.viewPressed.notify('plan');
         page.view.set('plan');
       }
-      selection?.select([id]);
+      // EZD-3120: Show before select. Show turns on the eye of a phase the view hides (EZD-214), which puts the object
+      // in the selection's index; selecting first missed a New object under the Existing view until a second Go to.
+      // From another tab Plan shows it again once drawn.
+      // A wall-hosted device the view hid joins the index only once its pick place is worked out (a module the index
+      // loads on first need, EZD-3013), so the select is tried again on the next frames until it holds, for about a
+      // second at most.
+      plan.handle.showObject(id);
+      const want = id.toLowerCase();
+      const select = (tries: number) => {
+        if (selection === null) return;
+        selection.select([id]);
+        if (tries > 0 && !selection.getUi().ids.some((x) => x.toLowerCase() === want))
+          requestAnimationFrame(() => select(tries - 1));
+      };
+      select(SELECT_TRIES);
       if (switched) requestAnimationFrame(() => plan.handle.showObject(id));
-      else plan.handle.showObject(id);
     },
     [plan, session, layers, selection, page],
   );

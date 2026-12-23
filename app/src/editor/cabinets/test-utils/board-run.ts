@@ -10,7 +10,11 @@ export const CAB_WALL = 'aaf876ba-3f51-4bdc-a79b-74af4fe95f45';
 export const CAB_RUN = 'c0000000-0000-4000-8000-000000000001';
 export const cabId = (n: number) => `c0000000-0000-4000-8000-${String(100 + n).padStart(12, '0')}`;
 
-const member = (attributes: Record<string, unknown>) => ({
+// EZD-3014b: each member is hosted on the back wall's room (left, +y) face, the wall's stored line, at its offset from
+// the wall's start (EZD-3006): the widths before it in its row, where the run's list stands it from the run's start at
+// (0, 0), so nothing drawn moves. Base 0, 3, 18, 42, 78, 96; uppers 0, 15.
+const member = (attributes: Record<string, unknown>, offset: number) => ({
+  geometry: { host: { kind: 'wall', wallId: CAB_WALL, side: 'left' }, offset },
   status: 'new',
   level: CAB_FLOOR,
   attributes,
@@ -20,21 +24,26 @@ const boxValue = (
   boxType: string,
   width: number,
   faceLayout: string,
+  offset: number,
 ): ObjectValue => ({
   type: 'cabinet_box',
   schemaVersion: 6,
-  data: member({
-    code,
-    boxType,
-    width,
-    depth: boxType === 'wall' ? 12 : 24,
-    height: boxType === 'wall' ? 30 : 34.5,
-    faceLayout,
-    hingeSide: 'left',
-    finishedEnds: 'none',
-    catalogItemId: null,
-    finish: null,
-  }),
+  data: member(
+    {
+      code,
+      boxType,
+      width,
+      depth: boxType === 'wall' ? 12 : 24,
+      height: boxType === 'wall' ? 30 : 34.5,
+      faceLayout,
+      hingeSide: 'left',
+      finishedEnds: 'none',
+      catalogItemId: null,
+      finish: null,
+      group: boxType === 'wall' ? 'wall' : 'base',
+    },
+    offset,
+  ),
 });
 
 // [id, value] in run order: base 1..6, uppers 7..8.
@@ -43,23 +52,29 @@ export function boardRunEntries(): [string, ObjectValue][] {
     {
       type: 'cabinet_filler',
       schemaVersion: 6,
-      data: member({
-        code: 'F3',
-        width: 3,
-        depth: 24,
-        height: 34.5,
-        scribe: 0.5,
-        catalogItemId: null,
-        finish: null,
-      }),
+      data: member(
+        {
+          code: 'F3',
+          width: 3,
+          depth: 24,
+          height: 34.5,
+          scribe: 0.5,
+          catalogItemId: null,
+          finish: null,
+        },
+        0,
+      ),
     },
-    boxValue('B15', 'base', 15, 'drawer_door_1'),
-    boxValue('DW24', 'appliance_panel', 24, 'panel'),
-    boxValue('SB36', 'sink_base', 36, 'false_drawer_doors_2'),
-    boxValue('B18', 'base', 18, 'drawer_door_1'),
-    boxValue('B21', 'base', 21, 'drawer_door_1'),
+    boxValue('B15', 'base', 15, 'drawer_door_1', 3),
+    boxValue('DW24', 'appliance_panel', 24, 'panel', 18),
+    boxValue('SB36', 'sink_base', 36, 'false_drawer_doors_2', 42),
+    boxValue('B18', 'base', 18, 'drawer_door_1', 78),
+    boxValue('B21', 'base', 21, 'drawer_door_1', 96),
   ];
-  const upper = [boxValue('W1530', 'wall', 15, 'door_1'), boxValue('W3030', 'wall', 30, 'doors_2')];
+  const upper = [
+    boxValue('W1530', 'wall', 15, 'door_1', 0),
+    boxValue('W3030', 'wall', 30, 'doors_2', 15),
+  ];
   const entries: [string, ObjectValue][] = [...base, ...upper].map((v, i) => [cabId(i + 1), v]);
   const run: ObjectValue = {
     type: 'cabinet_run',
@@ -105,6 +120,20 @@ export function boardModel(): Objects {
     data: { name: 'Floor 1', order: 1 },
   };
   return new Map<string, ObjectValue>([[CAB_FLOOR, floor], [CAB_WALL, wall], ...boardRunEntries()]);
+}
+
+// EZD-3014b: the board model with its members in the run's list only (no host or offset of their own), for the
+// run-list edits that do not yet keep a member's own offset or follow the hosted height rules (EZD-405 drag, EZD-406
+// swap, typed heights; vault/build/assumptions/EZD-3014b.md).
+export function boardModelRunListOnly(): Objects {
+  const objects = new Map(boardModel());
+  for (let i = 1; i <= 8; i++) {
+    const v = objects.get(cabId(i))!;
+    const { geometry: _hosted, ...data } = v.data;
+    void _hosted;
+    objects.set(cabId(i), { ...v, data });
+  }
+  return objects;
 }
 
 // EZD-410: the board model after its back wall is moved by `delta` with walls/move.ts (the run stays where it stands),

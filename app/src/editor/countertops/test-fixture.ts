@@ -30,10 +30,14 @@ const wallValue = (start: Point, end: Point): ObjectValue => ({
     },
   },
 });
-const boxValue = (code: string, width: number): ObjectValue => ({
+// EZD-3014b: each box is hosted on its run's wall, on the room's (left) face, the wall's stored line, at its offset
+// from the wall's start to its near edge (EZD-3006): the back wall runs east from x = 0 as its run does; the left wall
+// runs south from y = 96, against its run, so a box from y = a to b is 96 - b from its start.
+const boxValue = (code: string, width: number, wallId: string, offset: number): ObjectValue => ({
   type: 'cabinet_box',
   schemaVersion: 6,
   data: {
+    geometry: { host: { kind: 'wall', wallId, side: 'left' }, offset },
     status: 'new',
     level: CT_FLOOR,
     attributes: {
@@ -82,16 +86,17 @@ export function twoRunModel(): Objects {
         ctId(14),
       ]),
     ],
-    [ctId(11), boxValue('B36', 36)],
-    [ctId(12), boxValue('B36', 36)],
-    [ctId(13), boxValue('SB36', 36)],
-    [ctId(14), boxValue('B36', 36)],
+    [ctId(11), boxValue('B36', 36, ctId(1), 0)],
+    [ctId(12), boxValue('B36', 36, ctId(1), 36)],
+    [ctId(13), boxValue('SB36', 36, ctId(1), 72)],
+    [ctId(14), boxValue('B36', 36, ctId(1), 108)],
     [
       ctId(20),
       runValue('Left return', ctId(2), { x: 0, y: 24 }, { x: 0, y: 1 }, [ctId(21), ctId(22)]),
     ],
-    [ctId(21), boxValue('B30', 30)],
-    [ctId(22), boxValue('B33', 33)],
+    // B30 from y = 24 to 54 (offset 96 - 54 = 42), B33 from y = 54 to 87 (offset 96 - 87 = 9).
+    [ctId(21), boxValue('B30', 30, ctId(2), 42)],
+    [ctId(22), boxValue('B33', 33, ctId(2), 9)],
   ]);
 }
 

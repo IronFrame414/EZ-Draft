@@ -7,6 +7,8 @@
 // EZD-215 (Q-0704 "Every change path calls that function"; AC-EZD-215-1, -2): every edit gets the "Engineer
 // required" notes it raises (edit/bearing-rule.ts) in the same undo step; undo and redo replay the edit, notes
 // included, and a remote change is applied as sent.
+// EZD-3066 (AC-EZD-3066-2): `pushStep` puts a change outside the model (a project default edited in the inspector) in
+// the same undo history as the model's edits, so Undo and Redo take it back and put it back in its place in the order.
 import {
   NO_NUMBERS,
   numberKeyOf,
@@ -29,8 +31,13 @@ export type ModelState = {
   numberHighs: NumberHighs;
 };
 
+// EZD-3066: a step outside the model; Undo calls `undo`, Redo calls `redo`.
+export type UndoStep = { undo(): void; redo(): void };
+type StepEdit = Edit & { step?: UndoStep };
+
 export type ModelStore = StoreApi<ModelState> & {
   applyEdit(changes: Change[]): string[];
+  pushStep(step: UndoStep): void;
   undo(): string[];
   redo(): string[];
   applySavedNumbers(saved: readonly { id: string; number?: number }[]): string[];
@@ -59,6 +66,12 @@ export function createModelStore(o: {
     past: Edit[],
     future: Edit[],
   ): string[] => {
+    const step = (edit as StepEdit).step;
+    if (step) {
+      store.setState({ past, future });
+      step[direction === 'forward' ? 'redo' : 'undo']();
+      return [];
+    }
     const ids = edit.patches.map((p) => p.id);
     // Decided "Store highs": the values this commit applies raise the highs.
     const applied = edit.patches.flatMap((p) => {
@@ -90,6 +103,10 @@ export function createModelStore(o: {
         withAutoDimensions(objects, withBearingNotes(objects, changes, newId), newId),
       );
       return commit(edit, 'forward', [...past, edit], []);
+    },
+    pushStep(step) {
+      const edit: StepEdit = { patches: [], step };
+      store.setState({ past: [...store.getState().past, edit], future: [] });
     },
     undo() {
       const { past, future } = store.getState();

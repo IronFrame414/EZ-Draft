@@ -200,7 +200,9 @@ type Fixture = Extract<ModelObject, { type: 'fixture' }>;
 const isCircuit = (o: ModelObject): o is Circuit => o.type === 'circuit';
 const isDevice = (o: ModelObject): o is Device => o.type === 'device';
 const isLight = isDeviceOf(new Set(['recessed_light', 'ceiling_fan']));
-const isDuplex = isDeviceOf(new Set(['receptacle_duplex']));
+// EZD-3120 (AC-EZD-3120-3): a 125 V duplex, with the GFCI receptacle type (EZD-3009), which before was a duplex with
+// protection 'gfci'.
+const isDuplex = isDeviceOf(new Set(['receptacle_duplex', 'receptacle_gfci']));
 const is240 = isDeviceOf(new Set(['receptacle_240v']));
 const isElectricPoint = (o: ModelObject): o is UtilityPoint => o.type === 'utility_point' && o.data.attributes.kind === 'electric';
 

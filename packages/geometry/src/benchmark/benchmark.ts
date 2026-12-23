@@ -135,7 +135,8 @@ export function generateBenchmarkModel(): StoredObject[] {
 
     const opening = (center: Point, hostWallId: string, attributes: OpeningData['attributes']) => {
       const data: OpeningData = {
-        geometry: { center, hostWallId, axis: null },
+        // EZD-3014b: each opening is centred on its wall, CELL / 2 from the wall's start (its EZD-3005 offset).
+        geometry: { center, hostWallId, axis: null, offset: CELL / 2 },
         status: status(),
         level,
         attributes: { ...attributes, roughOpening: { ...attributes.roughOpening } },

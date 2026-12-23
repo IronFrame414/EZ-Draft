@@ -342,7 +342,10 @@ function wallPathIn(from: Snap, to: Snap, walls: readonly Wall[]): number | null
   }
 }
 
-type Stop = { point: Point; level: string; height: number | 'ceiling' };
+// The room a device stop is in, when known (EZD-3014b: a wall-hosted device's room is read off its host face).
+type Stop = { point: Point; level: string; height: number | 'ceiling'; room?: Room | null };
+// EZD-3014b: how far off its face a wall-hosted device's room is looked for, inches.
+const DEVICE_FACE_NUDGE_IN = 0.5;
 
 export function countTakeoff(
   objects: readonly ModelObject[],
@@ -364,6 +367,23 @@ export function countTakeoff(
     order: number;
     line: TakeoffCountLine;
   };
+  // EZD-3014b: a wall-hosted device stands on its wall's face (devicePlanPoint), which is the edge of the room that
+  // face bounds, and a point on a room's edge may test outside it; such a device is in the room a hair off that face
+  // on its host side, as a cabinet tries each side of its run.
+  const deviceRoom = (d: Device, p: Point): Room | null => {
+    const own = roomAt(p, d.data.level);
+    const host = d.data.geometry.host;
+    if (own !== null || host?.kind !== 'wall') return own;
+    const w = byId.get(key(host.wallId));
+    if (w?.type !== 'wall') return null;
+    const { start, end } = w.data.geometry;
+    const len = dist(start, end);
+    if (len === 0) return null;
+    const by = host.side === 'left' ? DEVICE_FACE_NUDGE_IN : -DEVICE_FACE_NUDGE_IN;
+    const n = { x: -(end.y - start.y) / len, y: (end.x - start.x) / len };
+    return roomAt({ x: p.x + n.x * by, y: p.y + n.y * by }, d.data.level);
+  };
+
   const accs = new Map<string, Acc>();
   const lineRoom = (r: Room | null) => ({
     roomId: r?.id ?? null,
@@ -496,7 +516,7 @@ export function countTakeoff(
       if (at < 0) continue;
       // EZD-3013: in the room holding its plan place (devicePlanPoint); a device with none is in no room.
       const p = devicePlanPoint(o, objects);
-      countOne(p === null ? null : roomAt(p, o.data.level), 'device', kind, kind, at, o.id);
+      countOne(p === null ? null : deviceRoom(o, p), 'device', kind, kind, at, o.id);
     }
   }
 
@@ -514,7 +534,8 @@ export function countTakeoff(
       const a = pts[i - 1]!;
       const b = pts[i]!;
       const d = dist(a, b);
-      if (left <= d && d > 0) return { x: a.x + ((b.x - a.x) * left) / d, y: a.y + ((b.y - a.y) * left) / d };
+      if (left <= d && d > 0)
+        return { x: a.x + ((b.x - a.x) * left) / d, y: a.y + ((b.y - a.y) * left) / d };
       left -= d;
     }
     return pts[0]!;
@@ -569,7 +590,11 @@ export function countTakeoff(
           codeObject(roomAt(o.data.geometry.center, o.data.level), o.data.attributes.kind, o.id);
         break;
       case 'pool':
-        codeObject(roomAt(centroid(o.data.geometry.boundary), o.data.level), o.data.attributes.kind, o.id);
+        codeObject(
+          roomAt(centroid(o.data.geometry.boundary), o.data.level),
+          o.data.attributes.kind,
+          o.id,
+        );
         break;
       case 'valve':
         codeObject(roomAt(o.data.geometry.point, o.data.level), o.data.attributes.kind, o.id);
@@ -619,7 +644,7 @@ export function countTakeoff(
       (x, y) => x.p - y.p || x.c.data.attributes.space - y.c.data.attributes.space || x.i - y.i,
     );
   const ceilingAt = (s: Stop, snap: Snap | null) => {
-    const room = roomAt(s.point, s.level);
+    const room = s.room !== undefined ? s.room : roomAt(s.point, s.level);
     if (room !== null)
       return ceilingHeightAt(
         ceilingSurface(
@@ -663,6 +688,7 @@ export function countTakeoff(
         point: placeOf.get(d)!,
         level: d.data.level,
         height: deviceMountHeight(d) ?? DEVICE_USUAL_HEIGHT_IN[d.data.attributes.kind],
+        room: deviceRoom(d, placeOf.get(d)!),
       })),
     ];
     const snaps = stops.map((s) =>
@@ -694,7 +720,7 @@ export function countTakeoff(
       inches += panel !== null && k === 0 ? rise : 2 * rise;
     });
     const lf = inches / IN_PER_FT;
-    const room = roomAt(placeOf.get(ordered[0]!)!, ordered[0]!.data.level);
+    const room = deviceRoom(ordered[0]!, placeOf.get(ordered[0]!)!);
     place(room, 'wire', c.id, i, {
       ...lineRoom(room),
       trade: 'electrical',
@@ -744,7 +770,8 @@ export function takeoff(
   const counts = countTakeoff(objects, settings);
   const act = actTakeoff(objects, settings);
   const roomIds: (string | null)[] = [];
-  for (const l of [...finishes, ...counts, ...act]) if (!roomIds.includes(l.roomId)) roomIds.push(l.roomId);
+  for (const l of [...finishes, ...counts, ...act])
+    if (!roomIds.includes(l.roomId)) roomIds.push(l.roomId);
   const order = (id: string | null) =>
     id === null ? Infinity : objects.findIndex((o) => o.id === id);
   roomIds.sort((a, b) => order(a) - order(b));

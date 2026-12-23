@@ -8,10 +8,9 @@
 // elevation left to right, y up from the floor) for the sheet SVG (drawing/sheet-svg.ts). Pure; no DOM.
 //
 // An elevation is one face of a wall (left or right, walking the wall start to end): a wall with runs on both faces
-// gets one elevation per face, each with only that face's runs. A face with a cabinet run is drawn in the frame of
-// its first run, so it reads left to right as S04's Elevation of that run; any other face reads as a person facing
-// it sees it (the left face from the wall's end to its start, the right face from start to end)
-// (vault/build/assumptions/EZD-707.md).
+// gets one elevation per face, each with only that face's runs. EZD-3016: every face, with or without cabinet runs,
+// reads as the viewer inside the room facing it sees it (elevations/orientation.ts): x = offset when the wall's
+// direction points to the viewer's right, inside length - offset when it points to their left.
 import type { ModelObject, ObjectStatus, Point } from '../schema';
 import type { DrawingItem, DrawingLayer, DrawingList, LineWeightRole } from '../drawing/types';
 import { DRAWING_FONTS, ROOM_LABEL_LETTER_SPACING_EM, measureTextPt } from '../drawing/text';
@@ -21,6 +20,7 @@ import { wallTopProfile } from '../ceiling/wall-top';
 import { showerNichesAt, showerSide } from '../fixtures/tile-shower';
 import { wallFaceLines, type WallObject } from '../walls/wall';
 import { COMPARISON_TOLERANCE_IN } from '../tolerance';
+import { elevationFrameOf, type Frame } from './orientation';
 import { dot, sub } from '../vec';
 
 const tol = COMPARISON_TOLERANCE_IN;
@@ -162,33 +162,18 @@ export function elevationSubjects(
   return out.map((s, i) => ({ ...s, letter: elevationLetter(i) }));
 }
 
-// The elevation's x for a distance s along the wall from its start: x = offset + along * s.
-export type Frame = { offset: number; along: 1 | -1 };
+const wallsOnLevel = (objects: readonly ModelObject[], level: string) =>
+  objects.filter((o): o is Wall => o.type === 'wall' && onLevel(o, level));
 
-// A face with a run reads in its first run's frame; with no run, as a person facing the face sees it (the left face
-// from the wall's end to its start).
-function faceFrame(lead: { offset: number; along: 1 | -1 } | null, side: ElevationSide, length: number): Frame {
-  if (lead !== null) return { offset: lead.offset, along: lead.along };
-  return side === 'left' ? { offset: length, along: -1 } : { offset: 0, along: 1 };
-}
-
-// EZD-2035: the frame an elevation of a wall face is drawn in (as elevationDrawingList draws it), so a point drawn on
-// the elevation turns back into a distance along the wall: s = (x - offset) / along. Null for a run on no wall.
+// EZD-2035, EZD-3016: the frame an elevation of a wall face is drawn in (as elevationDrawingList draws it), so a point
+// drawn on the elevation turns back into a distance along the wall: s = (x - offset) / along. The viewer rule for
+// every face, whatever runs stand on it. Null for a run on no wall.
 export function elevationFrame(subject: ElevationSubject, objects: readonly ModelObject[], level: string): Frame | null {
   if (subject.wallId === null) return null;
   const wall = objects.find((o): o is Wall => o.type === 'wall' && lower(o.id) === lower(subject.wallId!));
   if (wall === undefined) return null;
-  const { start, end } = wall.data.geometry;
-  const length = Math.hypot(end.x - start.x, end.y - start.y);
   const side = subject.side ?? defaultElevationSide(wall);
-  for (const o of objects) {
-    if (o.type !== 'cabinet_run' || !onLevel(o, level)) continue;
-    const host = o.data.geometry.hostWallId;
-    if (host === null || lower(host) !== lower(wall.id)) continue;
-    const face = cabinetRunLayout(o, objects).face;
-    if (face !== null && face.side === side) return faceFrame(face, side, length);
-  }
-  return faceFrame(null, side, length);
+  return elevationFrameOf(wall, side, wallsOnLevel(objects, level));
 }
 
 function layerOf(status: unknown): DrawingLayer {
@@ -301,7 +286,7 @@ export function elevationDrawingList(
   const onFace = runsOn(wall.id)
     .map((run) => ({ run, layout: cabinetRunLayout(run, objects) }))
     .filter((r) => r.layout.face !== null && r.layout.face.side === side);
-  const frame: Frame = faceFrame(onFace[0]?.layout.face ?? null, side, length);
+  const frame: Frame = elevationFrameOf(wall, side, wallsOnLevel(objects, options.level));
   const X = (s: number) => frame.offset + frame.along * s;
   const wallLayer = layerOf(wall.data.status);
 
@@ -386,10 +371,11 @@ export function elevationDrawingList(
     }
   }
 
-  // Each run's x is along its own axis from its start: x = face.offset + face.along * s (cabinets/elevation.ts).
+  // Each run's x is along its own axis from its start; the run layout's elevation frame (cabinets/elevation.ts,
+  // EZD-3016) puts it in this face's viewer frame.
   for (const { run, layout } of onFace) {
-    const face = layout.face!;
-    drawRun(run.id, layout, (xr) => X((xr - face.offset) * face.along));
+    const e = layout.elevation!;
+    drawRun(run.id, layout, (xr) => e.offset + e.along * xr);
   }
 
   title(wall.id, (X(0) + X(length)) / 2);
