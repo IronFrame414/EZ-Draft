@@ -1097,7 +1097,8 @@
     "EZD-3125",
     "EZD-3034",
     "EZD-3100",
-    "EZD-3126"
+    "EZD-3126",
+    "EZD-3036"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7270,11 +7271,19 @@
       "ts": "2026-12-23T19:26:06Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-3036",
+      "title": "Layer panel in Plan: any combination",
+      "commit": "6303909d6",
+      "ts": "2026-12-23T20:24:42Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8422,28 +8431,6 @@
     }
   },
   "running": {
-    "EZD-3036": {
-      "lane": 1,
-      "title": "Layer panel in Plan: any combination",
-      "started": "2026-12-23T17:21:04Z",
-      "develop": "4f1392080",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 16206,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 68477,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 60189,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
     "EZD-3101": {
       "lane": 2,
       "title": "Countertop length and area with overhang",
@@ -8897,33 +8884,5 @@
   ],
   "backups_checked_at": "2026-12-22T23:02:43Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-3036",
-    "since": "2026-12-23T19:26:06Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-3126 merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3126",
-        "ts": "2026-12-23T19:26:14Z"
-      },
-      {
-        "msg": "docs(build): assumptions index after EZD-3126",
-        "files": [
-          "vault/build/assumptions.md",
-          "vault/build/wording-for-josh.md"
-        ],
-        "owner": "EZD-3126",
-        "ts": "2026-12-23T19:26:15Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
