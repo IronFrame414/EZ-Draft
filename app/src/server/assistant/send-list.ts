@@ -92,6 +92,9 @@ export const SEND_CLASSIFICATION: Readonly<Record<string, 'send' | 'never'>> = {
   'wall.attributes.faces.right[].id': 'never',
   'wall.attributes.faces.right[].top': 'never',
   'wall.attributes.faces.right[].selectionId': 'never',
+  // EZD-3123: a wall face's area zones (backsplash, shower tile area) are for selections and takeoff, as the bands.
+  'wall.attributes.faceAreas.left[]': 'never',
+  'wall.attributes.faceAreas.right[]': 'never',
   'room.attributes.floorFinishItemId': 'never',
   'room.attributes.ceilingFinishItemId': 'never',
   'opening.geometry.center.x': 'send',
