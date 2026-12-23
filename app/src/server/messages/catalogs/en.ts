@@ -122,6 +122,7 @@ export const en = {
   'error.request_pending': 'You already asked to edit this project.',
   // EZD-1409: Edit text of a task that is gone.
   'error.task_not_found': "That task isn't available.",
+  'error.selection_not_found': "That selection isn't available.",
   'error.request_not_found': "That request isn't open any more.",
   'error.request_not_pending': "That request isn't open any more.",
   'error.notification_not_found': 'That notification no longer exists.',
