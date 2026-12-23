@@ -1099,7 +1099,9 @@
     "EZD-3100",
     "EZD-3126",
     "EZD-3036",
-    "EZD-3101"
+    "EZD-3101",
+    "EZD-3135a",
+    "EZD-3127"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7288,11 +7290,29 @@
       "ts": "2026-12-23T21:33:34Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3135a",
+      "title": "Surface approval: table, frozen surfaces on a send, and the client and member functions",
+      "commit": "e1b2e8382",
+      "ts": "2026-12-23T22:08:08Z",
+      "kind": "ticket",
+      "lane": 4,
+      "group": "EZD-3135a"
+    },
+    {
+      "id": "EZD-3127",
+      "title": "Product images at real size, from an uploaded photo",
+      "commit": "8b4628ed0",
+      "ts": "2026-12-23T22:08:20Z",
+      "kind": "ticket",
+      "lane": 3,
+      "group": "EZD-3135a"
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8440,41 +8460,6 @@
     }
   },
   "running": {
-    "EZD-3135a": {
-      "lane": 4,
-      "title": "Surface approval: table, frozen surfaces on a send, and the client and member functions",
-      "started": "2026-12-23T18:40:50Z",
-      "develop": "8e8dcc770",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 66987,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 38476,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
-    "EZD-3127": {
-      "lane": 3,
-      "title": "Product images at real size, from an uploaded photo",
-      "started": "2026-12-23T19:26:17Z",
-      "develop": "3af4b3bd3",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 73092,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 93455,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3037a": {
       "lane": 1,
       "title": "Plan draws existing, new and demo together by colour",
@@ -8502,7 +8487,7 @@
       ]
     }
   },
-  "advisories_checked_at": "2026-12-23T15:44:26Z",
+  "advisories_checked_at": "2026-12-23T22:08:09Z",
   "hold": {},
   "perf_trend_at": "2026-12-23T00:47:03Z",
   "set_aside_history": [
@@ -8915,33 +8900,5 @@
   ],
   "backups_checked_at": "2026-12-22T23:02:43Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-3135a",
-    "since": "2026-12-23T21:33:34Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-3101 merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3101",
-        "ts": "2026-12-23T21:33:43Z"
-      },
-      {
-        "msg": "docs(build): assumptions index after EZD-3101",
-        "files": [
-          "vault/build/assumptions.md",
-          "vault/build/wording-for-josh.md"
-        ],
-        "owner": "EZD-3101",
-        "ts": "2026-12-23T21:33:43Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
