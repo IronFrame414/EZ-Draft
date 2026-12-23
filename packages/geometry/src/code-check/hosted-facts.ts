@@ -67,6 +67,9 @@ export type CounterRun = {
   memberIds: string[];
   // The plan outline of the run's boxes (back at the face, front at the deepest box).
   outline: Point[];
+  // EZD-3118: how far the top overhangs the boxes' front, in inches: the largest front overhang of the cabinet runs
+  // that list the run's boxes (cabinets/hosting.ts cabinetRunOverhang), 0 when none gives one.
+  overhang: number;
 };
 
 export type IslandRun = {
@@ -149,6 +152,17 @@ function outlineOf(view: CabinetRunView, front: Point, x0: number, x1: number, d
   return [at(x0, 0), at(x1, 0), at(x1, depth), at(x0, depth)];
 }
 
+// EZD-3118: the front overhang the cabinet runs listing these boxes give, the largest; 0 when none lists them.
+function frontOverhang(ids: readonly string[], objects: readonly ModelObject[]): number {
+  const want = new Set(ids.map(lower));
+  let o = 0;
+  for (const r of objects) {
+    if (r.type !== 'cabinet_run' || !r.data.attributes.base.some((id) => want.has(lower(id)))) continue;
+    o = Math.max(o, cabinetRunOverhang(r).front);
+  }
+  return o;
+}
+
 function runsOfView(view: CabinetRunView, level: string, objects: readonly ModelObject[], host: CounterRunHost): CounterRun[] {
   const front = viewFront(view, objects);
   const row: CabinetRunViewMember[] = [...view.base].sort((a, b) => a.x - b.x);
@@ -175,6 +189,7 @@ function runsOfView(view: CabinetRunView, level: string, objects: readonly Model
       breaks: [...cur.breaks, after],
       memberIds: cur.ids,
       outline: outlineOf(view, front, cur.start, cur.end, cur.depth),
+      overhang: frontOverhang(cur.ids, objects),
     });
     cur = null;
   };

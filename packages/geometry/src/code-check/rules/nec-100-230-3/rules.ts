@@ -25,7 +25,7 @@ import { fixtureOutline } from '../../../fixtures/fixtures';
 import { fireplaceOutline } from '../../../fireplaces/fireplace-symbol';
 import { countertopPieceAreaSqFt } from '../../../countertops/piece';
 import { deviceMountHeight } from '../../../electrical/device-place';
-import { hostedFacts } from '../../hosted-facts';
+import { hostedFacts, type CounterRun } from '../../hosted-facts';
 import { pointInRing } from '../../../rooms/area';
 import { WIRE_SIZES, sunroomCategory, type ModelDocument, type ModelObject, type ObjectType, type Point } from '../../../schema';
 import type { CodeRule, RuleContext, RuleOutcome, RuleSet, RuleType } from '../../engine';
@@ -119,9 +119,11 @@ export const NEC_100_230_3_NUMBERS = {
   islandFirstSqFt: 9,
   islandNextSqFt: 18,
   peninsulaEnd: 24,
-  // NE2-104: on or above the top, not more than 20 in. above; 2020 also 12 in. below with an overhang of 6 in. or less.
+  // NE2-104 (NEC 2020 and NEC 2023, both editions): on or above the top, not more than 20 in. above it.
   aboveTop: 20,
+  // NE2-104 (NEC 2020 only; NEC 2023 removed the below-counter option): not more than 12 in. below the top.
   belowTop: 12,
+  // NE2-104 (NEC 2020 only): below the top only where the top overhangs its base by 6 in. or less.
   maxOverhang: 6,
   // NE2-106: within 3 ft of the outside edge of each basin.
   basinReach: 36,
@@ -1103,11 +1105,46 @@ const islandsBeside = (model: ModelDocument, d: Device) => {
     (p) => pieceFacts(model, p).kind !== 'wall' && kitchenPiece(model, p) && distanceToOutline(at, p.data.geometry.outline) <= ISLAND_REACH_IN + tol,
   );
 };
-const belowTopApplies = (o: ModelObject, ctx: RuleContext) => {
+const islandBelowApplies = (o: ModelObject, ctx: RuleContext) => {
   if (!isReceptacle(o) || !isNew(o)) return false;
   const h = heightAt(ctx.model, o);
   return h !== null && islandsBeside(ctx.model, o).some((p) => h < pieceFacts(ctx.model, p).top - tol);
 };
+
+// EZD-3118 (2.5D build spec "Device mounting defaults": "Changing a counter height later does not move receptacles.
+// Instead, a code check flags any receptacle now outside the rule"; vault/build/assumptions/EZD-3118.md): a New 125 V
+// receptacle hosted on a wall face, in a kitchen or dining room, whose offset falls within a counter run on that face
+// (code-check/hosted-facts.ts, EZD-3115) is tested by its stored height against the run's current top (the cabinet
+// height rules, EZD-3017). Only NE2-104's limits: on or above the top and not more than 20 in. above it; at the 8th
+// Edition (NEC 2020) also not more than 12 in. below where the top overhangs its base 6 in. or less; at the 9th (NEC
+// 2023) never below. The check only reads: the receptacle stays where it is.
+function wallRunOf(model: ModelDocument, d: Device): { run: CounterRun; h: number } | null {
+  const f = hostedFacts(model).device(d);
+  const run = f.counterRun;
+  const h = numberOf(f.height);
+  if (f.host !== 'wall' || run === null || run.host.kind !== 'wall' || h === null) return null;
+  return { run, h };
+}
+const wallRunApplies = (o: ModelObject, ctx: RuleContext): boolean =>
+  isDuplex(o) &&
+  live(o) &&
+  isNew(o) &&
+  wallRunOf(ctx.model, o) !== null &&
+  deviceRooms(ctx.model, o).some((r) => isKitchen(ctx.model, r) || r.data.attributes.roomType === 'living');
+function wallRunTest(d: Device, ctx: RuleContext): RuleOutcome {
+  const { run, h } = wallRunOf(ctx.model, d)!;
+  const top = run.top;
+  if (h > top + N.aboveTop + tol) return fail({ measure: 'above_top', above: round(h - top) });
+  if (h >= top - tol) return pass;
+  const below = round(top - h);
+  if (ctx.edition === FBC9) return fail({ measure: 'below_top', below });
+  if (top - h > N.belowTop + tol || run.overhang > N.maxOverhang + tol) return fail({ measure: 'below_top', below });
+  return pass;
+}
+
+const belowTopApplies = (o: ModelObject, ctx: RuleContext) => wallRunApplies(o, ctx) || islandBelowApplies(o, ctx);
+const countertopReceptacle = (o: ModelObject, ctx: RuleContext): RuleOutcome =>
+  wallRunApplies(o, ctx) ? wallRunTest(o as Device, ctx) : belowTop(o, ctx);
 
 // ---------------------------------------------------------------------------------------------------------------
 // Rule building.
@@ -1218,7 +1255,7 @@ const RULES_COMMON: readonly CodeRule[] = [
 ];
 
 const RULES_TAIL: readonly CodeRule[] = [
-  rule({ id: 'NE2-104', appliesTo: DEVICE, when: belowTopApplies, test: belowTop }),
+  rule({ id: 'NE2-104', appliesTo: DEVICE, when: belowTopApplies, test: countertopReceptacle }),
   pieceRule('NE2-105', behindRule('NE2-105')),
   rule({ id: 'NE2-106', appliesTo: ['fixture'], when: basinApplies, test: basinReceptacle }),
   notChecked('NE2-107'),
