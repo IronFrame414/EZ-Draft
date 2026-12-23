@@ -209,14 +209,7 @@ test.describe('EZD-207a plan canvas', () => {
     expect(await at(shot1, 48, 16)).toBe('#f6f7f9');
     expect(await frame(page).evaluate((el) => getComputedStyle(el).backgroundImage)).toBe('none');
 
-    // EZD-214: the Existing view hides New walls (09m row 2); the New eye is turned on so all three colours show.
-    await page.evaluate(() =>
-      (
-        window as unknown as {
-          __ezdraftPlan: { phase: { setEye(s: 'new', on: boolean): void } };
-        }
-      ).__ezdraftPlan.phase.setEye('new', true),
-    );
+    // EZD-3037a (AC-EZD-3037a-1): Existing, New and Demo all draw at once, whatever the view.
     await addWallsAndView(
       page,
       [
@@ -229,7 +222,22 @@ test.describe('EZD-207a plan canvas', () => {
     const shot2 = await page.screenshot();
     expect(within2(await at(shot2, 600, 210), '#7a828e')).toBe(true);
     expect(within2(await at(shot2, 600, 402), '#366bd3')).toBe(true);
-    expect(within2(await at(shot2, 600, 594), '#da4339')).toBe(true);
+    // EZD-3037a (AC-EZD-3037a-1): demo is a red outline with no fill (its 1 px dashes are read from the drawn batches,
+    // the dash lengths in phases-together.test.ts): the wall's body is not red, and only demo lines are drawn for it.
+    expect(within2(await at(shot2, 600, 594), '#da4339')).toBe(false);
+    const demo = await page.evaluate(() =>
+      (
+        window as unknown as {
+          __ezdraftPlan: { drawn(): { batches: Array<{ key: string; color: { r: number; g: number; b: number } }> } };
+        }
+      ).__ezdraftPlan
+        .drawn()
+        .batches.filter((b) => b.key.startsWith('demo:')),
+    );
+    expect(demo.map((b) => b.key)).toEqual(['demo:segments:cut']);
+    const hex = (v: number) => Math.round(v * 255).toString(16).padStart(2, '0');
+    const c = demo[0]!.color;
+    expect(within2(`#${hex(c.r)}${hex(c.g)}${hex(c.b)}`, '#da4339')).toBe(true);
   });
 
   test('EZD-207a B2 the wheel zooms toward the cursor and right-drag and Space-drag pan', async ({

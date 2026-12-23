@@ -10,7 +10,6 @@ import { describe, expect, it } from 'vitest';
 import { MessagesProvider } from '../../lib/messages';
 import { catalogFor } from '../../server/messages/catalog';
 import { elements, textOf } from '../../../test-harness/projects-markup';
-import { eyeDefaults, type PhaseEyes } from '../../lib/plan/phase-view';
 import { createLayerSetting, type LayerPhase } from '../layers/layer-setting';
 import { LeftPanel } from '../layers/LeftPanel';
 import { createModelStore } from '../model/model-store';
@@ -135,11 +134,8 @@ describe('EZD-508 fixture schedule rows', () => {
 });
 
 function phase(): LayerPhase {
-  const eyes: PhaseEyes = eyeDefaults('proposed');
   return {
-    get: () => ({ eyes }),
     version: () => 0,
-    setEye: () => {},
     subscribe: () => () => {},
   };
 }

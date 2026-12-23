@@ -167,7 +167,8 @@ describe('EZD-207a batches', () => {
       ['rooms:segments:beyond', 6, 'segments', 'beyond', 1],
       ['existing:fill', 6, 'fill', null, 2],
       ['new:fill', 3, 'fill', null, 2],
-      ['demo:segments:beyond', 2, 'segments', 'beyond', 3],
+      // EZD-3037a: the 10" demo line is dashed 4 1/2" on, 3" off: [0, 4.5] and [7.5, 10].
+      ['demo:segments:beyond', 4, 'segments', 'beyond', 3],
       ['existing:segments:cut', 4, 'segments', 'cut', 3],
       ['existing:segments:hidden', 36, 'segments', 'hidden', 3],
       ['dimensions:segments:dimension', 2, 'segments', 'dimension', 4],

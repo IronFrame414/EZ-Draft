@@ -7,7 +7,6 @@
 // (60 + 96) x 8 = 1248, so at the register's centre the register (40) picks first, then the run; at the air handler's
 // centre the air handler (484) first, then the run. (3, 30) is inside the band; (20, 30) is 16" from its side.
 import { describe, expect, it } from 'vitest';
-import type { PhaseEyes } from '../../lib/plan/phase-view';
 import { createLayerSetting, type LayerPhase } from '../layers/layer-setting';
 import { mechanicalChoice, placeFixture } from '../tools/fixture-tool';
 import { ductRunChange } from '../tools/model-changes';
@@ -18,12 +17,9 @@ const AH = uid(1);
 const REG = uid(2);
 const RUN = uid(4);
 
-const ALL_ON: PhaseEyes = { existing: true, demo: true, new: true };
 function phase(): LayerPhase {
   return {
-    get: () => ({ eyes: ALL_ON }),
     version: () => 0,
-    setEye: () => {},
     subscribe: () => () => {},
   };
 }

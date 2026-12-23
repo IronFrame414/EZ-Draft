@@ -7,9 +7,8 @@
 // the selection at once); P208a R5 (10 px capture: 3.75 in at 8/3 px per inch).
 // Fixture: a closed 144 × 120 room uid(9) with its walls uid(1)..uid(4) outside it (thickness to the right of each
 // wall walking the boundary counter-clockwise), all Existing.
-import type { ObjectStatus, Point } from '@ezdraft/geometry';
+import type { Point } from '@ezdraft/geometry';
 import { describe, expect, it } from 'vitest';
-import { eyeDefaults, type PhaseEyes } from '../../lib/plan/phase-view';
 import { createLayerSetting, type LayerPhase } from '../layers/layer-setting';
 import { createModelStore } from '../model/model-store';
 import type { PlanPointerEvent, PlanPointerReceiver } from '../plan/input';
@@ -38,22 +37,7 @@ function ev(kind: PlanPointerEvent['kind'], x: number, y: number): PlanPointerEv
 }
 
 function fakePhase(): LayerPhase {
-  let eyes: PhaseEyes = eyeDefaults('existing');
-  let version = 0;
-  const listeners = new Set<() => void>();
-  return {
-    get: () => ({ eyes }),
-    version: () => version,
-    setEye(status: ObjectStatus, on: boolean) {
-      eyes = { ...eyes, [status]: on };
-      version += 1;
-      for (const l of [...listeners]) l();
-    },
-    subscribe(l) {
-      listeners.add(l);
-      return () => void listeners.delete(l);
-    },
-  };
+  return { version: () => 0, subscribe: () => () => {} };
 }
 
 function setup() {

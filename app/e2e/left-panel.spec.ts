@@ -189,11 +189,12 @@ test.describe('EZD-218 left panel: Layers and Rooms', () => {
     await clickAt(page, { x: 72, y: 2 });
     await expect.poll(() => selected(page)).toEqual([walls[0]]);
 
-    // AC-2: the Existing eye hides the walls and the room; the Rooms eye hides the room only.
-    await id(page, 'layer-eye-existing').click();
+    // AC-2: a layer eye hides its objects (EZD-3037a: the Phase eyes are gone, so the Walls layer's eye is used); the
+    // Rooms eye hides the room only.
+    await id(page, 'model-layer-eye-walls').click();
     await expect.poll(() => wallAt(page, { x: 72, y: -2 })).toBeNull();
     await expect.poll(() => selected(page)).toEqual([]);
-    await id(page, 'layer-eye-existing').click();
+    await id(page, 'model-layer-eye-walls').click();
     await expect.poll(() => wallAt(page, { x: 72, y: -2 })).toBe(walls[0]);
     await id(page, 'layer-eye-rooms').click();
     await expect(id(page, 'layer-eye-rooms')).toHaveAttribute('data-on', 'false');

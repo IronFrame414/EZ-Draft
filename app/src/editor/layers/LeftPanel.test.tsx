@@ -4,14 +4,13 @@
 // EZD-122); Q-0674 (b) (no Overlays heading while no overlay kind exists); S03 Decisions (a lock icon on each layer
 // row); Q-0675 (a) (lock_open unlocked, lock locked); Q-0667 (Existing view: New hidden); 05 Q-0664 "Views and
 // permissions" (a view-only user reads the room fields as plain text). Rendered in the real office catalog, English.
-import type { ObjectStatus, Point } from '@ezdraft/geometry';
+import type { Point } from '@ezdraft/geometry';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { MessagesProvider } from '../../lib/messages';
 import { catalogFor } from '../../server/messages/catalog';
 import { attr, elements, textOf } from '../../../test-harness/projects-markup';
-import { eyeDefaults, type PhaseEyes } from '../../lib/plan/phase-view';
 import { createModelStore } from '../model/model-store';
 import { baseObjects, roomValue, uid } from '../tools/test-utils/fixtures';
 import { createLayerSetting, type LayerPhase } from './layer-setting';
@@ -27,11 +26,8 @@ const rect = (x: number, y: number, w: number, h: number) => [
 ];
 
 function phase(): LayerPhase {
-  const eyes: PhaseEyes = eyeDefaults('existing');
   return {
-    get: () => ({ eyes }),
     version: () => 0,
-    setEye: (_s: ObjectStatus, _on: boolean) => {},
     subscribe: () => () => {},
   };
 }
@@ -90,7 +86,7 @@ describe('EZD-218 left panel', () => {
     expect(html).not.toContain('Versions');
   });
 
-  it('AC-2 Phase rows Existing, Demo, New with their dots, an eye and a lock', () => {
+  it('AC-2 Phase rows Existing, Demo, New with their dots and a lock (EZD-3037a: no eye)', () => {
     const html = render(setup());
     expect(html).toContain('>Phase<');
     for (const [status, name] of [
@@ -102,14 +98,8 @@ describe('EZD-218 left panel', () => {
       expect(textOf(row.inner)).toBe(name);
       expect(row.inner).toContain(`data-dot="${status}"`);
     }
-    // Existing view: Existing and Demo shown, New hidden (Q-0667).
-    const eye = (id: string) => one(html, `layer-eye-${id}`);
-    expect(attr(eye('existing').attrs, 'data-on')).toBe('true');
-    expect(eye('existing').inner).toContain('#ez-icon-visibility"');
-    expect(attr(eye('existing').attrs, 'aria-label')).toBe('Hide Existing');
-    expect(attr(eye('new').attrs, 'data-on')).toBe('false');
-    expect(eye('new').inner).toContain('#ez-icon-visibility_off"');
-    expect(attr(eye('new').attrs, 'aria-label')).toBe('Show New');
+    // EZD-3037a (audit reversal 5): the Phase rows have no eye; the Demo layer's eye shows or hides demo.
+    for (const id of ['existing', 'demo', 'new']) expect(html).not.toContain(`data-testid="layer-eye-${id}"`);
     for (const id of ['existing', 'demo', 'new', 'rooms']) {
       const lock = one(html, `layer-lock-${id}`);
       expect(attr(lock.attrs, 'data-locked'), id).toBe('false');

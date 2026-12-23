@@ -38,7 +38,7 @@ export type EditorTestHook = {
 export type PlanTestHook = {
   handle: PlanCanvasHandle;
   stats(): PlanStats & { contexts: number };
-  // EZD-214: the phase view and the Phase eyes (EZD-218 drives setEye from Layers).
+  // EZD-214: the phase view (EZD-3037a: now only what new work is drawn as; the Phase eyes are gone).
   phase: PhaseSetting;
   // EZD-304: the plan positions of the PDF underlay's corners, or null.
   underlay(): ReturnType<PlanController['underlay']>;

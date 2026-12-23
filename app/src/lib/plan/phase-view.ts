@@ -1,6 +1,8 @@
 // EZD-214 (S03 Controls — status bar "View"; S03 Decisions; 03 Q-0664 "View default"; 05 Q-0667; 09m Phase
 // switch): the phase view rules shared by the browser and the server. A view is Existing or Proposed; the Phase
 // eyes start from the view's defaults and decide which statuses the canvas shows. No React, no DOM.
+// EZD-3037a (audit reversal 5): the editor no longer filters by the view or the eyes (layer-setting.ts); the view is
+// now only what new work is drawn as. `eyeDefaults` and `statusShown` remain for the model export.
 import type { ObjectStatus } from '@ezdraft/geometry';
 
 export const PHASE_VIEWS = ['existing', 'proposed'] as const;

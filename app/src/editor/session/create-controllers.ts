@@ -7,7 +7,7 @@ import { bindingsOf } from '../../lib/defaults/shortcut-keys';
 import { wallHeightOf } from '../../lib/defaults/wall-height';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { DEFAULT_PLAN_SCALE, isPlanScale, savePlanScale } from '../../lib/plan/plan-scale';
-import { eyeDefaults, objectShownBy, phaseViewOf, savePhaseView } from '../../lib/plan/phase-view';
+import { objectShownBy, phaseViewOf, savePhaseView } from '../../lib/plan/phase-view';
 import type { MessageKey } from '../../server/messages/catalog';
 import {
   createAssistantLoader,
@@ -109,10 +109,11 @@ export function createControllers({
     { createRoot: createPlanRoot, createAtlas: createGlyphAtlas },
   );
   // EZD-3036 (vault/build/assumptions/EZD-3036.md): the ten model layer eyes are the session's one store, keyed by the
-  // plan controller as the 3D scene's (model-layer-state.ts), so Plan and 3D show the same layers. Demo starts as the
-  // Phase Demo eye does (on in the Existing view, off in Proposed); every other layer starts on.
+  // plan controller as the 3D scene's (model-layer-state.ts), so Plan and 3D show the same layers. EZD-3037a
+  // (AC-EZD-3037a-2): every layer starts on, Demo too, whatever view the project stored (the session store starts Demo
+  // off for 3D, model-layer-state.ts, so the Plan turns it on).
   const modelLayers = modelLayersFor(plan);
-  modelLayers.set('demo', { visible: eyeDefaults(phaseViewOf(session.model.project.phaseDefault)).demo });
+  modelLayers.set('demo', { visible: true });
   layers.attachModelLayers(modelLayers, () => routed.getState().objects);
   const router = receiverRouter(plan.handle.setPointerReceiver);
   const slots = shareReceiver(router.base);
@@ -128,7 +129,7 @@ export function createControllers({
       onMessage,
       // EZD-3025: every snap is off while the snap-off key is held.
       snapSettings: () => deviceSnapSettings.effective(),
-      // EZD-3036 (AC-EZD-3036-4): snaps read the layer filter (Phase eyes, overlay and model layer eyes); a new object
+      // EZD-3036 (AC-EZD-3036-4): snaps read the layer filter (overlay and model layer eyes; EZD-3037a: no Phase eyes); a new object
       // still takes the View's status.
       phase: {
         version: () => layers.version(),

@@ -113,6 +113,11 @@ test.describe('EZD-1004 3D section and display modes', () => {
     await expect(tid(page, 'scene-3d-section-handle')).toHaveCount(0);
     expect(await section(page)).toBeNull();
 
+    // EZD-3037a: every phase is shown now (the New walls were hidden before), so from the top the ceilings and the
+    // walls cover the view in one even gray; the Ceiling and Walls layers are hidden so the picture shows the floors'
+    // grid below them, more than one colour.
+    await tid(page, 'scene-3d-layer-eye-ceiling').click();
+    await tid(page, 'scene-3d-layer-eye-walls').click();
     // Looking straight down with north up, the plane faces north: the south half of the model is cut away.
     await tid(page, 'scene-3d-cube-top').click();
     const cam = await camera(page);

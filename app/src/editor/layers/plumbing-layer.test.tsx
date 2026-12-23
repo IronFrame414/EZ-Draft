@@ -9,14 +9,13 @@
 import {
   CURRENT_SCHEMA_VERSION,
   PLUMBING_LOCATION_TYPE,
-  type ObjectStatus,
   type Point,
 } from '@ezdraft/geometry';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { MessagesProvider } from '../../lib/messages';
 import type { ObjectValue } from '../../lib/outbox/model-api';
-import { eyeDefaults, type PhaseEyes } from '../../lib/plan/phase-view';
+import type { PhaseEyes } from '../../lib/plan/phase-view';
 import { catalogFor } from '../../server/messages/catalog';
 import { attr, elements, textOf } from '../../../test-harness/projects-markup';
 import { createModelStore } from '../model/model-store';
@@ -46,11 +45,8 @@ const UNLOCKED: LayerLocks = {
 };
 
 function phase(): LayerPhase {
-  const eyes: PhaseEyes = eyeDefaults('existing');
   return {
-    get: () => ({ eyes }),
     version: () => 0,
-    setEye: (_s: ObjectStatus, _on: boolean) => {},
     subscribe: () => () => {},
   };
 }

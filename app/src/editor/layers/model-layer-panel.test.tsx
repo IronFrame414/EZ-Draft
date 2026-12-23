@@ -9,7 +9,6 @@ import {
   modelLayerOf,
   sampleKitchenModel,
   type ModelLayer,
-  type ObjectStatus,
   type StoredObject,
   type WallObject,
 } from '@ezdraft/geometry';
@@ -17,7 +16,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { MessagesProvider } from '../../lib/messages';
 import type { ObjectValue } from '../../lib/outbox/model-api';
-import type { PhaseEyes } from '../../lib/plan/phase-view';
 import { catalogFor } from '../../server/messages/catalog';
 import { createModelStore } from '../model/model-store';
 import { createHoverIndex } from '../plan/hover';
@@ -52,11 +50,8 @@ const baseCabinets = boxes('base');
 
 // Every Phase eye on, so only the model layer eyes decide.
 function phase(): LayerPhase {
-  const eyes: PhaseEyes = { existing: true, demo: true, new: true };
   return {
-    get: () => ({ eyes }),
     version: () => 0,
-    setEye: (_s: ObjectStatus, _on: boolean) => {},
     subscribe: () => () => {},
   };
 }

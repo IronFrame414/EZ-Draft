@@ -31,6 +31,11 @@
 // shown, so it is not drawn, hovered, picked or snapped to; the filter's callers pass the object's id for this. The
 // old Plumbing and Dimensions overlay eyes are now the Plumbing and Dimensions layers' eyes: each hides both its model
 // layer and what the old overlay held (plumbing locations, revision clouds, detail callouts), and the locks stay.
+// EZD-3037a (spec additions 2026-12-19-model-2-5d-build-spec.md "Generated views > Working plan"; audit reversal 5
+// "all phases shown together by color"; AC-EZD-3037a-2; vault/build/assumptions/EZD-3037a.md): the phase view no
+// longer decides what is drawn, and the Phase eyes are gone. Existing and New are always shown; Demo is shown or
+// hidden by the Demo model layer's eye alone. `eyes()` reports that, and `setEye('demo', on)` sets the Demo layer, so
+// the callers that turn a hidden object's eye on (Show, a room row, a check jump) still reveal a demo object.
 import {
   modelLayerOf,
   PLUMBING_LOCATION_TYPE,
@@ -38,9 +43,8 @@ import {
   type ObjectStatus,
   type StoredObject,
 } from '@ezdraft/geometry';
-import type { PhaseEyes, PhaseFilter, PhaseView } from '../../lib/plan/phase-view';
+import type { PhaseEyes, PhaseFilter } from '../../lib/plan/phase-view';
 import type { Objects } from '../model/patches';
-import { viewShowsType } from '../plan/phase-filter';
 import { createModelLayerState, type ModelLayerState } from './model-layer-state';
 
 export const LAYER_IDS = [
@@ -127,12 +131,9 @@ export function objectSelectable(
 
 type Listenable = { subscribe(listener: () => void): () => void };
 
-// EZD-220: `view`, when the phase gives it, applies the type rule of phase-filter.ts (pins in Existing only).
-export type LayerPhase = Listenable & {
-  get(): { eyes: PhaseEyes; view?: PhaseView };
-  version(): number;
-  setEye(status: ObjectStatus, on: boolean): void;
-};
+// EZD-3037a: the phase view's changes still reach the layer listeners (its version is in the layer version), but
+// the view hides nothing.
+export type LayerPhase = Listenable & { version(): number };
 
 export type LayerSetting = PhaseFilter &
   Listenable & {
@@ -244,10 +245,13 @@ export function createLayerSetting(phase: LayerPhase): LayerSetting {
     const layer = layerOfId(id);
     return layer === null || model.get(layer).visible;
   };
+  // EZD-3037a: one frozen snapshot per Demo layer state, so React's store reads stay stable.
+  const DEMO_ON: PhaseEyes = Object.freeze({ existing: true, demo: true, new: true });
+  const DEMO_OFF: PhaseEyes = Object.freeze({ existing: true, demo: false, new: true });
+  const phaseEyes = (): PhaseEyes => (model.get('demo').visible ? DEMO_ON : DEMO_OFF);
   const shownObject = (type: string, status: unknown, kind?: unknown, id?: string) =>
-    viewShowsType(phase.get().view, type) &&
     objectVisible(
-      phase.get().eyes,
+      phaseEyes(),
       state.roomsEye,
       type,
       status,
@@ -265,8 +269,10 @@ export function createLayerSetting(phase: LayerPhase): LayerSetting {
     shownObject,
     subscribe,
     get: () => state,
-    eyes: () => phase.get().eyes,
-    setEye: (status, on) => phase.setEye(status, on),
+    eyes: phaseEyes,
+    setEye(status, on) {
+      if (status === 'demo') model.set('demo', { visible: on });
+    },
     setRoomsEye(on) {
       if (state.roomsEye === on) return;
       change({ ...state, roomsEye: on });

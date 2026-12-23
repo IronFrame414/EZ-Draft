@@ -11,9 +11,7 @@ import { createLayerSetting, type LayerPhase } from './layer-setting';
 import { UnderlayRow } from './sections/overlays';
 
 const phase = (): LayerPhase => ({
-  get: () => ({ eyes: { existing: true, demo: true, new: true } }),
   version: () => 0,
-  setEye: () => {},
   subscribe: () => () => {},
 });
 

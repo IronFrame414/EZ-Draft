@@ -8,7 +8,6 @@ import path from 'node:path';
 import type { Point } from '@ezdraft/geometry';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { eyeDefaults, type PhaseEyes } from '../../../lib/plan/phase-view';
 import { MessagesProvider } from '../../../lib/messages';
 import { catalogFor } from '../../../server/messages/catalog';
 import { feature as ceiling } from '../../features/ceiling';
@@ -25,11 +24,8 @@ const HERE = path.dirname(new URL(import.meta.url).pathname);
 const pt = (x: number, y: number): Point => ({ x, y });
 
 function phase(): LayerPhase {
-  const eyes: PhaseEyes = eyeDefaults('existing');
   return {
-    get: () => ({ eyes }),
     version: () => 0,
-    setEye: () => {},
     subscribe: () => () => {},
   };
 }
@@ -113,7 +109,7 @@ describe('EZD-1916 left panel registered sections', () => {
       'left-panel-tab-rooms',
       'left-panel-layers',
       'layer-row-rooms',
-      'layer-eye-existing',
+      'layer-lock-existing', // EZD-3037a: the Phase rows lost their eyes
       'layer-eye-rooms',
       'layer-lock-rooms',
       'room-row',

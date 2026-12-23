@@ -1822,6 +1822,10 @@ export const en = {
   'office.phase.group': 'Phase view',
   'office.phase.existing': 'Existing',
   'office.phase.proposed': 'Proposed',
+  // EZD-3037a: the status bar control for what new work is drawn as (vault/build/assumptions/EZD-3037a.md wording).
+  'office.phase.new_work': 'New work',
+  'office.phase.new_work_group': 'What new work is drawn as',
+  'office.phase.new': 'New',
   'office.settings.title': 'Settings',
   'office.settings.back': 'Projects',
   'office.settings.nav_label': 'Company settings',

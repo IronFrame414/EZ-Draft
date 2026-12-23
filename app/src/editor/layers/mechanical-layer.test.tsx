@@ -6,7 +6,6 @@
 // 10" × 4", its outline with both diagonals, as EZD-229). By hand: a condenser placed at (100, 50) has corners
 // (85, 35), (115, 35), (115, 65), (85, 65): four lines and one text; a supply register at (200, 50) has four outline
 // lines and two diagonals.
-import { type ObjectStatus } from '@ezdraft/geometry';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { MessagesProvider } from '../../lib/messages';
@@ -44,9 +43,7 @@ const UNLOCKED: LayerLocks = {
 
 function phase(): LayerPhase {
   return {
-    get: () => ({ eyes: ALL_ON }),
     version: () => 0,
-    setEye: (_s: ObjectStatus, _on: boolean) => {},
     subscribe: () => () => {},
   };
 }

@@ -3,6 +3,7 @@
 // fixtures-tool.spec.ts). A moisture pin placed from the Fixtures panel is Existing; a PNG attaches as its photo and
 // its thumbnail loads through a signed Storage link; a text file is refused with the photo-types message; the pin and
 // its photo survive a reload; in Proposed the pin is not drawn, so a click on it selects nothing; Delete removes it. Points are on 3"
+// EZD-3037a (audit reversal 5: all phases shown together): the View no longer hides pins; a pin is selected in Proposed.
 // multiples right of the panel; the pin's head is 10" above its point (vault/build/assumptions.md EZD-220).
 import type { Point } from '@ezdraft/geometry';
 import type { Locator, Page } from '@playwright/test';
@@ -142,11 +143,12 @@ test.describe('EZD-220 existing-condition pins', () => {
     await clickAt(page, 150, 70);
     await expect(id(page, 'pin-photo-thumb')).toBeVisible();
 
-    // Hidden in Proposed: a click on its head selects nothing; shown again in Existing.
+    // EZD-3037a: drawn in Proposed too, so a click on its head selects it; and in Existing.
     await page.keyboard.press('Escape');
     await viewButton(page, 'proposed').click();
     await clickAt(page, 150, 70);
-    await expect(inspector).toHaveCount(0);
+    await expect(inspector).toBeVisible();
+    await page.keyboard.press('Escape');
     await viewButton(page, 'existing').click();
     await clickAt(page, 150, 70);
     await expect(inspector).toBeVisible();

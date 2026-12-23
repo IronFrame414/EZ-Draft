@@ -51,14 +51,12 @@ describe('EZD-214 phase view rules', () => {
     [6, 'demo', ['demo', true], true, true],
   ];
 
-  it.each(ROWS)('09m row %i', (_row, status, eye, inExisting, inProposed) => {
-    for (const [view, expected] of [
-      ['existing', inExisting],
-      ['proposed', inProposed],
-    ] as const) {
+  // EZD-3037a (audit reversal 5, AC-EZD-3037a-2): the view no longer hides any status and there are no Phase eyes;
+  // the rows' statuses are all shown in both views (the Demo layer, not the view, hides demo).
+  it.each(ROWS)('09m row %i: every status shown in both views (EZD-3037a)', (_row, status) => {
+    for (const view of ['existing', 'proposed'] as const) {
       const setting = createPhaseSetting({ view, canEdit: false, save: okSave() });
-      if (eye !== null) setting.setEye(eye[0], eye[1]);
-      expect(setting.shown(status), `${view}`).toBe(expected);
+      expect(setting.shown(status), `${view}`).toBe(true);
     }
   });
 
@@ -85,36 +83,25 @@ describe('EZD-214 phase view rules', () => {
 });
 
 describe('EZD-214 phase setting', () => {
-  it('AC-9 a View switch resets the eyes to the view defaults; an eye override lasts until the switch', () => {
+  it('EZD-3037a a View switch tells the listeners and changes the view only', () => {
     const setting = createPhaseSetting({ view: 'existing', canEdit: true, save: okSave() });
     const listener = vi.fn();
     setting.subscribe(listener);
-    setting.setEye('new', true);
-    setting.setEye('demo', false);
-    expect(setting.get().eyes).toEqual({ existing: true, demo: false, new: true });
-    expect(setting.get().view).toBe('existing');
     setting.setView('proposed');
-    expect(setting.get()).toEqual({
-      view: 'proposed',
-      eyes: { existing: true, demo: false, new: true },
-    });
-    setting.setEye('demo', true);
-    setting.setView('existing');
-    expect(setting.get().eyes).toEqual({ existing: true, demo: true, new: false });
-    expect(listener).toHaveBeenCalledTimes(5);
+    expect(setting.get()).toEqual({ view: 'proposed' });
+    expect(setting.shown('demo')).toBe(true);
+    expect(setting.shown('new')).toBe(true);
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 
-  it('a switch to the current view or an eye set to its own value changes nothing', () => {
+  it('a switch to the current view changes nothing', () => {
     const setting = createPhaseSetting({ view: 'proposed', canEdit: true, save: okSave() });
     const listener = vi.fn();
     setting.subscribe(listener);
     const v = setting.version();
     setting.setView('proposed');
-    setting.setEye('new', true);
     expect(listener).not.toHaveBeenCalled();
     expect(setting.version()).toBe(v);
-    setting.setEye('new', false);
-    expect(setting.version()).toBe(v + 1);
   });
 
   it('AC-1 new objects follow the view', () => {
@@ -159,7 +146,6 @@ describe('EZD-214 phase setting', () => {
       online: stubOnline(true).online,
     });
     setting.setView('proposed');
-    setting.setEye('demo', true);
     await flush();
     expect(setting.get().view).toBe('proposed');
     expect(setting.shown('demo')).toBe(true);

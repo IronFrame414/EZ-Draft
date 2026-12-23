@@ -23,7 +23,6 @@ import {
 import { describe, expect, it } from 'vitest';
 import { planDetailItems } from '../../lazy/room-fields/details-drawing';
 import type { ObjectValue } from '../../lib/outbox/model-api';
-import type { PhaseEyes } from '../../lib/plan/phase-view';
 import { disconnectView } from '../inspector/kinds/disconnect-view';
 import { levelModelObjects } from '../inspector/inspector-edits';
 import { createLayerSetting, type LayerPhase } from '../layers/layer-setting';
@@ -46,11 +45,8 @@ const DISCONNECT = uid(950);
 // The fixture's Kitchen lighting circuit (test-fixture BOARD_CIRCUITS, id uid(212)).
 const KITCHEN_LIGHTING = uid(212);
 
-const ALL_ON: PhaseEyes = { existing: true, demo: true, new: true };
 const phase = (): LayerPhase => ({
-  get: () => ({ eyes: ALL_ON }),
   version: () => 0,
-  setEye: () => {},
   subscribe: () => () => {},
 });
 
