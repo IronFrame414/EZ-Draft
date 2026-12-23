@@ -85,6 +85,13 @@ export const SEND_CLASSIFICATION: Readonly<Record<string, 'send' | 'never'>> = {
   // EZD-3004: a wall's cabinet heights are for the cabinet model; the Assistant draws walls, openings and rooms only.
   'wall.attributes.cabinetHeights.base': 'never',
   'wall.attributes.cabinetHeights.wallTop': 'never',
+  // EZD-3122: a wall face's bands are for selections and takeoff; the Assistant draws walls, openings and rooms only.
+  'wall.attributes.faces.left[].id': 'never',
+  'wall.attributes.faces.left[].top': 'never',
+  'wall.attributes.faces.left[].selectionId': 'never',
+  'wall.attributes.faces.right[].id': 'never',
+  'wall.attributes.faces.right[].top': 'never',
+  'wall.attributes.faces.right[].selectionId': 'never',
   'room.attributes.floorFinishItemId': 'never',
   'room.attributes.ceilingFinishItemId': 'never',
   'opening.geometry.center.x': 'send',

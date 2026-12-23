@@ -115,6 +115,13 @@ const NEVER = [
   'room.attributes.materials.trim_base.selectionId',
   'room.attributes.materials.trim_casing.selectionId',
   'room.attributes.materials.trim_crown.selectionId',
+  // EZD-3122: a wall face's bands, as the cabinet heights.
+  'wall.attributes.faces.left[].id',
+  'wall.attributes.faces.left[].top',
+  'wall.attributes.faces.left[].selectionId',
+  'wall.attributes.faces.right[].id',
+  'wall.attributes.faces.right[].top',
+  'wall.attributes.faces.right[].selectionId',
 ];
 
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-/i;
@@ -152,14 +159,14 @@ const V4_LAYERS = [
 describe('EZD-5602 send list', () => {
   it('T2 classification: every schema leaf is classified, nothing else is, and each object type has a projector', () => {
     const leaves = allLeaves();
-    expect(leaves).toHaveLength(93); // EZD-665: plus room.attributes.sunroomCategory; EZD-3004: plus cabinetHeights; EZD-3005: plus offset; EZD-3121: plus 5 material slots
-    expect(new Set(leaves).size).toBe(93);
+    expect(leaves).toHaveLength(99); // EZD-665: plus room.attributes.sunroomCategory; EZD-3004: plus cabinetHeights; EZD-3005: plus offset; EZD-3121: plus 5 material slots; EZD-3122: plus 6 face band fields
+    expect(new Set(leaves).size).toBe(99);
     expect(Object.keys(SEND_CLASSIFICATION).sort()).toEqual([...leaves].sort());
     const expected = Object.fromEntries(
       leaves.map((leaf) => [leaf, NEVER.includes(leaf) ? 'never' : 'send']),
     );
     expect({ ...SEND_CLASSIFICATION }).toEqual(expected);
-    expect(Object.values(SEND_CLASSIFICATION).filter((v) => v === 'never')).toHaveLength(57); // EZD-3004: plus 2; EZD-3005: plus 1; EZD-3121: plus 5
+    expect(Object.values(SEND_CLASSIFICATION).filter((v) => v === 'never')).toHaveLength(63); // EZD-3004: plus 2; EZD-3005: plus 1; EZD-3121: plus 5; EZD-3122: plus 6
     expect(leaves).toContain('wall.attributes.layers[].material');
 
     // A new stored field shows up unclassified.

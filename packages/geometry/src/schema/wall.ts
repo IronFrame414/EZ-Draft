@@ -47,6 +47,38 @@ export const wallCabinetHeightsSchema = z.strictObject({
 });
 export type WallCabinetHeights = z.infer<typeof wallCabinetHeightsSchema>;
 
+// EZD-3122 (2.5D build spec "Selections and materials > Wall zones": "A wall face splits horizontally into bands, such
+// as wainscot to 36", tile to 48" and paint above"; "Model data > Wall" faces hold surface zones; audit decision row 1
+// keeps the inside-face line; vault/build/assumptions/EZD-3122.md): each face, left and right walking start to end,
+// holds an ordered list of bands from the floor up. `top` is inches above the floor; the last band has no top (null) and
+// runs to the wall's height. `selectionId` is the band's selection, null for none. An empty list is no bands: the face
+// is one zone wearing finishItemId for that side. Optional, so every stored wall stays valid and the version stays.
+export const wallFaceBandSchema = z.strictObject({
+  id: z.uuid(),
+  top: z.nullable(z.number().check(z.positive())),
+  selectionId: z.nullable(z.uuid()),
+});
+export type WallFaceBand = z.infer<typeof wallFaceBandSchema>;
+export const wallFacesSchema = z.strictObject({
+  left: z.array(wallFaceBandSchema),
+  right: z.array(wallFaceBandSchema),
+});
+export type WallFaces = z.infer<typeof wallFacesSchema>;
+
+/**
+ * True when a face's bands are well formed for a wall `height` inches high: no bands, or bands whose tops rise strictly,
+ * every top below the height, and only the last band with no top.
+ */
+export function wallFaceBandsValid(bands: readonly WallFaceBand[], height: number): boolean {
+  let below = 0;
+  for (const [i, { top }] of bands.entries()) {
+    if (i === bands.length - 1) return top === null;
+    if (top === null || top <= below || top >= height) return false;
+    below = top;
+  }
+  return true;
+}
+
 export const wallLayerSchema = z.strictObject({
   material: z.enum(WALL_MATERIALS),
   thickness: z.number().check(z.positive()),
@@ -74,6 +106,8 @@ export const wallDataSchema = z
       finishItemId: z.optional(z.strictObject({ left: finishId, right: finishId })),
       // EZD-3004: base cabinet height and wall-cabinet top on this wall; absent reads as the defaults.
       cabinetHeights: z.optional(wallCabinetHeightsSchema),
+      // EZD-3122: the horizontal bands of each face; absent is no bands on either face.
+      faces: z.optional(wallFacesSchema),
     }),
   })
   .check(
@@ -84,5 +118,14 @@ export const wallDataSchema = z
             d.attributes.thickness,
         ) <= COMPARISON_TOLERANCE_IN,
     ),
+    // EZD-3122: each face's band tops rise, stay below the wall's height, and only the last band has no top.
+    z.refine((d) => {
+      const faces = d.attributes.faces;
+      const h = d.attributes.height;
+      return (
+        faces === undefined ||
+        (wallFaceBandsValid(faces.left, h) && wallFaceBandsValid(faces.right, h))
+      );
+    }),
   );
 export type WallData = z.infer<typeof wallDataSchema>;
