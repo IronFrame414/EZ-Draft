@@ -6,11 +6,12 @@
 // New objects are counted and Existing walls and rooms are used to measure. Demolished objects are never counted. Every number the formulas name comes in through `TakeoffSettings` (the effective
 // Defaults); a waste factor the owner has not entered is null, and the lines it feeds keep their quantity with no total
 // and no order count ("Set in Defaults"), never 0%. Lengths are model inches, areas are summed in square inches and
-// turned into SF or LF once; SF and LF round up to 0.1, boxes, sheets and gallons up to whole units. Object types and
+// turned into SF or LF once; SF and LF round up to 0.1 (EZD-3098: floor area and flooring to the nearest 0.1), boxes, sheets and gallons up to whole units. Object types and
 // kinds the takeoff does not read give no line and no error. Pure: no DOM, no Node API.
 import { cabinetRunRowPlaces, cabinetRunViewsByLevel } from '../cabinets/run-view';
 import { NICHE_DEPTH_IN, frameToWorld, showerFrame, showerSide } from '../fixtures/tile-shower';
 import { outlineAreaSqIn, pointInRing } from '../rooms/area';
+import { cabinetFloorFootprints } from './floor-footprints';
 import type { ModelObject, Point } from '../schema';
 import { DEFAULT_WALL_TILE_HEIGHT, type TilePattern } from '../schema/tile-layout';
 import { wallFaceLines, wallLength } from '../walls/wall';
@@ -36,6 +37,9 @@ export type TakeoffSettings = {
 };
 
 export const TAKEOFF_ITEMS = [
+  // EZD-3098: the room's floor area and its flooring (the floor less floor-standing cabinet footprints).
+  'floor_area',
+  'flooring',
   'floor_tile',
   'wall_tile',
   'drywall',
@@ -45,9 +49,11 @@ export const TAKEOFF_ITEMS = [
   'casing',
 ] as const;
 export type TakeoffItem = (typeof TAKEOFF_ITEMS)[number];
-export type TakeoffTrade = 'tile' | 'drywall' | 'paint' | 'trim';
+export type TakeoffTrade = 'flooring' | 'tile' | 'drywall' | 'paint' | 'trim';
 
 export const TAKEOFF_TRADE: Readonly<Record<TakeoffItem, TakeoffTrade>> = {
+  floor_area: 'flooring',
+  flooring: 'flooring',
   floor_tile: 'tile',
   wall_tile: 'tile',
   drywall: 'drywall',
@@ -93,6 +99,13 @@ function roundUpTo(x: number, stepsPerUnit: number): number {
 // Up to a whole unit (boxes, sheets, gallons), and up to 0.1 (SF, LF).
 export const roundUpWhole = (x: number): number => roundUpTo(x, 1);
 export const roundUpTenth = (x: number): number => roundUpTo(x, 10);
+// EZD-3098 (ticket: the quantity lines the 2.5D takeoff tickets add round to the nearest 0.1, as the spec's expected
+// numbers need): to the nearest 0.1, a half up; float noise below ROUND_MARGIN does not cross the half.
+export function roundTenth(x: number): number {
+  const n = x * 10;
+  const r = Math.floor(n + 0.5 + ROUND_MARGIN * Math.max(1, Math.abs(n)));
+  return r === 0 ? 0 : r / 10;
+}
 
 type Wall = Extract<ModelObject, { type: 'wall' }>;
 type Opening = Extract<ModelObject, { type: 'opening' }>;
@@ -287,6 +300,27 @@ function line(
   };
 }
 
+// EZD-3098: a line already rounded, with no waste and no order count (its total is its quantity).
+function flatLine(
+  room: LineRoom,
+  item: TakeoffItem,
+  qty: number,
+  sourceIds: readonly string[],
+): TakeoffLine {
+  return {
+    roomId: room?.id ?? null,
+    roomName: room?.name ?? null,
+    trade: TAKEOFF_TRADE[item],
+    item,
+    unit: 'SF',
+    qty,
+    waste: null,
+    total: qty,
+    count: null,
+    sourceIds: [...sourceIds],
+  };
+}
+
 type Acc = { amount: number; ids: string[] };
 const addTo = <K>(map: Map<K, Acc>, key: K, amount: number, ids: readonly string[]) => {
   const acc = map.get(key) ?? { amount: 0, ids: [] };
@@ -321,7 +355,10 @@ export function roomFinishTakeoff(
   const edges = (r: Room) => edgesOf.get(r)!;
   const lineRoom = (r: Room | null): LineRoom =>
     r === null ? null : { id: r.id, name: r.data.attributes.name };
-  const roomAt = (p: Point) => rooms.find((r) => pointInRing(p, ring(r))) ?? null;
+  const roomAt = (p: Point, level?: string) =>
+    rooms.find(
+      (r) => (level === undefined || same(r.data.level, level)) && pointInRing(p, ring(r)),
+    ) ?? null;
   const onFace = (r: Room, wallId: string, side?: Side) =>
     edges(r).some(
       (e) =>
@@ -379,6 +416,25 @@ export function roomFinishTakeoff(
     return { unit: 'boxes', per };
   };
   const boxes = boxesFor(null);
+
+  // EZD-3098: floor area, the room outline's area (the outline is the inside faces, audit decision 1, so this is the
+  // inside area); and flooring, the floor area less the plan footprint (width x depth) of every non-demo base, tall,
+  // island, peninsula and appliance-space cabinet box standing in the room (wall cabinets take nothing off), whatever
+  // the scope, as existing walls still measure. Each is to the nearest 0.1 SF, and flooring is the floor area line
+  // less the footprints to 0.1 SF, so the two lines and their difference read alike (vault/build/assumptions/
+  // EZD-3098.md). A line for every counted room (all scope: every room not Demo; new scope: New rooms). No waste.
+  const standing = cabinetFloorFootprints(objects);
+  for (const r of rooms) {
+    if (!counted(r)) continue;
+    const floorSf = roundTenth(outlineAreaSqIn(ring(r)) / SQ_IN_PER_SQ_FT);
+    const on = standing.filter(
+      (f) => same(f.level, r.data.level) && roomAt(f.at, r.data.level) === r,
+    );
+    const offSf = roundTenth(on.reduce((s, f) => s + f.areaSqIn, 0) / SQ_IN_PER_SQ_FT);
+    const flooringSf = roundTenth(Math.max(0, floorSf - offSf));
+    push(r, flatLine(lineRoom(r), 'floor_area', floorSf, [r.id]));
+    push(r, flatLine(lineRoom(r), 'flooring', flooringSf, [r.id, ...on.map((f) => f.id)]));
+  }
 
   // Floor tile: the room floor less the footprint of base-row cabinet boxes and tubs, x (1 + tile waste + pattern).
   for (const t of layouts) {

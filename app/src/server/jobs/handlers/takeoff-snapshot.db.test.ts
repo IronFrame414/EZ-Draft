@@ -46,7 +46,8 @@ const expectedLines = (read('act.expected.json') as { lines: unknown[] }).lines;
 // Office 144 x 120 = 120.0 SF, perimeter 528" = 44.0 LF; Hall 120 x 72 = 60.0 SF, 384" = 32.0 LF; Storage 96 x 96 =
 // 64.0 SF, 384" = 32.0 LF. Storage ACT: mains ceil(96 / 48) = 2, each 96": 192" = 16.0 LF, ceil(192 / 144) = 2 pieces;
 // wall angle 32.0 LF, ceil(384 / 144) = 3 pieces; hanger wire 2 x ceil(96 / 48) = 4.
-const ALL_LINES = 28;
+// EZD-3098: each room also gives floor area and flooring (no cabinets, so both its floor SF): 28 + 3 x 2 = 34 lines.
+const ALL_LINES = 34;
 const uidOf = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
 function expectAllWork(lines: unknown[], actLines: unknown[]): void {
   expect(lines).toHaveLength(ALL_LINES);
@@ -64,6 +65,8 @@ function expectAllWork(lines: unknown[], actLines: unknown[]): void {
     expect(qty(room, 'paint_walls')).toEqual([0]);
     expect(qty(room, 'paint_ceiling')).toEqual([sf]);
     expect(qty(room, 'base_trim')).toEqual([lf]);
+    expect(qty(room, 'floor_area')).toEqual([sf]);
+    expect(qty(room, 'flooring')).toEqual([sf]);
   }
   const storage = (item: string) =>
     (lines as { roomId: string | null; item: string }[]).find(
