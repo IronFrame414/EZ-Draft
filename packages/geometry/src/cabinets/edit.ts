@@ -4,8 +4,16 @@
 // allowed outside increments"; AC-EZD-405-1; vault/build/assumptions.md EZD-405): the edits the cabinet run screen
 // makes, as pure functions over run members and runs. Where a member stands follows from its row order (EZD-402), so
 // a wider box shifts the ones after it.
-import { CABINET_CODE_MAX, CABINET_RUN_ROW_MAX, type CabinetRow } from '../schema';
-import type { CabinetRun, CabinetRunMember } from './run';
+import {
+  CABINET_CODE_MAX,
+  CABINET_RUN_ROW_MAX,
+  type CabinetRow,
+  type ModelObject,
+} from '../schema';
+import { wallCabinetHeights } from '../walls/wall';
+import { cabinetHasCounter, hostedCabinetHeights } from './heights';
+import { cabinetGroup } from './hosting';
+import { objectLookup, type CabinetRun, type CabinetRunMember } from './run';
 
 // The run increment (S04 "3""; EZD-408 "the Defaults increment (3")").
 export const CABINET_WIDTH_STEP = 3;
@@ -150,4 +158,149 @@ export function insertAtInCabinetRow(
   const ids = run.data.attributes[row];
   const at = Math.max(0, Math.min(ids.length, Math.trunc(index)));
   return withRow(run, row, [...ids.slice(0, at), newId, ...ids.slice(at)]);
+}
+
+// EZD-3018 (2.5D build spec "Geometry and height rules > Cabinet heights" rule 5, "Acceptance tests > Behavior tests"
+// 1 to 3; AC-EZD-3018-1 to -4; vault/build/assumptions/EZD-3018.md): a cabinet height typed in the inspector. Without
+// an override it edits the host wall's (or the island or peninsula run's) value, so every cabinet there moves together;
+// with one it edits only that cabinet's heightOverride. Each function returns one undo step's changes: every changed
+// object before and after, nothing when nothing changes. The inputs are never changed.
+export type CabinetHeightChange = { id: string; before: ModelObject; after: ModelObject };
+
+// Which part of a wall cabinet is typed: its top (rule 3, the default) or its own box height.
+export type CabinetHeightField = 'top' | 'height';
+
+type Box = Extract<ModelObject, { type: 'cabinet_box' }>;
+type WallObject = Extract<ModelObject, { type: 'wall' }>;
+
+const rowIn = (objects: readonly ModelObject[], id: string): CabinetRow => {
+  for (const o of objects) {
+    if (o.type === 'cabinet_run' && o.data.attributes.upper.some((x) => same(x, id)))
+      return 'upper';
+  }
+  return 'base';
+};
+
+const changed = (before: ModelObject, after: ModelObject): CabinetHeightChange[] => [
+  { id: before.id, before, after },
+];
+
+const withBoxAttributes = (c: Box, attributes: Partial<Box['data']['attributes']>): Box => ({
+  ...c,
+  data: { ...c.data, attributes: { ...c.data.attributes, ...attributes } },
+});
+
+const withWallHeights = (
+  w: WallObject,
+  heights: Partial<ReturnType<typeof wallCabinetHeights>>,
+): WallObject => ({
+  ...w,
+  data: {
+    ...w.data,
+    attributes: {
+      ...w.data.attributes,
+      cabinetHeights: { ...wallCabinetHeights(w), ...heights },
+    },
+  },
+});
+
+// The cabinet, how its height is worked out (cabinetGroup and its host, as hostedCabinetHeights reads them) and where
+// the shared value lives; null when the id is not a cabinet box.
+function cabinetHeightSource(objects: readonly ModelObject[], cabinetId: string) {
+  const find = objectLookup(objects);
+  const c = find(cabinetId);
+  if (c?.type !== 'cabinet_box') return null;
+  const row = rowIn(objects, c.id);
+  const group = cabinetGroup(c, row);
+  const ownRule = group === 'tall' || (group === 'appliance' && !cabinetHasCounter(c, 'base'));
+  const host = c.data.geometry?.host;
+  const h = host === undefined ? null : find(host.kind === 'wall' ? host.wallId : host.runId);
+  const hostObject =
+    host === undefined || h === null || h.type !== (host.kind === 'wall' ? 'wall' : 'cabinet_run')
+      ? null
+      : h;
+  const hung = group === 'wall';
+  // A wall cabinet on a run hangs from the run's attached wall.
+  const wall =
+    hostObject?.type === 'wall'
+      ? hostObject
+      : hostObject?.type === 'cabinet_run' && hung
+        ? find(hostObject.data.attributes.attachedWallId ?? '')
+        : null;
+  return {
+    c,
+    row,
+    ownRule: ownRule || hostObject === null,
+    hung,
+    wall: wall?.type === 'wall' ? wall : null,
+    run: hostObject?.type === 'cabinet_run' && !hung ? hostObject : null,
+  };
+}
+
+const okHeight = (n: number) => Number.isFinite(n) && n > 0;
+
+// Rule 5. A base cabinet: `value` is its box height. A wall cabinet: `value` is its top (field 'top', the default) or
+// its own box height (field 'height'). A tall cabinet, an appliance without the counter flag and an unhosted cabinet
+// keep their own height (rule 4), so `value` is that cabinet's box height.
+export function setCabinetHeight(
+  objects: readonly ModelObject[],
+  cabinetId: string,
+  value: number,
+  field: CabinetHeightField = 'top',
+): CabinetHeightChange[] {
+  if (!okHeight(value)) return [];
+  const s = cabinetHeightSource(objects, cabinetId);
+  if (s === null) return [];
+  const { c } = s;
+  const own = (): CabinetHeightChange[] =>
+    Math.abs(c.data.attributes.height - value) < EPS
+      ? []
+      : changed(c, withBoxAttributes(c, { height: value }));
+  if (s.ownRule || (s.hung && field === 'height')) return own();
+  const o = c.data.attributes.heightOverride;
+  if (o !== null && o !== undefined) {
+    return Math.abs(o - value) < EPS
+      ? []
+      : changed(c, withBoxAttributes(c, { heightOverride: value }));
+  }
+  if (s.hung) {
+    if (s.wall === null) return [];
+    return Math.abs(wallCabinetHeights(s.wall).wallTop - value) < EPS
+      ? []
+      : changed(s.wall, withWallHeights(s.wall, { wallTop: value }));
+  }
+  if (s.wall !== null) {
+    return Math.abs(wallCabinetHeights(s.wall).base - value) < EPS
+      ? []
+      : changed(s.wall, withWallHeights(s.wall, { base: value }));
+  }
+  if (s.run === null) return [];
+  const run = s.run;
+  if (Math.abs((run.data.attributes.baseHeight ?? Number.NaN) - value) < EPS) return [];
+  return changed(run, {
+    ...run,
+    data: { ...run.data, attributes: { ...run.data.attributes, baseHeight: value } },
+  });
+}
+
+// "Custom height": on sets the cabinet's heightOverride to its worked-out value now (a base box's height, a wall box's
+// top); off clears it, so the cabinet takes the wall's or run's value again. Nothing for a cabinet whose height no
+// override changes (a tall cabinet, an appliance without the counter flag, an unhosted cabinet) or that is already so.
+// `islandBaseHeight` is the project's island_base_height, as hostedCabinetHeights reads it.
+export function setCabinetCustomHeight(
+  objects: readonly ModelObject[],
+  cabinetId: string,
+  on: boolean,
+  islandBaseHeight?: number,
+): CabinetHeightChange[] {
+  const s = cabinetHeightSource(objects, cabinetId);
+  if (s === null || s.ownRule) return [];
+  const { c } = s;
+  const o = c.data.attributes.heightOverride;
+  const has = o !== null && o !== undefined;
+  if (has === on) return [];
+  if (!on) return changed(c, withBoxAttributes(c, { heightOverride: null }));
+  const span = hostedCabinetHeights(c, s.row, objects, islandBaseHeight);
+  if (span === null) return [];
+  return changed(c, withBoxAttributes(c, { heightOverride: span.top }));
 }
