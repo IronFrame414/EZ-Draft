@@ -161,7 +161,13 @@ test.describe('EZD-218 left panel: Layers and Rooms', () => {
     // then EZD-1420 Tasks (Q-0664).
     const panel = page.locator('[data-shell-region="left-panel"]');
     await expect(panel).toHaveAttribute('aria-label', 'Left panel');
-    await expect(panel.getByRole('tab')).toHaveText(['Layers', 'Rooms', 'Versions', 'Tasks', 'Takeoff']); // EZD-1613: Takeoff after Tasks
+    await expect(panel.getByRole('tab')).toHaveText([
+      'Layers',
+      'Rooms',
+      'Versions',
+      'Tasks',
+      'Takeoff',
+    ]); // EZD-1613: Takeoff after Tasks
     await expect(id(page, 'left-panel-tab-layers')).toHaveAttribute('aria-selected', 'true');
 
     const { room, walls } = await seedRoom(page);
@@ -289,5 +295,68 @@ test.describe('EZD-218 left panel: Layers and Rooms', () => {
     await expect(id(page, 'room-ceiling-type')).toHaveValue('tray');
     await expect(id(page, 'room-floor-finish')).toHaveValue('Porcelain tile');
     await expect(id(page, 'room-name')).toHaveValue('Hall bath');
+  });
+
+  // EZD-3036 (AC-EZD-3036-1, AC-EZD-3036-3, AC-EZD-3036-4): the ten model layers are buttons named by the spec's Layers table, pressed while
+  // shown; the Walls eye hides the walls from hover and pick, Show all brings them back, and no eye saves anything.
+  test('EZD-3036 B1 ten layer buttons; Walls off hides the walls; Show all turns all ten on; nothing is saved', async ({
+    page,
+    signInAs,
+  }) => {
+    const { ids, user } = await fixtureS();
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    const { walls } = await seedRoom(page);
+    await saved(page);
+
+    const panel = page.locator('[data-shell-region="left-panel"]');
+    const names = [
+      'Walls',
+      'Demo',
+      'Doors and windows',
+      'Base cabinets',
+      'Wall cabinets',
+      'Tall cabinets',
+      'Electrical',
+      'Lighting',
+      'Plumbing',
+      'Dimensions',
+    ];
+    const buttons = panel.locator('button[data-model-layer]');
+    await expect(buttons).toHaveText(names);
+    for (const name of ['Walls', 'Doors and windows', 'Wall cabinets', 'Plumbing', 'Dimensions'])
+      await expect(panel.getByRole('button', { name, exact: true })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    await expect(id(page, 'layer-row-plumbing')).toHaveCount(1);
+    await expect(id(page, 'layer-row-dimensions')).toHaveCount(1);
+
+    const before = await objects(page);
+    // AC-4: no eye sends a write to the project's routes (a model save or any other change).
+    const writes: string[] = [];
+    page.on('request', (r) => {
+      if (r.method() !== 'GET' && r.url().includes('/api/projects/'))
+        writes.push(`${r.method()} ${r.url()}`);
+    });
+    expect(await wallAt(page, { x: 72, y: -2 })).toBe(walls[0]);
+    await panel.getByRole('button', { name: 'Walls', exact: true }).click();
+    await expect(panel.getByRole('button', { name: 'Walls', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    await expect.poll(() => wallAt(page, { x: 72, y: -2 })).toBeNull();
+    // The wall band outside the room: with Walls off nothing there is picked.
+    await clickAt(page, { x: 72, y: -2 });
+    await expect.poll(() => selected(page)).toEqual([]);
+
+    await panel.getByRole('button', { name: 'Electrical', exact: true }).click();
+    await id(page, 'model-layers-show-all').click();
+    for (let i = 0; i < names.length; i += 1)
+      await expect(buttons.nth(i)).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => wallAt(page, { x: 72, y: -2 })).toBe(walls[0]);
+
+    expect(await objects(page)).toEqual(before);
+    expect(writes).toEqual([]);
   });
 });

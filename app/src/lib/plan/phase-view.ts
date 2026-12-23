@@ -37,10 +37,12 @@ export function newObjectStatus(view: PhaseView): ObjectStatus {
 // EZD-218 (00g "Layer"; AC-EZD-218-2): `shownObject`, when given, also tests the object's type, so a room is drawn
 // only when its Phase eye and the Rooms eye are both on.
 // EZD-729 (AC-EZD-729-1): `kind`, the object's attributes.kind, puts a water or drain utility point in Plumbing.
+// EZD-3036 (AC-EZD-3036-2 to -4): `id`, the stored object's id, lets the filter test the object's model layer (one of
+// the ten, geometry modelLayerOf), which reads the whole object; without it only the type and status rules apply.
 export type PhaseFilter = {
   version(): number;
   shown(status: unknown): boolean;
-  shownObject?(type: string, status: unknown, kind?: unknown): boolean;
+  shownObject?(type: string, status: unknown, kind?: unknown, id?: string): boolean;
 };
 
 // The editor's live phase: the filter, its change listeners, and the status a new object takes.
@@ -60,10 +62,11 @@ export function objectShownBy(
   type: string,
   status: unknown,
   kind?: unknown,
+  id?: string,
 ): boolean {
   if (filter === null || filter === undefined) return true;
   return filter.shownObject !== undefined
-    ? filter.shownObject(type, status, kind)
+    ? filter.shownObject(type, status, kind, id)
     : filter.shown(status);
 }
 

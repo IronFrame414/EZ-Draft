@@ -194,15 +194,16 @@ describe('EZD-731 left panel Mechanical row', () => {
     );
   };
 
-  it('Overlays has a Mechanical row after Plumbing and before Rooms, with its lock and eye', () => {
+  // EZD-3036: Plumbing moved to the model layers section, before Overlays; Mechanical stays in Overlays.
+  it('Overlays has a Mechanical row after the Plumbing layer and before Rooms, with its lock and eye', () => {
     const html = render(createLayerSetting(phase()));
     const overlaysAt = html.indexOf('>Overlays<');
     const plumbingAt = html.indexOf('data-testid="layer-row-plumbing"');
     const mechanicalAt = html.indexOf('data-testid="layer-row-mechanical"');
     const roomsAt = html.indexOf('data-testid="layer-row-rooms"');
-    expect(overlaysAt).toBeGreaterThan(-1);
-    expect(plumbingAt).toBeGreaterThan(overlaysAt);
-    expect(mechanicalAt).toBeGreaterThan(plumbingAt);
+    expect(plumbingAt).toBeGreaterThan(-1);
+    expect(overlaysAt).toBeGreaterThan(plumbingAt);
+    expect(mechanicalAt).toBeGreaterThan(overlaysAt);
     expect(roomsAt).toBeGreaterThan(mechanicalAt);
     const rows = elements(html, 'layer-row-mechanical');
     expect(rows).toHaveLength(1);

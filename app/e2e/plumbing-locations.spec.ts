@@ -118,7 +118,9 @@ test.describe('EZD-729 Plumbing locations', () => {
     await expect(id(page, 'layer-eye-plumbing')).toHaveAttribute('data-on', 'false');
     await afterFrame(page, before);
     await expect.poll(async () => (await patch(page, 521, 276, 14, 5)).equals(emptyDrain)).toBe(true);
-    expect((await patch(page, 523, 339, 10, 5)).equals(frontOn)).toBe(true);
+    // EZD-3036: the Plumbing eye is now the Plumbing layer's, which holds fixtures (spec "Layers": "Fixtures,
+    // supplies and drains"), so the sink's front edge goes with its locations.
+    expect((await patch(page, 523, 339, 10, 5)).equals(frontOn)).toBe(false);
 
     before = await frames(page);
     await id(page, 'layer-eye-plumbing').click();

@@ -22,7 +22,7 @@ import {
   type WallSnapIndex,
   type ReferenceSnapIndex,
 } from '@ezdraft/geometry';
-import { objectShownBy, shownBy, type PhaseSource } from '../../../lib/plan/phase-view';
+import { objectShownBy, type PhaseSource } from '../../../lib/plan/phase-view';
 import type { IpadDrawing } from '../../../lib/profile/profile';
 import { DEFAULT_BINDINGS, type ShortcutBindings } from '../../../lib/defaults/shortcut-keys';
 import type { ModelStore } from '../../model/model-store';
@@ -176,8 +176,12 @@ export type DrawingCore = {
 
 const floorOf = (deps: DrawingDeps, o: Objects) => openFloorId(o, chosenFloor(deps.floors));
 
+// EZD-3036 (AC-EZD-3036-4): a wall on a hidden model layer is not a snap target.
 export const snapWalls = (c: Pick<DrawingCore, 'phase'>, ms: readonly ModelObject[]) =>
-  wallsIn(ms).filter((w) => shownBy(c.phase, w.data.status));
+  wallsIn(ms).filter((w) => snapShown(c.phase, w));
+
+export const snapShown = (phase: PhaseSource | null, w: WallObject) =>
+  objectShownBy(phase, 'wall', w.data.status, undefined, w.id);
 
 export function createCore(deps: DrawingDeps): DrawingCore {
   const objects = deps.store.getState().objects;

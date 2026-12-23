@@ -7,7 +7,7 @@ import { bindingsOf } from '../../lib/defaults/shortcut-keys';
 import { wallHeightOf } from '../../lib/defaults/wall-height';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { DEFAULT_PLAN_SCALE, isPlanScale, savePlanScale } from '../../lib/plan/plan-scale';
-import { phaseViewOf, savePhaseView } from '../../lib/plan/phase-view';
+import { eyeDefaults, objectShownBy, phaseViewOf, savePhaseView } from '../../lib/plan/phase-view';
 import type { MessageKey } from '../../server/messages/catalog';
 import {
   createAssistantLoader,
@@ -21,6 +21,7 @@ import { createEditController, type EditController } from '../edit/edit-controll
 import type { EditorSession } from '../editor-session';
 import { createFloorView, type FloorView } from '../floors/floors';
 import { createLayerSetting, type LayerSetting } from '../layers/layer-setting';
+import { modelLayersFor } from '../layers/model-layer-state';
 import { createRoutedStore, type RoutedStore } from '../model/routed-store';
 import { openFloorId } from '../plan/batches';
 import { createPlanController, type PlanController } from '../plan/controller';
@@ -107,6 +108,12 @@ export function createControllers({
     { store: routed, scale: scale.get(), phase: layers, derived, floors },
     { createRoot: createPlanRoot, createAtlas: createGlyphAtlas },
   );
+  // EZD-3036 (vault/build/assumptions/EZD-3036.md): the ten model layer eyes are the session's one store, keyed by the
+  // plan controller as the 3D scene's (model-layer-state.ts), so Plan and 3D show the same layers. Demo starts as the
+  // Phase Demo eye does (on in the Existing view, off in Proposed); every other layer starts on.
+  const modelLayers = modelLayersFor(plan);
+  modelLayers.set('demo', { visible: eyeDefaults(phaseViewOf(session.model.project.phaseDefault)).demo });
+  layers.attachModelLayers(modelLayers, () => routed.getState().objects);
   const router = receiverRouter(plan.handle.setPointerReceiver);
   const slots = shareReceiver(router.base);
   const unsubscribeScale = scale.subscribe(() => plan.handle.setScale(scale.get()));
@@ -121,7 +128,15 @@ export function createControllers({
       onMessage,
       // EZD-3025: every snap is off while the snap-off key is held.
       snapSettings: () => deviceSnapSettings.effective(),
-      phase,
+      // EZD-3036 (AC-EZD-3036-4): snaps read the layer filter (Phase eyes, overlay and model layer eyes); a new object
+      // still takes the View's status.
+      phase: {
+        version: () => layers.version(),
+        shown: (status) => layers.shown(status),
+        shownObject: (type, status, kind, id) => objectShownBy(layers, type, status, kind, id),
+        subscribe: (listener) => layers.subscribe(listener),
+        newObjectStatus: () => phase.newObjectStatus(),
+      },
       ipadDrawing: () => session.model.viewer.ipadDrawing ?? 'finger',
       floors,
       keys: shortcutKeys,

@@ -77,6 +77,8 @@ export const EDITOR = [
   'office.left_panel.tab.',
   'office.left_panel.tabs',
   'office.left_panel.unlock',
+  // EZD-3036: the ten model layers' names, the Plan left panel's rows (editor/layers/model-layer-names.ts).
+  'office.model_layers.',
   'office.libraries.empty.',
   'office.libraries.search.',
   'office.libraries.tab.',

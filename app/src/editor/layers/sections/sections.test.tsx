@@ -52,8 +52,9 @@ function renderLayers(): string {
 }
 
 describe('EZD-1916 left panel registered sections', () => {
-  it('AC-1 lists Phase, Overlays and Rooms, in that order', () => {
-    expect(sections.map((s) => s.id)).toEqual(['phase', 'overlays', 'rooms']);
+  // EZD-3036: the ten model layers' section sits between Phase and Overlays.
+  it('AC-1 lists Phase, the model layers, Overlays and Rooms, in that order', () => {
+    expect(sections.map((s) => s.id)).toEqual(['phase', 'model-layers', 'overlays', 'rooms']);
   });
 
   it('AC-1 the Layers tab draws the sections in S03 order: Phase rows, Overlays rows, then Rooms', () => {
@@ -68,10 +69,11 @@ describe('EZD-1916 left panel registered sections', () => {
       'data-testid="layer-row-existing"',
       'data-testid="layer-row-demo"',
       'data-testid="layer-row-new"',
-      '>Overlays<',
+      'data-testid="model-layer-row-walls"',
       'data-testid="layer-row-plumbing"',
-      'data-testid="layer-row-mechanical"',
       'data-testid="layer-row-dimensions"',
+      '>Overlays<',
+      'data-testid="layer-row-mechanical"',
       'data-testid="layer-row-rooms"',
       'data-testid="room-row"',
     ].map(at);

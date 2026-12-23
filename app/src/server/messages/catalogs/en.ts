@@ -349,6 +349,9 @@ export const en = {
   'office.model_layers.lighting': 'Lighting',
   'office.model_layers.plumbing': 'Plumbing',
   'office.model_layers.dimensions': 'Dimensions',
+  // EZD-3036: the Plan left panel's model layers section and its show-all control (wording for Josh).
+  'office.left_panel.section.model_layers': 'Layers',
+  'office.left_panel.show_all_layers': 'Show all',
   'office.left_panel.area': '{area} sf',
   'office.left_panel.no_rooms': 'No rooms on this floor yet.',
   'office.left_panel.field.name': 'Name',

@@ -21,7 +21,6 @@
 // run through one driver (controller/driver.ts, listed in controller/registry.ts); the state every tool shares is
 // one object (controller/core.ts). This file wires them: the ui store, the pointer receiver, the frame, the keys.
 import { createWallSnapIndex } from '@ezdraft/geometry';
-import { shownBy } from '../../lib/plan/phase-view';
 import { commandForKey } from '../../lib/defaults/shortcut-keys';
 import type { PlanPointerEvent, PlanPointerReceiver } from '../plan/input';
 import type { HoverMode } from '../plan/hover';
@@ -46,6 +45,7 @@ import {
   levelOf,
   newStatus,
   readLevel,
+  snapShown,
   snapWalls,
 } from './controller/core';
 import type { ToolState } from './controller/driver';
@@ -198,7 +198,7 @@ export function createDrawingController(deps: DrawingDeps): DrawingController {
         const value = c.objects.get(id);
         const one = value === undefined ? [] : toModelObjects(new Map([[id, value]]), level);
         const first = one[0];
-        if (first !== undefined && first.type === 'wall' && shownBy(phase, first.data.status))
+        if (first !== undefined && first.type === 'wall' && snapShown(phase, first))
           c.index.upsertWall(first);
         else c.index.removeWall(id);
       }

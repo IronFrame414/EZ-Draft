@@ -24,9 +24,24 @@
 // underlay's overlay row. `underlay` is whether a scaled PDF or plan image is drawn under the plan (the editor's
 // underlay part sets it); its eye starts on, belongs to the device session as the other overlay eyes and hides the
 // underlay only. No model object is in it and it has no lock (the underlay is never picked).
-import { PLUMBING_LOCATION_TYPE, type ObjectStatus } from '@ezdraft/geometry';
+// EZD-3036 (spec additions 2026-12-19-model-2-5d-build-spec.md "Generated views > Layers": "Working views (Plan,
+// Elevation, 3D) can show all layers or any combination"; AC-EZD-3036-1 to -4; vault/build/assumptions/EZD-3036.md):
+// the ten model layers. Their eyes are the session's shared store (model-layer-state.ts, the one 3D reads), attached
+// once the plan controller that keys it exists. An object whose model layer (geometry modelLayerOf) is hidden is not
+// shown, so it is not drawn, hovered, picked or snapped to; the filter's callers pass the object's id for this. The
+// old Plumbing and Dimensions overlay eyes are now the Plumbing and Dimensions layers' eyes: each hides both its model
+// layer and what the old overlay held (plumbing locations, revision clouds, detail callouts), and the locks stay.
+import {
+  modelLayerOf,
+  PLUMBING_LOCATION_TYPE,
+  type ModelLayer,
+  type ObjectStatus,
+  type StoredObject,
+} from '@ezdraft/geometry';
 import type { PhaseEyes, PhaseFilter, PhaseView } from '../../lib/plan/phase-view';
+import type { Objects } from '../model/patches';
 import { viewShowsType } from '../plan/phase-filter';
+import { createModelLayerState, type ModelLayerState } from './model-layer-state';
 
 export const LAYER_IDS = [
   'existing',
@@ -133,6 +148,9 @@ export type LayerSetting = PhaseFilter &
     setUnderlay(present: boolean): void;
     setUnderlayEye(on: boolean): void;
     setLock(layer: LayerId, on: boolean): void;
+    /** EZD-3036: the session's ten model layer eyes, and the model whose objects they sort. */
+    attachModelLayers(model: ModelLayerState, objects: () => Objects): void;
+    modelLayers(): ModelLayerState;
     // What selection reads: shown and not locked.
     readonly selectable: PhaseFilter & Listenable;
   };
@@ -147,7 +165,36 @@ const UNLOCKED: LayerLocks = Object.freeze({
   dimensions: false,
 });
 
+// EZD-3036: the model layer of each object of one objects map, read once per object (a cabinet member's row is read
+// from the runs, so only the runs are passed as its model, as the 3D scene does).
+type LayerCache = { objects: Objects; runs: StoredObject[] | null; layers: Map<string, ModelLayer | null> };
+
+const stored = (id: string, v: { type: string; schemaVersion: number; data: unknown }): StoredObject => ({
+  id,
+  type: v.type,
+  schema_version: v.schemaVersion,
+  data: v.data,
+});
+
 export function createLayerSetting(phase: LayerPhase): LayerSetting {
+  let model: ModelLayerState = createModelLayerState();
+  let readObjects: () => Objects = () => new Map();
+  let cache: LayerCache | null = null;
+  const layerOfId = (id: string): ModelLayer | null => {
+    const objects = readObjects();
+    if (cache === null || cache.objects !== objects) cache = { objects, runs: null, layers: new Map() };
+    const known = cache.layers.get(id);
+    if (known !== undefined) return known;
+    const v = objects.get(id);
+    if (v === undefined) return null;
+    if (cache.runs === null) {
+      cache.runs = [];
+      for (const [rid, r] of objects) if (r.type === 'cabinet_run') cache.runs.push(stored(rid, r));
+    }
+    const layer = modelLayerOf(stored(id, v), cache.runs);
+    cache.layers.set(id, layer);
+    return layer;
+  };
   let state: LayerState = Object.freeze({
     roomsEye: true,
     plumbingEye: true,
@@ -179,7 +226,25 @@ export function createLayerSetting(phase: LayerPhase): LayerSetting {
       off();
     };
   };
-  const shownObject = (type: string, status: unknown, kind?: unknown) =>
+  // The old overlay eyes follow the model store's Plumbing and Dimensions rows; the snapshot is replaced only when one
+  // of them changed, so React's store reads stay stable.
+  const mirror = () => {
+    const plumbingEye = model.get('plumbing').visible;
+    const dimensionsEye = model.get('dimensions').visible;
+    if (state.plumbingEye === plumbingEye && state.dimensionsEye === dimensionsEye) {
+      own += 1;
+      notify();
+      return;
+    }
+    change({ ...state, plumbingEye, dimensionsEye });
+  };
+  let unsubscribeModel = model.subscribe(mirror);
+  const modelShown = (id: string | undefined) => {
+    if (id === undefined) return true;
+    const layer = layerOfId(id);
+    return layer === null || model.get(layer).visible;
+  };
+  const shownObject = (type: string, status: unknown, kind?: unknown, id?: string) =>
     viewShowsType(phase.get().view, type) &&
     objectVisible(
       phase.get().eyes,
@@ -190,7 +255,8 @@ export function createLayerSetting(phase: LayerPhase): LayerSetting {
       state.plumbingEye,
       state.mechanicalEye,
       state.dimensionsEye,
-    );
+    ) &&
+    modelShown(id);
   const shown = (status: unknown) => shownObject('', status);
 
   return {
@@ -206,16 +272,14 @@ export function createLayerSetting(phase: LayerPhase): LayerSetting {
       change({ ...state, roomsEye: on });
     },
     setPlumbingEye(on) {
-      if (state.plumbingEye === on) return;
-      change({ ...state, plumbingEye: on });
+      model.set('plumbing', { visible: on });
     },
     setMechanicalEye(on) {
       if (state.mechanicalEye === on) return;
       change({ ...state, mechanicalEye: on });
     },
     setDimensionsEye(on) {
-      if (state.dimensionsEye === on) return;
-      change({ ...state, dimensionsEye: on });
+      model.set('dimensions', { visible: on });
     },
     setReference(present) {
       if (state.reference === present) return;
@@ -237,12 +301,22 @@ export function createLayerSetting(phase: LayerPhase): LayerSetting {
       if (state.locks[layer] === undefined || state.locks[layer] === on) return;
       change({ ...state, locks: Object.freeze({ ...state.locks, [layer]: on }) });
     },
+    attachModelLayers(next, objects) {
+      readObjects = objects;
+      cache = null;
+      if (next === model) return;
+      unsubscribeModel();
+      model = next;
+      unsubscribeModel = model.subscribe(mirror);
+      mirror();
+    },
+    modelLayers: () => model,
     selectable: {
       version,
       subscribe,
       shown: (status) => shown(status) && objectSelectable(state.locks, '', status),
-      shownObject: (type, status, kind) =>
-        shownObject(type, status, kind) && objectSelectable(state.locks, type, status, kind),
+      shownObject: (type, status, kind, id) =>
+        shownObject(type, status, kind, id) && objectSelectable(state.locks, type, status, kind),
     },
   };
 }

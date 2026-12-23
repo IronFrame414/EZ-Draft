@@ -101,7 +101,8 @@ export function planDrawingList(
       ? parsed
       : parsed.filter((o) => {
           const d = o.data as { status?: unknown; attributes?: { kind?: unknown } };
-          return objectShownBy(phase, o.type, d.status, d.attributes?.kind);
+          // EZD-3036: the id lets the filter test the object's model layer.
+          return objectShownBy(phase, o.type, d.status, d.attributes?.kind, o.id);
         });
   const list = buildDrawingList(
     { objects: shown },
