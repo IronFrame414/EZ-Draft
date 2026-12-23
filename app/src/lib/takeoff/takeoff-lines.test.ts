@@ -232,6 +232,12 @@ describe('EZD-1613 takeoff lines', () => {
       expect(lineItemId({ item: 'cabinet', sourceIds: ['a', 'a'] }, of)).toBe('x');
     });
 
+    it('EZD-3102: a backsplash line takes no item from the cabinets under the counter, and its key names nothing', () => {
+      expect(lineItemId({ item: 'backsplash', sourceIds: ['a', 'a'] }, of)).toBeNull();
+      // The key is the wall's id and face, never shown: the line reads "Backsplash" alone.
+      expect(keyLabel({ item: 'backsplash', key: 'wall-id:left' })).toBeNull();
+    });
+
     it('cost is the order count, else the total, else the quantity, times the unit cost', () => {
       // 12 boxes × $54.99 = $659.88.
       expect(lineCost(byItem('floor_tile'), 54.99)).toBe(659.88);

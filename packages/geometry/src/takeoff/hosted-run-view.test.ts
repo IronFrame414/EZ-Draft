@@ -88,9 +88,17 @@ describe('EZD-3012b countertops, takeoff and code checks read the run view', () 
     // EZD-3100: base trim takes off only floor-zone cabinets hosted on a wall face, so with the hosts taken off the base
     // trim line differs (no cabinet comes off) and is compared apart: the hosted sample kitchen's is 25.3 LF
     // (base-trim.test.ts), the unhosted one's 304 + 144 + 60 = 508" = 42.33 -> 42.3 LF.
+    // EZD-3102: the backsplash reads only counter members hosted on a wall face too, so it is compared apart: the hosted
+    // north wall's is 1,692 sq in = 11.8 SF (backsplash.test.ts), and the unhosted model has none.
     const notTrim = (objects: readonly ModelObject[]) =>
-      takeoff(objects, SETTINGS).filter((l) => l.item !== 'base_trim');
+      takeoff(objects, SETTINGS).filter((l) => l.item !== 'base_trim' && l.item !== 'backsplash');
     expect(notTrim(hosted)).toEqual(notTrim(plain));
+    const splash = (objects: readonly ModelObject[]) =>
+      takeoff(objects, SETTINGS)
+        .filter((l) => l.item === 'backsplash')
+        .map((l) => l.qty);
+    expect(splash(hosted)).toEqual([11.8]);
+    expect(splash(plain)).toEqual([]);
     const trim = (objects: readonly ModelObject[]) =>
       takeoff(objects, SETTINGS)
         .filter((l) => l.item === 'base_trim')

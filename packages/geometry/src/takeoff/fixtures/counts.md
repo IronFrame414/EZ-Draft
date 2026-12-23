@@ -43,6 +43,12 @@ totals round up to whole feet. Count lines (EA) have no waste; their total is th
     y = 144, so y = 132) is inside a counted piece: A (x 0-96) covers B36 (18), B36 (54) and SB36 (90). B is over no
     cabinet; C is Existing. Left: F3 + " b36" adjoining, 39 x 24 = 936; EP24 alone (B15 is not counted, so a gap),
     0.75 x 24 = 18. A wall run has no overhang. 954 sq in = 6.625 -> **6.6 SF**; x 1.10 = 1,049.4 = 7.29 -> **7.3 SF**.
+4c. EZD-3102 backsplash, the north wall's room (left) face, offsets from its start at x = 242.25 running west: the
+    New counter members B36 206.25-242.25, B36 170.25-206.25, SB36 134.25-170.25, F3 131.25-134.25, " b36"
+    95.25-131.25 and EP24 61.5-62.25 (B15 Existing and B18 Demo are not counted in the new-work scope), 147.75" in all.
+    Counter top 34.5 + 1.5 = 36". The two W3030 (182.25-242.25) hang from the default 84" top, bottoms 84 - 30 = 54";
+    elsewhere the set height 36 + 18 = 54". So 18" high throughout and no window: 147.75 x 18 = 2,659.5 sq in =
+    18.47 -> **18.5 SF** (nearest 0.1). No waste. Key: the wall's id and ":left".
 5. Cabinet B36: B36, B36 and " b36" (trimmed, upper case) = **3**. B15 Existing and B18 Demo are left out; the end
    panel is not a box or filler.
 6. Cabinet F3: **1**.

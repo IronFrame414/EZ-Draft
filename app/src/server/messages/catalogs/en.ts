@@ -7035,6 +7035,9 @@ export const en = {
   'office.defaults.row.mounting_dedicated_receptacle': 'Dedicated receptacle height',
   'office.defaults.row.mounting_wall_sconce': 'Wall sconce height',
   'office.defaults.row.mounting_ice_maker_box': 'Ice maker box height',
+  // EZD-3102: the takeoff's backsplash set height under Countertops; wording for Josh (vault/build/assumptions/EZD-3102.md).
+  'office.defaults.row.backsplash_height': 'Backsplash height',
+  'office.defaults.hint.backsplash_height': 'Above the counter where no wall cabinet is above',
   // EZD-1611c: the ACT takeoff rows under Ceilings.
   'office.defaults.row.act_waste': 'ACT waste',
   // EZD-1612: the takeoff inspector's Waste by material (board S19).
@@ -7708,6 +7711,8 @@ export const en = {
   // vault/build/assumptions/EZD-3101.md).
   'office.takeoff.item.countertop_length': 'Countertop length',
   'office.takeoff.item.countertop_area': 'Countertop area, no piece drawn',
+  // EZD-3102 (2.5D build spec "Finish and fixture quantities" Backsplash row).
+  'office.takeoff.item.backsplash': 'Backsplash',
   'office.takeoff.item.cabinet': 'Cabinet',
   'office.takeoff.item.fixture': 'Fixture',
   'office.takeoff.item.device': 'Device',

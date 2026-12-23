@@ -366,6 +366,19 @@ export const DEFAULTS_REGISTRY: readonly DefaultRow[] = [
     positive: true,
     perProject: true,
   }),
+  // EZD-3102 (2.5D build spec "Finish and fixture quantities" Backsplash: "to a set height where there is no wall
+  // cabinet"; vault/build/assumptions/EZD-3102.md): the takeoff's backsplash height above the counter top, 18" (84"
+  // wall cabinet top less a 30" box less a 36" counter top); company only, as the other takeoff settings.
+  row({
+    key: 'backsplash_height',
+    group: 'countertops',
+    label: L('backsplash_height'),
+    hint: H('backsplash_height'),
+    type: 'length',
+    unit: 'in',
+    default: 18,
+    positive: true,
+  }),
   row({
     key: 'seating_support_limit',
     group: 'countertops',

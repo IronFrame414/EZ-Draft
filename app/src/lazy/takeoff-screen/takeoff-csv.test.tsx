@@ -11,7 +11,7 @@ import { viewLinesOf, type TakeoffViewLine } from '../../lib/takeoff/takeoff-lin
 import { createTakeoffUi, type TakeoffUiState } from '../../lib/takeoff/takeoff-ui';
 import { catalogFor } from '../../server/messages/catalog';
 import { SCREEN_MESSAGES } from '../../server/messages/screen-prefixes';
-import type { T } from './labels';
+import { lineLabel, type T } from './labels';
 import { TakeoffTable, exportTakeoffCsv } from './TakeoffTable';
 import type { TakeoffPartProps } from './use-takeoff-screen';
 
@@ -142,5 +142,24 @@ describe('EZD-1615 Takeoff CSV', () => {
     expect(exported(propsWith({})).name).toBe('Smith Kitchen takeoff working copy.csv');
     const version = propsWith({ source: { kind: 'version', id: 'v2', label: 'Version 2' } });
     expect(exported(version).name).toBe('Smith Kitchen takeoff Version 2.csv');
+  });
+
+  it('EZD-3102: a backsplash line reads "Backsplash" alone; its wall id and face never show', () => {
+    const [line] = viewLinesOf([
+      {
+        roomId: ROOM,
+        roomName: 'Kitchen',
+        trade: 'countertops',
+        item: 'backsplash',
+        key: '00000000-0000-4000-8000-000000000013:left',
+        unit: 'SF',
+        qty: 4.5,
+        waste: null,
+        total: 4.5,
+        count: null,
+        sourceIds: ['b'],
+      },
+    ]);
+    expect(lineLabel(line!, t)).toBe('Backsplash');
   });
 });

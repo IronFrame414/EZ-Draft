@@ -55,15 +55,33 @@ const counter = (room: number, roomName: string, lf: number, sf: number, ids: nu
     },
   ];
 };
+// EZD-3102: the backsplash on each counter's wall face, worked by hand as counts.test.ts: kitchen SB36 and B36 under
+// no wall cabinet, band 36" to 54", less the window's 18" x 18" over SB36: 1,296 - 324 = 972 sq in = 6.8 SF; bath V30
+// 30 x 18 = 540 sq in = 3.8 SF. No waste.
+const splash = (room: number, roomName: string, wall: number, sf: number, ids: number[]) => ({
+  roomId: uid(room),
+  roomName,
+  trade: 'countertops',
+  item: 'backsplash',
+  key: `${uid(wall)}:left`,
+  unit: 'SF',
+  qty: sf,
+  waste: null,
+  total: sf,
+  count: null,
+  sourceIds: ids.map(uid),
+});
 const expected = {
   settings: { ...kb.settings, countertopWaste: null, wireSlack: 15 },
   lines: [
     ...of(0x31),
     ...counter(0x31, 'Kitchen', 6, 12, [0x41, 0x42]),
+    splash(0x31, 'Kitchen', 0x13, 6.8, [0x42, 0x41]),
     box(0x31, 'Kitchen', 'B36', 0x41),
     box(0x31, 'Kitchen', 'SB36', 0x42),
     ...of(0x32),
     ...counter(0x32, 'Bath', 2.5, 4.4, [0x44]),
+    splash(0x32, 'Bath', 0x16, 3.8, [0x44]),
     box(0x32, 'Bath', 'V30', 0x44),
     ...of(0x33),
   ],
@@ -95,6 +113,8 @@ describe('EZD-1611a takeoff job', () => {
       paintSqFtPerGallon: 350,
       countertopWaste: null,
       wireSlack: 15,
+      // EZD-3102: the backsplash set height, 18" (84" wall cabinet top - 30" box - 36" counter top).
+      backsplashHeightIn: 18,
       // EZD-1611c: the ACT rows' defaults (09i: waste 5%, mains and hanger wire at 4 ft; minimum border 1/2).
       actWaste: 5,
       actMainSpacingIn: 48,
@@ -107,6 +127,28 @@ describe('EZD-1611a takeoff job', () => {
       countertopWaste: 10,
       wireSlack: 0,
     });
+    // EZD-3102: a backsplash height entered is read as typed; 0 is not a usable height and reads the 18" default.
+    expect(takeoffSettingsFrom((k) => effectiveValue(k, { backsplash_height: 24 }))).toMatchObject({
+      backsplashHeightIn: 24,
+    });
+    expect(takeoffSettingsFrom(() => 0)).toMatchObject({ backsplashHeightIn: 18 });
+  });
+
+  it('EZD-3102: a backsplash height sent with the job reaches the takeoff', () => {
+    // 24" above the 36" counter top: band 36 to 60. Kitchen: SB36 and B36 72 x 24 = 1,728 sq in, less the window over
+    // SB36's 74.25-92.25 (sill 36, top 84, so the whole band): 18 x 24 = 432; 1,296 sq in = 9.0 SF. Bath: V30 30 x 24 =
+    // 720 sq in = 5.0 SF.
+    const lines = runTakeoff({
+      objects: model.objects,
+      settings: { ...expected.settings, backsplashHeightIn: 24 },
+      scope: 'new',
+    }) as { item: string; roomName: string | null; qty: number }[];
+    expect(
+      lines.filter((l) => l.item === 'backsplash').map((l) => [l.roomName, l.qty]),
+    ).toEqual([
+      ['Kitchen', 9],
+      ['Bath', 5],
+    ]);
   });
 
   it('EZD-1611c reads the ACT numbers from Defaults and returns the ACT fixture lines', () => {

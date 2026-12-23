@@ -297,13 +297,33 @@ describe('EZD-1611b countertop, cabinet, fixture, device and wire takeoff', () =
         },
       ];
     };
+    // EZD-3102: the backsplash on each counter's wall face, counter top 34.5 + 1.5 = 36" and no wall cabinet, so up to
+    // the set height 36 + 18 = 54". Kitchen, the north wall (0x13) from its start at x 146.25: SB36 74.25-110.25 and B36
+    // 110.25-146.25; its window (36" wide centred at 74.25, so 56.25-92.25, sill 36", 48" high) covers SB36's 74.25-92.25
+    // over the whole band: 72 x 18 - 18 x 18 = 1,296 - 324 = 972 sq in = 6.75 -> 6.8 SF. Bath, the east wall (0x16):
+    // V30, 30 x 18 = 540 sq in = 3.75 -> 3.8 SF.
+    const splash = (room: number, name: string, wall: number, sf: number, ids: number[]) => ({
+      roomId: uid(room),
+      roomName: name,
+      trade: 'countertops',
+      item: 'backsplash',
+      key: `${uid(wall)}:left`,
+      unit: 'SF',
+      qty: sf,
+      waste: null,
+      total: sf,
+      count: null,
+      sourceIds: ids.map(uid),
+    });
     expect(takeoff(parse(kbModel.objects), all, { scope: 'new' })).toEqual([
       ...of(0x31),
       ...counter(0x31, 'Kitchen', 6, 12, [0x41, 0x42]),
+      splash(0x31, 'Kitchen', 0x13, 6.8, [0x42, 0x41]),
       box(0x31, 'Kitchen', 'B36', 0x41),
       box(0x31, 'Kitchen', 'SB36', 0x42),
       ...of(0x32),
       ...counter(0x32, 'Bath', 2.5, 4.4, [0x44]),
+      splash(0x32, 'Bath', 0x16, 3.8, [0x44]),
       box(0x32, 'Bath', 'V30', 0x44),
       ...of(0x33),
     ]);

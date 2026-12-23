@@ -25,7 +25,9 @@ import type {
 import { ceilingHeightAt, ceilingSurface } from '../scene3d/ceiling-mesh';
 import { COMPARISON_TOLERANCE_IN } from '../tolerance';
 import { dist } from '../vec';
-import { DEFAULT_WALL_HEIGHT_IN } from '../walls/wall';
+import { DEFAULT_WALL_HEIGHT_IN, wallFaceLines } from '../walls/wall';
+import { backsplashFaces } from './backsplash';
+export { BACKSPLASH_SET_HEIGHT_IN } from './backsplash';
 import { actTakeoff, type TakeoffActLine, type TakeoffActSettings } from './act';
 import {
   roomFinishTakeoff,
@@ -43,6 +45,8 @@ export type TakeoffCountSettings = {
   countertopWaste: number | null;
   // Defaults "Wire slack" (percent; formulas table 15%).
   wireSlack: number | null;
+  // EZD-3102: Defaults "Backsplash height", inches above the counter where no wall cabinet is above (18" when absent).
+  backsplashHeightIn?: number;
 };
 
 export const TAKEOFF_COUNT_ITEMS = [
@@ -51,6 +55,8 @@ export const TAKEOFF_COUNT_ITEMS = [
   // EZD-3101: the length of the counter-bearing cabinets, and the area of the counter over those no drawn piece covers.
   'countertop_length',
   'countertop_area',
+  // EZD-3102: the backsplash band on each wall face with a counter.
+  'backsplash',
   'cabinet',
   'fixture',
   // EZD-2033: the phase 57 objects (stairs, skylights, garage doors, valves and the rest), one count line per kind.
@@ -66,6 +72,7 @@ export const TAKEOFF_COUNT_TRADE: Readonly<Record<TakeoffCountItem, TakeoffCount
   countertop_edge: 'countertops',
   countertop_length: 'countertops',
   countertop_area: 'countertops',
+  backsplash: 'countertops',
   cabinet: 'cabinets',
   fixture: 'fixtures',
   code_object: 'fixtures',
@@ -630,6 +637,41 @@ export function countTakeoff(
       });
     }
   }
+
+  // EZD-3102 (2.5D build spec "Finish and fixture quantities" Backsplash row; vault/build/assumptions/EZD-3102.md): one
+  // line per wall face with a counter (key: the wall's id and face), in the room a counter member's depth off that face
+  // at the middle of its first counter stretch. SF to the nearest 0.1; no waste, so the total is the quantity.
+  backsplashFaces(objects, counted, settings.backsplashHeightIn).forEach((f, i) => {
+    const face = wallFaceLines(f.wall.data)[f.side];
+    const len = dist(face.start, face.end);
+    const t =
+      len === 0
+        ? { x: 0, y: 0 }
+        : {
+            x: (face.end.x - face.start.x) / len,
+            y: (face.end.y - face.start.y) / len,
+          };
+    // The face's left normal is (-t.y, t.x); the right face looks the other way.
+    const by = (f.side === 'left' ? 1 : -1) * (f.depth / 2);
+    const p = {
+      x: face.start.x + t.x * f.at - t.y * by,
+      y: face.start.y + t.y * f.at + t.x * by,
+    };
+    const room = roomAt(p, f.wall.data.level);
+    const sf = roundTenth(f.areaSqIn / SQ_IN_PER_SQ_FT);
+    place(room, 'backsplash', `${key(f.wall.id)}:${f.side}`, i, {
+      ...lineRoom(room),
+      trade: 'countertops',
+      item: 'backsplash',
+      key: `${key(f.wall.id)}:${f.side}`,
+      unit: 'SF',
+      qty: sf,
+      waste: null,
+      total: sf,
+      count: null,
+      sourceIds: f.memberIds,
+    });
+  });
 
   // Fixtures by kind and devices by device type, New only, in the room holding the fixture's centre or the device.
   for (const o of objects) {
