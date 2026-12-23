@@ -32555,6 +32555,30 @@
    "acs_source": "overwatch 2026-12-22 (render-view.spec.ts:164 cost EZD-3066 a try; failed on five earlier tickets)"
   },
   {
+   "id": "EZD-2218",
+   "phase": 10,
+   "title": "Fix: the build loop's daily page-size trend run measures develop but records nothing",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-23, asked for by the spec session (Josh's rule 11, Q-0814: pages stay small and fast, so the page-size trend must be kept). Once a day the build loop logs \"perf trend: building and measuring develop on lane N\" and then \"perf trend not recorded: the perf check wrote no history line\" (scripts/loop/perf-trend.mjs:105). loop.log has this on 2026-12-20 00:14Z, 2026-12-21 00:37Z, 2026-12-22 00:48Z and 2026-12-23 01:04Z, 14 times in all; the last recorded run is 2026-12-08 13:12Z (\"perf trend recorded for develop 7f0d63ac\"). The run takes a lane for one to twenty minutes each time and leaves no trend.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2218-1",
+    "AC-EZD-2218-2",
+    "AC-EZD-2218-3",
+    "AC-EZD-2218-4",
+    "AC-EZD-2218-5",
+    "AC-EZD-2218-6"
+   ],
+   "acs_source": "overwatch 2026-12-23 (perf trend not recorded on four daily runs in a row)"
+  },
+  {
    "id": "EZD-3001",
    "phase": 59,
    "title": "Sample kitchen fixture model",
