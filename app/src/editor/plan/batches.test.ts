@@ -239,8 +239,10 @@ describe('EZD-235 planDrawingList options', () => {
       [fixtureUid(10), roomValue([p(0, 0), p(144, 0), p(144, 120), p(0, 120)], 'Kitchen', null)],
     ]);
     expect(label(planDrawingList(m, { roomAreaSqFt: () => 7 }, null, null), fixtureUid(10))).toBe(
-      'KITCHEN \u00b7 7 SF',
+      'KITCHEN \u00b7 7.0 SF',
     );
-    expect(label(planDrawingList(m, {}, null, null), fixtureUid(10))).toBe('KITCHEN \u00b7 120 SF');
+    expect(label(planDrawingList(m, {}, null, null), fixtureUid(10))).toBe(
+      'KITCHEN \u00b7 120.0 SF',
+    );
   });
 });

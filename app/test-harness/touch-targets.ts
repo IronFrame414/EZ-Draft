@@ -14,6 +14,9 @@ export interface TouchTargetOptions {
   // EZD-2213: scroll the region into view first, in the same browser call as the check (one call per region of a
   // long list instead of two). Left out, the region is checked where it is.
   scrollIntoView?: ScrollIntoViewOptions;
+  // EZD-3099: the root itself is checked too when it is a control (a table row is a control whose only container is
+  // its whole table body, so a body taller than its scroll view is checked row by row, each scrolled into view).
+  includeRoot?: boolean;
 }
 
 export async function expectTouchTargets(
@@ -24,9 +27,14 @@ export async function expectTouchTargets(
   void page;
   const settleMs = options.settleMs ?? TOUCH_TARGET_SETTLE_MS;
   const scroll = options.scrollIntoView ?? null;
+  const includeRoot = options.includeRoot === true;
   const result = await root.evaluate(
-    async (rootEl, { selector, settleMs, scroll }) => {
+    async (rootEl, { selector, settleMs, scroll, includeRoot }) => {
       if (scroll !== null) rootEl.scrollIntoView(scroll);
+      const controlsOf = (): Element[] => [
+        ...(includeRoot && rootEl.matches(selector) ? [rootEl] : []),
+        ...Array.from(rootEl.querySelectorAll(selector)),
+      ];
       // EZD-2092: a menu or dialog still moving into place, or a notice still fading over a control, read as
       // "outside viewport" or "covered" when measured once. The region is judged only after it has stopped
       // moving: no running animation or transition in it (or on an element that holds it, or on whatever lies
@@ -60,7 +68,7 @@ export async function expectTouchTargets(
             l.sheet === null,
         ).length;
       const snapshot = (): { boxes: string; running: number; sheets: number } => {
-        const controls = Array.from(rootEl.querySelectorAll(selector));
+        const controls = controlsOf();
         const covers: Element[] = [];
         const boxes = [rootEl, ...controls]
           .map((el) => {
@@ -176,7 +184,7 @@ export async function expectTouchTargets(
           length += size - (c + after + STEP);
         return Math.min(201, Math.floor(length + STEP / 2));
       };
-      for (const el of Array.from(rootEl.querySelectorAll(selector))) {
+      for (const el of controlsOf()) {
         const cs = getComputedStyle(el);
         const r = el.getBoundingClientRect();
         if (cs.display === 'none' || cs.visibility === 'hidden' || r.width <= 0 || r.height <= 0) {
@@ -222,7 +230,7 @@ export async function expectTouchTargets(
       }
       return { failures, checked, unsettled: '' };
     },
-    { selector: TOUCH_TARGET_SELECTOR, settleMs, scroll },
+    { selector: TOUCH_TARGET_SELECTOR, settleMs, scroll, includeRoot },
   );
   if (result.unsettled) throw new Error(`touch targets: ${result.unsettled}`);
   expect(result.failures, 'touch targets').toEqual([]);

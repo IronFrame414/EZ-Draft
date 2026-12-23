@@ -13,6 +13,8 @@
 // same edit, with every duct run whose end is on a moved hvac object following it (ductRunFollow).
 // EZD-2044 (Q-0923; AC-EZD-2044-5): every wall edit also carries the shower heads and handles on a changed wall with
 // it (wallFixtureHostUpdates), in the same edit; a moved one is written once, as the move put it.
+// EZD-3034 (AC-EZD-3034-4; build spec "Model data > Device and fixture" sourceCabinetId): a moved appliance's created
+// devices and utility points follow it by the same amount (createdItemsFollow), in the same edit.
 import {
   type DimensionObject,
   type TextObject,
@@ -43,6 +45,7 @@ import {
   type ObjectStatus,
   type Point,
 } from '@ezdraft/geometry';
+import { createdItemsFollow } from '@ezdraft/geometry/appliance-items';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import type { Change, Objects } from '../model/patches';
 import { toModelObjects } from './object-change';
@@ -423,7 +426,38 @@ export function moveEditChanges(
     ...loose,
     ...beams,
     ...ductFollowChanges(objects, level, changed),
+    ...createdFollowChanges(objects, level, changed),
   ];
+}
+
+// The types the follow reads: the moved fixtures, their created devices and points, and the walls devices sit on.
+const FOLLOW_TYPES: ReadonlySet<string> = new Set(['wall', 'fixture', 'device', 'utility_point']);
+
+// EZD-3034: the created items of moved appliances, each moved as its appliance moved. Items moved themselves are left
+// as they were moved.
+function createdFollowChanges(
+  objects: Objects,
+  level: string,
+  changed: readonly ModelObject[],
+): Change[] {
+  if (!changed.some((o) => o.type === 'fixture')) return [];
+  const skip = new Set(changed.map((o) => o.id.toLowerCase()));
+  const lvl = level.toLowerCase();
+  const before: ModelObject[] = [];
+  for (const [id, v] of objects) {
+    if (!FOLLOW_TYPES.has(v.type)) continue;
+    if (String((v.data as { level?: unknown }).level).toLowerCase() !== lvl) continue;
+    const r = parseStoredObject({ id, type: v.type, schema_version: v.schemaVersion, data: v.data });
+    if (r.ok) before.push(r.object);
+  }
+  return createdItemsFollow(before, changed, skip).map((o) => ({
+    id: o.id,
+    value: {
+      type: o.type,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      data: o.data as unknown as Record<string, unknown>,
+    },
+  }));
 }
 
 // EZD-227: each moved blocking, re-hosted against the walls after the move, unless the wall edit already wrote it.

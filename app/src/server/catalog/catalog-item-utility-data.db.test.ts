@@ -118,8 +118,10 @@ describe('EZD-3028 catalog item electrical and plumbing data', () => {
     const drawer = await loadDrawerCatalog(db(editor), { withCost: false, withSell: false });
     const item = drawer.items.find((i) => i.id === itemId);
     expect(item).toMatchObject({ name: 'Dishwasher 24' });
-    expect(item).not.toHaveProperty('electrical');
+    // EZD-3034: the drawer sends the electrical data (a dropped appliance sizes its circuit); plumbing stays on the detail.
+    expect(item?.electrical).toEqual({ va: 1200, volts: 240, dedicated: false });
     expect(item).not.toHaveProperty('plumbing');
+    expect(drawer.items.find((i) => i.id === plainId)).not.toHaveProperty('electrical');
   });
 
   it('AC-EZD-3028-2: the database refuses values outside the checks', async () => {

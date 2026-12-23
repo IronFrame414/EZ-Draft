@@ -445,16 +445,16 @@ describe('EZD-207b controller', () => {
     await flush();
     expect(a.controller.stats().bufferUploads).toBe(uploads0 + 1);
     expect(a.fake.invalidate.mock.calls.length).toBe(invalidates0 + 1);
-    expect(a.controller.stats().glyphs).toBe(13);
+    expect(a.controller.stats().glyphs).toBe(15);
     a.controller.detachCanvas();
     expect(await a.controller.attachCanvas({} as HTMLCanvasElement)).toBe('ready');
     await flush();
     expect(createAtlas).toHaveBeenCalledTimes(1);
-    expect(a.controller.stats().glyphs).toBe(13);
+    expect(a.controller.stats().glyphs).toBe(15);
 
     const uploads = a.controller.stats().bufferUploads;
     a.store.applyEdit([{ id: R1b, value: roomB('Pantry') }]);
-    expect(a.controller.stats().glyphs).toBe(12);
+    expect(a.controller.stats().glyphs).toBe(14);
     expect(a.controller.stats().bufferUploads).toBe(uploads + 1);
 
     const report = vi.fn();
@@ -559,7 +559,7 @@ describe('EZD-376 controller atlas failure', () => {
     await flush();
     expect(a.controller.atlasFailed()).toBe(false);
     expect(listener).toHaveBeenCalledTimes(0);
-    expect(a.controller.stats().glyphs).toBe(13);
+    expect(a.controller.stats().glyphs).toBe(15);
 
     const b = setupB({ withRoom: true, withWalls: false });
     await b.controller.attachCanvas({} as HTMLCanvasElement);
@@ -802,7 +802,7 @@ describe('EZD-235 controller derived values', () => {
   test("EZD-235 C1 the plan controller recomputes the moved wall's room only and prunes a deleted room", () => {
     const { store, controller } = mk();
     expect(controller.derivedStats()).toEqual({
-      computes: { 'room-area': 2 },
+      computes: { 'room-area-tenths': 2 },
       hits: {},
       entries: 2,
     });
@@ -810,7 +810,7 @@ describe('EZD-235 controller derived values', () => {
     // as before.
     const area = () => {
       const st = controller.derivedStats();
-      return { computes: st.computes['room-area'], hits: st.hits['room-area'] };
+      return { computes: st.computes['room-area-tenths'], hits: st.hits['room-area-tenths'] };
     };
     store.applyEdit(moveChanges(store.getState().objects, EAST_WALL, { x: 6, y: 0 }));
     expect(area()).toEqual({ computes: 3, hits: 1 });
@@ -835,7 +835,7 @@ describe('EZD-235 controller derived values', () => {
       { store, derived: d },
       { createRoot: () => makeFakeRoot(), keys: new EventTarget() },
     );
-    const before = { computes: { 'room-area': 2 }, hits: {}, entries: 2 };
+    const before = { computes: { 'room-area-tenths': 2 }, hits: {}, entries: 2 };
     expect(d.stats()).toEqual(before);
     expect(controller.derivedStats()).toEqual(d.stats());
     controller.dispose();

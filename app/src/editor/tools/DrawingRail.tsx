@@ -87,6 +87,11 @@ export type RailScreen = {
   readonly activeId: string;
   /** Takes a press first: true when the screen used it, false to let the rail do what it does on Plan. */
   readonly onSelect: (id: string) => boolean;
+  /**
+   * EZD-3071: the screen's own tools, after the rail's top tools: each shown while the rail shows the tool `like`, and
+   * paused while that tool is (the 3D place on a face tool follows Wall, an Edit model tool).
+   */
+  readonly extra?: readonly { readonly tool: RailTool; readonly like: string }[];
 };
 
 // EZD-222 (04 Tool rail "Help | ? | Shortcuts and help | Every editor tab"; S03 Help "Rail, bottom"; board S03Plan):
@@ -174,10 +179,16 @@ export function DrawingRail({
     ...(reference ? [REFERENCE_RAIL_TOOL] : []),
     ...garage,
   ];
-  const floorTop = orderRailTools(
-    bindings ? railToolsWithKeys(floorTools, bindings) : floorTools,
-    order ?? [],
-  ).filter(onScreen);
+  // EZD-3071: a screen's own tools, where the tool each follows shows.
+  const extra = (screen?.extra ?? []).filter((x) => rail.tools.some((t) => t.id === x.like));
+  const floorTop = [
+    ...orderRailTools(bindings ? railToolsWithKeys(floorTools, bindings) : floorTools, order ?? []).filter(
+      onScreen,
+    ),
+    ...extra.map((x) => x.tool),
+  ];
+  const extraPaused = extra.filter((x) => (rail.paused ?? []).includes(x.like)).map((x) => x.tool.id);
+  const paused = extraPaused.length === 0 ? rail.paused : [...(rail.paused ?? []), ...extraPaused];
   // EZD-230: the Ceiling key does what its button does, while the button is on (not during Adjust or loading).
   const ceilingOn =
     !screen &&
@@ -287,7 +298,7 @@ export function DrawingRail({
       }}
       disabled={rail.disabled}
       only={rail.only}
-      paused={rail.paused}
+      paused={paused}
     />
   );
 }

@@ -121,6 +121,9 @@ type DrawerRow = Row & {
   sell_price?: number | string | null;
   discontinued_at?: string | null;
   supplier?: string | null;
+  // EZD-3034: read by the drawer only.
+  creates?: unknown;
+  electrical?: unknown;
 };
 
 // EZD-1609: the drawer and the item detail also hold the items of the company's custom categories (`custom_...`
@@ -140,6 +143,18 @@ export function toDrawerItem(row: DrawerRow): DrawerItem | null {
     projectId: row.project_id,
     ...(row.sell_price === undefined ? {} : { sellPrice: num(row.sell_price) }),
     ...(row.discontinued_at == null ? {} : { discontinued: true as const }),
+    ...drawerCreated(row),
+  };
+}
+
+// EZD-3034 (AC-EZD-3034-1): the drawer sends an item's creates list and electrical data, when set, so a card dropped
+// on the plan makes the items the appliance creates; the other data stays on the detail.
+function drawerCreated(row: DrawerRow): Pick<DrawerItem, 'creates' | 'electrical'> {
+  const creates = row.creates === undefined ? null : createsDataOf(row).creates;
+  const electrical = row.electrical === undefined ? null : utilityDataOf(row).electrical;
+  return {
+    ...(creates === null || creates.length === 0 ? {} : { creates }),
+    ...(electrical === null ? {} : { electrical }),
   };
 }
 
@@ -156,6 +171,9 @@ export async function loadDrawerCatalog(
   const columns = [
     DRAWER_COLUMNS,
     'supplier',
+    // EZD-3034: what a dropped appliance creates.
+    'creates',
+    'electrical',
     ...(options.withCost ? ['unit_cost'] : []),
     ...(options.withSell ? ['sell_price'] : []),
   ].join(', ');

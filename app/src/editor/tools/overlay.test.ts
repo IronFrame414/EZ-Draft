@@ -504,7 +504,7 @@ describe('EZD-1984 roomLabelBoxes', () => {
     const boxes = roomLabelBoxes(objects(), F1);
     const list = planDrawingList(objects(), {}, null, null);
     const item = list!.items.find((i) => i.kind === 'text' && i.layer === 'rooms');
-    expect(item && item.kind === 'text' ? item.text : null).toBe('ROOM 1 · 120 SF');
+    expect(item && item.kind === 'text' ? item.text : null).toBe('ROOM 1 · 120.0 SF');
     expect(boxes).toHaveLength(1);
     expect(boxes[0]!.at).toEqual({ x: 72, y: 60 });
     expect(boxes[0]!.halfHeight).toBeCloseTo((11.25 * 0.5) / 2, 9);

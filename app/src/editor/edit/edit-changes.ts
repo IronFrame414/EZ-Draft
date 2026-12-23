@@ -34,6 +34,7 @@ import {
   type WallObject,
   type ObjectStatus,
 } from '@ezdraft/geometry';
+import { createdItemIds } from '@ezdraft/geometry/appliance-items';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import type { Change, Objects } from '../model/patches';
 import {
@@ -179,6 +180,12 @@ export function deleteChanges(
     .filter((i) => !isAutoDimension(i.value))
     .map((i) => i.id);
   if (targets.length === 0) return [];
+  // EZD-3034 (AC-EZD-3034-2; build spec "Model data > Device and fixture" sourceCabinetId): an appliance takes the items
+  // its placing created (on any floor: its circuit sits on its panel's) with it, in the same edit.
+  const created = createdItemIds(objects, targets).filter(
+    (id) => !targets.some((t) => t.toLowerCase() === id.toLowerCase()),
+  );
+  targets.push(...created);
   const gone = new Set(targets.map((id) => id.toLowerCase()));
   const before = toModelObjects(objects, level);
   const next = before.filter((o) => !(o.type === 'wall' && gone.has(o.id.toLowerCase())));

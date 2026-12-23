@@ -1,0 +1,342 @@
+'use client';
+// EZD-3125 (2.5D build spec "Selections and materials": "Every visible surface in the model has a material slot, and a
+// client selection fills it"; AC-EZD-3125-1..4; vault/build/assumptions/EZD-3125.md): the inspector's Material section
+// for one selected object that takes a selection (editor/materials/object-slots.ts). Folded until opened, under the
+// object's own panel, as the Code section. Opening it reads the project's selections and the company catalog once
+// (lib/selections/selection-picker.ts); nothing is read while it is folded. Each slot shows its selection's name and
+// type, or the neutral state when it is empty or names a selection that is gone. With Edit model each slot has a
+// picker of the project's selections, the company catalog's under them (EZD-3131: choosing one copies it into the
+// project first), and Clear; picking or clearing is one undo step. Without Edit model the slots are text only.
+// EZD-3126: with Edit model each slot also has New color, and a slot holding a color has Edit color; the form
+// (ColorSelectionForm.tsx) saves through the EZD-3124 routes, a new color fills the slot it was made from, and the
+// saved row replaces its place in the picker's rows, so every slot naming it shows the new swatch at once. A color
+// selection shows a swatch of its hex beside its name.
+// Loaded with the inspector's lazy chunk (lazy/inspector-panel), never in the editor's first load.
+import { useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
+import { saveToCatalog } from '../../components/selections/company-catalog';
+import { useT } from '../../lib/messages';
+import type { MaterialSelection, SelectionInput } from '../../lib/selections/kinds';
+import {
+  createSelectionPicker,
+  selectionOf,
+  type PickerState,
+} from '../../lib/selections/selection-picker';
+import type { MessageKey } from '../../server/messages/catalog';
+import type { ModelStore } from '../model/model-store';
+import type { Objects } from '../model/patches';
+import { objectSlots, slotChange, type ObjectSlot, type SlotPlace } from '../materials/object-slots';
+import { colorFormOf, EMPTY_COLOR_FORM } from './color-form';
+import { ColorSelectionForm, ColorSwatch } from './ColorSelectionForm';
+import styles from './MaterialSection.module.css';
+
+type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
+type Tr = ReturnType<typeof useT>;
+
+const COMPANY = 'company:';
+
+/** The slot's label: the slot's name, or the wall face and its zone. */
+export function slotLabel(t: Tr, place: SlotPlace): string {
+  if (place.kind === 'slot') return t(`office.inspector.selections.slot.${place.slot}` as MessageKey);
+  const face = t(`office.inspector.selections.face.${place.face}` as MessageKey);
+  if (place.kind === 'band') return t('office.inspector.selections.band', { face, n: place.n });
+  if (place.kind === 'backsplash') return t('office.inspector.selections.backsplash', { face });
+  return t('office.inspector.selections.area', { face, n: place.n });
+}
+
+const kindLabel = (t: Tr, s: MaterialSelection) => t(`office.inspector.selections.kind.${s.kind}` as MessageKey);
+
+/** "Name · Type" of the slot's selection, or the neutral state. */
+export function slotValueText(t: Tr, selection: MaterialSelection | null): string {
+  return selection === null
+    ? t('office.inspector.selections.neutral')
+    : `${selection.name} · ${kindLabel(t, selection)}`;
+}
+
+export type MaterialSectionViewProps = {
+  slots: readonly ObjectSlot[];
+  state: PickerState;
+  canEdit: boolean;
+  /** The slot open in the picker, its error, and the busy flag of a company choice or a save. */
+  error?: { key: string; message: MessageKey } | null;
+  notice?: { key: string; message: MessageKey } | null;
+  busy?: boolean;
+  open?: boolean;
+  onToggle?: (open: boolean) => void;
+  onPick?: (slot: ObjectSlot, value: string) => void;
+  onClear?: (slot: ObjectSlot) => void;
+  onSave?: (slot: ObjectSlot, selection: MaterialSelection) => void;
+  /** EZD-3126: the slot whose color form is open, new or editing its selection. */
+  colorForm?: { key: string; mode: 'new' | 'edit' } | null;
+  onColorForm?: (slot: ObjectSlot, mode: 'new' | 'edit' | null) => void;
+  onSaveColor?: (slot: ObjectSlot, mode: 'new' | 'edit', input: SelectionInput) => Promise<MessageKey | null>;
+};
+
+/** The section's markup for a picker state; no store and no fetch, so static markup renders it. */
+export function MaterialSectionView({
+  slots,
+  state,
+  canEdit,
+  error = null,
+  notice = null,
+  busy = false,
+  open = false,
+  onToggle,
+  onPick,
+  onClear,
+  onSave,
+  colorForm = null,
+  onColorForm,
+  onSaveColor,
+}: MaterialSectionViewProps): ReactElement {
+  const t = useT();
+  const body = (): ReactElement | null => {
+    if (state.status === 'closed') return null;
+    if (state.status === 'loading')
+      return (
+        <p className={styles.note} data-testid="inspector-material-loading">
+          {t('office.inspector.selections.loading')}
+        </p>
+      );
+    if (state.status === 'failed')
+      return (
+        <p className={styles.error} role="alert" data-testid="inspector-material-failed">
+          {t('office.inspector.selections.failed')}
+        </p>
+      );
+    return (
+      <ul className={styles.list}>
+        {slots.map((slot) => {
+          const label = slotLabel(t, slot.place);
+          const selection = selectionOf(state, slot.selectionId);
+          return (
+            <li
+              key={slot.key}
+              className={styles.slot}
+              data-testid="inspector-material-slot"
+              data-slot={slot.key}
+              data-selection-id={selection?.id}
+            >
+              <span className={styles.label} data-testid="inspector-material-label">
+                {label}
+              </span>
+              <span className={styles.named}>
+                <ColorSwatch selection={selection} />
+                <span
+                  className={selection === null ? styles.neutral : styles.value}
+                  data-testid="inspector-material-value"
+                >
+                  {slotValueText(t, selection)}
+                </span>
+              </span>
+              {canEdit ? (
+                <span className={styles.controls}>
+                  <select
+                    className={styles.picker}
+                    data-testid="inspector-material-picker"
+                    aria-label={t('office.inspector.selections.picker_label', { slot: label })}
+                    value={selection?.id ?? ''}
+                    disabled={busy}
+                    onChange={(e) => onPick?.(slot, e.target.value)}
+                  >
+                    <option value="" disabled>
+                      {t('office.inspector.selections.choose')}
+                    </option>
+                    {state.project.length > 0 ? (
+                      <optgroup label={t('office.inspector.selections.group.project')}>
+                        {state.project.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {slotValueText(t, s)}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ) : null}
+                    {state.company.length > 0 ? (
+                      <optgroup label={t('office.inspector.selections.group.company')}>
+                        {state.company.map((s) => (
+                          <option key={s.id} value={`${COMPANY}${s.id}`}>
+                            {slotValueText(t, s)}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ) : null}
+                  </select>
+                  <button
+                    type="button"
+                    className={styles.button}
+                    data-testid="inspector-material-new-color"
+                    disabled={busy}
+                    onClick={() => onColorForm?.(slot, 'new')}
+                  >
+                    {t('office.inspector.selections.color.new')}
+                  </button>
+                  {selection?.kind === 'color' ? (
+                    <button
+                      type="button"
+                      className={styles.button}
+                      data-testid="inspector-material-edit-color"
+                      disabled={busy}
+                      onClick={() => onColorForm?.(slot, 'edit')}
+                    >
+                      {t('office.inspector.selections.color.edit')}
+                    </button>
+                  ) : null}
+                  {selection !== null ? (
+                    <>
+                      <button
+                        type="button"
+                        className={styles.button}
+                        data-testid="inspector-material-clear"
+                        disabled={busy}
+                        onClick={() => onClear?.(slot)}
+                      >
+                        {t('office.inspector.selections.clear')}
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.button}
+                        data-testid="inspector-material-save-catalog"
+                        disabled={busy}
+                        onClick={() => onSave?.(slot, selection)}
+                      >
+                        {t('office.inspector.selections.save_to_catalog')}
+                      </button>
+                    </>
+                  ) : null}
+                </span>
+              ) : null}
+              {canEdit && colorForm?.key === slot.key && (colorForm.mode === 'new' || selection?.kind === 'color') ? (
+                <ColorSelectionForm
+                  key={`${colorForm.mode}:${selection?.id ?? ''}`}
+                  mode={colorForm.mode}
+                  initial={colorForm.mode === 'edit' && selection !== null ? colorFormOf(selection) : EMPTY_COLOR_FORM}
+                  onSave={(input) => onSaveColor?.(slot, colorForm.mode, input) ?? Promise.resolve(null)}
+                  onCancel={() => onColorForm?.(slot, null)}
+                />
+              ) : null}
+              {error?.key === slot.key ? (
+                <span className={styles.error} role="alert">
+                  {t(error.message)}
+                </span>
+              ) : null}
+              {notice?.key === slot.key ? (
+                <span className={styles.note} role="status">
+                  {t(notice.message)}
+                </span>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    );
+  };
+  return (
+    <details
+      className={styles.section}
+      data-testid="inspector-material"
+      open={open ? true : undefined}
+      onToggle={(e) => onToggle?.(e.currentTarget.open)}
+    >
+      <summary className={styles.summary}>{t('office.inspector.selections.section')}</summary>
+      {body()}
+    </details>
+  );
+}
+
+export type MaterialSectionProps = {
+  store: Pick<ModelStore, 'getState' | 'applyEdit'>;
+  objects: Objects;
+  id: string;
+  canEdit: boolean;
+  projectId: string;
+  /** Tests pass a stub; the page uses the browser's fetch. */
+  fetcher?: Fetch;
+};
+
+const browserFetch: Fetch = (input, init) => fetch(input, init);
+
+/** The Material section of the object `id`; null when the object takes no selection. */
+export function MaterialSection({
+  store,
+  objects,
+  id,
+  canEdit,
+  projectId,
+  fetcher = browserFetch,
+}: MaterialSectionProps): ReactElement | null {
+  const picker = useMemo(() => createSelectionPicker(fetcher, projectId), [fetcher, projectId]);
+  const state = useSyncExternalStore(picker.subscribe, picker.get, picker.get);
+  const [error, setError] = useState<{ key: string; message: MessageKey } | null>(null);
+  const [notice, setNotice] = useState<{ key: string; message: MessageKey } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [colorForm, setColorForm] = useState<{ key: string; mode: 'new' | 'edit' } | null>(null);
+  const slots = objectSlots(objects, id);
+  if (slots.length === 0) return null;
+
+  const write = (slot: ObjectSlot, selectionId: string | null) => {
+    const change = slotChange(store.getState().objects, id, slot.key, selectionId);
+    if (change !== null) store.applyEdit([change]);
+  };
+  const onPick = (slot: ObjectSlot, value: string) => {
+    setError(null);
+    setNotice(null);
+    if (!value.startsWith(COMPANY)) {
+      if (value !== '') write(slot, value);
+      return;
+    }
+    setBusy(true);
+    void picker.chooseCompany(value.slice(COMPANY.length)).then((r) => {
+      setBusy(false);
+      if (r === null) setError({ key: slot.key, message: 'office.inspector.selections.choose_failed' });
+      else write(slot, r.selectionId);
+    });
+  };
+  const onSave = (slot: ObjectSlot, selection: MaterialSelection) => {
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    void saveToCatalog(fetcher, { projectId, selectionId: selection.id })
+      .catch(() => ({ ok: false as const, status: 0, code: 'db_unavailable' }))
+      .then((r) => {
+        setBusy(false);
+        if (r.ok) setNotice({ key: slot.key, message: 'office.inspector.selections.saved_to_catalog' });
+        else
+          setError({
+            key: slot.key,
+            message: r.status === 403 ? 'error.not_authorized' : 'office.inspector.selections.save_failed',
+          });
+      });
+  };
+  const onSaveColor = async (
+    slot: ObjectSlot,
+    mode: 'new' | 'edit',
+    input: SelectionInput,
+  ): Promise<MessageKey | null> => {
+    setError(null);
+    setNotice(null);
+    const editing = mode === 'edit' ? selectionOf(state, slot.selectionId) : null;
+    if (mode === 'edit' && editing === null) return 'office.inspector.selections.color.save_failed';
+    const r = await picker.save(input, editing?.id ?? null);
+    if (!r.ok) return r.status === 403 ? 'error.not_authorized' : 'office.inspector.selections.color.save_failed';
+    if (mode === 'new') write(slot, r.selection.id);
+    setColorForm(null);
+    return null;
+  };
+  return (
+    <MaterialSectionView
+      slots={slots}
+      state={state}
+      canEdit={canEdit}
+      error={error}
+      notice={notice}
+      busy={busy}
+      open={state.status !== 'closed'}
+      onToggle={(open) => (open ? picker.open() : picker.close())}
+      onPick={onPick}
+      onClear={(slot) => write(slot, null)}
+      onSave={onSave}
+      colorForm={colorForm}
+      onColorForm={(slot, mode) => setColorForm(mode === null ? null : { key: slot.key, mode })}
+      onSaveColor={onSaveColor}
+    />
+  );
+}

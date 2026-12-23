@@ -1,0 +1,149 @@
+/* EZD-3125: the inspector's Material section, under the object's panel. Tokens only (C10), as CodeSection.module.css. */
+
+.section {
+  flex: none;
+  max-height: 50%;
+  overflow-y: auto;
+  border-top: 1px solid var(--ez-divider);
+  padding: 0 18px;
+  font-size: var(--ez-text-14);
+  color: var(--ez-ink);
+}
+
+.summary {
+  cursor: pointer;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  color: var(--ez-slate-500);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.value {
+  color: var(--ez-ink);
+  overflow-wrap: anywhere;
+}
+
+.neutral {
+  color: var(--ez-slate-500);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.picker {
+  flex: 1 1 140px;
+  min-width: 0;
+  font: 400 var(--ez-text-14) var(--ez-font-sans);
+  color: var(--ez-ink);
+  padding: 8px 10px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+}
+
+.button {
+  font: 500 var(--ez-text-12) var(--ez-font-sans);
+  color: var(--ez-ink);
+  padding: 8px 10px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  cursor: pointer;
+}
+
+.note {
+  margin: 0 0 14px;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.slot .note {
+  margin: 0;
+}
+
+.error {
+  font-size: var(--ez-text-12);
+  color: var(--ez-red-text);
+}
+
+/* On a touch screen the picker and buttons are 44 px tall (11 Non-functional requirements "iPad touch targets"). */
+@media (any-pointer: coarse) {
+  .picker,
+  .button {
+    min-height: var(--ez-touch-target);
+  }
+}
+
+/* EZD-3126: a slot's name line with its color swatch, and the color selection form. */
+.named {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.swatch {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-4);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0 4px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.input {
+  font: 400 var(--ez-text-14) var(--ez-font-sans);
+  color: var(--ez-ink);
+  padding: 8px 10px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--ez-red-text);
+}
+
+@media (any-pointer: coarse) {
+  .input {
+    min-height: var(--ez-touch-target);
+  }
+}

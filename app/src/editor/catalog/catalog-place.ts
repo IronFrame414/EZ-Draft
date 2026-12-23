@@ -13,6 +13,9 @@
 //   - Windows and doors: a door or window of the item's width and height on the nearest wall, as the Door and Window
 //     tools place one, numbered next in the project.
 // Each takes the status a new object takes now (the status-bar Existing / Proposed toggle) and is one edit.
+// EZD-3034 (2.5D build spec "Model data > Catalog item" "Items it creates on other sheets"; AC-EZD-3034-1, -3): an
+// appliance placed as a fixture also adds the items its creates list names (its circuit, receptacle, supply, drain, gas
+// and ice maker box; @ezdraft/geometry cabinets/created-items.ts), each naming it in sourceCabinetId, in the same edit.
 import {
   cabinetFootprints,
   CURRENT_SCHEMA_VERSION,
@@ -37,6 +40,11 @@ import {
   type Point,
   type WallObject,
 } from '@ezdraft/geometry';
+import {
+  CREATED_ITEM_KINDS,
+  createdItems,
+  type CreatedItemKind,
+} from '@ezdraft/geometry/appliance-items';
 import type { ItemCategory } from '../../lib/catalog/catalog';
 import { cabinetView, cabinetLibraryInsertChanges } from '../cabinets/cabinet-view';
 import { LIBRARY_ROWS, type LibraryRow } from '../cabinets/cabinet-library';
@@ -57,6 +65,11 @@ export type CatalogDrag = {
   width: number | null;
   depth: number | null;
   height: number | null;
+  // EZD-3034: the item's name (the created circuit's name), its creates list and its electrical data; absent or null
+  // when the item has none (the drawer read sends them when set).
+  name?: string;
+  creates?: readonly { kind: CreatedItemKind }[] | null;
+  electrical?: { va: number; volts: 120 | 240; dedicated: boolean } | null;
 };
 
 // What a dropped item becomes.
@@ -80,6 +93,20 @@ function cabinetRowFor(sub: string, width: number | null): LibraryRow | null {
   );
 }
 
+// EZD-3034 (vault/build/assumptions/EZD-3034.md): the appliance seed's sub-categories that are not fixture kinds
+// themselves (supabase/migrations/20261222090000_standard_appliances.sql), and the kind each places as.
+const APPLIANCE_FIXTURE_KINDS: Readonly<Record<string, FixtureKind>> = {
+  range_electric: 'range',
+  range_gas: 'range',
+  cooktop_electric: 'cooktop',
+  cooktop_gas: 'cooktop',
+  range_hood: 'hood',
+  dryer_electric: 'dryer',
+  dryer_gas: 'dryer',
+  water_heater_electric: 'water_heater',
+  water_heater_gas: 'water_heater',
+};
+
 /** What an item placed from the catalog becomes; null for an item whose card does not drag (Settled row 1). */
 export function catalogPlaceKind(
   item: Pick<CatalogDrag, 'category' | 'subcategory' | 'width'>,
@@ -92,10 +119,13 @@ export function catalogPlaceKind(
       return row === null ? null : { type: 'cabinet', row };
     }
     case 'plumbing_fixtures':
-    case 'appliances':
-      return (FIXTURE_KINDS as readonly string[]).includes(sub) && !isWallFixtureKind(sub)
-        ? { type: 'fixture', kind: sub as FixtureKind }
+    case 'appliances': {
+      // EZD-3034: the seeded appliances whose sub-category names a fuel or a variant (EZD-3033) place as their kind.
+      const kind = item.category === 'appliances' ? (APPLIANCE_FIXTURE_KINDS[sub] ?? sub) : sub;
+      return (FIXTURE_KINDS as readonly string[]).includes(kind) && !isWallFixtureKind(kind)
+        ? { type: 'fixture', kind: kind as FixtureKind }
         : null;
+    }
     case 'windows_doors':
       return sub === 'door' || sub === 'window' ? { type: 'opening', kind: sub } : null;
     default:
@@ -116,6 +146,9 @@ export function catalogDragText(item: CatalogDrag): string | null {
     width: item.width,
     depth: item.depth,
     height: item.height,
+    ...(item.name === undefined ? {} : { name: item.name }),
+    ...(item.creates == null || item.creates.length === 0 ? {} : { creates: item.creates }),
+    ...(item.electrical == null ? {} : { electrical: item.electrical }),
   });
 }
 
@@ -147,7 +180,33 @@ export function readCatalogDrag(text: string): CatalogDrag | null {
     depth: num(o.depth),
     height: num(o.height),
   };
+  const created = createdOf(o.creates);
+  if (created !== null) drag.creates = created;
+  const electrical = electricalOf(o.electrical);
+  if (electrical !== null) drag.electrical = electrical;
+  if (typeof o.name === 'string') drag.name = o.name;
   return catalogPlaceKind(drag) === null ? null : drag;
+}
+
+// EZD-3034: a creates list of known kinds (anything else reads as none).
+function createdOf(v: unknown): { kind: CreatedItemKind }[] | null {
+  if (!Array.isArray(v)) return null;
+  const out: { kind: CreatedItemKind }[] = [];
+  for (const e of v) {
+    const kind = (e as { kind?: unknown } | null)?.kind;
+    if (!(CREATED_ITEM_KINDS as readonly unknown[]).includes(kind)) return null;
+    out.push({ kind: kind as CreatedItemKind });
+  }
+  return out;
+}
+
+function electricalOf(v: unknown): CatalogDrag['electrical'] {
+  if (typeof v !== 'object' || v === null) return null;
+  const { va, volts, dedicated } = v as Record<string, unknown>;
+  const n = num(va);
+  if (n === null || n < 0 || (volts !== 120 && volts !== 240) || typeof dedicated !== 'boolean')
+    return null;
+  return { va: n, volts, dedicated };
 }
 
 export type CatalogPlaceContext = {
@@ -161,6 +220,8 @@ export type CatalogPlaceContext = {
   pixelsPerInch: number;
   // The project's highest door and window numbers.
   highs: NumberHighs;
+  // EZD-3034: the project's Defaults (mounting heights of created devices); absent reads as the spec's numbers.
+  defaults?: Readonly<Record<string, unknown>> | null;
 };
 
 export type CatalogPlaced = { changes: Change[]; id: string };
@@ -236,6 +297,20 @@ function placeFixture(
     },
   };
   const id = ctx.newId();
+  // EZD-3034: the items the appliance creates, in the same edit.
+  const created =
+    drag.creates == null || drag.creates.length === 0
+      ? []
+      : createdItems({
+          appliance: { id, type: 'fixture', data },
+          creates: drag.creates,
+          electrical: drag.electrical ?? null,
+          objects: ctx.objects,
+          circuitName: drag.name ?? kind,
+          defaults: ctx.defaults ?? null,
+          newId: ctx.newId,
+          status: ctx.status,
+        });
   return {
     id,
     changes: [
@@ -247,6 +322,14 @@ function placeFixture(
           data: data as unknown as Record<string, unknown>,
         },
       },
+      ...created.map((o): Change => ({
+        id: o.id,
+        value: {
+          type: o.type,
+          schemaVersion: CURRENT_SCHEMA_VERSION,
+          data: o.data as unknown as Record<string, unknown>,
+        },
+      })),
     ],
   };
 }

@@ -54,7 +54,7 @@ import { blockingOutline, type BlockingObject } from '../fixtures/blocking';
 import { wallFaceOffsets } from '../walls/wall';
 import { engineerRequired } from '../rules/bearing';
 import { cornerConflicts } from '../cabinets/zones';
-import { formatRoomLabel, interiorPoint, roomAreaSqFt } from '../rooms/area';
+import { formatRoomAreaLabel, interiorPoint, roomAreaTenthsSqFt } from '../rooms/area';
 import type { RoomObject } from '../rooms/sync';
 import { hatchSegments } from './hatch';
 import { DRAWING_FONTS, measureTextPt, ROOM_LABEL_LETTER_SPACING_EM } from './text';
@@ -143,6 +143,7 @@ function pieces(f: Frame): [number, number][] {
 }
 
 export type DrawingListOptions = {
+  // EZD-3026: the room label's area in square feet to one decimal (rooms/area.ts roomAreaTenthsSqFt by default).
   roomAreaSqFt?: (room: RoomObject) => number;
   // EZD-229: more items for the objects of the level (the level's objects, the level id, the dimension text size).
   extraItems?: (objects: readonly ModelObject[], level: string, textPt: number) => DrawingItem[];
@@ -434,9 +435,9 @@ export function buildDrawingList(
   const labelFont = DRAWING_FONTS['instrument-sans-600'];
   for (const r of rooms) {
     const boundary = r.data.geometry.boundary;
-    const text = formatRoomLabel(
+    const text = formatRoomAreaLabel(
       r.data.attributes.name,
-      options.roomAreaSqFt?.(r) ?? roomAreaSqFt(boundary),
+      options.roomAreaSqFt?.(r) ?? roomAreaTenthsSqFt(boundary),
     );
     const sizePt = v.roomLabelPt;
     const letterSpacingPt = sizePt * ROOM_LABEL_LETTER_SPACING_EM;

@@ -25,6 +25,8 @@ export function dropCatalogItem(
     newId: target.newId,
     pixelsPerInch: target.handle.getPixelsPerInch(),
     highs: state.numberHighs,
+    // EZD-3034: the mounting heights of the devices an appliance creates.
+    defaults: target.defaults?.() ?? null,
   });
   if (placed === null) {
     target.onMessage('office.catalog_drawer.place_none');

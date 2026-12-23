@@ -17,4 +17,7 @@ export type CatalogDropTarget = {
   select: (ids: readonly string[]) => void;
   // Shows a toast.
   onMessage: (key: MessageKey) => void;
+  // EZD-3034: the project's Defaults at the drop (the mounting heights of the devices an appliance creates); absent or
+  // null reads as the spec's numbers.
+  defaults?: () => Readonly<Record<string, unknown>> | null;
 };

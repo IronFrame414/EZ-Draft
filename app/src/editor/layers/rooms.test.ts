@@ -240,3 +240,20 @@ describe('EZD-733 floor tile', () => {
     expect(floorTileChange(o, uid(9), { fromLeft: 1 })).toBeNull();
   });
 });
+
+// EZD-3026 (AC-EZD-3026-1, -2; audit decision row 1): the list and the inspector show the area to one decimal,
+// square inches / 144 halved up to 0.1: 120" x 96" = 80.0 sf; 145.5" x 169.5" = 24,662.25 sq in = 171.27 → 171.3 sf.
+describe('EZD-3026 rooms list area to one decimal', () => {
+  it('EZD-3026 L1 each row carries the area to 0.1 and its text with one decimal', () => {
+    const o = baseObjects();
+    o.set(uid(1), roomValue(rect(0, 0, 120, 96), 'Bath', null));
+    o.set(uid(2), roomValue(rect(200, 0, 145.5, 169.5), 'Kitchen', null));
+    o.set(uid(3), roomValue(rect(0, 400, 2400, 2400), 'Big', null));
+    const rows = roomRows(o, F1);
+    expect(rows.map((r) => [r.name, r.areaSqFt, r.areaText])).toEqual([
+      ['Bath', 80, '80.0'],
+      ['Kitchen', 171.3, '171.3'],
+      ['Big', 40000, '40,000.0'],
+    ]);
+  });
+});

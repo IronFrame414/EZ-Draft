@@ -12,6 +12,8 @@
 // EZD-3064 (AC-EZD-3064-1..4): one cabinet box alone shows its cabinet panel (kinds/cabinet.tsx).
 // EZD-3066 (AC-EZD-3066-1..3): with nothing selected it shows NothingSelected: the project's default mounting heights
 // and island height, the open floor's model counts and room areas.
+// EZD-3125 (AC-EZD-3125-1..3): one selected object that takes a selection (a room included) shows its Material
+// section under its panel, above the Code section (MaterialSection.tsx; none without a project).
 import type { FloorChoice } from '../floors/floors';
 import { useChosenFloor } from '../floors/use-chosen-floor';
 import {
@@ -53,6 +55,7 @@ import './EngineerNoteForm';
 import './FramingKnown';
 import { inspectorKinds } from './kinds/registry';
 import { CodeSection } from './CodeSection';
+import { MaterialSection } from './MaterialSection';
 import { InspectorPreview3d } from './InspectorPreview3d';
 import type { InspectorContentProps, InspectorKindContext } from './kinds/types';
 import type { ProjectDefaults } from '../project-defaults';
@@ -252,17 +255,31 @@ export function InspectorPanel({
     const id = kind.match(ctx);
     if (id === null) continue;
     const panel = <kind.Panel key={kind.id} ctx={ctx} id={id} content={content} />;
+    const one = selected.ids.length === 1 ? selected.ids[0]! : null;
+    const material =
+      one === null || projectId === undefined ? null : (
+        <MaterialSection
+          key={`material-${one}`}
+          store={store}
+          objects={objects}
+          id={one}
+          canEdit={canEdit}
+          projectId={projectId}
+        />
+      );
     // EZD-620: the Code section of one selected object a rule asks about, under its panel (rooms: the Rooms tab).
     if (ctx.ids.length !== 1)
       return (
         <>
           {panel}
+          {material}
           {preview}
         </>
       );
     return (
       <>
         {panel}
+        {material}
         <CodeSection key={`code-${ctx.ids[0]}`} store={store} objects={objects} id={ctx.ids[0]!} canEdit={canEdit} />
         {preview}
       </>

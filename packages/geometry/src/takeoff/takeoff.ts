@@ -8,7 +8,15 @@
 // and no order count ("Set in Defaults"), never 0%. Lengths are model inches, areas are summed in square inches and
 // turned into SF or LF once; SF and LF round up to 0.1 (EZD-3098: floor area and flooring to the nearest 0.1), boxes, sheets and gallons up to whole units. Object types and
 // kinds the takeoff does not read give no line and no error. Pure: no DOM, no Node API.
+// EZD-3099 (2.5D build spec "Takeoff > Finish and fixture quantities": "Wall area, gross: inside length x height for
+// each non-demo wall face", "Openings: width x height of each opening", "Drywall and paint, net: gross wall area less
+// openings"; AC-EZD-3099-1 to -4; vault/build/assumptions/EZD-3099.md): three lines per counted room, to the nearest
+// 0.1 SF, measured from every non-demo wall face along the room's outline (the overlap of each outline edge with the
+// face, so a wall split into a demo and a kept part counts only the kept part; a wall between two rooms gives one face
+// to each). Paint walls now deducts every opening, whatever its size (the 20 SF rule is removed).
 import { cabinetRunRowPlaces, cabinetRunViewsByLevel } from '../cabinets/run-view';
+import { cabinetsOnWall } from '../cabinets/hosting';
+import { zoneSpans } from '../cabinets/zones';
 import { NICHE_DEPTH_IN, frameToWorld, showerFrame, showerSide } from '../fixtures/tile-shower';
 import { outlineAreaSqIn, pointInRing } from '../rooms/area';
 import { cabinetFloorFootprints } from './floor-footprints';
@@ -40,6 +48,10 @@ export const TAKEOFF_ITEMS = [
   // EZD-3098: the room's floor area and its flooring (the floor less floor-standing cabinet footprints).
   'floor_area',
   'flooring',
+  // EZD-3099: gross wall area, openings, and net drywall and paint.
+  'wall_gross',
+  'openings',
+  'wall_net',
   'floor_tile',
   'wall_tile',
   'drywall',
@@ -54,6 +66,9 @@ export type TakeoffTrade = 'flooring' | 'tile' | 'drywall' | 'paint' | 'trim';
 export const TAKEOFF_TRADE: Readonly<Record<TakeoffItem, TakeoffTrade>> = {
   floor_area: 'flooring',
   flooring: 'flooring',
+  wall_gross: 'drywall',
+  openings: 'drywall',
+  wall_net: 'drywall',
   floor_tile: 'tile',
   wall_tile: 'tile',
   drywall: 'drywall',
@@ -84,8 +99,6 @@ export type TakeoffLine = {
 
 const SQ_IN_PER_SQ_FT = 144;
 const IN_PER_FT = 12;
-// Openings larger than this come off the paint area (formulas table: "less openings over 20 SF").
-export const PAINT_OPENING_MIN_SQ_IN = 20 * SQ_IN_PER_SQ_FT;
 // How far off a wall face a room edge may sit and still be on it.
 const ON_FACE_IN = 0.01;
 // Float noise below this share of a value does not push it up to the next step.
@@ -179,6 +192,73 @@ function roomEdges(room: Room, walls: readonly Wall[], openings: readonly Openin
           });
     return { a, b, length: Math.hypot(b.x - a.x, b.y - a.y), face, openings: on };
   });
+}
+
+// EZD-3099: the part of a room outline edge that lies on one face of a non-demo wall, and the openings in that part.
+// EZD-3100: also the face it is on and the piece's span along that face line, in inches from the face line's start (as
+// a hosted cabinet's offset, walls/frame pointAtOffset).
+type FacePiece = {
+  wall: Wall;
+  side: Side;
+  length: number;
+  openings: Opening[];
+  span: readonly [number, number];
+};
+
+// For each outline edge and each wall on the room's level, the overlap of the edge with the wall face along it (both
+// face ends within ON_FACE_IN of the edge's line). An opening is in a piece when it is hosted on the wall and its
+// centre (on the wall's stored line, so within the wall's thickness of the face) falls inside the overlap.
+function roomFacePieces(
+  room: Room,
+  walls: readonly Wall[],
+  openings: readonly Opening[],
+): FacePiece[] {
+  const ring = room.data.geometry.boundary;
+  const out: FacePiece[] = [];
+  ring.forEach((a, i) => {
+    const b = ring[(i + 1) % ring.length]!;
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len <= ON_FACE_IN) return;
+    for (const wall of walls) {
+      if (!same(wall.data.level, room.data.level)) continue;
+      const lines = wallFaceLines(wall.data);
+      for (const side of ['left', 'right'] as const) {
+        const p = project(lines[side].start, a, b);
+        const q = project(lines[side].end, a, b);
+        if (p === null || q === null || p.off > ON_FACE_IN || q.off > ON_FACE_IN) continue;
+        const lo = Math.max(0, Math.min(p.t, q.t));
+        const hi = Math.min(1, Math.max(p.t, q.t));
+        if ((hi - lo) * len <= ON_FACE_IN) continue;
+        const reach = wall.data.attributes.thickness + ON_FACE_IN;
+        const on = openings.filter((o) => {
+          const h = o.data.geometry.hostWallId;
+          const r = project(o.data.geometry.center, a, b);
+          return (
+            h !== null && same(h, wall.id) && r !== null && r.t > lo && r.t < hi && r.off <= reach
+          );
+        });
+        const s0 = lines[side].start;
+        const fl = Math.hypot(lines[side].end.x - s0.x, lines[side].end.y - s0.y);
+        const along = (t: number) =>
+          fl === 0
+            ? 0
+            : ((a.x + (b.x - a.x) * t - s0.x) * (lines[side].end.x - s0.x) +
+                (a.y + (b.y - a.y) * t - s0.y) * (lines[side].end.y - s0.y)) /
+              fl;
+        const u0 = along(lo);
+        const u1 = along(hi);
+        out.push({
+          wall,
+          side,
+          length: (hi - lo) * len,
+          openings: on,
+          span: [Math.min(u0, u1), Math.max(u0, u1)],
+        });
+        break;
+      }
+    }
+  });
+  return out;
 }
 
 // The opening's area inside the band from the floor to `height`.
@@ -277,6 +357,8 @@ function line(
   waste: Waste,
   count: Count,
   sourceIds: Iterable<string>,
+  // EZD-3100: the lines of the 2.5D takeoff tickets round to the nearest 0.1 (roundTenth); the others up.
+  round: (x: number) => number = roundUpTenth,
 ): TakeoffLine {
   const pct = waste === null ? 0 : waste.pct;
   const withWaste = pct === null ? null : (amount * (100 + pct)) / 100;
@@ -286,9 +368,9 @@ function line(
     trade: TAKEOFF_TRADE[item],
     item,
     unit: item === 'base_trim' || item === 'casing' ? 'LF' : 'SF',
-    qty: roundUpTenth(amount),
+    qty: round(amount),
     waste,
-    total: withWaste === null ? null : roundUpTenth(withWaste),
+    total: withWaste === null ? null : round(withWaste),
     count:
       count === null
         ? null
@@ -344,6 +426,8 @@ export function roomFinishTakeoff(
       (o.data.attributes.kind === 'door' || o.data.attributes.kind === 'window'),
   );
   const rooms = objects.filter((o): o is Room => o.type === 'room' && notDemo(o));
+  // EZD-3026: a room line closes a room but is not a wall face, so base trim (EZD-3100: read from wall faces only)
+  // takes nothing along one.
   const layouts = objects.filter((o): o is TileLayout => o.type === 'tile_layout' && counted(o));
   const showers = objects.filter((o): o is TileShower => o.type === 'tile_shower' && counted(o));
   const footprints = [
@@ -434,6 +518,50 @@ export function roomFinishTakeoff(
     const flooringSf = roundTenth(Math.max(0, floorSf - offSf));
     push(r, flatLine(lineRoom(r), 'floor_area', floorSf, [r.id]));
     push(r, flatLine(lineRoom(r), 'flooring', flooringSf, [r.id, ...on.map((f) => f.id)]));
+  }
+
+  // EZD-3099: gross wall area (each piece's length x its wall's height), openings (width x height of every non-demo
+  // door, window and cased opening on those pieces, each once) and net drywall and paint (gross less openings, from
+  // square inches), each to the nearest 0.1 SF, for every counted room. Every non-demo face measures, whatever the
+  // scope, as with the floor lines. No waste.
+  const wallOpenings = objects.filter(
+    (o): o is Opening =>
+      o.type === 'opening' &&
+      notDemo(o) &&
+      (o.data.attributes.kind === 'door' ||
+        o.data.attributes.kind === 'window' ||
+        o.data.attributes.kind === 'cased_opening'),
+  );
+  for (const r of rooms) {
+    if (!counted(r)) continue;
+    const pieces = roomFacePieces(r, walls, wallOpenings);
+    const wallIds: string[] = [];
+    const cut: Opening[] = [];
+    let grossSqIn = 0;
+    for (const piece of pieces) {
+      grossSqIn += piece.length * piece.wall.data.attributes.height;
+      if (!wallIds.includes(piece.wall.id)) wallIds.push(piece.wall.id);
+      for (const o of piece.openings) if (!cut.includes(o)) cut.push(o);
+    }
+    const openSqIn = cut.reduce(
+      (s, o) => s + o.data.attributes.width * o.data.attributes.height,
+      0,
+    );
+    const openIds = cut.map((o) => o.id);
+    const room = lineRoom(r);
+    push(
+      r,
+      flatLine(room, 'wall_gross', roundTenth(grossSqIn / SQ_IN_PER_SQ_FT), [r.id, ...wallIds]),
+    );
+    push(r, flatLine(room, 'openings', roundTenth(openSqIn / SQ_IN_PER_SQ_FT), [r.id, ...openIds]));
+    push(
+      r,
+      flatLine(room, 'wall_net', roundTenth(Math.max(0, grossSqIn - openSqIn) / SQ_IN_PER_SQ_FT), [
+        r.id,
+        ...wallIds,
+        ...openIds,
+      ]),
+    );
   }
 
   // Floor tile: the room floor less the footprint of base-row cabinet boxes and tubs, x (1 + tile waste + pattern).
@@ -559,11 +687,13 @@ export function roomFinishTakeoff(
     per: settings.paintSqFtPerGallon / settings.paintCoats,
   };
   const trimWaste: Waste = { material: 'trim', pct: settings.waste.trim };
+  // EZD-3100: the cabinets the base trim reads; a Demo cabinet takes nothing off.
+  const standingCabinets = objects.filter((o) => !('status' in o.data) || o.data.status !== 'demo');
   for (const r of rooms) {
     const room = lineRoom(r);
     if (workIn.has(r)) {
       // Walls: each face around the room, to the room's ceiling height at that wall (or the wall's, when lower), less
-      // openings over 20 SF.
+      // every opening on it, whatever its size (EZD-3099: the 20 SF rule is removed).
       const paint = new Map<null, Acc>();
       addTo(paint, null, 0, [r.id]);
       for (const e of edges(r)) {
@@ -576,8 +706,7 @@ export function roomFinishTakeoff(
           wall.id,
         ]);
         for (const o of e.openings) {
-          const a = o.data.attributes.width * o.data.attributes.height;
-          if (a > PAINT_OPENING_MIN_SQ_IN) addTo(paint, null, -a, [o.id]);
+          addTo(paint, null, -o.data.attributes.width * o.data.attributes.height, [o.id]);
         }
       }
       const p = paint.get(null)!;
@@ -604,18 +733,43 @@ export function roomFinishTakeoff(
           [r.id],
         ),
       );
-      // Base trim: the room perimeter less the widths of doors on it, x (1 + trim waste).
+      // EZD-3100: base trim, the inside lengths of the room's non-demo wall faces, less the width of every non-demo door
+      // and cased opening on them (a window takes nothing off), less the length of each face covered by the floor zone
+      // of non-demo cabinets hosted on it (base, tall and appliance-space boxes, EZD-3019 zoneSpans; island and
+      // peninsula boxes stand on their run and wall cabinets are in the upper zone, so neither takes anything off),
+      // x (1 + trim waste). To the nearest 0.1 LF.
       const base = new Map<null, Acc>();
       addTo(base, null, 0, [r.id]);
-      for (const e of edges(r)) {
-        addTo(base, null, e.length, []);
-        for (const o of e.openings) {
-          if (o.data.attributes.kind === 'door')
+      for (const piece of roomFacePieces(r, walls, wallOpenings)) {
+        addTo(base, null, piece.length, [piece.wall.id]);
+        for (const o of piece.openings) {
+          if (o.data.attributes.kind === 'door' || o.data.attributes.kind === 'cased_opening')
             addTo(base, null, -o.data.attributes.width, [o.id]);
+        }
+        const [from, to] = piece.span;
+        const cover = (s0: number, e0: number) => Math.min(to, e0) - Math.max(from, s0);
+        for (const [s0, e0] of zoneSpans(standingCabinets, piece.wall.id, piece.side, 'floor')) {
+          if (cover(s0, e0) > 0) addTo(base, null, -cover(s0, e0), []);
+        }
+        for (const c of cabinetsOnWall(standingCabinets, piece.wall.id, piece.side)) {
+          const w = c.cabinet.data.attributes.width;
+          if (c.group !== 'wall' && cover(c.offset, c.offset + w) > 0)
+            addTo(base, null, 0, [c.cabinet.id]);
         }
       }
       const b = base.get(null)!;
-      push(r, line(room, 'base_trim', Math.max(0, b.amount) / IN_PER_FT, trimWaste, null, b.ids));
+      push(
+        r,
+        line(
+          room,
+          'base_trim',
+          Math.max(0, b.amount) / IN_PER_FT,
+          trimWaste,
+          null,
+          b.ids,
+          roundTenth,
+        ),
+      );
     }
     const c = casing.get(r);
     if (c !== undefined) push(r, line(room, 'casing', c.amount / IN_PER_FT, null, null, c.ids));

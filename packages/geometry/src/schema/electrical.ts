@@ -129,6 +129,8 @@ export const WIRE_MATERIALS = ['copper', 'aluminum'] as const;
 export type WireMaterial = (typeof WIRE_MATERIALS)[number];
 export const wireMaterialSchema = z.enum(WIRE_MATERIALS);
 
+// EZD-3034 (2.5D build spec "Model data > Device and fixture" sourceCabinetId): the appliance whose placing created the
+// circuit; absent or null reads as made by hand. Optional, so every stored circuit stays valid and the version stays.
 export const circuitDataSchema = z.strictObject({
   status: objectStatusSchema,
   level: levelSchema,
@@ -145,6 +147,7 @@ export const circuitDataSchema = z.strictObject({
     order: z.optional(z.array(z.uuid())),
     material: z.optional(z.nullable(wireMaterialSchema)),
     runLength: z.optional(z.nullable(z.number().check(z.positive()))),
+    sourceCabinetId: z.optional(z.nullable(z.uuid())),
   }),
 });
 export type CircuitData = z.infer<typeof circuitDataSchema>;

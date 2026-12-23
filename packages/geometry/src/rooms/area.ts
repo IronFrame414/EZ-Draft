@@ -129,3 +129,29 @@ export function formatRoomLabel(name: string, areaSqFt: number): string {
 export function roomLabelText(name: string, boundary: readonly Point[]): string {
   return formatRoomLabel(name, roomAreaSqFt(boundary));
 }
+
+// EZD-3026 (2.5D build spec "Geometry and height rules > Rooms and areas"; audit decision row 1, behavior test 10:
+// 120" x 96" inside reads 80.0 SF): the room's area in square feet to one decimal, halves up, on the outline (the
+// stored wall line is the inside face, so the spec's centerline formula is not used). roomAreaSqFt stays for whole
+// feet (code rules).
+export function roomAreaTenthsSqFt(boundary: readonly Point[]): number {
+  if (boundary.length < 3) return 0;
+  return Math.floor((outlineAreaSqIn(boundary) * 10 + 72 + AREA_ROUNDING_MARGIN_SQ_IN) / 144) / 10;
+}
+
+// The area as the room label, list and inspector show it: one decimal, comma groups past 999 (80.0, 40,000.0).
+export function formatAreaTenths(areaSqFt: number): string {
+  if (!Number.isFinite(areaSqFt) || areaSqFt < 0) throw new RangeError('room_area');
+  const [whole, tenth] = (Math.round(areaSqFt * 10) / 10).toFixed(1).split('.') as [string, string];
+  return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${tenth}`;
+}
+
+// `NAME · N.N SF`: formatRoomLabel's form with the area to one decimal.
+export function formatRoomAreaLabel(name: string, areaSqFt: number): string {
+  return `${name.toUpperCase()} · ${formatAreaTenths(areaSqFt)} SF`;
+}
+
+// The plan label for a boundary: formatRoomAreaLabel with roomAreaTenthsSqFt.
+export function roomAreaLabelText(name: string, boundary: readonly Point[]): string {
+  return formatRoomAreaLabel(name, roomAreaTenthsSqFt(boundary));
+}

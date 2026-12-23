@@ -414,17 +414,18 @@ describe('EZD-205a room labels', () => {
     expect(last.kind).toBe('text');
     expect(last.layer).toBe('rooms');
     expect(last.objectId).toBe(R1);
-    expect(last.text).toBe('R1 \u00b7 120 SF');
+    expect(last.text).toBe('R1 \u00b7 120.0 SF');
     expect(last.font).toBe('instrument-sans-600');
     expect(last.sizePt).toBeCloseTo(11.25, 9);
     expect(last.letterSpacingPt).toBeCloseTo(1.125, 9);
-    expect(last.widthPt).toBeCloseTo(63.2925, 9);
+    // EZD-3026: '.0' adds (275 + 677) x 11.25 / 1000 + 2 x 1.125 = 12.96 pt to 63.2925.
+    expect(last.widthPt).toBeCloseTo(76.2525, 9);
     expectPt(last.at, 72, 60);
     expect(last.rotationDeg).toBeCloseTo(0, 9);
     expect(last.align).toBe('center');
   });
 
-  it('EZD-205a T20 label forms: capitals, comma groups, whole feet; label at the inside point; label size required', () => {
+  it('EZD-205a T20 label forms: capitals, comma groups, one decimal (EZD-3026); label at the inside point; label size required', () => {
     const L_SHAPE = [P(0, 0), P(144, 0), P(144, 84), P(96, 84), P(96, 120), P(0, 120)];
     const rooms: [string, Point[], string][] = [
       [uid(1), RECT(141.5, 168), 'Kitchen'],
@@ -444,10 +445,11 @@ describe('EZD-205a room labels', () => {
       expect(got, id).toHaveLength(1);
       return got[0]!;
     };
-    expect(labelOf(uid(1)).text).toBe('KITCHEN \u00b7 165 SF');
-    expect(labelOf(uid(2)).text).toBe('PANTRY \u00b7 16 SF');
-    expect(labelOf(uid(3)).text).toBe('BIG \u00b7 40,000 SF');
-    expect(labelOf(uid(4)).text).toBe('TINY \u00b7 0 SF');
+    expect(labelOf(uid(1)).text).toBe('KITCHEN \u00b7 165.1 SF');
+    expect(labelOf(uid(2)).text).toBe('PANTRY \u00b7 16.0 SF');
+    expect(labelOf(uid(3)).text).toBe('BIG \u00b7 40,000.0 SF');
+    // 36 / 144 = 0.25, halves up.
+    expect(labelOf(uid(4)).text).toBe('TINY \u00b7 0.3 SF');
     expectPt(labelOf(uid(5)).at, 200 / 3, 166 / 3);
 
     // EZD-1903 (AC-EZD-1903-2): the view schema, not buildDrawingList, refuses these views.
@@ -566,10 +568,10 @@ describe('EZD-235 drawing list options', () => {
       return 40000;
     };
     const withSpy = buildDrawingList(fx(), V1, [], { roomAreaSqFt: spy });
-    expect(labels(withSpy, R1)[0]!.text).toBe('R1 \u00b7 40,000 SF');
+    expect(labels(withSpy, R1)[0]!.text).toBe('R1 \u00b7 40,000.0 SF');
     expect(calls).toEqual([{ id: R1, type: 'room' }]);
-    expect(labels(buildDrawingList(fx(), V1, [], {}), R1)[0]!.text).toBe('R1 \u00b7 120 SF');
-    expect(labels(buildDrawingList(fx(), V1, []), R1)[0]!.text).toBe('R1 \u00b7 120 SF');
+    expect(labels(buildDrawingList(fx(), V1, [], {}), R1)[0]!.text).toBe('R1 \u00b7 120.0 SF');
+    expect(labels(buildDrawingList(fx(), V1, []), R1)[0]!.text).toBe('R1 \u00b7 120.0 SF');
   });
 });
 

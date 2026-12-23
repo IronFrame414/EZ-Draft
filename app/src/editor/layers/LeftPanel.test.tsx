@@ -130,10 +130,10 @@ describe('EZD-218 left panel', () => {
     const html = render(setup());
     expect(textOf(one(html, 'layer-row-rooms').inner)).toBe('Rooms');
     const rows = elements(html, 'room-row');
-    // 150" × 158.4" = 165 sf; 72" × 76" = 5,472 sq in = 38 sf (whole square feet, halves up).
+    // 150" × 158.4" = 165.0 sf; 72" × 76" = 5,472 sq in = 38.0 sf (one decimal, halves up; EZD-3026).
     expect(rows.map((r) => textOf(r.inner).replace(/\s+/g, ' '))).toEqual([
-      'Kitchen165 sf',
-      'Laundry38 sf',
+      'Kitchen165.0 sf',
+      'Laundry38.0 sf',
     ]);
   });
 
@@ -144,7 +144,7 @@ describe('EZD-218 left panel', () => {
     const fields = one(html, 'room-fields');
     expect(attr(fields.attrs, 'data-room-id')).toBe(uid(1));
     expect(attr(one(html, 'room-name').attrs, 'value')).toBe('Kitchen');
-    expect(textOf(one(html, 'room-area').inner)).toBe('165 sf');
+    expect(textOf(one(html, 'room-area').inner)).toBe('165.0 sf');
     const type = one(html, 'room-type');
     expect(type.tag).toBe('select');
     // EZD-620: Q-0762's five more room types. EZD-644 (Q-0789): Carport and Sauna. EZD-665 (Q-0791): Porch or

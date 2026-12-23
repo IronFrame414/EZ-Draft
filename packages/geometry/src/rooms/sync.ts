@@ -34,6 +34,17 @@ export function reconcileRooms(
 ): RoomReconcile {
   const lvl = level.toLowerCase();
   const walls = objects.filter((o): o is WallObject => o.type === 'wall');
+  // EZD-3026: the level's room lines close rooms as edges of no thickness.
+  const roomLines = objects.filter(
+    (o): o is Extract<ModelObject, { type: 'room_line' }> => o.type === 'room_line',
+  );
+  const real = findRoomOutlines(walls, level, roomLines);
+  // The outlines only a room line makes: those not among the walls' own outlines.
+  const wallOnly = roomLines.length === 0 ? real : findRoomOutlines(walls, level);
+  const byLine =
+    roomLines.length === 0
+      ? []
+      : real.filter((o) => !wallOnly.some((w) => sameBoundary(w.boundary, o.boundary)));
   const allRooms = objects.filter((o): o is RoomObject => o.type === 'room');
   const stored = allRooms.filter((r) => r.data.level.toLowerCase() === lvl);
   // Real outlines, then each gap report's boundary (report order).
@@ -41,9 +52,11 @@ export function reconcileRooms(
     boundary: RoomObject['data']['geometry']['boundary'];
     gap: GapReport | null;
   }[] = [
-    ...findRoomOutlines(walls, level).map((o) => ({ boundary: o.boundary, gap: null })),
+    ...real.map((o) => ({ boundary: o.boundary, gap: null })),
+    // A gap a room line already closes is not a second room (EZD-3026).
     ...findClosures(walls, level)
       .filter((r): r is GapReport => r.kind === 'gap')
+      .filter((r) => !byLine.some((o) => pointInRing(interiorPoint(r.boundary), o.boundary)))
       .map((r) => ({ boundary: r.boundary, gap: r })),
   ];
 

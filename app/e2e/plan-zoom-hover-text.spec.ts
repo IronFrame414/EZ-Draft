@@ -431,8 +431,8 @@ test.describe('EZD-207b plan canvas', () => {
 
     const before = await frames(page);
     await addR1(page);
-    // EZD-216: the label's 13 glyphs and the room's auto dimensions, 11' 9 1/2" (8) and 14' 0" (5), spaces aside (Q-0664).
-    await expect.poll(() => stat(page, 'glyphs')).toBe(26);
+    // EZD-216: the label's 15 glyphs (EZD-3026: one decimal) and the room's auto dimensions, 11' 9 1/2" (8) and 14' 0" (5), spaces aside (Q-0664).
+    await expect.poll(() => stat(page, 'glyphs')).toBe(28);
     await waitForFrameAbove(page, before);
     const shot = await page.screenshot();
     expect(await countNear(page, shot, rect, '#9aa3af')).toBeGreaterThanOrEqual(20);

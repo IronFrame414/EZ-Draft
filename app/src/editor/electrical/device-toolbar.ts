@@ -42,8 +42,9 @@ const CABINET_TYPES = new Set([
   'cabinet_shelf',
 ]);
 
-// The walls on the floor and every cabinet run and member, parsed: what the over-counter rule reads.
-function counterObjects(objects: Objects, level: string): ModelObject[] {
+// The walls on the floor and every cabinet run and member, parsed: what the over-counter rule reads (EZD-3071: and
+// the 3D place-on-face tool).
+export function counterObjects(objects: Objects, level: string): ModelObject[] {
   const lvl = level.toLowerCase();
   const out: ModelObject[] = [];
   for (const [id, v] of objects) {

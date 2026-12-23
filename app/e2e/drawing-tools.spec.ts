@@ -6,7 +6,7 @@
 import {
   CURRENT_SCHEMA_VERSION,
   createWallData,
-  roomLabelText,
+  roomAreaLabelText,
   type Point,
 } from '@ezdraft/geometry';
 import type { Locator, Page, Request } from '@playwright/test';
@@ -109,7 +109,7 @@ const objects = (page: Page): Promise<Obj[]> =>
 const wallsIn = (list: Obj[]) => list.filter((o) => o.type === 'wall');
 const roomsIn = (list: Obj[]) => list.filter((o) => o.type === 'room');
 const label = (room: Obj) =>
-  roomLabelText(
+  roomAreaLabelText(
     (room.data.attributes as { name: string }).name,
     (room.data.geometry as { boundary: Point[] }).boundary,
   );
@@ -325,10 +325,10 @@ test.describe('EZD-210b drawing tools', () => {
     const rooms = roomsIn(list);
     expect(rooms).toHaveLength(1);
     expect((rooms[0]!.data.attributes as { name: string }).name).toBe('Room 1');
-    expect(label(rooms[0]!)).toBe('ROOM 1 · 125 SF');
+    expect(label(rooms[0]!)).toBe('ROOM 1 · 125.0 SF');
     // EZD-216: the room's auto dimensions are drawn too; with the Dimensions eye off the label's glyphs are counted.
     await id(page, 'layer-eye-dimensions').click();
-    await expect.poll(() => glyphs(page)).toBe(11);
+    await expect.poll(() => glyphs(page)).toBe(13);
     await expect(id(page, 'gap-box')).toHaveCount(0);
     await expect(tool(page, 'room-rect')).toHaveAttribute('aria-pressed', 'true');
   });
@@ -347,10 +347,10 @@ test.describe('EZD-210b drawing tools', () => {
     const list = await objects(page);
     const rooms = roomsIn(list);
     expect(rooms).toHaveLength(1);
-    expect(label(rooms[0]!)).toBe('ROOM 1 · 120 SF');
+    expect(label(rooms[0]!)).toBe('ROOM 1 · 120.0 SF');
     // EZD-216: the room's auto dimensions are drawn too; with the Dimensions eye off the label's glyphs are counted.
     await id(page, 'layer-eye-dimensions').click();
-    await expect.poll(() => glyphs(page)).toBe(11);
+    await expect.poll(() => glyphs(page)).toBe(13);
     await expect(id(page, 'gap-box')).toHaveCount(0);
     await expect(id(page, 'typed-bar-value')).toHaveText('10\' 0"');
   });
@@ -384,7 +384,7 @@ test.describe('EZD-210b drawing tools', () => {
     await expect.poll(async () => wallsIn(await objects(page)).length).toBe(4);
     let rooms = roomsIn(await objects(page));
     expect(rooms).toHaveLength(1);
-    expect(label(rooms[0]!)).toBe('ROOM 1 · 80 SF');
+    expect(label(rooms[0]!)).toBe('ROOM 1 · 80.0 SF');
 
     // EZD-218: the left panel narrows the canvas, so the second chain is drawn after a pan that keeps it on screen.
     await page.evaluate(() =>
@@ -449,11 +449,11 @@ test.describe('EZD-210b drawing tools', () => {
     await moveTo(page, 0, 60);
     await clickAt(page, 0, 60);
     await expect.poll(async () => roomsIn(await objects(page)).length).toBe(1);
-    expect(label(roomsIn(await objects(page))[0]!)).toBe('ROOM 1 · 120 SF');
+    expect(label(roomsIn(await objects(page))[0]!)).toBe('ROOM 1 · 120.0 SF');
     await expect(id(page, 'gap-box')).toHaveCount(0);
     // EZD-216: the room's auto dimensions are drawn too; with the Dimensions eye off the label's glyphs are counted.
     await id(page, 'layer-eye-dimensions').click();
-    await expect.poll(() => glyphs(page)).toBe(11);
+    await expect.poll(() => glyphs(page)).toBe(13);
   });
 
   test('EZD-210b B8 keeping the room out of square saves who kept it, and the box stays gone after a reload', async ({
@@ -474,7 +474,7 @@ test.describe('EZD-210b drawing tools', () => {
       expect(rooms).toHaveLength(1);
       const o = rooms[0]!.data.closureOverride as { who: string };
       expect(o.who).toBe(user.appUserId);
-      expect(label(rooms[0]!)).toBe('ROOM 1 · 120 SF');
+      expect(label(rooms[0]!)).toBe('ROOM 1 · 120.0 SF');
       await expect(id(page, 'gap-box')).toHaveCount(0);
     };
     await check();

@@ -5,6 +5,9 @@
 // EZD-630 (vault/build/assumptions/EZD-630.md Settled "Which circuit an appliance or HVAC unit is on"): an electric
 // point may name the circuit it is on and its protection, as EZD-601 gave devices; the appliance it serves is on that
 // circuit. Both optional and only on an electric point, so every stored object stays valid and the version stays.
+// EZD-3034 (2.5D build spec "Model data > Device and fixture" sourceCabinetId "Set when an appliance or cabinet creates
+// the item"): the appliance whose placing created the point; absent or null reads as made by hand. Optional on every
+// kind, so the version stays.
 import * as z from 'zod/mini';
 import { levelSchema, objectStatusSchema, pointSchema } from './common';
 import { circuitProtectionSchema } from './electrical';
@@ -25,6 +28,7 @@ export const utilityPointDataSchema = z
       servesObjectId: z.nullable(z.uuid()),
       circuit: z.optional(z.nullable(z.uuid())),
       protection: z.optional(z.nullable(circuitProtectionSchema)),
+      sourceCabinetId: z.optional(z.nullable(z.uuid())),
     }),
   })
   .check(

@@ -11,7 +11,7 @@ import {
   interiorPoint,
   measureTextPt,
   parseStoredObject,
-  roomLabelText,
+  roomAreaLabelText,
   ROOM_LABEL_LETTER_SPACING_EM,
   doorSymbol,
   endDragLength,
@@ -139,7 +139,7 @@ export function roomLabelBoxes(
     if (boundary.length < 3) continue;
     let text: string;
     try {
-      text = roomLabelText(r.object.data.attributes.name, boundary);
+      text = roomAreaLabelText(r.object.data.attributes.name, boundary);
     } catch {
       continue;
     }

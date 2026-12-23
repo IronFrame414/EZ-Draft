@@ -166,7 +166,7 @@ test.describe('EZD-218 left panel: Layers and Rooms', () => {
 
     const { room, walls } = await seedRoom(page);
     await saved(page);
-    await expect(id(page, 'room-row')).toHaveText(['Kitchen120 sf']);
+    await expect(id(page, 'room-row')).toHaveText(['Kitchen120.0 sf']);
 
     // AC-5: a click inside the room away from its walls selects the room; within 10 px a wall still wins.
     await clickAt(page, INSIDE);
@@ -270,14 +270,14 @@ test.describe('EZD-218 left panel: Layers and Rooms', () => {
 
     await id(page, 'left-panel-tab-rooms').click();
     await expect(id(page, 'room-fields')).toHaveAttribute('data-room-id', room);
-    await expect(id(page, 'room-area')).toHaveText('120 sf');
+    await expect(id(page, 'room-area')).toHaveText('120.0 sf');
     await id(page, 'room-type').selectOption('bath');
     await id(page, 'room-ceiling-type').selectOption('tray');
     await id(page, 'room-floor-finish').fill('Porcelain tile');
     await id(page, 'room-floor-finish').press('Enter');
     await id(page, 'room-name').fill('Hall bath');
     await id(page, 'room-name').press('Enter');
-    await expect(id(page, 'room-row')).toHaveText(['Hall bath120 sf']);
+    await expect(id(page, 'room-row')).toHaveText(['Hall bath120.0 sf']);
     await saved(page);
 
     await page.reload();
