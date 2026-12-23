@@ -53,6 +53,7 @@ import { fireplaceItems, type FireplaceObject } from '../fireplaces/fireplace-sy
 import { blockingOutline, type BlockingObject } from '../fixtures/blocking';
 import { wallFaceOffsets } from '../walls/wall';
 import { engineerRequired } from '../rules/bearing';
+import { cornerConflicts } from '../cabinets/zones';
 import { formatRoomLabel, interiorPoint, roomAreaSqFt } from '../rooms/area';
 import type { RoomObject } from '../rooms/sync';
 import { hatchSegments } from './hatch';
@@ -584,4 +585,40 @@ export function engineerMark(c: Point): [Point, Point, Point] {
     { x: c.x + half, y: c.y - h / 3 },
     { x: c.x, y: c.y + (2 * h) / 3 },
   ];
+}
+
+// EZD-3021 (2.5D build spec "Cabinet placement on a wall", last bullet; AC-EZD-3021-3; vault/build/assumptions/
+// EZD-3021.md): the working plan's flag for corner conflicts (cabinets/zones.ts cornerConflicts), drawn as the plan's
+// other warnings are: the engineer note's triangle (engineerMark), 'cut', on the `flagged` layer, centred on the corner.
+// One marker per corner however many pairs meet there. Its objectId is CORNER_CONFLICT_MARKER_PREFIX and the pairs'
+// ids, so it is no model object: no tool selects or edits it, and a sheet (which reads layers from objects) never
+// receives it, as only the working plan's list adds it (app/src/editor/plan/batches.ts).
+export const CORNER_CONFLICT_MARKER_PREFIX = 'corner-conflict:';
+
+export function cornerConflictMarkerItems(
+  objects: readonly ModelObject[],
+  level: string,
+): DrawingItem[] {
+  const byCorner = new Map<string, { corner: Point; ids: string[] }>();
+  for (const c of cornerConflicts(objects, level)) {
+    const k = `${c.corner.x},${c.corner.y}`;
+    const entry = byCorner.get(k);
+    if (entry === undefined) byCorner.set(k, { corner: c.corner, ids: [c.a, c.b] });
+    else entry.ids.push(c.a, c.b);
+  }
+  const items: DrawingItem[] = [];
+  for (const { corner, ids } of byCorner.values()) {
+    const objectId = `${CORNER_CONFLICT_MARKER_PREFIX}${[...new Set(ids)].join(',')}`;
+    const t = engineerMark(corner);
+    for (let i = 0; i < 3; i++)
+      items.push({
+        layer: 'flagged',
+        objectId,
+        kind: 'line',
+        role: 'cut',
+        from: t[i]!,
+        to: t[(i + 1) % 3]!,
+      });
+  }
+  return items;
 }

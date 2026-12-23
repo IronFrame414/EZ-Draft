@@ -108,6 +108,11 @@ export const PRIVATE_EXECUTE: Record<ApiRole, readonly PrivateExecuteEntry[]> = 
         'Called by the <table>_api_gate restrictive policies as the querying user (EZD-190; Q-0330).',
     },
     {
+      fn: 'private.selection_image_upload_allowed(text, text)',
+      reason:
+        'Called by the media selection image insert policy as the uploading member: company, the server upload only, own Edit catalog switch for the company folder, Edit model and the project in scope for a project folder (EZD-3131).',
+    },
+    {
       fn: 'private.selections_pdf_has_allowance_summary(text)',
       reason:
         'Called by the exports selections select policy as the signing member, to ask for See sell prices (EZD-2147).',

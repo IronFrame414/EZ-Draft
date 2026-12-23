@@ -121,6 +121,7 @@ export const es = {
   'error.request_pending': 'Ya pediste editar este proyecto.',
   // EZD-1409
   'error.task_not_found': 'Esa tarea no está disponible.',
+  'error.selection_not_found': 'Esa selección no está disponible.',
   'error.request_not_found': 'Esa solicitud ya no está abierta.',
   'error.request_not_pending': 'Esa solicitud ya no está abierta.',
   'error.notification_not_found': 'Esa notificación ya no existe.',

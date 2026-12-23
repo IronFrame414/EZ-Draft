@@ -1084,7 +1084,12 @@
     "EZD-3062",
     "EZD-3023",
     "EZD-3123",
-    "EZD-3098"
+    "EZD-3098",
+    "EZD-3124",
+    "EZD-3118",
+    "EZD-3064",
+    "EZD-3021",
+    "EZD-3131"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7151,6 +7156,46 @@
       "kind": "ticket",
       "lane": 3,
       "group": "EZD-3023"
+    },
+    {
+      "id": "EZD-3124",
+      "title": "Selection types: color, product image, tile or plank, stone or slab",
+      "commit": "519440b18",
+      "ts": "2026-12-23T08:45:03Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-3118",
+      "title": "Check for receptacles outside the over-counter rule",
+      "commit": "4b298b1ea",
+      "ts": "2026-12-23T09:43:58Z",
+      "kind": "ticket",
+      "lane": 4
+    },
+    {
+      "id": "EZD-3064",
+      "title": "Cabinet inspector: height label, custom height, position, rotate",
+      "commit": "abe7b9db0",
+      "ts": "2026-12-23T10:18:34Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-3021",
+      "title": "Corner conflicts between runs on two walls are flagged",
+      "commit": "ed25de229",
+      "ts": "2026-12-23T10:48:43Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3131",
+      "title": "Company selections catalog reused across projects",
+      "commit": "a666ef239",
+      "ts": "2026-12-23T11:31:38Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -8303,21 +8348,51 @@
     }
   },
   "running": {
-    "EZD-3124": {
-      "lane": 2,
-      "title": "Selection types: color, product image, tile or plank, stone or slab",
-      "started": "2026-12-23T06:31:15Z",
-      "develop": "95c80be4c",
+    "EZD-3071": {
+      "lane": 3,
+      "title": "3D: place a device on a wall face and drag it",
+      "started": "2026-12-23T10:18:42Z",
+      "develop": "1628fb848",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 46491,
+          "pgid": 90586,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 3089,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3026": {
+      "lane": 1,
+      "title": "Room area to one decimal, room lines close a room, demo walls count toward the loop",
+      "started": "2026-12-23T10:48:51Z",
+      "develop": "ed25de229",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 28791,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-2219": {
+      "lane": 4,
+      "title": "Fix: the iPad offline icon browser test fails now and then and broke a three-ticket merge group",
+      "started": "2026-12-23T10:52:14Z",
+      "develop": "ed25de229",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 33658,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-23T03:30:06Z",
+  "advisories_checked_at": "2026-12-23T09:43:58Z",
   "hold": {},
   "perf_trend_at": "2026-12-23T00:47:03Z",
   "set_aside_history": [

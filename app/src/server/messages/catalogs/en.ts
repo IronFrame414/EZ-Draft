@@ -122,6 +122,7 @@ export const en = {
   'error.request_pending': 'You already asked to edit this project.',
   // EZD-1409: Edit text of a task that is gone.
   'error.task_not_found': "That task isn't available.",
+  'error.selection_not_found': "That selection isn't available.",
   'error.request_not_found': "That request isn't open any more.",
   'error.request_not_pending': "That request isn't open any more.",
   'error.notification_not_found': 'That notification no longer exists.',
@@ -1525,6 +1526,8 @@ export const en = {
   'office.plan.zoom_out': 'Zoom out',
   'office.plan.fit': 'Fit to screen',
   'office.plan.empty_hint': 'Draw walls with Wall (W) or Room rectangle (R).',
+  // EZD-3021: the corner conflict marker's hover text (vault/build/assumptions/EZD-3021.md, wording for Josh).
+  'office.plan.corner_conflict': 'Cabinets on these two walls overlap at the corner',
   // EZD-6001 (vault/plans/EZD-6001.md section 6; Q-0666): the floor switcher in the status bar.
   'office.floors.label': 'Floor',
   'office.floors.default_name': 'Floor {n}',
@@ -6034,6 +6037,26 @@ export const en = {
   'office.inspector.ev_charger.holster_height': 'Holster height',
   'office.inspector.ev_charger.amps_refused': 'Type a number of amps above 0',
   'office.inspector.ev_charger.edit_failed': 'The EV charger could not be changed',
+  // EZD-3064: the Plan inspector's cabinet fields (2.5D build spec "Inspector fields" Cabinet row; behavior test 2
+  // "Custom height"; vault/build/assumptions/EZD-3064.md wording rows).
+  'office.inspector.cabinet.type': 'Type',
+  'office.inspector.cabinet.group.base': 'Base',
+  'office.inspector.cabinet.group.wall': 'Wall',
+  'office.inspector.cabinet.group.tall': 'Tall',
+  'office.inspector.cabinet.group.appliance': 'Appliance',
+  'office.inspector.cabinet.width': 'Width',
+  'office.inspector.cabinet.depth': 'Depth',
+  'office.inspector.cabinet.height_wall': "Height (wall's)",
+  'office.inspector.cabinet.height_island': "Height (island's)",
+  'office.inspector.cabinet.height_peninsula': "Height (peninsula's)",
+  'office.inspector.cabinet.height_cabinet': "Height (this cabinet's)",
+  'office.inspector.cabinet.top_wall': "Top (wall's)",
+  'office.inspector.cabinet.top_cabinet': "Top (this cabinet's)",
+  'office.inspector.cabinet.custom_height': 'Custom height',
+  'office.inspector.cabinet.position_x': 'Position X',
+  'office.inspector.cabinet.position_y': 'Position Y',
+  'office.inspector.cabinet.rotate': 'Rotate',
+  'office.inspector.cabinet.edit_failed': 'The cabinet could not be changed',
   'office.device.height_note.show': 'Show on plan',
   'office.device.height_note.label': 'Label',
   'office.device.height_note.height': 'Height',

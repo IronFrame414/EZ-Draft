@@ -3,6 +3,7 @@
 // R-054): the plan's one <canvas> behind the frame and the input surface in the canvas region. Each renders once;
 // sizes and pointers go to the controller without React state.
 import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { useT } from '../../lib/messages';
 import type { PlanController } from './controller';
 import styles from './PlanCanvas.module.css';
 
@@ -52,8 +53,31 @@ export function PlanCanvas({
   );
 }
 
+// EZD-3021 (AC-EZD-3021-3): while the pointer is over a corner conflict marker the surface carries its hover text as
+// the element's title (the browser's tooltip); elsewhere it has none. Written straight to the element, no React state.
+export function bindCornerConflictTitle(
+  handle: PlanController['handle'],
+  el: { title: string },
+  text: string,
+): () => void {
+  const at = handle.cornerConflictAt;
+  if (at === undefined) return () => {};
+  return handle.onCursorChange((model) => {
+    const next = model !== null && at.call(handle, model) ? text : '';
+    if (el.title !== next) el.title = next;
+  });
+}
+
 export function PlanInputSurface({ controller }: { controller: PlanController }): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
+  const t = useT();
+  const conflictText = t('office.plan.corner_conflict');
+
+  useEffect(() => {
+    const div = ref.current;
+    if (div === null) return;
+    return bindCornerConflictTitle(controller.handle, div, conflictText);
+  }, [controller, conflictText]);
 
   useEffect(() => {
     const div = ref.current;

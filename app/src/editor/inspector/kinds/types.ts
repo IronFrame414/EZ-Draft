@@ -45,6 +45,8 @@ export type InspectorKindContext = {
   readonly shownSurface: string;
   /** The key the wall, opening or bulk content is remounted by (the selection's ids). */
   readonly idsKey: string;
+  /** EZD-3064: the project's island_base_height, for an island cabinet's height; absent reads the spec's 34 1/2". */
+  readonly islandBaseHeight?: number;
 };
 
 export type InspectorKind = {

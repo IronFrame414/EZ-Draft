@@ -31,6 +31,7 @@ const ORDER_2_5 = [
   'valve', // EZD-662: one valve, regulator or backflow device alone (kinds/valve.tsx), after the fuel appliance
   'duct_run', // EZD-2114: one duct run alone (kinds/duct-run.tsx), after the valve
   'device',
+  'cabinet', // EZD-3064: one cabinet box alone (kinds/cabinet.tsx), after the device
   'engineer_note',
   'garage_door', // EZD-650: one garage door alone (kinds/garage-door.tsx), its opening view and its Code fields
   'wall_opening_bulk',

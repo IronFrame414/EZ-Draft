@@ -65,6 +65,7 @@ import {
 import { layoutText } from './glyph-atlas';
 import {
   HOVER_CAPTURE_PX,
+  cornerConflictMarkerAt,
   createHoverIndex,
   objectGeometry,
   pickWall,
@@ -194,6 +195,9 @@ export type PlanCanvasHandle = {
   // them. Optional so stand-in handles need not have them.
   drawnBounds?(id: string): Bounds | null;
   onDrawn?(listener: () => void): () => void;
+  // EZD-3021: whether a corner conflict marker is under a model point (hover.ts cornerConflictMarkerAt), for its hover
+  // text. Optional so stand-in handles need not have it.
+  cornerConflictAt?(model: Point): boolean;
 };
 
 export type PlanController = {
@@ -862,6 +866,9 @@ export function createPlanController(
       if (ppi === view.ppi) return;
       const next = aboutCentre(ppi);
       if (next !== null) setView(next);
+    },
+    cornerConflictAt(model) {
+      return cornerConflictMarkerAt(list, model, tolerance()) !== null;
     },
     onCursorChange(fn) {
       const entry = { fn };

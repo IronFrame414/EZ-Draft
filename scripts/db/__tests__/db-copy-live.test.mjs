@@ -28,14 +28,16 @@ const LANE_ID = laneProjectId(BASE_ID, LANE);
 const docker = dockerRunner();
 let workdir = '';
 
-// The checkout's config with this test's project id and ports: 543xx -> 263xx (+ 100 x lane), others + 1000 + 100 x lane.
+// The checkout's config with this test's project id and ports: 543xx -> 273xx (+ 100 x lane), others + 1000 + 100 x lane.
+// Not 263xx: those are the migration check's scratch stack (scripts/release/scratch, 26320-26329 + 100 x lane), which
+// scratch-check-local.test.mjs starts in the same scripts run (EZD-3124).
 function privateConfig(toml) {
   return toml.split('\n').map((line) => {
     if (/^project_id\s*=/.test(line)) return `project_id = "${LANE_ID}"`;
     const p = /^(\s*)([a-z_]*port)(\s*=\s*)(\d+)\s*$/.exec(line);
     if (!p) return line;
     const n = Number(p[4]);
-    return `${p[1]}${p[2]}${p[3]}${(n >= 54000 ? n - 28000 : n + 1000) + 100 * LANE}`;
+    return `${p[1]}${p[2]}${p[3]}${(n >= 54000 ? n - 27000 : n + 1000) + 100 * LANE}`;
   }).join('\n');
 }
 
