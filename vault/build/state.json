@@ -1081,7 +1081,10 @@
     "EZD-3122",
     "EZD-2218",
     "EZD-3097",
-    "EZD-3062"
+    "EZD-3062",
+    "EZD-3023",
+    "EZD-3123",
+    "EZD-3098"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7121,11 +7124,38 @@
       "ts": "2026-12-23T06:31:07Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3023",
+      "title": "Over-counter receptacle rule at placement",
+      "commit": "7a00cd9fd",
+      "ts": "2026-12-23T07:01:21Z",
+      "kind": "ticket",
+      "lane": 1,
+      "group": "EZD-3023"
+    },
+    {
+      "id": "EZD-3123",
+      "title": "Wall face zones by area: backsplash and shower tile, following the model",
+      "commit": "5e60772ad",
+      "ts": "2026-12-23T07:01:26Z",
+      "kind": "ticket",
+      "lane": 4,
+      "group": "EZD-3023"
+    },
+    {
+      "id": "EZD-3098",
+      "title": "Floor area, and flooring less cabinet footprints",
+      "commit": "60aee403d",
+      "ts": "2026-12-23T07:01:30Z",
+      "kind": "ticket",
+      "lane": 3,
+      "group": "EZD-3023"
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8273,58 +8303,6 @@
     }
   },
   "running": {
-    "EZD-3023": {
-      "lane": 1,
-      "title": "Over-counter receptacle rule at placement",
-      "started": "2026-12-23T04:09:03Z",
-      "develop": "ac7dac222",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 81249,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 10271,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
-    "EZD-3098": {
-      "lane": 3,
-      "title": "Floor area, and flooring less cabinet footprints",
-      "started": "2026-12-23T04:09:03Z",
-      "develop": "ac7dac222",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 81253,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 42225,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
-    "EZD-3123": {
-      "lane": 4,
-      "title": "Wall face zones by area: backsplash and shower tile, following the model",
-      "started": "2026-12-23T04:09:04Z",
-      "develop": "ac7dac222",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 81255,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 40767,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3124": {
       "lane": 2,
       "title": "Selection types: color, product image, tile or plank, stone or slab",
@@ -8752,33 +8730,5 @@
   ],
   "backups_checked_at": "2026-12-22T23:02:43Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-3023",
-    "since": "2026-12-23T06:31:07Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-3062 merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3062",
-        "ts": "2026-12-23T06:31:12Z"
-      },
-      {
-        "msg": "docs(build): assumptions index after EZD-3062",
-        "files": [
-          "vault/build/assumptions.md",
-          "vault/build/wording-for-josh.md"
-        ],
-        "owner": "EZD-3062",
-        "ts": "2026-12-23T06:31:12Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
