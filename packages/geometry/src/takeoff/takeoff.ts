@@ -15,6 +15,8 @@
 // face, so a wall split into a demo and a kept part counts only the kept part; a wall between two rooms gives one face
 // to each). Paint walls now deducts every opening, whatever its size (the 20 SF rule is removed).
 import { cabinetRunRowPlaces, cabinetRunViewsByLevel } from '../cabinets/run-view';
+import { cabinetsOnWall } from '../cabinets/hosting';
+import { zoneSpans } from '../cabinets/zones';
 import { NICHE_DEPTH_IN, frameToWorld, showerFrame, showerSide } from '../fixtures/tile-shower';
 import { outlineAreaSqIn, pointInRing } from '../rooms/area';
 import { cabinetFloorFootprints } from './floor-footprints';
@@ -193,7 +195,15 @@ function roomEdges(room: Room, walls: readonly Wall[], openings: readonly Openin
 }
 
 // EZD-3099: the part of a room outline edge that lies on one face of a non-demo wall, and the openings in that part.
-type FacePiece = { wall: Wall; length: number; openings: Opening[] };
+// EZD-3100: also the face it is on and the piece's span along that face line, in inches from the face line's start (as
+// a hosted cabinet's offset, walls/frame pointAtOffset).
+type FacePiece = {
+  wall: Wall;
+  side: Side;
+  length: number;
+  openings: Opening[];
+  span: readonly [number, number];
+};
 
 // For each outline edge and each wall on the room's level, the overlap of the edge with the wall face along it (both
 // face ends within ON_FACE_IN of the edge's line). An opening is in a piece when it is hosted on the wall and its
@@ -227,7 +237,23 @@ function roomFacePieces(
             h !== null && same(h, wall.id) && r !== null && r.t > lo && r.t < hi && r.off <= reach
           );
         });
-        out.push({ wall, length: (hi - lo) * len, openings: on });
+        const s0 = lines[side].start;
+        const fl = Math.hypot(lines[side].end.x - s0.x, lines[side].end.y - s0.y);
+        const along = (t: number) =>
+          fl === 0
+            ? 0
+            : ((a.x + (b.x - a.x) * t - s0.x) * (lines[side].end.x - s0.x) +
+                (a.y + (b.y - a.y) * t - s0.y) * (lines[side].end.y - s0.y)) /
+              fl;
+        const u0 = along(lo);
+        const u1 = along(hi);
+        out.push({
+          wall,
+          side,
+          length: (hi - lo) * len,
+          openings: on,
+          span: [Math.min(u0, u1), Math.max(u0, u1)],
+        });
         break;
       }
     }
@@ -331,6 +357,8 @@ function line(
   waste: Waste,
   count: Count,
   sourceIds: Iterable<string>,
+  // EZD-3100: the lines of the 2.5D takeoff tickets round to the nearest 0.1 (roundTenth); the others up.
+  round: (x: number) => number = roundUpTenth,
 ): TakeoffLine {
   const pct = waste === null ? 0 : waste.pct;
   const withWaste = pct === null ? null : (amount * (100 + pct)) / 100;
@@ -340,9 +368,9 @@ function line(
     trade: TAKEOFF_TRADE[item],
     item,
     unit: item === 'base_trim' || item === 'casing' ? 'LF' : 'SF',
-    qty: roundUpTenth(amount),
+    qty: round(amount),
     waste,
-    total: withWaste === null ? null : roundUpTenth(withWaste),
+    total: withWaste === null ? null : round(withWaste),
     count:
       count === null
         ? null
@@ -398,19 +426,8 @@ export function roomFinishTakeoff(
       (o.data.attributes.kind === 'door' || o.data.attributes.kind === 'window'),
   );
   const rooms = objects.filter((o): o is Room => o.type === 'room' && notDemo(o));
-  // EZD-3026: a room line closes a room but is not a wall, so an outline edge along one takes no base trim.
-  const roomLines = objects.filter(
-    (o): o is Extract<ModelObject, { type: 'room_line' }> => o.type === 'room_line',
-  );
-  const alongRoomLine = (r: Room, e: RoomEdge) => {
-    if (e.face !== null) return false;
-    const mid = { x: (e.a.x + e.b.x) / 2, y: (e.a.y + e.b.y) / 2 };
-    return roomLines.some(
-      (l) =>
-        same(l.data.level, r.data.level) &&
-        onSegment(mid, l.data.geometry.start, l.data.geometry.end),
-    );
-  };
+  // EZD-3026: a room line closes a room but is not a wall face, so base trim (EZD-3100: read from wall faces only)
+  // takes nothing along one.
   const layouts = objects.filter((o): o is TileLayout => o.type === 'tile_layout' && counted(o));
   const showers = objects.filter((o): o is TileShower => o.type === 'tile_shower' && counted(o));
   const footprints = [
@@ -670,6 +687,8 @@ export function roomFinishTakeoff(
     per: settings.paintSqFtPerGallon / settings.paintCoats,
   };
   const trimWaste: Waste = { material: 'trim', pct: settings.waste.trim };
+  // EZD-3100: the cabinets the base trim reads; a Demo cabinet takes nothing off.
+  const standingCabinets = objects.filter((o) => !('status' in o.data) || o.data.status !== 'demo');
   for (const r of rooms) {
     const room = lineRoom(r);
     if (workIn.has(r)) {
@@ -714,19 +733,43 @@ export function roomFinishTakeoff(
           [r.id],
         ),
       );
-      // Base trim: the room perimeter less the widths of doors on it, x (1 + trim waste).
+      // EZD-3100: base trim, the inside lengths of the room's non-demo wall faces, less the width of every non-demo door
+      // and cased opening on them (a window takes nothing off), less the length of each face covered by the floor zone
+      // of non-demo cabinets hosted on it (base, tall and appliance-space boxes, EZD-3019 zoneSpans; island and
+      // peninsula boxes stand on their run and wall cabinets are in the upper zone, so neither takes anything off),
+      // x (1 + trim waste). To the nearest 0.1 LF.
       const base = new Map<null, Acc>();
       addTo(base, null, 0, [r.id]);
-      for (const e of edges(r)) {
-        if (alongRoomLine(r, e)) continue;
-        addTo(base, null, e.length, []);
-        for (const o of e.openings) {
-          if (o.data.attributes.kind === 'door')
+      for (const piece of roomFacePieces(r, walls, wallOpenings)) {
+        addTo(base, null, piece.length, [piece.wall.id]);
+        for (const o of piece.openings) {
+          if (o.data.attributes.kind === 'door' || o.data.attributes.kind === 'cased_opening')
             addTo(base, null, -o.data.attributes.width, [o.id]);
+        }
+        const [from, to] = piece.span;
+        const cover = (s0: number, e0: number) => Math.min(to, e0) - Math.max(from, s0);
+        for (const [s0, e0] of zoneSpans(standingCabinets, piece.wall.id, piece.side, 'floor')) {
+          if (cover(s0, e0) > 0) addTo(base, null, -cover(s0, e0), []);
+        }
+        for (const c of cabinetsOnWall(standingCabinets, piece.wall.id, piece.side)) {
+          const w = c.cabinet.data.attributes.width;
+          if (c.group !== 'wall' && cover(c.offset, c.offset + w) > 0)
+            addTo(base, null, 0, [c.cabinet.id]);
         }
       }
       const b = base.get(null)!;
-      push(r, line(room, 'base_trim', Math.max(0, b.amount) / IN_PER_FT, trimWaste, null, b.ids));
+      push(
+        r,
+        line(
+          room,
+          'base_trim',
+          Math.max(0, b.amount) / IN_PER_FT,
+          trimWaste,
+          null,
+          b.ids,
+          roundTenth,
+        ),
+      );
     }
     const c = casing.get(r);
     if (c !== undefined) push(r, line(room, 'casing', c.amount / IN_PER_FT, null, null, c.ids));

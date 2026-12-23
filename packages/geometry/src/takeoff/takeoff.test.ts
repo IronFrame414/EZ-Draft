@@ -114,7 +114,8 @@ describe('EZD-1611a room-finish takeoff', () => {
       total: null,
       count: { value: null },
     });
-    expect(pick(lines, KITCHEN, 'base_trim')[0]).toMatchObject({ qty: 41, total: null });
+    // EZD-3100: 528 - 36 door - 72 of base boxes = 420" = 35 LF.
+    expect(pick(lines, KITCHEN, 'base_trim')[0]).toMatchObject({ qty: 35, total: null });
     // Casing uses no waste.
     expect(pick(lines, BATH, 'casing')[0]).toMatchObject({ qty: 32.7, waste: null, total: 32.7 });
     // Tile waste set but the herringbone adjustment not: the bath floor has no total.
@@ -152,7 +153,8 @@ describe('EZD-1611a room-finish takeoff', () => {
     const existing = parsed().map((o) => withStatus(o, 'existing'));
     expect(roomFinishTakeoff(existing, settings, { scope: 'new' })).toEqual([]);
     // A New window in the kitchen: casing 2 x 48 + 36 = 132" = 11 LF, one side; the demolished door is not
-    // deducted from paint or base: 528 x 96 = 352 SF less the window 36 x 48 = 12 SF (EZD-3099) = 340 SF; base 44 LF.
+    // deducted from paint or base: 528 x 96 = 352 SF less the window 36 x 48 = 12 SF (EZD-3099) = 340 SF; base
+    // 528 less the two Existing 36" base boxes on the north wall (EZD-3100) = 456" = 38 LF.
     const lines = roomFinishTakeoff(
       existing.map((o) =>
         o.id === uid(0x21) ? withStatus(o, 'new') : o.id === uid(0x22) ? withStatus(o, 'demo') : o,
@@ -161,7 +163,7 @@ describe('EZD-1611a room-finish takeoff', () => {
     );
     expect(pick(lines, KITCHEN, 'casing')[0]).toMatchObject({ qty: 11, sourceIds: [uid(0x21)] });
     expect(pick(lines, KITCHEN, 'paint_walls')[0]).toMatchObject({ qty: 340 });
-    expect(pick(lines, KITCHEN, 'base_trim')[0]).toMatchObject({ qty: 44 });
+    expect(pick(lines, KITCHEN, 'base_trim')[0]).toMatchObject({ qty: 38 });
     expect(pick(lines, KITCHEN, 'floor_tile')).toEqual([]);
     expect(pick(lines, BATH, 'paint_walls')).toEqual([]);
   });

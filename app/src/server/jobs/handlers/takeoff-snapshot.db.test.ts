@@ -43,12 +43,14 @@ const expectedLines = (read('act.expected.json') as { lines: unknown[] }).lines;
 // Storage grid count too. Worked by hand from act.md's model (rooms with no walls or openings): each room gives
 // drywall (its ceiling), paint walls (0 SF, no wall faces), paint ceiling and base trim, 12 lines; Office and Hall keep
 // act.md's 11 ACT lines; Storage's 2 x 4 grid adds 5 (tile, mains, 4 ft tees, wall angle, hanger wire): 28 lines.
-// Office 144 x 120 = 120.0 SF, perimeter 528" = 44.0 LF; Hall 120 x 72 = 60.0 SF, 384" = 32.0 LF; Storage 96 x 96 =
-// 64.0 SF, 384" = 32.0 LF. Storage ACT: mains ceil(96 / 48) = 2, each 96": 192" = 16.0 LF, ceil(192 / 144) = 2 pieces;
+// Office 144 x 120 = 120.0 SF, perimeter 528" = 44.0 LF; Hall 120 x 72 = 60.0 SF, perimeter 384" = 32.0 LF; Storage
+// 96 x 96 = 64.0 SF, perimeter 384" = 32.0 LF (EZD-3100: base trim is 0 LF, no wall faces; the perimeters feed ACT). Storage ACT: mains ceil(96 / 48) = 2, each 96": 192" = 16.0 LF, ceil(192 / 144) = 2 pieces;
 // wall angle 32.0 LF, ceil(384 / 144) = 3 pieces; hanger wire 2 x ceil(96 / 48) = 4.
 // EZD-3098: each room also gives floor area and flooring (no cabinets, so both its floor SF): 28 + 3 x 2 = 34 lines.
 // EZD-3099: each room also gives gross wall area, openings and net drywall and paint, all 0 SF (no wall faces):
 // 34 + 3 x 3 = 43 lines.
+// EZD-3100: base trim is read from wall faces only (inside lengths of the room's non-demo wall faces), so a room with no
+// walls has 0 LF of base trim (the line stays, at 0).
 const ALL_LINES = 43;
 const uidOf = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
 function expectAllWork(lines: unknown[], actLines: unknown[]): void {
@@ -58,15 +60,15 @@ function expectAllWork(lines: unknown[], actLines: unknown[]): void {
     (lines as { roomId: string | null; item: string; qty: number }[])
       .filter((l) => l.roomId === uidOf(room) && l.item === item)
       .map((l) => l.qty);
-  for (const [room, sf, lf] of [
-    [0x31, 120, 44],
-    [0x32, 60, 32],
-    [0x33, 64, 32],
+  for (const [room, sf] of [
+    [0x31, 120],
+    [0x32, 60],
+    [0x33, 64],
   ] as const) {
     expect(qty(room, 'drywall')).toEqual([sf]);
     expect(qty(room, 'paint_walls')).toEqual([0]);
     expect(qty(room, 'paint_ceiling')).toEqual([sf]);
-    expect(qty(room, 'base_trim')).toEqual([lf]);
+    expect(qty(room, 'base_trim')).toEqual([0]);
     expect(qty(room, 'floor_area')).toEqual([sf]);
     expect(qty(room, 'flooring')).toEqual([sf]);
     expect(qty(room, 'wall_gross')).toEqual([0]);
