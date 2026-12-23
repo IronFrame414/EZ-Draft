@@ -110,7 +110,7 @@ describe('EZD-1611a room-finish takeoff', () => {
       count: { value: null },
     });
     expect(pick(lines, KITCHEN, 'paint_walls')[0]).toMatchObject({
-      qty: 331,
+      qty: 319,
       total: null,
       count: { value: null },
     });
@@ -152,7 +152,7 @@ describe('EZD-1611a room-finish takeoff', () => {
     const existing = parsed().map((o) => withStatus(o, 'existing'));
     expect(roomFinishTakeoff(existing, settings, { scope: 'new' })).toEqual([]);
     // A New window in the kitchen: casing 2 x 48 + 36 = 132" = 11 LF, one side; the demolished door is not
-    // deducted from paint or base: 528 x 96 = 352 SF; base 44 LF.
+    // deducted from paint or base: 528 x 96 = 352 SF less the window 36 x 48 = 12 SF (EZD-3099) = 340 SF; base 44 LF.
     const lines = roomFinishTakeoff(
       existing.map((o) =>
         o.id === uid(0x21) ? withStatus(o, 'new') : o.id === uid(0x22) ? withStatus(o, 'demo') : o,
@@ -160,7 +160,7 @@ describe('EZD-1611a room-finish takeoff', () => {
       settings, { scope: 'new' },
     );
     expect(pick(lines, KITCHEN, 'casing')[0]).toMatchObject({ qty: 11, sourceIds: [uid(0x21)] });
-    expect(pick(lines, KITCHEN, 'paint_walls')[0]).toMatchObject({ qty: 352 });
+    expect(pick(lines, KITCHEN, 'paint_walls')[0]).toMatchObject({ qty: 340 });
     expect(pick(lines, KITCHEN, 'base_trim')[0]).toMatchObject({ qty: 44 });
     expect(pick(lines, KITCHEN, 'floor_tile')).toEqual([]);
     expect(pick(lines, BATH, 'paint_walls')).toEqual([]);
@@ -185,12 +185,12 @@ describe('EZD-1611a room-finish takeoff', () => {
       ridge: null,
     };
     const lowered = { ...k, data: { ...k.data, attributes: { ...k.data.attributes, ceiling } } };
-    // The south wall, 144" long, 6" lower: 331 - 144 x 6 / 144 = 325 SF.
+    // The south wall, 144" long, 6" lower: 319 - 144 x 6 / 144 = 313 SF (EZD-3099: 319, every opening deducted).
     const lines = roomFinishTakeoff(
       parsed().map((o) => (o.id === k.id ? lowered : o)),
       settings, { scope: 'new' },
     );
-    expect(pick(lines, KITCHEN, 'paint_walls')[0]).toMatchObject({ qty: 325 });
+    expect(pick(lines, KITCHEN, 'paint_walls')[0]).toMatchObject({ qty: 313 });
   });
 
   it('a wall tile face loses the part of an opening below its set height', () => {

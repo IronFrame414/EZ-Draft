@@ -111,7 +111,10 @@ async function expectAllTouchTargets(
       const targets = Array.from(rootEl.querySelectorAll(selector)).filter(visible);
       const chosen = new Set<Element>();
       for (const t of targets) {
-        let region: Element = t.parentElement ?? rootEl;
+        // EZD-3099: a control whose container is already taller than a region (a table row in a long table body)
+        // is a region by itself, so it is scrolled into view and measured whole, not clipped by its scroll view.
+        const parent = t.parentElement ?? rootEl;
+        let region: Element = parent.getBoundingClientRect().height > max ? t : parent;
         let up = region.parentElement;
         while (up && rootEl.contains(up) && up.getBoundingClientRect().height <= max) {
           region = up;
@@ -132,7 +135,7 @@ async function expectAllTouchTargets(
   for (let i = 0; i < regions; i++) {
     const region = page.locator(`[${REGION_ATTR}="${i}"]`);
     await region.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
-    checked += await expectTouchTargets(page, region);
+    checked += await expectTouchTargets(page, region, { includeRoot: true });
   }
   expect(checked, 'every control was checked').toBe(total);
   return checked;

@@ -7576,6 +7576,11 @@ export const en = {
   'office.takeoff.save_failed': "Couldn't save. Try again.",
   'office.takeoff.item.floor_area': 'Floor area',
   'office.takeoff.item.flooring': 'Flooring',
+  // EZD-3099 (2.5D build spec "Takeoff > Finish and fixture quantities" row names; wording for Josh,
+  // vault/build/assumptions/EZD-3099.md).
+  'office.takeoff.item.wall_gross': 'Wall area, gross',
+  'office.takeoff.item.openings': 'Openings',
+  'office.takeoff.item.wall_net': 'Drywall and paint, net',
   'office.takeoff.item.floor_tile': 'Floor tile',
   'office.takeoff.item.wall_tile': 'Wall tile',
   'office.takeoff.item.drywall': 'Drywall',
