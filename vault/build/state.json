@@ -1090,7 +1090,8 @@
     "EZD-3064",
     "EZD-3021",
     "EZD-3131",
-    "EZD-3026"
+    "EZD-3026",
+    "EZD-2219"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7205,11 +7206,19 @@
       "ts": "2026-12-23T13:30:09Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2219",
+      "title": "Fix: the iPad offline icon browser test fails now and then and broke a three-ticket merge group",
+      "commit": "7d5714f33",
+      "ts": "2026-12-23T14:05:21Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8381,32 +8390,6 @@
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
-    },
-    "EZD-2219": {
-      "lane": 4,
-      "title": "Fix: the iPad offline icon browser test fails now and then and broke a three-ticket merge group",
-      "started": "2026-12-23T10:52:14Z",
-      "develop": "ed25de229",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 33658,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 59043,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 65280,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 31842,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ],
-      "merge_turn_taken": true
     }
   },
   "advisories_checked_at": "2026-12-23T09:43:58Z",
@@ -8822,34 +8805,5 @@
   ],
   "backups_checked_at": "2026-12-22T23:02:43Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-2219",
-    "since": "2026-12-23T13:30:09Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-3026 merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3026",
-        "ts": "2026-12-23T13:30:18Z"
-      },
-      {
-        "msg": "docs(build): assumptions index after EZD-3026",
-        "files": [
-          "vault/build/assumptions/EZD-3026.md",
-          "vault/build/assumptions.md",
-          "vault/build/wording-for-josh.md"
-        ],
-        "owner": "EZD-3026",
-        "ts": "2026-12-23T13:30:18Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
