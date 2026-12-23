@@ -1,6 +1,8 @@
 // EZD-1611b (AC-EZD-1611b-1; 09i Takeoff rules; vault/build/assumptions/EZD-1611b.md): the fixture kitchen returns
 // the expected-quantity JSON for the countertop, cabinet, fixture, device and wire lines. Every expected number is
 // worked by hand (fixtures/counts.md and the comments here) from the formulas table, never from running this code.
+// EZD-3097 (AC-EZD-3097-3): every call here runs in the new-work scope ({ scope: 'new' }) and every expected number
+// is the one before EZD-3097, unchanged.
 import { describe, expect, it } from 'vitest';
 import {
   CURRENT_SCHEMA_VERSION,
@@ -60,7 +62,7 @@ describe('EZD-1611b countertop, cabinet, fixture, device and wire takeoff', () =
   });
 
   it('AC-EZD-1611b-1: returns the expected-quantity JSON for these lines of the fixture', () => {
-    expect(countTakeoff(parse(model.objects), settings)).toEqual(expected.lines);
+    expect(countTakeoff(parse(model.objects), settings, { scope: 'new' })).toEqual(expected.lines);
   });
 
   it('a fixture or device kind the takeoff does not list gives no line and no error', () => {
@@ -74,7 +76,7 @@ describe('EZD-1611b countertop, cabinet, fixture, device and wire takeoff', () =
         data: { ...o.data, attributes: { ...(o.data as { attributes: object }).attributes, kind } },
       }) as unknown as ModelObject;
     const more = [...objects, later(sink, 0x7f, 'trash_compactor'), later(light, 0x8f, 'central_vacuum')];
-    expect(countTakeoff(more, settings)).toEqual(expected.lines);
+    expect(countTakeoff(more, settings, { scope: 'new' })).toEqual(expected.lines);
   });
 
   it("an object goes to the room on its own floor, and its wire rise uses that floor's ceiling", () => {
@@ -131,7 +133,7 @@ describe('EZD-1611b countertop, cabinet, fixture, device and wire takeoff', () =
     });
     const kitchen = expected.lines.filter((l) => l.roomId !== null);
     const none = expected.lines.filter((l) => l.roomId === null);
-    expect(countTakeoff(stacked, settings)).toEqual([
+    expect(countTakeoff(stacked, settings, { scope: 'new' })).toEqual([
       ...kitchen,
       ea('fixtures', 'fixture', 'sink', 0x171),
       ea('electrical', 'device', 'receptacle_duplex', 0x181),
@@ -152,7 +154,7 @@ describe('EZD-1611b countertop, cabinet, fixture, device and wire takeoff', () =
   });
 
   it('a countertop waste or wire slack not entered keeps the quantity and gives no total', () => {
-    const lines = countTakeoff(parse(model.objects), { countertopWaste: null, wireSlack: null });
+    const lines = countTakeoff(parse(model.objects), { countertopWaste: null, wireSlack: null }, { scope: 'new' });
     const a = lines.find((l) => l.item === 'countertop' && l.key === 'A')!;
     expect(a.qty).toBe(17);
     expect(a.waste).toEqual({ material: 'countertop', pct: null });
@@ -233,7 +235,7 @@ describe('EZD-1611b countertop, cabinet, fixture, device and wire takeoff', () =
         },
       },
     ]);
-    const wire = countTakeoff(objects, { countertopWaste: null, wireSlack: 15 }).filter(
+    const wire = countTakeoff(objects, { countertopWaste: null, wireSlack: 15 }, { scope: 'new' }).filter(
       (l) => l.item === 'wire',
     );
     expect(wire).toEqual<TakeoffCountLine[]>([
@@ -276,7 +278,7 @@ describe('EZD-1611b countertop, cabinet, fixture, device and wire takeoff', () =
     });
     const finish = kbExpected.lines;
     const of = (room: number) => finish.filter((l) => l.roomId === uid(room));
-    expect(takeoff(parse(kbModel.objects), all)).toEqual([
+    expect(takeoff(parse(kbModel.objects), all, { scope: 'new' })).toEqual([
       ...of(0x31),
       box(0x31, 'Kitchen', 'B36', 0x41),
       box(0x31, 'Kitchen', 'SB36', 0x42),

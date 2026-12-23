@@ -159,4 +159,14 @@ describe('EZD-1701 editor rows wiring', () => {
     assert.equal(fillBenchmark('/projects/{project}', undefined), '/projects/{project}');
     assert.equal(fillBenchmark(undefined, BENCH), undefined);
   });
+
+  // EZD-2218: runCheck runs fillUrl(fillBenchmark(url)); a {benchmark} row with no benchmark project reaches fillUrl
+  // as null and must stay null (an error row), not throw.
+  test('fillUrl leaves a null url (a {benchmark} row with no benchmark project) null', async () => {
+    const { fillBenchmark, fillUrl } = await check();
+    assert.equal(fillUrl(null, undefined), null);
+    assert.equal(fillUrl(fillBenchmark('/projects/{benchmark}', undefined), undefined), null);
+    assert.equal(fillUrl(undefined, BENCH), undefined);
+    assert.equal(fillUrl('/projects/{project}', BENCH), `/projects/${BENCH}`);
+  });
 });

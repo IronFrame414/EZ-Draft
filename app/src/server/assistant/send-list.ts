@@ -85,6 +85,16 @@ export const SEND_CLASSIFICATION: Readonly<Record<string, 'send' | 'never'>> = {
   // EZD-3004: a wall's cabinet heights are for the cabinet model; the Assistant draws walls, openings and rooms only.
   'wall.attributes.cabinetHeights.base': 'never',
   'wall.attributes.cabinetHeights.wallTop': 'never',
+  // EZD-3122: a wall face's bands are for selections and takeoff; the Assistant draws walls, openings and rooms only.
+  'wall.attributes.faces.left[].id': 'never',
+  'wall.attributes.faces.left[].top': 'never',
+  'wall.attributes.faces.left[].selectionId': 'never',
+  'wall.attributes.faces.right[].id': 'never',
+  'wall.attributes.faces.right[].top': 'never',
+  'wall.attributes.faces.right[].selectionId': 'never',
+  // EZD-3123: a wall face's area zones (backsplash, shower tile area) are for selections and takeoff, as the bands.
+  'wall.attributes.faceAreas.left[]': 'never',
+  'wall.attributes.faceAreas.right[]': 'never',
   'room.attributes.floorFinishItemId': 'never',
   'room.attributes.ceilingFinishItemId': 'never',
   'opening.geometry.center.x': 'send',
@@ -142,6 +152,12 @@ export const SEND_CLASSIFICATION: Readonly<Record<string, 'send' | 'never'>> = {
   'room.attributes.framing.lines[].spacing': 'never',
   // EZD-665: not on the Q-0637 send list, as the room type (vault/build/assumptions/EZD-665.md).
   'room.attributes.sunroomCategory': 'never',
+  // EZD-3121: the room's material slot selections, never sent, as the catalog finish ids.
+  'room.attributes.materials.floor.selectionId': 'never',
+  'room.attributes.materials.ceiling.selectionId': 'never',
+  'room.attributes.materials.trim_base.selectionId': 'never',
+  'room.attributes.materials.trim_casing.selectionId': 'never',
+  'room.attributes.materials.trim_crown.selectionId': 'never',
   'room.closureOverride.who': 'never',
   'room.closureOverride.when': 'never',
   'room.closureOverride.gap.x': 'never',

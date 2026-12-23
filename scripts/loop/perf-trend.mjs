@@ -62,6 +62,26 @@ export function trendLines(results, budget = BUDGETS[EDITOR_BUDGET].value) {
   return lines;
 }
 
+/**
+ * EZD-2218: why this run left no history line of its own, naming the step that failed, or null when the last line is
+ * this run's. `code` is the perf check's exit code.
+ */
+export function noLineWhy(outDir, entry, startedMs, code) {
+  const measuring = `the measuring step (perf check, exit ${code})`;
+  if (!existsSync(path.join(outDir, 'history.jsonl'))) return `${measuring} stopped before it wrote any results`;
+  if (!entry) return `the write step left a last history line that is not readable`;
+  const at = Date.parse(entry.runAt);
+  if (!Number.isFinite(at)) return `the write step left a history line with no readable time (${String(entry.runAt).slice(0, 40)})`;
+  if (at < startedMs - 1000) return `${measuring} stopped before it wrote this run's history line (the last one is from ${entry.runAt})`;
+  return null;
+}
+
+/** EZD-2218: the first `SomethingError: ...` line of a run's output (an uncaught error's message), or ''. */
+export function errorLine(out) {
+  const l = String(out || '').split('\n').find((x) => /^\s*(?:Uncaught )?[A-Z][A-Za-z]*Error\b/.test(x));
+  return l ? l.trim().slice(0, 300) : '';
+}
+
 const tail = (out) => String(out || '').trim().split('\n').slice(-3).join(' | ').slice(0, 300);
 
 /**
@@ -99,10 +119,13 @@ export async function runPerfTrend({ root, env, git, run, log, lockBase = HEAVY_
     release(lock);
   }
   // Exit 0 pass, 1 a failed or errored row (results still written), 2 usage error (nothing written).
-  if (perf.code !== 0 && perf.code !== 1) return fail(`perf check ${perf.timedOut ? 'timed out' : `exited ${perf.code}`}: ${tail(perf.out)}`);
+  if (perf.code !== 0 && perf.code !== 1) return fail(`the measuring step: perf check ${perf.timedOut ? 'timed out' : `exited ${perf.code}`}: ${tail(perf.out)}`);
   const entry = lastHistory(outDir);
-  // A run that wrote nothing leaves an older line last; that one is not this run's.
-  if (!entry || !(Date.parse(entry.runAt) >= startedMs - 1000)) return fail('the perf check wrote no history line');
+  // A run that wrote nothing leaves an older line last; that one is not this run's. EZD-2218: the line names the step
+  // that failed. An uncaught error in the perf check also exits 1, the same code as a run with a failed row, so the
+  // measuring step's last output is quoted: it holds the error.
+  const why = noLineWhy(outDir, entry, startedMs, perf.code);
+  if (why) return fail(`${why}: ${errorLine(perf.out) || tail(perf.out) || 'no output'}`);
   const lines = trendLines(entry);
   for (const l of lines) log(l);
   return { ok: true, lines };

@@ -3792,6 +3792,8 @@ export const en = {
   'office.tool.window': 'Window',
   // EZD-650 (vault/build/assumptions/EZD-650.md Settled wording "Opening kind Garage door").
   'office.tool.garage_door': 'Garage door',
+  // EZD-3062: wording for Josh (vault/build/assumptions/EZD-3062.md).
+  'office.tool.cased_opening': 'Cased opening',
   // EZD-1708 (11 Accessibility "keyboard shortcuts for rail tools"): the sheet rail's Keynote tool's row in the key map
   // and Help, named as the sheet rail names it (office.sheets.tool.keynote).
   'office.tool.keynote': 'Keynote',
@@ -5955,6 +5957,8 @@ export const en = {
   'office.fixtures.detail.tubular': 'Tubular skylight',
   'office.ceiling.device.place_failed': 'The device could not be placed',
   'office.ceiling.device.chooser': 'Kind to place',
+  // EZD-3023 (2.5D build spec "UI requirements > Behavior": "Over the counter: set to 42" and changed to GFCI").
+  'office.ceiling.device.over_counter': 'Over the counter: set to {height}" and changed to GFCI',
   // EZD-512: the HVAC diffuser or return tool's third kind (wording for Josh, vault/build/assumptions/EZD-512.md).
   'office.fixtures.detail.exhaust_fan': 'Exhaust fan',
   'office.device.type.heading': 'Fixture type',
@@ -6734,6 +6738,8 @@ export const en = {
   'office.check.pill.not_run': 'Check not run',
   'office.check.pill.pass': 'Last check {time} · No warnings',
   'office.check.pill.warnings': { one: 'Last check {time} · {count} warning', other: 'Last check {time} · {count} warnings' },
+  // EZD-3116: a check marker's accessible name on Plan (the object as the results list names it).
+  'office.check.marker': { one: '{name}: {count} warning', other: '{name}: {count} warnings' },
   // EZD-716 (S13 Issue checklist; board S13Sheets inspector): the issue checklist rows.
   'office.issue_checklist.title': 'Issue checklist',
   'office.issue_checklist.summary': { one: 'Permit set · {count} sheet', other: 'Permit set · {count} sheets' },
@@ -7471,6 +7477,7 @@ export const en = {
   'office.takeoff.no_room': 'Not in a room',
   'office.takeoff.trades': 'Trades',
   'office.takeoff.all_trades': 'All',
+  'office.takeoff.trade.flooring': 'Flooring',
   'office.takeoff.trade.tile': 'Tile',
   'office.takeoff.trade.drywall': 'Drywall',
   'office.takeoff.trade.paint': 'Paint',
@@ -7492,6 +7499,9 @@ export const en = {
   'office.takeoff.group_by': 'Group by',
   'office.takeoff.group_room': 'Room',
   'office.takeoff.group_trade': 'Trade',
+  'office.takeoff.scope': 'Show',
+  'office.takeoff.scope_all': 'All work',
+  'office.takeoff.scope_new': 'New work only',
   'office.takeoff.col.item': 'Item',
   'office.takeoff.col.source': 'Source',
   'office.takeoff.col.qty': 'Qty',
@@ -7536,6 +7546,8 @@ export const en = {
   'office.takeoff.material.act': 'ACT',
   'office.takeoff.waste_note': 'Company defaults are set by the owner under Settings › Defaults. Project changes need Edit model and the edit lock.',
   'office.takeoff.save_failed': "Couldn't save. Try again.",
+  'office.takeoff.item.floor_area': 'Floor area',
+  'office.takeoff.item.flooring': 'Flooring',
   'office.takeoff.item.floor_tile': 'Floor tile',
   'office.takeoff.item.wall_tile': 'Wall tile',
   'office.takeoff.item.drywall': 'Drywall',

@@ -52,6 +52,7 @@ describe('EZD-222 rail keys', () => {
       ['text', 'T'],
       ['sketch', 'S'],
       ['revision-cloud', 'Q'],
+      ['cased-opening', 'Shift+O'], // EZD-3062 (vault/build/assumptions/EZD-3062.md)
       ['garage-door', 'Shift+D'], // EZD-1708: every rail tool has a default key (EZD-650 gave it none)
     ]);
   });
@@ -95,7 +96,9 @@ describe('EZD-222 Help', () => {
     // EZD-1003: and the four walk movement keys, 45 + 4.
     expect(rows).toContainEqual(['walk-forward', 'Walk forward', 'W']);
     // EZD-1708: 49 + Assistant, Garage door and Keynote. EZD-2146: + Viewport, Title block, Symbol key.
-    expect(rows).toHaveLength(55);
+    // EZD-3062: + Cased opening.
+    expect(rows).toContainEqual(['cased-opening', 'Cased opening', 'Shift+O']);
+    expect(rows).toHaveLength(56);
   });
 });
 
@@ -129,8 +132,8 @@ describe('EZD-230 full rail', () => {
     const ids = shown(html);
     expect(ids).toContain('ceiling');
     // Assistant is not in the 04 table and has no default key (vault/build/assumptions.md EZD-230); nor is the Garage
-    // door tool (EZD-650, vault/build/assumptions/EZD-650.md).
-    for (const id of ids.filter((x) => x !== 'assistant' && x !== 'garage-door')) {
+    // door tool (EZD-650, vault/build/assumptions/EZD-650.md), nor the Cased opening tool (EZD-3062).
+    for (const id of ids.filter((x) => x !== 'assistant' && x !== 'garage-door' && x !== 'cased-opening')) {
       expect(SPEC_KEYS[id], id).toBeDefined();
       const tip = slotFor(html, id)?.[1] ?? '';
       expect(tip, id).toMatch(new RegExp(`<kbd[^>]*>${SPEC_KEYS[id]!.replace(/[?+]/g, '\\$&')}</kbd>$`));

@@ -10,6 +10,11 @@
 // AC-EZD-1615-1; vault/build/assumptions/EZD-1615.md Settled "Format", "Cost columns"): with Export only, "Export CSV"
 // in the table's head downloads every line of the shown source (not only the filtered rows), built in the browser;
 // Unit cost and Cost columns only with See company costs. Off until the shown source's lines are worked out.
+// EZD-3097 (audit decision 7: the takeoff counts every non-demo wall; "new work only" stays as a view option;
+// vault/build/assumptions/EZD-3097.md): "Show  All work | New work only" in the head sets the working copy's scope for
+// the page's session (never a model change). A sent version's stored takeoff is all work, so with a version shown the
+// control rests on All work and is off; "{n} lines differ" compares only all-work lines with the stored takeoff.
+import type { TakeoffScope } from '@ezdraft/geometry/takeoff';
 import { useEffect, type ReactElement } from 'react';
 import { Tab, Tabs } from '../../components/panel/Tabs';
 import { downloadCsv } from '../../components/shell/export-actions';
@@ -49,6 +54,12 @@ export function pressLine(p: Pick<TakeoffPartProps, 'ui' | 'ready'>, line: Takeo
   p.ui.update({ lineId: line.id });
   const { selection, plan } = p.ready.controllers;
   highlightLine(line, { select: selection.select, showObject: plan.handle.showObject });
+}
+
+/** EZD-3097: the working copy's scope; a view choice only, so the model is not touched. */
+export function chooseScope(p: Pick<TakeoffPartProps, 'ui'>, scope: TakeoffScope): void {
+  if (p.ui.get().scope === scope) return;
+  p.ui.update({ scope, lineId: null });
 }
 
 export function showOnPlan(p: Pick<TakeoffPartProps, 'ui' | 'ready'>, line: TakeoffViewLine): void {
@@ -187,9 +198,12 @@ export function TakeoffTable(p: TakeoffPartProps): ReactElement {
   };
   let total = 0;
   if (p.canSeeCosts) for (const l of lines) total += lineCost(l, unitCostOf(l)) ?? 0;
+  const version = s.source.kind === 'version';
+  const scope: TakeoffScope = version ? 'all' : s.scope;
   const differ =
     s.newest !== null &&
     s.lines !== null &&
+    scope === 'all' &&
     !(s.source.kind === 'version' && s.source.id === s.newest.versionId)
       ? differingLines(s.lines, s.newest.lines)
       : 0;
@@ -223,6 +237,27 @@ export function TakeoffTable(p: TakeoffPartProps): ReactElement {
           </span>
         ) : null}
         <span className={styles.spacer} />
+        <div className={styles.groupBy}>
+          <span>{t('office.takeoff.scope')}</span>
+          <Tabs kind="radio" look="segments" label={t('office.takeoff.scope')}>
+            <Tab
+              selected={scope === 'all'}
+              disabled={version}
+              data-testid="takeoff-scope-all"
+              onClick={() => chooseScope(p, 'all')}
+            >
+              {t('office.takeoff.scope_all')}
+            </Tab>
+            <Tab
+              selected={scope === 'new'}
+              disabled={version}
+              data-testid="takeoff-scope-new"
+              onClick={() => chooseScope(p, 'new')}
+            >
+              {t('office.takeoff.scope_new')}
+            </Tab>
+          </Tabs>
+        </div>
         <div className={styles.groupBy}>
           <span>{t('office.takeoff.group_by')}</span>
           <Tabs kind="radio" look="segments" label={t('office.takeoff.group_by')}>

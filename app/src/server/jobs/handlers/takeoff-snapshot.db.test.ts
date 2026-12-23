@@ -39,6 +39,44 @@ const model = read('act.model.json') as {
 };
 const expectedLines = (read('act.expected.json') as { lines: unknown[] }).lines;
 
+// EZD-3097: a sent version's takeoff is all work (every object not Demo), so the three Existing rooms and the Existing
+// Storage grid count too. Worked by hand from act.md's model (rooms with no walls or openings): each room gives
+// drywall (its ceiling), paint walls (0 SF, no wall faces), paint ceiling and base trim, 12 lines; Office and Hall keep
+// act.md's 11 ACT lines; Storage's 2 x 4 grid adds 5 (tile, mains, 4 ft tees, wall angle, hanger wire): 28 lines.
+// Office 144 x 120 = 120.0 SF, perimeter 528" = 44.0 LF; Hall 120 x 72 = 60.0 SF, 384" = 32.0 LF; Storage 96 x 96 =
+// 64.0 SF, 384" = 32.0 LF. Storage ACT: mains ceil(96 / 48) = 2, each 96": 192" = 16.0 LF, ceil(192 / 144) = 2 pieces;
+// wall angle 32.0 LF, ceil(384 / 144) = 3 pieces; hanger wire 2 x ceil(96 / 48) = 4.
+// EZD-3098: each room also gives floor area and flooring (no cabinets, so both its floor SF): 28 + 3 x 2 = 34 lines.
+const ALL_LINES = 34;
+const uidOf = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
+function expectAllWork(lines: unknown[], actLines: unknown[]): void {
+  expect(lines).toHaveLength(ALL_LINES);
+  expect(lines).toEqual(expect.arrayContaining(actLines));
+  const qty = (room: number, item: string) =>
+    (lines as { roomId: string | null; item: string; qty: number }[])
+      .filter((l) => l.roomId === uidOf(room) && l.item === item)
+      .map((l) => l.qty);
+  for (const [room, sf, lf] of [
+    [0x31, 120, 44],
+    [0x32, 60, 32],
+    [0x33, 64, 32],
+  ] as const) {
+    expect(qty(room, 'drywall')).toEqual([sf]);
+    expect(qty(room, 'paint_walls')).toEqual([0]);
+    expect(qty(room, 'paint_ceiling')).toEqual([sf]);
+    expect(qty(room, 'base_trim')).toEqual([lf]);
+    expect(qty(room, 'floor_area')).toEqual([sf]);
+    expect(qty(room, 'flooring')).toEqual([sf]);
+  }
+  const storage = (item: string) =>
+    (lines as { roomId: string | null; item: string }[]).find(
+      (l) => l.roomId === uidOf(0x33) && l.item === item,
+    );
+  expect(storage('act_main')).toMatchObject({ qty: 16, order: { unit: 'pieces', value: 2 } });
+  expect(storage('act_wall_angle')).toMatchObject({ qty: 32, order: { unit: 'pieces', value: 3 } });
+  expect(storage('act_hanger_wire')).toMatchObject({ qty: 4 });
+}
+
 const SENDER = [
   'view_projects',
   'edit_model',
@@ -133,24 +171,31 @@ describe('EZD-1611c takeoff snapshot at send', () => {
     expect(jobs[0]!.payload).toEqual({ modelVersionId: versionId });
     expect(await takeoffRows(versionId)).toEqual([]);
 
-    // The ACT fixture's lines (act.md), as the job stores them.
+    // The ACT fixture's lines (act.md), as the job stores them, among the all-work lines (EZD-3097).
     const stored = expectedLines.map((l) => storedTakeoffLine(l as never));
-    expect(await run(versionId)).toEqual({ done: { modelVersionId: versionId, lines: 11 } });
+    expect(await run(versionId)).toEqual({ done: { modelVersionId: versionId, lines: ALL_LINES } });
     // The row carries the frozen version's schema version.
     const [v] = await harnessSql()<{ schema_version: number }[]>`
       select schema_version from public.model_version where id = ${versionId}::uuid`;
-    expect(await takeoffRows(versionId)).toEqual([
-      { project_id: project, lines: stored, schema_version: v!.schema_version },
+    const rows = await takeoffRows(versionId);
+    expect(rows).toEqual([
+      { project_id: project, lines: expect.any(Array), schema_version: v!.schema_version },
     ]);
+    expectAllWork(rows[0]!.lines, stored);
     expect(await events(project)).toEqual([
       {
-        details: { model_version_id: versionId, version_no: 1, rev_no: null, line_count: 11 },
+        details: {
+          model_version_id: versionId,
+          version_no: 1,
+          rev_no: null,
+          line_count: ALL_LINES,
+        },
         actor_app_user_id: null,
       },
     ]);
 
     // A second run (a retry) stores nothing more and writes no second event.
-    expect(await run(versionId)).toEqual({ done: { modelVersionId: versionId, lines: 11 } });
+    expect(await run(versionId)).toEqual({ done: { modelVersionId: versionId, lines: ALL_LINES } });
     expect(await takeoffRows(versionId)).toHaveLength(1);
     expect(await events(project)).toHaveLength(1);
     expect(await jobsOf(project)).toHaveLength(1);
@@ -218,17 +263,24 @@ describe('EZD-1611c takeoff snapshot at send', () => {
 
     const stored = expectedLines.map((l) => storedTakeoffLine(l as never));
     expect(await run(versionId, tenant, issued)).toEqual({
-      done: { modelVersionId: versionId, lines: 11 },
+      done: { modelVersionId: versionId, lines: ALL_LINES },
     });
-    expect((await takeoffRows(versionId)).map((t) => t.lines)).toEqual([stored]);
+    const rows = await takeoffRows(versionId);
+    expect(rows).toHaveLength(1);
+    expectAllWork(rows[0]!.lines, stored);
     expect(await events(issued)).toEqual([
       {
-        details: { model_version_id: versionId, version_no: null, rev_no: 0, line_count: 11 },
+        details: {
+          model_version_id: versionId,
+          version_no: null,
+          rev_no: 0,
+          line_count: ALL_LINES,
+        },
         actor_app_user_id: null,
       },
     ]);
     expect(await run(versionId, tenant, issued)).toEqual({
-      done: { modelVersionId: versionId, lines: 11 },
+      done: { modelVersionId: versionId, lines: ALL_LINES },
     });
     expect(await takeoffRows(versionId)).toHaveLength(1);
     expect(await events(issued)).toHaveLength(1);

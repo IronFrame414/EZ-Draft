@@ -21,6 +21,7 @@ export const DRIVERS: ToolDrivers = {
   door: openingDriver(),
   window: openingDriver(),
   'garage-door': openingDriver(), // EZD-650
+  'cased-opening': openingDriver(), // EZD-3062
   move: moveDriver,
   fixtures: fixturesDriver,
   sketch: sketchDriver,

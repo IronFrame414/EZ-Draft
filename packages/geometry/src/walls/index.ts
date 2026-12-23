@@ -4,3 +4,5 @@ export * from './joins';
 export * from './move';
 export * from './edit';
 export * from './frame';
+// EZD-3122: the zones of a wall face from its horizontal bands.
+export * from './face-zones';

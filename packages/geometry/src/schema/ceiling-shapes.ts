@@ -13,19 +13,24 @@
 // New types, so the schema version stays.
 import * as z from 'zod/mini';
 import { levelSchema, objectStatusSchema, pointSchema, polygonSchema } from './common';
+import { trayMaterialsSchema } from './material-slot';
 
 export const CEILING_SHAPE_KINDS = ['tray', 'coffer', 'crown'] as const;
 export type CeilingShapeKind = (typeof CEILING_SHAPE_KINDS)[number];
 
-export const ceilingShapeDataSchema = z.strictObject({
-  geometry: z.strictObject({ roomId: z.uuid(), boundary: polygonSchema }),
-  status: objectStatusSchema,
-  level: levelSchema,
-  attributes: z.strictObject({
-    kind: z.enum(CEILING_SHAPE_KINDS),
-    depth: z.number().check(z.positive()),
-  }),
-});
+// EZD-3121 (material-slot.ts): a tray's face slot; only a tray carries one.
+export const ceilingShapeDataSchema = z
+  .strictObject({
+    geometry: z.strictObject({ roomId: z.uuid(), boundary: polygonSchema }),
+    status: objectStatusSchema,
+    level: levelSchema,
+    attributes: z.strictObject({
+      kind: z.enum(CEILING_SHAPE_KINDS),
+      depth: z.number().check(z.positive()),
+      materials: trayMaterialsSchema,
+    }),
+  })
+  .check(z.refine((d) => d.attributes.kind === 'tray' || d.attributes.materials === undefined));
 export type CeilingShapeData = z.infer<typeof ceilingShapeDataSchema>;
 
 export const ceilingTagDataSchema = z.strictObject({

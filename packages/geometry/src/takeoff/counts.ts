@@ -2,8 +2,9 @@
 // fixtures, devices | Counts by code or size, by type and by device type", "Wire | Per circuit: the path along walls
 // from the panel to the first device and on to each next device, plus the rise from each device height to the ceiling
 // and back down, x (1 + slack) | Slack 15%"; vault/build/assumptions/EZD-1611b.md): the takeoff's countertop, cabinet,
-// fixture, device and wire lines, by room and trade, from the working model. New objects only, as the room finishes
-// (EZD-1611a); Existing walls and rooms are used to measure; Demo is never counted. Count lines carry a key (piece
+// fixture, device and wire lines, by room and trade, from the working model. EZD-3097: in the `all` scope (the
+// default) every object that is not Demo is counted; in the `new` scope New objects only, as the room finishes
+// (EZD-1611a), and Existing walls and rooms are used to measure. Demo is never counted in either. Count lines carry a key (piece
 // label, cabinet code, fixture kind, device kind, circuit id), never display text; the Takeoff screen (EZD-1613)
 // names them. Pure: no DOM, no Node API.
 import { cabinetRunRowPlaces, cabinetRunViewsByLevel } from '../cabinets/run-view';
@@ -25,6 +26,8 @@ import { DEFAULT_WALL_HEIGHT_IN } from '../walls/wall';
 import { actTakeoff, type TakeoffActLine, type TakeoffActSettings } from './act';
 import {
   roomFinishTakeoff,
+  takeoffCounted,
+  type TakeoffOptions,
   roundUpTenth,
   roundUpWhole,
   type TakeoffLine,
@@ -231,7 +234,6 @@ const IN_PER_FT = 12;
 const JOIN_IN = 0.01;
 
 const key = (id: string) => id.toLowerCase();
-const isNew = (o: { data: { status: string } }) => o.data.status === 'new';
 const notDemo = (o: { data: { status: string } }) => o.data.status !== 'demo';
 
 // The area centroid of an outline (its vertex average when it has no area).
@@ -350,7 +352,9 @@ const DEVICE_FACE_NUDGE_IN = 0.5;
 export function countTakeoff(
   objects: readonly ModelObject[],
   settings: TakeoffCountSettings,
+  opts: TakeoffOptions = {},
 ): TakeoffCountLine[] {
+  const counted = takeoffCounted(opts);
   const rooms = objects.filter((o): o is Room => o.type === 'room' && notDemo(o));
   const walls = objects.filter((o): o is Wall => o.type === 'wall' && notDemo(o));
   const byId = new Map(objects.map((o) => [key(o.id), o]));
@@ -434,7 +438,7 @@ export function countTakeoff(
 
   // Countertops: SF per New piece (x (1 + countertop waste)) and its exposed edge LF, in the room holding its centroid.
   const pieces = objects
-    .filter((o): o is Piece => o.type === 'countertop_piece' && isNew(o))
+    .filter((o): o is Piece => o.type === 'countertop_piece' && counted(o))
     .sort((a, b) => {
       const p = a.data.attributes.label;
       const q = b.data.attributes.label;
@@ -485,7 +489,7 @@ export function countTakeoff(
       for (const { member: m, x } of cabinetRunRowPlaces(run, row, objects, views)) {
         const { width, depth } = m.data.attributes;
         const s = x + width / 2;
-        if ((m.type !== 'cabinet_box' && m.type !== 'cabinet_filler') || !isNew(m)) continue;
+        if ((m.type !== 'cabinet_box' && m.type !== 'cabinet_filler') || !counted(m)) continue;
         const mid = { x: start.x + axis.x * s, y: start.y + axis.y * s };
         const left = { x: mid.x - (axis.y * depth) / 2, y: mid.y + (axis.x * depth) / 2 };
         const right = { x: mid.x + (axis.y * depth) / 2, y: mid.y - (axis.x * depth) / 2 };
@@ -505,12 +509,12 @@ export function countTakeoff(
 
   // Fixtures by kind and devices by device type, New only, in the room holding the fixture's centre or the device.
   for (const o of objects) {
-    if (o.type === 'fixture' && isNew(o)) {
+    if (o.type === 'fixture' && counted(o)) {
       const kind = o.data.attributes.kind;
       const at = (TAKEOFF_FIXTURE_KINDS as readonly string[]).indexOf(kind);
       if (at < 0) continue;
       countOne(roomAt(o.data.geometry.center, o.data.level), 'fixture', kind, kind, at, o.id);
-    } else if (o.type === 'device' && isNew(o)) {
+    } else if (o.type === 'device' && counted(o)) {
       const kind = o.data.attributes.kind;
       const at = (TAKEOFF_DEVICE_KINDS as readonly string[]).indexOf(kind);
       if (at < 0) continue;
@@ -557,7 +561,7 @@ export function countTakeoff(
   const isKey = <K extends string>(list: readonly K[], v: string): v is K =>
     (list as readonly string[]).includes(v);
   for (const o of objects) {
-    if (!('status' in o.data) || o.data.status !== 'new') continue;
+    if (!('status' in o.data) || !counted(o as { data: { status: string } })) continue;
     switch (o.type) {
       case 'stair':
         codeObject(roomAt(o.data.geometry.point, o.data.level), 'stair', o.id);
@@ -635,7 +639,7 @@ export function countTakeoff(
   const panels = objects.filter((o): o is Panel => o.type === 'panel' && notDemo(o));
   const devices = objects.filter((o): o is Device => o.type === 'device' && notDemo(o));
   const circuits = objects
-    .filter((o): o is Circuit => o.type === 'circuit' && isNew(o))
+    .filter((o): o is Circuit => o.type === 'circuit' && counted(o))
     .map((c, i) => {
       const panel = panels.find((p) => key(p.id) === key(c.data.attributes.panel)) ?? null;
       return { c, i, panel, p: panel === null ? Infinity : panels.indexOf(panel) };
@@ -762,13 +766,15 @@ export type TakeoffAnyLine = TakeoffLine | TakeoffCountLine | TakeoffActLine;
 
 // The whole takeoff: per room (model order, then "Not in a room"), the room-finish lines (EZD-1611a) and then these,
 // so every room keeps the formulas table's order. EZD-1611c: the ACT lines (09i's last rows) come last.
+// EZD-3097: `opts.scope` reaches every part (all by default; new: New objects only).
 export function takeoff(
   objects: readonly ModelObject[],
   settings: TakeoffAllSettings,
+  opts: TakeoffOptions = {},
 ): TakeoffAnyLine[] {
-  const finishes = roomFinishTakeoff(objects, settings);
-  const counts = countTakeoff(objects, settings);
-  const act = actTakeoff(objects, settings);
+  const finishes = roomFinishTakeoff(objects, settings, opts);
+  const counts = countTakeoff(objects, settings, opts);
+  const act = actTakeoff(objects, settings, opts);
   const roomIds: (string | null)[] = [];
   for (const l of [...finishes, ...counts, ...act])
     if (!roomIds.includes(l.roomId)) roomIds.push(l.roomId);

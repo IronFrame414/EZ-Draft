@@ -188,6 +188,12 @@ export type PlanCanvasHandle = {
   // reference line passes within `toleranceIn` of a model point. Optional so stand-in handles need not have them.
   referenceSnap?(): ReferenceSnapIndex | null;
   referenceAt?(model: Point, toleranceIn: number): boolean;
+  // EZD-3116 (2.5D build spec "Code checks > Behavior" marker on the item in Plan): the box of what the plan draws now
+  // for one object (dimensions left out, as Fit does); null when it draws nothing of it (another floor, a hidden
+  // phase, deleted). And a listener told after each new drawing list, so an overlay placed on objects can follow
+  // them. Optional so stand-in handles need not have them.
+  drawnBounds?(id: string): Bounds | null;
+  onDrawn?(listener: () => void): () => void;
 };
 
 export type PlanController = {
@@ -356,6 +362,9 @@ export function createPlanController(
   const contextMenuListeners: Array<{ fn: (screen: Point, client: Point) => boolean }> = [];
   let cursorScreen: Point | null = null;
   let list: DrawingList | null = null;
+  // EZD-3116: each drawn object's box, worked out on first ask after a drawing list; and who hears a new list.
+  let drawnBoxes: Map<string, Bounds> | null = null;
+  const drawnListeners: Array<{ fn: () => void }> = [];
   let disposed = false;
   let atlasRequested = false;
   let atlasSet = false;
@@ -457,9 +466,11 @@ export function createPlanController(
       batches = v.batches;
     }
     drawnBatches = batches;
+    drawnBoxes = null;
     const before = scene.objectCount();
     const uploaded = scene.setBatches(batches);
     bufferUploads += uploaded;
+    for (const l of [...drawnListeners]) l.fn();
     return uploaded > 0 || scene.objectCount() !== before ? 1 : 0;
   };
   let shownFloor = floorOf(o.store.getState().objects);
@@ -773,6 +784,33 @@ export function createPlanController(
       if (objectBounds === null || size === null) return false;
       setView(fitView(objectBounds, size, zoom100()));
       return true;
+    },
+    drawnBounds(id) {
+      if (list === null) return null;
+      if (drawnBoxes === null) {
+        const byId = new Map<string, DrawingList['items']>();
+        for (const item of list.items) {
+          const k = item.objectId.toLowerCase();
+          const items = byId.get(k);
+          if (items === undefined) byId.set(k, [item]);
+          else items.push(item);
+        }
+        const boxes = new Map<string, Bounds>();
+        for (const [k, items] of byId) {
+          const b = drawingBounds({ ...list, items });
+          if (b !== null) boxes.set(k, b);
+        }
+        drawnBoxes = boxes;
+      }
+      return drawnBoxes.get(id.toLowerCase()) ?? null;
+    },
+    onDrawn(fn) {
+      const entry = { fn };
+      drawnListeners.push(entry);
+      return () => {
+        const i = drawnListeners.indexOf(entry);
+        if (i >= 0) drawnListeners.splice(i, 1);
+      };
     },
     setHoverMode(next) {
       if ((next !== 'wall' && next !== 'select' && next !== 'off') || next === mode) return;
@@ -1226,6 +1264,7 @@ export function createPlanController(
       cursorListeners.length = 0;
       atlasFailedListeners.length = 0;
       spaceTapListeners.length = 0;
+      drawnListeners.length = 0;
       scene.dispose();
     },
   };

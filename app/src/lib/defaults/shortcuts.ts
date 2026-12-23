@@ -131,6 +131,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   // Sheets.
   cmd('assistant', 'office.tool.assistant', PLAN),
   cmd('garage-door', 'office.tool.garage_door', PLAN_3D),
+  // EZD-3062: Cased opening, on Plan and 3D as Garage door.
+  cmd('cased-opening', 'office.tool.cased_opening', PLAN_3D),
   cmd('keynote', 'office.tool.keynote', ['sheets']),
   // EZD-2146: the sheet rail's Viewport, Title block and Symbol key, on Sheets.
   // Their names are office.sheet_keys.*, which only Settings and Help send (sheet-key-labels.ts commandLabel; CLAUDE.md

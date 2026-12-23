@@ -58,6 +58,8 @@ describe('EZD-222 default key map', () => {
       // EZD-1708 (Settled "AC added": every rail tool has a default key): the rail tools 04 gives no key.
       assistant: 'Shift+A',
       'garage-door': 'Shift+D',
+      // EZD-3062: the Cased opening tool.
+      'cased-opening': 'Shift+O',
       keynote: 'Shift+K',
       // EZD-2146: the sheet rail's Viewport, Title block and Symbol key.
       viewport: 'Shift+V',

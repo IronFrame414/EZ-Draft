@@ -147,8 +147,10 @@ export const PROJECT_TOKEN = '{project}';
 const PROJECT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** EZD-1998: the URL with `{project}` filled, or null when it needs a project and none was given. */
+// EZD-2218: a row fillBenchmark already left null (no --benchmark-project) stays null, so it is reported as an error
+// row and the results are still written; before, `null.includes` threw and the run wrote nothing.
 export function fillUrl(url, project) {
-  if (url === undefined || !url.includes(PROJECT_TOKEN)) return url;
+  if (typeof url !== 'string' || !url.includes(PROJECT_TOKEN)) return url;
   return project ? url.split(PROJECT_TOKEN).join(project) : null;
 }
 

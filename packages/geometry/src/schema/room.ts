@@ -11,6 +11,7 @@
 // version 7 adds `attributes.ceiling`; null is a flat ceiling at the room's wall height.
 import * as z from 'zod/mini';
 import { levelSchema, objectStatusSchema, pointSchema } from './common';
+import { roomMaterialsSchema } from './material-slot';
 
 // EZD-620 (03 Q-0762: Kitchen, Bath, Laundry, Bedroom, Living (living, family, dining, den), Hallway, Garage, Closet or
 // storage, Other; "Other means not known"): five more types the code rules read. Added enum values only, so every
@@ -125,6 +126,9 @@ export const roomDataSchema = z.strictObject({
     framing: z.optional(roomFramingSchema),
     // EZD-665: absent or null is not given.
     sunroomCategory: z.optional(z.nullable(z.enum(SUNROOM_CATEGORIES))),
+    // EZD-3121 (material-slot.ts): the floor, ceiling and trim slots. Absent: every slot empty; an empty floor or
+    // ceiling slot still reads floorFinishItemId or ceilingFinishItemId.
+    materials: roomMaterialsSchema,
   }),
   closureOverride: z.nullable(closureOverrideSchema),
 });

@@ -39,6 +39,8 @@ export const DEFAULT_KEYS = {
   // view's), Garage door on the Plan rail, Keynote on the Sheets rail.
   assistant: 'Shift+A',
   'garage-door': 'Shift+D',
+  // EZD-3062 (vault/build/assumptions/EZD-3062.md): Cased opening on the Plan rail, a Shift letter as Garage door.
+  'cased-opening': 'Shift+O',
   keynote: 'Shift+K',
   // EZD-2146 (Q-0932; S13 Rail: Viewport, Title block, Symbol key; EZD-1708 Settled "every rail tool has a default
   // key"): the sheet rail's three added buttons, Shift letters as Keynote (vault/build/assumptions/EZD-2146.md).

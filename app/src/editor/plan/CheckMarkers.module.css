@@ -1,0 +1,48 @@
+/* EZD-3116: the check markers over the plan region. A marker is a map pin, as an existing-condition pin is drawn
+   (pins.ts): a round amber head above the item's point with the count of failing rules, and a short stem down to the
+   point. The pill's warning amber (CheckPill.module.css .warnings). Nothing takes a pointer, so the plan under it
+   is picked as before. */
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.marker[hidden] {
+  display: none;
+}
+
+.head {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: var(--ez-radius-999);
+  border: 1.5px solid var(--ez-amber-alert-border);
+  background: var(--ez-amber-alert);
+  color: var(--ez-amber-strong);
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: var(--ez-shadow-card);
+}
+
+.stem {
+  width: 2px;
+  height: 6px;
+  background: var(--ez-amber-strong);
+}

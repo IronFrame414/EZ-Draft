@@ -34,8 +34,8 @@ async function openReady(page: Page, projectId: string) {
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready', { timeout: 30_000 });
 }
 
-// A closed 144 x 120 Kitchen with its four New walls, in one edit: the takeoff counts New objects only.
-async function seedRoom(page: Page): Promise<string> {
+// A closed 144 x 120 Kitchen with its four walls, New unless `status` says otherwise, in one edit.
+async function seedRoom(page: Page, status: 'new' | 'existing' = 'new'): Promise<string> {
   const level = await page.evaluate(() => {
     const floor = (window as unknown as Win).__ezdraftEditor.objects().find((o) => o.type === 'floor');
     if (!floor) throw new Error('no floor');
@@ -48,7 +48,7 @@ async function seedRoom(page: Page): Promise<string> {
     { x: 0, y: 120 },
   ];
   const walls = ring.map((start, i) => {
-    const made = createWallData({ start, end: ring[(i + 1) % 4]!, level, thicknessSide: 'right', status: 'new' });
+    const made = createWallData({ start, end: ring[(i + 1) % 4]!, level, thicknessSide: 'right', status });
     if (!made.ok) throw new Error('wall data');
     return { id: crypto.randomUUID(), value: { type: 'wall', schemaVersion: CURRENT_SCHEMA_VERSION, data: made.data } };
   });
@@ -60,7 +60,7 @@ async function seedRoom(page: Page): Promise<string> {
       schemaVersion: CURRENT_SCHEMA_VERSION,
       data: {
         geometry: { boundary: ring },
-        status: 'new',
+        status,
         level,
         attributes: newRoomAttributes('Kitchen'),
         closureOverride: null,
@@ -133,5 +133,36 @@ test.describe('EZD-1613 Takeoff screen', () => {
     await expect(id(page, 'takeoff-line').first()).toBeVisible({ timeout: 30_000 });
     await expect(id(page, 'takeoff-table')).toContainText('Unit cost');
     await expect(id(page, 'takeoff-cost-note')).toBeVisible();
+  });
+
+  // EZD-3097 (AC-EZD-3097-4; audit decision 7: "new work only" stays as a view option): an all-Existing Kitchen has
+  // lines in all work (where the screen starts) and none in new work only; the choice never changes the model.
+  test('AC-EZD-3097-4: All work | New work only switches the table and back, and leaves the model alone', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const { ids, user } = await fixtureS(['view_projects', 'edit_model']);
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    await seedRoom(page, 'existing');
+    const model = () =>
+      page.evaluate(() => JSON.stringify((window as unknown as Win).__ezdraftEditor.objects()));
+    const before = await model();
+
+    await id(page, 'left-panel-tab-takeoff').click();
+    await expect(id(page, 'takeoff-table')).toBeVisible({ timeout: 30_000 });
+    await expect(id(page, 'takeoff-scope-all')).toHaveAttribute('aria-checked', 'true');
+    await expect(id(page, 'takeoff-line').first()).toBeVisible({ timeout: 30_000 });
+
+    await id(page, 'takeoff-scope-new').click();
+    await expect(id(page, 'takeoff-scope-new')).toHaveAttribute('aria-checked', 'true');
+    await expect(id(page, 'takeoff-empty')).toBeVisible({ timeout: 30_000 });
+    await expect(id(page, 'takeoff-line')).toHaveCount(0);
+
+    await id(page, 'takeoff-scope-all').click();
+    await expect(id(page, 'takeoff-scope-all')).toHaveAttribute('aria-checked', 'true');
+    await expect(id(page, 'takeoff-line').first()).toBeVisible({ timeout: 30_000 });
+    expect(await model()).toBe(before);
   });
 });

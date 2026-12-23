@@ -2,7 +2,7 @@
 // EZD-612 (S03 Check; S06 Check, Check status pill; 04 Tool rail "Check | Shift+C"): the code check on a loaded
 // editor. It flushes unsaved edits first, so the check reads what is on screen. The company's Check key runs it, and
 // Go to (S03 "click a warning to zoom to the object") selects the object and zooms to it; a hidden phase is shown.
-import { useCallback, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import type { ShortcutBindings } from '../../lib/defaults/shortcut-keys';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
@@ -11,6 +11,7 @@ import type { EditorControllers } from '../session/create-controllers';
 import type { FeaturePage } from '../shared/feature-page';
 import { lazyPart } from '../shared/lazy-part';
 import { useCommandKey } from '../shared/use-command-key';
+import { useStoreValue } from '../shared/use-store-value';
 import { CheckPill } from './CheckPill';
 import { codeAsk } from './check-status';
 import { useCodeCheck } from './use-code-check';
@@ -25,6 +26,17 @@ const checkPanelModule = lazyModule(() =>
 );
 
 const LazyCheckPanel = lazyPart(checkPanelModule, 'CheckResultsPanel');
+
+// EZD-3116: the check markers on Plan load with the list's words (screen "check-panel"), once a run shown has a
+// failing result.
+const checkMarkersModule = lazyModule(() =>
+  withScreenMessages(
+    import('../../lib/messages/screens/check-panel.messages'),
+    import('../plan/CheckMarkers'),
+  ),
+);
+
+const LazyCheckMarkers = lazyPart(checkMarkersModule, 'CheckMarkers');
 
 // EZD-3120: frames Go to keeps trying to select an object not yet in the selection's index (about one second).
 const SELECT_TRIES = 60;
@@ -124,9 +136,24 @@ export function useEditorCheck({
     },
     [session],
   );
+  // EZD-3116 (AC-EZD-3116-1, -2): the markers follow the run the list shows; on Plan only (the parts also show over
+  // the other tabs).
+  const results = codeCheck.run?.results;
+  const anyFail = useMemo(() => results?.some((r) => r.status === 'fail') === true, [results]);
+  const onPlan = useStoreValue(page?.view, (v) => v.get() === 'plan', true);
+  const markers =
+    anyFail && onPlan && plan !== null && session !== null && results !== undefined ? (
+      <LazyCheckMarkers
+        results={results}
+        store={session.store}
+        handle={plan.handle}
+        objectName={checkObjectName}
+      />
+    ) : null;
   const parts =
     ready && (codeCheck.canRun || codeCheck.run !== null) ? (
       <>
+        {markers}
         <CheckPill
           run={codeCheck.run}
           changedSinceRun={codeCheck.changedSinceRun}

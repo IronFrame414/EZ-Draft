@@ -134,7 +134,8 @@ export const takeoffSnapshotHandler: JobHandler<
       ...takeoffSettingsFrom((key) => eff[key]),
       tileBoxSqFtByItem: tileBoxCoverage(specs),
     };
-    const lines = runTakeoff({ objects, settings }).map(storedTakeoffLine);
+    // EZD-3097: a sent version's stored takeoff is all work (every object not Demo).
+    const lines = runTakeoff({ objects, settings, scope: 'all' }).map(storedTakeoffLine);
 
     const { error } = await db.rpc('save_takeoff_snapshot', {
       p_tenant: tenantId,

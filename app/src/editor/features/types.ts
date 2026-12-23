@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import type { EditorHeaderProps } from '../../components/shell/EditorHeader';
 import type { EditorView } from '../../components/shell/editor-views';
 import type { ShortcutBindings } from '../../lib/defaults/shortcut-keys';
+import type { MessageParams } from '../../lib/messages/types';
 import type { MessageKey } from '../../server/messages/catalog';
 import type { EditorSession } from '../editor-session';
 import type { FloorView } from '../floors/floors';
@@ -29,8 +30,8 @@ export type FeatureReady = {
   readonly canEditModel: boolean;
   /** EZD-503: the project's Polycam GLB link the page signed; null without one. */
   readonly meshUrl: string | null;
-  /** Shows a toast with the message. */
-  readonly onMessage: (key: MessageKey) => void;
+  /** Shows a toast with the message (EZD-3023: and its params, for a message that names a value). */
+  readonly onMessage: (key: MessageKey, params?: MessageParams) => void;
 };
 
 /**

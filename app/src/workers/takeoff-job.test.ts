@@ -50,14 +50,14 @@ const expected = {
 
 describe('EZD-1611a takeoff job', () => {
   it('returns the expected-quantity JSON for the fixture kitchen and bath', () => {
-    expect(runTakeoff({ objects: model.objects, settings: expected.settings })).toEqual(
+    expect(runTakeoff({ objects: model.objects, settings: expected.settings, scope: 'new' })).toEqual(
       expected.lines,
     );
   });
 
   it('leaves out an object that does not parse and refuses input that is not a job', () => {
     const broken = [...model.objects, { id: 'x', type: 'wall', schema_version: 7, data: {} }];
-    expect(runTakeoff({ objects: broken, settings: expected.settings })).toEqual(expected.lines);
+    expect(runTakeoff({ objects: broken, settings: expected.settings, scope: 'new' })).toEqual(expected.lines);
     expect(() => runTakeoff(null)).toThrow('takeoff_input');
     expect(() => runTakeoff({ objects: model.objects })).toThrow('takeoff_input');
   });
@@ -92,7 +92,7 @@ describe('EZD-1611a takeoff job', () => {
     const act = read('act.expected.json') as { settings: Record<string, unknown>; lines: unknown[] };
     const actModel = read('act.model.json') as { objects: unknown[] };
     const settings = takeoffSettingsFrom((k) => effectiveValue(k, {}));
-    expect(runTakeoff({ objects: actModel.objects, settings })).toEqual(act.lines);
+    expect(runTakeoff({ objects: actModel.objects, settings, scope: 'new' })).toEqual(act.lines);
     const typed = { act_waste: 10, act_main_spacing: 24, hanger_wire_spacing: 72, act_min_border: '1/3' };
     expect(takeoffSettingsFrom((k) => effectiveValue(k, typed))).toMatchObject({
       actWaste: 10,
@@ -110,7 +110,7 @@ describe('EZD-1611a takeoff job', () => {
       data: {
         id: 1,
         kind: TAKEOFF_JOB,
-        input: { objects: model.objects, settings: expected.settings },
+        input: { objects: model.objects, settings: expected.settings, scope: 'new' },
       },
     });
     scope.onmessage!({ data: { id: 2, kind: TAKEOFF_JOB, input: {} } });

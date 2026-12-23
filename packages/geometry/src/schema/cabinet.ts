@@ -6,6 +6,7 @@
 // Validation, Round 3).
 import * as z from 'zod/mini';
 import { levelSchema, objectStatusSchema, pointSchema, unitVectorSchema } from './common';
+import { cabinetBoxMaterialsSchema, counterMaterialsSchema } from './material-slot';
 
 // A run is small; the cap keeps one stored object bounded (as group.ts).
 export const CABINET_RUN_ROW_MAX = 200;
@@ -136,6 +137,8 @@ export const cabinetBoxDataSchema = member({
   group: z.optional(z.enum(CABINET_GROUPS)),
   counter: z.optional(z.boolean()),
   heightOverride: z.optional(z.nullable(length)),
+  // EZD-3121 (material-slot.ts): the box, fronts (doors and drawer fronts), end panels and hardware slots.
+  materials: cabinetBoxMaterialsSchema,
 });
 export type CabinetBoxData = z.infer<typeof cabinetBoxDataSchema>;
 
@@ -235,6 +238,8 @@ export const cabinetRunDataSchema = z
       baseHeight: z.optional(length),
       overhang: z.optional(cabinetRunOverhangSchema),
       attachedWallId: z.optional(z.uuid()),
+      // EZD-3121 (material-slot.ts): the counter slot of the counter runs over this run's boxes.
+      materials: counterMaterialsSchema,
     }),
   })
   .check(

@@ -47,6 +47,76 @@ export const wallCabinetHeightsSchema = z.strictObject({
 });
 export type WallCabinetHeights = z.infer<typeof wallCabinetHeightsSchema>;
 
+// EZD-3122 (2.5D build spec "Selections and materials > Wall zones": "A wall face splits horizontally into bands, such
+// as wainscot to 36", tile to 48" and paint above"; "Model data > Wall" faces hold surface zones; audit decision row 1
+// keeps the inside-face line; vault/build/assumptions/EZD-3122.md): each face, left and right walking start to end,
+// holds an ordered list of bands from the floor up. `top` is inches above the floor; the last band has no top (null) and
+// runs to the wall's height. `selectionId` is the band's selection, null for none. An empty list is no bands: the face
+// is one zone wearing finishItemId for that side. Optional, so every stored wall stays valid and the version stays.
+export const wallFaceBandSchema = z.strictObject({
+  id: z.uuid(),
+  top: z.nullable(z.number().check(z.positive())),
+  selectionId: z.nullable(z.uuid()),
+});
+export type WallFaceBand = z.infer<typeof wallFaceBandSchema>;
+export const wallFacesSchema = z.strictObject({
+  left: z.array(wallFaceBandSchema),
+  right: z.array(wallFaceBandSchema),
+});
+export type WallFaces = z.infer<typeof wallFacesSchema>;
+
+/**
+ * True when a face's bands are well formed for a wall `height` inches high: no bands, or bands whose tops rise strictly,
+ * every top below the height, and only the last band with no top.
+ */
+export function wallFaceBandsValid(bands: readonly WallFaceBand[], height: number): boolean {
+  let below = 0;
+  for (const [i, { top }] of bands.entries()) {
+    if (i === bands.length - 1) return top === null;
+    if (top === null || top <= below || top >= height) return false;
+    below = top;
+  }
+  return true;
+}
+
+// EZD-3123 (2.5D build spec "Selections and materials > Wall zones": a face "also splits by area, such as backsplash
+// between counter and wall cabinets, or a shower tile area to a set height"; "Zones follow the model";
+// vault/build/assumptions/EZD-3123.md): each face, left and right walking start to end, may hold area zones, each with
+// its own selection. A backsplash stores only `setTop`, inches above the floor it runs to where no wall cabinet sits
+// above the counter; its extent is worked out from the cabinets every time (walls/face-zones.ts), so nothing else is
+// stored. An area (a shower tile area) stores `start` and `end`, inches from the wall's start along its line, and
+// `top`, inches above the floor. Optional, so every stored wall stays valid and the version stays.
+export const WALL_FACE_AREA_KINDS = ['backsplash', 'area'] as const;
+export type WallFaceAreaKind = (typeof WALL_FACE_AREA_KINDS)[number];
+export const wallFaceAreaSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    id: z.uuid(),
+    kind: z.literal('backsplash'),
+    setTop: z.number().check(z.positive()),
+    selectionId: z.nullable(z.uuid()),
+  }),
+  z
+    .strictObject({
+      id: z.uuid(),
+      kind: z.literal('area'),
+      start: z.number().check(z.gte(0)),
+      end: z.number().check(z.positive()),
+      top: z.number().check(z.positive()),
+      selectionId: z.nullable(z.uuid()),
+    })
+    .check(z.refine((a) => a.end > a.start)),
+]);
+export type WallFaceArea = z.infer<typeof wallFaceAreaSchema>;
+export const wallFaceAreasSchema = z.strictObject({
+  left: z.array(wallFaceAreaSchema),
+  right: z.array(wallFaceAreaSchema),
+});
+export type WallFaceAreas = z.infer<typeof wallFaceAreasSchema>;
+
+/** True when no area zone on a face reaches above a wall `height` inches high (its top or set top). */
+export const wallFaceAreasValid = (areas: readonly WallFaceArea[], height: number): boolean =>
+  areas.every((a) => (a.kind === 'area' ? a.top : a.setTop) <= height);
+
 export const wallLayerSchema = z.strictObject({
   material: z.enum(WALL_MATERIALS),
   thickness: z.number().check(z.positive()),
@@ -74,6 +144,10 @@ export const wallDataSchema = z
       finishItemId: z.optional(z.strictObject({ left: finishId, right: finishId })),
       // EZD-3004: base cabinet height and wall-cabinet top on this wall; absent reads as the defaults.
       cabinetHeights: z.optional(wallCabinetHeightsSchema),
+      // EZD-3122: the horizontal bands of each face; absent is no bands on either face.
+      faces: z.optional(wallFacesSchema),
+      // EZD-3123: the area zones of each face (backsplash, shower tile area); absent is none on either face.
+      faceAreas: z.optional(wallFaceAreasSchema),
     }),
   })
   .check(
@@ -84,5 +158,23 @@ export const wallDataSchema = z
             d.attributes.thickness,
         ) <= COMPARISON_TOLERANCE_IN,
     ),
+    // EZD-3122: each face's band tops rise, stay below the wall's height, and only the last band has no top.
+    z.refine((d) => {
+      const faces = d.attributes.faces;
+      const h = d.attributes.height;
+      return (
+        faces === undefined ||
+        (wallFaceBandsValid(faces.left, h) && wallFaceBandsValid(faces.right, h))
+      );
+    }),
+    // EZD-3123: no area zone reaches above the wall's height.
+    z.refine((d) => {
+      const areas = d.attributes.faceAreas;
+      const h = d.attributes.height;
+      return (
+        areas === undefined ||
+        (wallFaceAreasValid(areas.left, h) && wallFaceAreasValid(areas.right, h))
+      );
+    }),
   );
 export type WallData = z.infer<typeof wallDataSchema>;

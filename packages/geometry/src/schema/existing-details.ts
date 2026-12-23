@@ -23,6 +23,7 @@ import {
 } from './common';
 import { circuitProtectionSchema } from './electrical';
 import { deviceHostSchema } from './device-host';
+import { isLightDeviceKind, lightMaterialsSchema, soffitMaterialsSchema } from './material-slot';
 
 const rectGeometry = z.strictObject({ center: pointSchema, axis: unitVectorSchema });
 
@@ -236,6 +237,8 @@ export const deviceDataSchema = z.strictObject({
     // EZD-3008 (2.5D build spec Device table "sourceCabinetId | id or empty | Set when an appliance or cabinet creates
     // the item"): absent or null reads as made by hand. Optional, so the version stays.
     sourceCabinetId: z.optional(z.nullable(z.uuid())),
+    // EZD-3121 (material-slot.ts): a light's body slot; refused on a device that is not a light (the refine below).
+    materials: lightMaterialsSchema,
   }),
 }).check(
   z.refine((d) => {
@@ -243,6 +246,7 @@ export const deviceDataSchema = z.strictObject({
     const given = (k: string) => a[k] !== undefined && a[k] !== null;
     if (d.attributes.kind !== 'ev_charger' && EV_CHARGER_FIELDS.some(given)) return false;
     if (d.attributes.kind !== 'disconnect' && DISCONNECT_FIELDS.some(given)) return false;
+    if (d.attributes.materials !== undefined && !isLightDeviceKind(d.attributes.kind)) return false;
     // EZD-3008: a hosted device may not also carry attributes.height; a wall or run-side device's height is its
     // host's, and a floor or ceiling device has none.
     if (d.geometry.host !== undefined && given('height')) return false;
@@ -286,7 +290,11 @@ export const soffitDataSchema = z.strictObject({
   geometry: z.strictObject({ boundary: polygonSchema }),
   status: objectStatusSchema,
   level: levelSchema,
-  attributes: z.strictObject({ dropHeight: z.number().check(z.positive()) }),
+  // EZD-3121 (material-slot.ts): the soffit's face slot.
+  attributes: z.strictObject({
+    dropHeight: z.number().check(z.positive()),
+    materials: soffitMaterialsSchema,
+  }),
 });
 export type SoffitData = z.infer<typeof soffitDataSchema>;
 

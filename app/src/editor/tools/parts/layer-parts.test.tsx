@@ -94,6 +94,7 @@ const ORDER = [
   'revision-cloud',
   'measure',
   'ceiling',
+  'cased-opening', // EZD-3062: the Cased opening tool, just before Garage door
   'garage-door', // EZD-650: the Garage door tool is the last tool
 ];
 const ready = { editor: 'ready', canvasFailed: false, controllerEnabled: true } as const;
@@ -123,7 +124,9 @@ describe('EZD-1918 AC-EZD-1918-1 the rail keeps its tool order and states', () =
     const ids = topButtons(html).map((b) => b.id);
     expect(ids.indexOf('wall')).toBeLessThan(ids.indexOf('move'));
     // EZD-650: Ceiling ends the editor's tools; the Garage door tool follows every tool.
-    expect(ids.at(-2)).toBe('ceiling');
+    // EZD-3062: the Cased opening tool sits between them.
+    expect(ids.at(-3)).toBe('ceiling');
+    expect(ids.at(-2)).toBe('cased-opening');
     expect(ids.at(-1)).toBe('garage-door');
   });
 

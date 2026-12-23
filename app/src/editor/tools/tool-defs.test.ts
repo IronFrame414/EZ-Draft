@@ -19,6 +19,7 @@ import {
   DUCT_TOOL,
   ELECTRICAL_RAIL_TOOL,
   GARAGE_DOOR_TOOL,
+  CASED_OPENING_TOOL,
   OFFSET_LEFT_FIELD,
   OFFSET_RIGHT_FIELD,
   OPENING_WIDTH_FIELD,
@@ -87,6 +88,7 @@ describe('EZD-210a tool definitions', () => {
       door: DOOR_TOOL,
       window: WINDOW_TOOL,
       'garage-door': GARAGE_DOOR_TOOL, // EZD-650: the window's typed bar with its own icon
+      'cased-opening': CASED_OPENING_TOOL, // EZD-3062: the door's typed bar with its own icon
       move: MOVE_TOOL,
       duct: DUCT_TOOL, // EZD-743: the Duct run tool's typed bar
     });
@@ -138,6 +140,8 @@ describe('EZD-210a tool definitions', () => {
         label: 'office.tool.revision_cloud',
         shortcut: 'Q',
       },
+      // EZD-3062: before Garage door; its key comes from the key map, as Garage door's.
+      { kind: 'tool', id: 'cased-opening', icon: 'crop_square', label: 'office.tool.cased_opening' },
       // EZD-650: last of the drawing tools, with no key.
       { kind: 'tool', id: 'garage-door', icon: 'home_work', label: 'office.tool.garage_door' },
     ]);

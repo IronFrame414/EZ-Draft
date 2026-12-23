@@ -2,6 +2,7 @@
 // vault/build/assumptions/EZD-1613.md Settled rows): what the Takeoff screen's three parts share (the left panel part,
 // the table over the plan and the inspector). The feature (editor/features/takeoff.tsx) makes one per editor page;
 // the lazy parts (lazy/takeoff-screen) read and write it. No React.
+import type { TakeoffScope } from '@ezdraft/geometry/takeoff';
 import type { GroupBy, TakeoffViewLine } from './takeoff-lines';
 
 /** The takeoff shown: the working copy computed in the browser, or a sent version's stored takeoff. */
@@ -14,6 +15,11 @@ export type TakeoffStatus = 'computing' | 'ready' | 'failed';
 export type TakeoffUiState = {
   readonly source: TakeoffSource;
   readonly groupBy: GroupBy;
+  /**
+   * EZD-3097: the working copy's scope, all work (every object not Demo) or new work only; a view choice kept for the
+   * page's session, never in the model. A sent version's stored takeoff is all work.
+   */
+  readonly scope: TakeoffScope;
   /** undefined: all rooms; null: "Not in a room". */
   readonly room: string | null | undefined;
   readonly hiddenTrades: ReadonlySet<string>;
@@ -39,6 +45,7 @@ export type TakeoffUiState = {
 export const TAKEOFF_UI_START: TakeoffUiState = {
   source: { kind: 'live' },
   groupBy: 'room',
+  scope: 'all',
   room: undefined,
   hiddenTrades: new Set(),
   lineId: null,

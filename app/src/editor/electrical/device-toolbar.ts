@@ -7,11 +7,18 @@
 import {
   CURRENT_SCHEMA_VERSION,
   parseStoredObject,
+  wallDirection,
+  wallFaceOffsets,
+  wallLength,
   type DeviceKind,
+  type ModelObject,
   type ObjectStatus,
   type Point,
+  type WallObject,
 } from '@ezdraft/geometry';
-import { defaultMountingHeight } from '@ezdraft/geometry/electrical';
+import { receptaclePlacement, type ReceptaclePlacementHost } from '@ezdraft/geometry/electrical';
+import { formatInches } from '../../lib/catalog/catalog';
+import type { MessageParams } from '../../lib/messages';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import type { MessageKey } from '../../server/messages/catalog';
 import type { ModelStore } from '../model/model-store';
@@ -23,13 +30,82 @@ import { chosenKind, TOOLBAR_KINDS, type DeviceToolbarItem } from './toolbar-ite
 import type { ElectricalToolbarState, ToolbarProtection } from './toolbar-state';
 import { sameId } from '../shared/ids';
 
+// EZD-3023: how far outside a wall's faces a click still reads as on that wall, inches (assumptions/EZD-3023.md).
+export const TOOLBAR_WALL_CAPTURE_IN = 6;
+
+const CABINET_TYPES = new Set([
+  'cabinet_run',
+  'cabinet_box',
+  'cabinet_filler',
+  'cabinet_panel',
+  'cabinet_corner',
+  'cabinet_shelf',
+]);
+
+// The walls on the floor and every cabinet run and member, parsed: what the over-counter rule reads.
+function counterObjects(objects: Objects, level: string): ModelObject[] {
+  const lvl = level.toLowerCase();
+  const out: ModelObject[] = [];
+  for (const [id, v] of objects) {
+    const onFloor =
+      v.type === 'wall' && typeof v.data.level === 'string' && v.data.level.toLowerCase() === lvl;
+    if (!onFloor && !CABINET_TYPES.has(v.type)) continue;
+    const r = parseStoredObject({
+      id,
+      type: v.type,
+      schema_version: v.schemaVersion,
+      data: v.data,
+    });
+    if (r.ok) out.push(r.object);
+  }
+  return out;
+}
+
+/**
+ * EZD-3023: the wall face a plan click is on, and its offset from the wall's start: the nearest wall whose body, grown
+ * by TOOLBAR_WALL_CAPTURE_IN past each face, holds the click between its ends; the face nearer the click. Null when
+ * the click is on no wall.
+ */
+export function wallFaceAt(
+  objects: readonly ModelObject[],
+  at: Point,
+): { host: ReceptaclePlacementHost & { kind: 'wall' }; offset: number } | null {
+  let best: { host: ReceptaclePlacementHost & { kind: 'wall' }; offset: number; d: number } | null =
+    null;
+  for (const o of objects) {
+    if (o.type !== 'wall') continue;
+    const w = o as WallObject;
+    const u = wallDirection(w);
+    if (u === null) continue;
+    const { start } = w.data.geometry;
+    const along = (at.x - start.x) * u.x + (at.y - start.y) * u.y;
+    if (along < 0 || along > wallLength(w.data.geometry)) continue;
+    // Across the wall along its left normal; the faces are at oL and oR (oR <= oL).
+    const across = (at.x - start.x) * -u.y + (at.y - start.y) * u.x;
+    const { oL, oR } = wallFaceOffsets(w);
+    const d = across > oL ? across - oL : across < oR ? oR - across : 0;
+    if (d > TOOLBAR_WALL_CAPTURE_IN || (best !== null && d >= best.d)) continue;
+    const side = Math.abs(across - oL) <= Math.abs(across - oR) ? 'left' : 'right';
+    best = { host: { kind: 'wall', wallId: w.id, side }, offset: along, d };
+  }
+  return best === null ? null : { host: best.host, offset: best.offset };
+}
+
+export type ToolbarPlacement = {
+  change: Change;
+  /** EZD-3023: the placement notice when a rule changed what the user clicked. */
+  message: { key: MessageKey; params: MessageParams } | null;
+};
+
 /**
  * The change one placement makes, or null when the item and kind do not make a valid device.
  * EZD-3022: a kind with a default mounting height stores it (the project's Defaults at the click, `ctx.mounting`;
  * the spec's number while there are none), so a later change to the Defaults leaves the placed device as it is. The
  * toolbar places a free plan point (no host), so the height is the EZD-603 attributes.height (assumptions EZD-3022).
+ * EZD-3023: with the model's objects, a receptacle clicked on a wall face over a counter takes the over-counter rule
+ * (receptaclePlacement): counter top + 6" as a GFCI, with the notice. The rule runs only here, at the click.
  */
-export function placeToolbarDevice(
+export function toolbarPlacement(
   item: DeviceToolbarItem,
   kind: string,
   at: Point,
@@ -39,14 +115,23 @@ export function placeToolbarDevice(
     status: ObjectStatus;
     protection: ToolbarProtection;
     mounting?: Readonly<Record<string, unknown>> | null;
+    objects?: Objects;
   },
-): Change | null {
+): ToolbarPlacement | null {
   if (!TOOLBAR_KINDS[item].includes(kind)) return null;
-  const attributes: Record<string, unknown> = { kind };
+  const counters = ctx.objects === undefined ? [] : counterObjects(ctx.objects, ctx.level);
+  const face = wallFaceAt(counters, at);
+  const placed = receptaclePlacement({
+    objects: counters,
+    defaults: ctx.mounting,
+    host: face?.host ?? { kind: 'none' },
+    offset: face?.offset ?? 0,
+    kind: kind as DeviceKind,
+  });
+  const attributes: Record<string, unknown> = { kind: placed.kind };
   // Only a receptacle is placed with GFCI/AFCI (S06 Receptacle attributes); a device starts on no circuit.
   if (item === 'receptacle' && ctx.protection !== null) attributes.protection = ctx.protection;
-  const height = defaultMountingHeight(kind as DeviceKind, ctx.mounting);
-  if (height !== null) attributes.height = height;
+  if (placed.height !== null) attributes.height = placed.height;
   const id = ctx.newId();
   const data = {
     geometry: { point: { x: at.x, y: at.y } },
@@ -61,7 +146,26 @@ export function placeToolbarDevice(
     data,
   });
   if (!parsed.ok) return null;
-  return { id, value: { type: 'device', schemaVersion: CURRENT_SCHEMA_VERSION, data } };
+  return {
+    change: { id, value: { type: 'device', schemaVersion: CURRENT_SCHEMA_VERSION, data } },
+    message:
+      placed.message === null
+        ? null
+        : {
+            key: 'office.ceiling.device.over_counter',
+            params: { height: formatInches(placed.message.height) },
+          },
+  };
+}
+
+/** The change one placement makes (toolbarPlacement without the notice). */
+export function placeToolbarDevice(
+  item: DeviceToolbarItem,
+  kind: string,
+  at: Point,
+  ctx: Parameters<typeof toolbarPlacement>[3],
+): Change | null {
+  return toolbarPlacement(item, kind, at, ctx)?.change ?? null;
 }
 
 export type ToolbarReceiverDeps = {
@@ -71,7 +175,8 @@ export type ToolbarReceiverDeps = {
   newStatus: () => ObjectStatus;
   newId: () => string;
   select: (ids: readonly string[]) => void;
-  onMessage: (key: MessageKey) => void;
+  // EZD-3023: with params, for a notice that names a value (the over-counter height).
+  onMessage: (key: MessageKey, params?: MessageParams) => void;
   // EZD-3022: the open project's effective Defaults, read at each click (absent: the spec's mounting heights).
   mounting?: () => Readonly<Record<string, unknown>> | null;
 };
@@ -86,19 +191,22 @@ export function toolbarDeviceReceiver(deps: ToolbarReceiverDeps): PlanPointerRec
     const objects = deps.store.getState().objects;
     const level = openFloorId(objects, deps.chosenFloor());
     if (level === null) return;
-    const change = placeToolbarDevice(item, chosenKind(s.kinds, item), e.model, {
+    const placed = toolbarPlacement(item, chosenKind(s.kinds, item), e.model, {
       level,
       newId: deps.newId,
       status: deps.newStatus(),
       protection: s.protection,
       mounting: deps.mounting?.() ?? null,
+      objects,
     });
-    if (change === null) {
+    if (placed === null) {
       deps.onMessage('office.ceiling.device.place_failed');
       return;
     }
-    deps.store.applyEdit([change]);
-    deps.select([change.id]);
+    deps.store.applyEdit([placed.change]);
+    deps.select([placed.change.id]);
+    // EZD-3023: the editor's short notice when the over-counter rule changed the height and kind.
+    if (placed.message !== null) deps.onMessage(placed.message.key, placed.message.params);
   };
 }
 

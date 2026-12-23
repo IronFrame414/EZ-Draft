@@ -7,13 +7,24 @@
 // EZD-1611c: and the ACT waste, main spacing, hanger wire spacing and minimum border (the ACT lines). The server's
 // takeoff_snapshot job reads its settings through takeoffSettingsFrom too, so a sent version's takeoff uses the same
 // numbers the panel shows.
+// EZD-3097: the input may name a scope, `all` (every object that is not Demo, the default) or `new` (New objects
+// only); anything else reads as all.
 import { parseStoredObject, type ModelObject, type StoredObject } from '@ezdraft/geometry';
-import { takeoff, type TakeoffAllSettings, type TakeoffAnyLine } from '@ezdraft/geometry/takeoff';
+import {
+  takeoff,
+  type TakeoffAllSettings,
+  type TakeoffAnyLine,
+  type TakeoffScope,
+} from '@ezdraft/geometry/takeoff';
 import { DRYWALL_SHEET_SQ_FT } from '../lib/defaults/registry';
 
 export const TAKEOFF_JOB = 'takeoff';
 
-export type TakeoffJobInput = { objects: readonly StoredObject[]; settings: TakeoffAllSettings };
+export type TakeoffJobInput = {
+  objects: readonly StoredObject[];
+  settings: TakeoffAllSettings;
+  scope?: TakeoffScope;
+};
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
@@ -81,7 +92,10 @@ function readSettings(v: unknown): TakeoffAllSettings {
   if (!isRecord(v) || !isRecord(v.waste) || !isRecord(v.pattern)) throw new Error('takeoff_input');
   const waste = v.waste;
   const pattern = v.pattern;
-  return { ...readDefaults(v, waste, pattern), tileBoxSqFtByItem: tileBoxSqFtByItemOf(v.tileBoxSqFtByItem) };
+  return {
+    ...readDefaults(v, waste, pattern),
+    tileBoxSqFtByItem: tileBoxSqFtByItemOf(v.tileBoxSqFtByItem),
+  };
 }
 
 function readDefaults(
@@ -120,5 +134,5 @@ export function runTakeoff(input: unknown): TakeoffAnyLine[] {
     const parsed = parseStoredObject(stored as StoredObject);
     if (parsed.ok) objects.push(parsed.object);
   }
-  return takeoff(objects, settings);
+  return takeoff(objects, settings, { scope: input.scope === 'new' ? 'new' : 'all' });
 }

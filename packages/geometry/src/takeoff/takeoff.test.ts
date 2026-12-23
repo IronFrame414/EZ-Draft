@@ -2,6 +2,8 @@
 // worked example): the fixture kitchen and bath return the expected-quantity JSON for every room-finish line. Every
 // expected number is worked by hand (fixtures/kitchen-bath.md and the comments here) from the formulas table, never
 // from running this code.
+// EZD-3097 (AC-EZD-3097-3): every call here runs in the new-work scope ({ scope: 'new' }) and every expected number
+// is the one before EZD-3097, unchanged.
 import { describe, expect, it } from 'vitest';
 import {
   CURRENT_SCHEMA_VERSION,
@@ -48,7 +50,7 @@ describe('EZD-1611a room-finish takeoff', () => {
   });
 
   it('AC-EZD-1611a-1: returns the expected-quantity JSON for every room-finish line of the fixture', () => {
-    expect(roomFinishTakeoff(parsed(), settings)).toEqual(expected.lines);
+    expect(roomFinishTakeoff(parsed(), settings, { scope: 'new' })).toEqual(expected.lines);
   });
 
   it('pattern waste adds to tile waste: 100 SF straight 110.0 SF, herringbone 115.0 SF (AC-EZD-1612-1 example)', () => {
@@ -73,7 +75,7 @@ describe('EZD-1611a room-finish takeoff', () => {
         ...layout,
         data: { ...layout.data, attributes: { ...layout.data.attributes, pattern } },
       };
-      return pick(roomFinishTakeoff([square, t], settings), KITCHEN, 'floor_tile')[0];
+      return pick(roomFinishTakeoff([square, t], settings, { scope: 'new' }), KITCHEN, 'floor_tile')[0];
     };
     expect(floor('straight')).toMatchObject({
       qty: 100,
@@ -95,7 +97,7 @@ describe('EZD-1611a room-finish takeoff', () => {
       waste: { tile: null, drywall: null, paint: null, trim: null },
       pattern: { straight: 0, diagonal: null, herringbone: null },
     };
-    const lines = roomFinishTakeoff(parsed(), unset);
+    const lines = roomFinishTakeoff(parsed(), unset, { scope: 'new' });
     expect(pick(lines, KITCHEN, 'floor_tile')[0]).toMatchObject({
       qty: 108,
       waste: { material: 'tile', pct: null },
@@ -119,7 +121,7 @@ describe('EZD-1611a room-finish takeoff', () => {
     const half = roomFinishTakeoff(parsed(), {
       ...settings,
       pattern: { ...settings.pattern, herringbone: null },
-    });
+    }, { scope: 'new' });
     expect(pick(half, BATH, 'floor_tile')[0]).toMatchObject({
       qty: 35.7,
       total: null,
@@ -141,21 +143,21 @@ describe('EZD-1611a room-finish takeoff', () => {
       },
     };
     // 5,130 - 60 x 30 (1,800) = 3,330 sq in = 23.125 -> 23.2 SF; x 1.15 = 26.59 -> 26.6 SF; 2.66 -> 3 boxes.
-    const bath = pick(roomFinishTakeoff([...parsed(), tub], settings), BATH, 'floor_tile')[0]!;
+    const bath = pick(roomFinishTakeoff([...parsed(), tub], settings, { scope: 'new' }), BATH, 'floor_tile')[0]!;
     expect(bath).toMatchObject({ qty: 23.2, total: 26.6, count: { unit: 'boxes', value: 3 } });
     expect(bath.sourceIds).toContain(uid(0x81));
   });
 
   it('only New work is counted: an all-existing model has no lines, and demolished objects are never counted', () => {
     const existing = parsed().map((o) => withStatus(o, 'existing'));
-    expect(roomFinishTakeoff(existing, settings)).toEqual([]);
+    expect(roomFinishTakeoff(existing, settings, { scope: 'new' })).toEqual([]);
     // A New window in the kitchen: casing 2 x 48 + 36 = 132" = 11 LF, one side; the demolished door is not
     // deducted from paint or base: 528 x 96 = 352 SF; base 44 LF.
     const lines = roomFinishTakeoff(
       existing.map((o) =>
         o.id === uid(0x21) ? withStatus(o, 'new') : o.id === uid(0x22) ? withStatus(o, 'demo') : o,
       ),
-      settings,
+      settings, { scope: 'new' },
     );
     expect(pick(lines, KITCHEN, 'casing')[0]).toMatchObject({ qty: 11, sourceIds: [uid(0x21)] });
     expect(pick(lines, KITCHEN, 'paint_walls')[0]).toMatchObject({ qty: 352 });
@@ -168,7 +170,7 @@ describe('EZD-1611a room-finish takeoff', () => {
     // Without the hall, the bath door: 2 x 80 + 36 = 196" = 16.33 -> 16.4 LF.
     const lines = roomFinishTakeoff(
       parsed().filter((o) => o.id !== uid(0x33)),
-      settings,
+      settings, { scope: 'new' },
     );
     expect(pick(lines, BATH, 'casing')[0]).toMatchObject({ qty: 16.4, total: 16.4 });
   });
@@ -186,7 +188,7 @@ describe('EZD-1611a room-finish takeoff', () => {
     // The south wall, 144" long, 6" lower: 331 - 144 x 6 / 144 = 325 SF.
     const lines = roomFinishTakeoff(
       parsed().map((o) => (o.id === k.id ? lowered : o)),
-      settings,
+      settings, { scope: 'new' },
     );
     expect(pick(lines, KITCHEN, 'paint_walls')[0]).toMatchObject({ qty: 325 });
   });
@@ -201,7 +203,7 @@ describe('EZD-1611a room-finish takeoff', () => {
       id: uid(0x64),
       data: { ...layout.data, geometry: { ...layout.data.geometry, host } },
     };
-    const k = pick(roomFinishTakeoff([...parsed(), north], settings), KITCHEN, 'wall_tile')[0]!;
+    const k = pick(roomFinishTakeoff([...parsed(), north], settings, { scope: 'new' }), KITCHEN, 'wall_tile')[0]!;
     expect(k).toMatchObject({ qty: 45, total: 49.5, count: { unit: 'boxes', value: 5 } });
     expect(k.sourceIds).toEqual([uid(0x64), uid(0x13), uid(0x21)]);
   });
@@ -235,7 +237,7 @@ describe('EZD-1611a room-finish takeoff', () => {
         attributes: { ...window.data.attributes, kind: 'garage_door', width: 96, height: 84 },
       },
     } as unknown as ModelObject;
-    expect(roomFinishTakeoff([...parsed(), stair, garage], settings)).toEqual(expected.lines);
+    expect(roomFinishTakeoff([...parsed(), stair, garage], settings, { scope: 'new' })).toEqual(expected.lines);
   });
 
   it('rounds SF and LF up to 0.1 and order units up to whole, without float noise pushing an exact value up', () => {

@@ -109,7 +109,7 @@ describe('EZD-2033 phase 57 object count lines', () => {
       obj(0x33, 'stair', { status: 'demo', geometry: { point: { x: 620, y: 20 } } }),
       obj(0x41, 'skylight', { kind: 'skylight', status: 'existing', geometry: { center: { x: 250, y: 30 } } }),
     ]);
-    const lines = countTakeoff(objects, SETTINGS).filter(PHASE_57);
+    const lines = countTakeoff(objects, SETTINGS, { scope: 'new' }).filter(PHASE_57);
     // Bath: floor drains 0x20 and 0x21, then (Fixtures, after the fixture kinds) the skylight. Laundry: drain 0x22.
     // Hall: stairs 0x30 and 0x31. Floor drain 2 + 1 = 3.
     expect(lines.map(ea)).toEqual([
@@ -200,7 +200,7 @@ describe('EZD-2033 phase 57 object count lines', () => {
         return w;
       })(),
     ];
-    const lines = countTakeoff(parse(placed), SETTINGS).filter(PHASE_57);
+    const lines = countTakeoff(parse(placed), SETTINGS, { scope: 'new' }).filter(PHASE_57);
     expect(lines.every((l) => l.roomName === 'Hall' && l.unit === 'EA' && l.qty === 1)).toBe(true);
     expect(lines.map((l) => [l.item, l.key])).toEqual([
       ['fixture', 'floor_drain'],
@@ -241,7 +241,7 @@ describe('EZD-2033 phase 57 object count lines', () => {
     const guard = obj(0x61, 'guard', {
       geometry: { points: [{ x: 130, y: 10 }, { x: 130, y: 90 }, { x: 190, y: 90 }] },
     });
-    const lines = countTakeoff(parse([BATH, LAUNDRY, wall, door, guard]), SETTINGS).filter(PHASE_57);
+    const lines = countTakeoff(parse([BATH, LAUNDRY, wall, door, guard]), SETTINGS, { scope: 'new' }).filter(PHASE_57);
     expect(lines.map((l) => [l.roomName, l.key, l.qty])).toEqual([
       ['Bath', 'garage_door', 1],
       [null, 'guard', 1],
@@ -262,7 +262,7 @@ describe('EZD-2033 phase 57 object count lines', () => {
       drywallSheetSqFt: 32,
       paintCoats: 2,
       paintSqFtPerGallon: 350,
-    } as Parameters<typeof takeoff>[1]);
+    } as Parameters<typeof takeoff>[1], { scope: 'new' });
     const ours = all.filter(PHASE_57);
     expect(ours.map((l) => [l.roomId, l.trade, l.item, 'key' in l ? l.key : null, l.qty])).toEqual([
       [uid(0x10), 'fixtures', 'fixture', 'floor_drain', 1],

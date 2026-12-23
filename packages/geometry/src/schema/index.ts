@@ -143,6 +143,7 @@ export * from './fireplace';
 export * from './pool';
 export * from './valve';
 export * from './room-line';
+export * from './material-slot';
 
 export const OBJECT_TYPES = [
   'floor',

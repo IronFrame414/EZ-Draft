@@ -85,6 +85,8 @@ export const viewLinesOf = (raw: readonly unknown[]): TakeoffViewLine[] =>
 
 /** The trades in the table's order (09i formulas table, then 1611b and 1611c). */
 export const TAKEOFF_TRADES = [
+  // EZD-3098: floor area and flooring.
+  'flooring',
   'tile',
   'drywall',
   'paint',

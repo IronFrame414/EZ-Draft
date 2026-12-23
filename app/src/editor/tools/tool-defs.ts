@@ -27,6 +27,8 @@ export type DrawingToolId =
   | 'window'
   // EZD-650: the Garage door tool, the door and window tool's third kind (no key).
   | 'garage-door'
+  // EZD-3062: the Cased opening tool, the door and window tool's cased-opening kind (no leaf, no swing).
+  | 'cased-opening'
   | 'move'
   | 'fixtures'
   | 'dimension'
@@ -115,6 +117,9 @@ export const WINDOW_TOOL: TypedTool = {
 };
 // EZD-650 (phase-57 EZD-650 "Garage door as a third kind in the door and window tool"): the door's typed bar.
 export const GARAGE_DOOR_TOOL: TypedTool = { ...WINDOW_TOOL, id: 'garage-door', icon: 'home_work' };
+// EZD-3062 (2.5D build spec "Model data > Opening" kind cased opening): the door's typed bar
+// (vault/build/assumptions/EZD-3062.md, icon and rail place).
+export const CASED_OPENING_TOOL: TypedTool = { ...DOOR_TOOL, id: 'cased-opening', icon: 'crop_square' };
 
 export const DISTANCE_FIELD: TypedLengthField = {
   id: 'distance',
@@ -147,6 +152,7 @@ export const DRAWING_TOOLS: Readonly<Record<TypedDrawingToolId, TypedTool>> = {
   door: DOOR_TOOL,
   window: WINDOW_TOOL,
   'garage-door': GARAGE_DOOR_TOOL,
+  'cased-opening': CASED_OPENING_TOOL,
   move: MOVE_TOOL,
   duct: DUCT_TOOL,
 };
@@ -181,6 +187,14 @@ export const DRAWING_RAIL_TOOLS: readonly RailTool[] = [
     icon: 'cloud',
     label: 'office.tool.revision_cloud',
     shortcut: 'Q',
+  },
+  // EZD-3062 (vault/build/assumptions/EZD-3062.md): before Garage door, so Garage door stays last and the rail on
+  // board S03Plan keeps its order; the door and window tool places it.
+  {
+    kind: 'tool',
+    id: 'cased-opening',
+    icon: 'crop_square',
+    label: 'office.tool.cased_opening',
   },
   // EZD-650 (vault/build/assumptions/EZD-650.md): last of the drawing tools, with no key, so the rail on board S03Plan
   // keeps its order; the door and window tool places it.

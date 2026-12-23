@@ -4,7 +4,11 @@
 // TV, doorbell, speakers", "Smoke/CO, Fan | Places detectors and fans | Same objects as RCP"; phase-06 EZD-602 "low
 // voltage (data, TV, doorbell, speakers, cameras, Wi-Fi APs)"; "right-click (assign circuit, GFCI/AFCI, delete)".
 import { describe, expect, it } from 'vitest';
+import { SAMPLE_KITCHEN_INSIDE_DEPTH, sampleKitchenModel } from '@ezdraft/geometry';
 import { MOUNTING_DEFAULTS } from '@ezdraft/geometry/electrical';
+import { createT } from '../../lib/messages';
+import type { MessageParams } from '../../lib/messages/types';
+import { en, type MessageKey } from '../../server/messages/catalogs/en';
 import { effectiveDefaults } from '../../lib/defaults/values';
 import { createModelStore } from '../model/model-store';
 import { F1, idSeq, uid } from '../tools/test-utils/fixtures';
@@ -236,4 +240,130 @@ describe('EZD-3022 placed devices store the project default height', () => {
     const none = effectiveDefaults({}, {});
     for (const [key, inches] of Object.entries(MOUNTING_DEFAULTS)) expect(none[key], key).toBe(inches);
   });
+});
+
+// EZD-3023 AC-EZD-3023-1 to -4: the over-counter rule at the toolbar's click, on the sample kitchen. Expected values
+// are the spec's: "Receptacle over a counter | Counter top + 6" (42" at a 36" counter), and type becomes GFCI",
+// receptacle 16" AFF, counter top = base box + 1 1/2" (so 37 1/2 at a 36" base, + 6 = 43 1/2), and the placement
+// message "Over the counter: set to 42" and changed to GFCI" (UI requirements > Behavior). The sample kitchen's north
+// wall runs west to east along y 169 1/2 with the room on its south (right) face; its base row is B18 0-18, RNG30
+// 18-48 (no counter), B18 48-66 ...; the west wall runs south to north along x 0 with no cabinets.
+describe('EZD-3023 over-counter receptacle at placement', () => {
+  const D = SAMPLE_KITCHEN_INSIDE_DEPTH;
+  const kitchenStore = () =>
+    createModelStore({
+      objects: new Map(
+        sampleKitchenModel().map((o) => [
+          o.id,
+          {
+            type: o.type,
+            schemaVersion: o.schema_version,
+            data: o.data as Record<string, unknown>,
+          },
+        ]),
+      ),
+    });
+  const wallAt = (
+    store: ReturnType<typeof createModelStore>,
+    test: (g: { start: { x: number; y: number }; end: { x: number; y: number } }) => boolean,
+  ) => {
+    for (const [id, v] of store.getState().objects)
+      if (v.type === 'wall' && test((v.data as { geometry: Parameters<typeof test>[0] }).geometry))
+        return { id, value: v };
+    throw new Error('wall');
+  };
+  const northOf = (store: ReturnType<typeof createModelStore>) =>
+    wallAt(store, (g) => g.start.y === D && g.end.y === D);
+  const levelOf = (store: ReturnType<typeof createModelStore>) =>
+    (northOf(store).value.data as { level: string }).level;
+  const placeAt = (
+    store: ReturnType<typeof createModelStore>,
+    at: { x: number; y: number },
+    id: number,
+  ) => {
+    const toolbar = createElectricalToolbar();
+    const messages: unknown[][] = [];
+    const receive = toolbarDeviceReceiver({
+      store,
+      toolbar,
+      chosenFloor: () => levelOf(store),
+      newStatus: () => 'new',
+      newId: idSeq(id),
+      select: () => {},
+      onMessage: (...args) => messages.push(args),
+      mounting: () => ({}),
+    });
+    toolbar.press('receptacle');
+    receive({ kind: 'click', model: at, screen: at } as never);
+    const placed = store.getState().objects.get(uid(id));
+    return { attributes: placed?.data.attributes as Record<string, unknown> | undefined, messages };
+  };
+
+  it('AC-EZD-3023-1: a duplex placed on the north wall over the first B18 is 42" as receptacle_gfci, with the notice', () => {
+    const store = kitchenStore();
+    const r = placeAt(store, { x: 9, y: D - 1.5 }, 990);
+    expect(r.attributes).toEqual({ kind: 'receptacle_gfci', height: 42 });
+    expect(r.messages).toEqual([['office.ceiling.device.over_counter', { height: '42' }]]);
+    // The editor's toast writes it through the app's formatter (ToastList: t(message, params)).
+    const [key, params] = r.messages[0] as [MessageKey, MessageParams];
+    expect(createT('en', en)(key, params)).toBe('Over the counter: set to 42" and changed to GFCI');
+  });
+
+  it('AC-EZD-3023-2: a duplex placed on the west wall away from any counter is 16" as receptacle_duplex, with no notice', () => {
+    const store = kitchenStore();
+    const r = placeAt(store, { x: 1, y: 37.75 }, 991);
+    expect(r.attributes).toEqual({ kind: 'receptacle_duplex', height: 16 });
+    expect(r.messages).toEqual([]);
+  });
+
+  it('AC-EZD-3023-3: over RNG30 it is 16" and a duplex; at a 36" north base height it lands at 43 1/2"', () => {
+    const store = kitchenStore();
+    const r = placeAt(store, { x: 33, y: D - 1.5 }, 992);
+    expect(r.attributes).toEqual({ kind: 'receptacle_duplex', height: 16 });
+    expect(r.messages).toEqual([]);
+    setNorthBase(store, 36);
+    const high = placeAt(store, { x: 9, y: D - 1.5 }, 993);
+    expect(high.attributes).toEqual({ kind: 'receptacle_gfci', height: 43.5 });
+    expect(high.messages).toEqual([['office.ceiling.device.over_counter', { height: '43 1/2' }]]);
+  });
+
+  it("AC-EZD-3023-4: changing the wall's base height to 36 afterwards leaves the receptacle at 42 and its kind", () => {
+    const store = kitchenStore();
+    placeAt(store, { x: 9, y: D - 1.5 }, 994);
+    setNorthBase(store, 36);
+    expect(store.getState().objects.get(uid(994))!.data.attributes).toEqual({
+      kind: 'receptacle_gfci',
+      height: 42,
+    });
+  });
+
+  it('a click on no wall keeps the default; the wall face found is the one nearer the click', () => {
+    const store = kitchenStore();
+    expect(placeAt(store, { x: 70, y: 100 }, 995).attributes).toEqual({
+      kind: 'receptacle_duplex',
+      height: 16,
+    });
+    // Just past the north wall's outside face (4 1/2" thick, laid outside): the outside face, no counter there.
+    expect(placeAt(store, { x: 9, y: D + 6 }, 996).attributes).toEqual({
+      kind: 'receptacle_duplex',
+      height: 16,
+    });
+  });
+
+  function setNorthBase(store: ReturnType<typeof createModelStore>, base: number) {
+    const north = northOf(store);
+    const data = north.value.data as { attributes: Record<string, unknown> };
+    store.applyEdit([
+      {
+        id: north.id,
+        value: {
+          ...north.value,
+          data: {
+            ...north.value.data,
+            attributes: { ...data.attributes, cabinetHeights: { base, wallTop: 84 } },
+          },
+        },
+      },
+    ]);
+  }
 });

@@ -12,7 +12,10 @@
 //   the catalog's (both routes already leave money out for members without the switch).
 // - EZD-2179: the catalog items' coverage per box (GET /api/catalog?view=specs, the page's one copy), so a tile line
 //   whose finish item has one divides by it; the takeoff runs again when the specs arrive.
+// - EZD-3097: the working copy runs in the screen's scope (all work by default, or new work only), again when it
+//   changes; a sent version's stored takeoff is all work.
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import type { TakeoffScope } from '@ezdraft/geometry/takeoff';
 import { createWorkerPool, type WorkerPool } from '../../editor/workers/worker-pool';
 import type { FeatureReady } from '../../editor/features/types';
 import { sharedCatalogSpecs, tileBoxCoverage } from '../../lib/catalog/catalog-specs';
@@ -58,8 +61,30 @@ const storedObjects = (ready: FeatureReady) =>
     data: v.data,
   }));
 
-/** The working copy's takeoff, kept up to date while `on`. */
-function useLiveTakeoff(ui: TakeoffUi, ready: FeatureReady, on: boolean): void {
+/** The takeoff job's input for the working copy: its objects, the effective Defaults and the screen's scope. */
+export function liveTakeoffInput(
+  job: Pick<TakeoffJob, 'takeoffSettingsFrom'>,
+  ready: FeatureReady,
+  scope: TakeoffScope,
+): unknown {
+  const { defaults } = ready.session;
+  return {
+    objects: storedObjects(ready),
+    settings: {
+      ...job.takeoffSettingsFrom((key) => defaults.get()[key]),
+      tileBoxSqFtByItem: tileBoxCoverage(sharedCatalogSpecs.get()),
+    },
+    scope,
+  };
+}
+
+/** The working copy's takeoff in `scope`, kept up to date while `on`. */
+function useLiveTakeoff(
+  ui: TakeoffUi,
+  ready: FeatureReady,
+  on: boolean,
+  scope: TakeoffScope,
+): void {
   useEffect(() => {
     if (!on) return;
     const { store, defaults } = ready.session;
@@ -70,29 +95,21 @@ function useLiveTakeoff(ui: TakeoffUi, ready: FeatureReady, on: boolean): void {
       timer = null;
       const mine = ++run;
       import('../../workers/takeoff-job')
-        .then((job) =>
-          runIn(job, {
-            objects: storedObjects(ready),
-            settings: {
-              ...job.takeoffSettingsFrom((key) => defaults.get()[key]),
-              tileBoxSqFtByItem: tileBoxCoverage(sharedCatalogSpecs.get()),
-            },
-          }),
-        )
+        .then((job) => runIn(job, liveTakeoffInput(job, ready, scope)))
         .then(
-        (out) => {
-          if (!live || mine !== run || ui.get().source.kind !== 'live') return;
-          ui.update({
-            status: 'ready',
-            lines: viewLinesOf(Array.isArray(out) ? out : []),
-            computedAt: new Date().toISOString(),
-          });
-        },
-        () => {
-          if (live && mine === run && ui.get().source.kind === 'live')
-            ui.update({ status: 'failed' });
-        },
-      );
+          (out) => {
+            if (!live || mine !== run || ui.get().source.kind !== 'live') return;
+            ui.update({
+              status: 'ready',
+              lines: viewLinesOf(Array.isArray(out) ? out : []),
+              computedAt: new Date().toISOString(),
+            });
+          },
+          () => {
+            if (live && mine === run && ui.get().source.kind === 'live')
+              ui.update({ status: 'failed' });
+          },
+        );
     };
     const later = () => {
       if (timer !== null) clearTimeout(timer);
@@ -112,7 +129,7 @@ function useLiveTakeoff(ui: TakeoffUi, ready: FeatureReady, on: boolean): void {
       offDefaults();
       offSpecs();
     };
-  }, [ui, ready, on]);
+  }, [ui, ready, on, scope]);
 }
 
 type StoredTakeoff = { versionId: string; computedAt: string; lines: unknown[] };
@@ -193,7 +210,7 @@ function useSnapshots(ui: TakeoffUi, projectId: string, label: (row: VersionRow)
 export function useTakeoffScreen(p: TakeoffPartProps, label: (row: VersionRow) => string): void {
   const state = useTakeoffUi(p.ui);
   const source = state.source;
-  useLiveTakeoff(p.ui, p.ready, source.kind === 'live');
+  useLiveTakeoff(p.ui, p.ready, source.kind === 'live', state.scope);
   useVersionTakeoff(p.ui, p.projectId, source.kind === 'version' ? source.id : null);
   useSnapshots(p.ui, p.projectId, label);
 }
