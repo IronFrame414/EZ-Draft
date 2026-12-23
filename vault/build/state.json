@@ -1077,7 +1077,8 @@
     "EZD-3066",
     "EZD-3018",
     "EZD-3121",
-    "EZD-3116"
+    "EZD-3116",
+    "EZD-3122"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7083,11 +7084,19 @@
       "ts": "2026-12-23T02:14:57Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-3122",
+      "title": "Wall face zones: horizontal bands",
+      "commit": "a45f24f39",
+      "ts": "2026-12-23T03:30:06Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8245,8 +8254,13 @@
         {
           "pgid": 51721,
           "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 84619,
+          "boot": "2026-12-18T14:23:06Z"
         }
-      ]
+      ],
+      "merge_turn_taken": true
     },
     "EZD-3097": {
       "lane": 2,
@@ -8258,28 +8272,49 @@
         {
           "pgid": 56794,
           "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
-    "EZD-3122": {
-      "lane": 4,
-      "title": "Wall face zones: horizontal bands",
-      "started": "2026-12-23T01:33:27Z",
-      "develop": "db14b9ae2",
-      "model": "claude-opus-5-5",
-      "groups": [
+        },
         {
-          "pgid": 56796,
+          "pgid": 5757,
           "boot": "2026-12-18T14:23:06Z"
         },
         {
-          "pgid": 15593,
+          "pgid": 90259,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3023": {
+      "lane": 3,
+      "title": "Over-counter receptacle rule at placement",
+      "started": "2026-12-23T02:15:08Z",
+      "develop": "c0f3ca9bf",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 69942,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 9813,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3062": {
+      "lane": 4,
+      "title": "Door and window placement: centered at the click, clamped, refused on overlap; cased opening",
+      "started": "2026-12-23T03:30:37Z",
+      "develop": "a45f24f39",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 94279,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-22T20:57:12Z",
+  "advisories_checked_at": "2026-12-23T03:30:06Z",
   "hold": {},
   "perf_trend_at": "2026-12-23T00:47:03Z",
   "set_aside_history": [
@@ -8692,5 +8727,32 @@
   ],
   "backups_checked_at": "2026-12-22T23:02:43Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-2218",
+    "since": "2026-12-23T03:30:06Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(build): EZD-3122 merged",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-3122",
+        "ts": "2026-12-23T03:30:15Z"
+      },
+      {
+        "msg": "docs(build): assumptions index after EZD-3122",
+        "files": [
+          "vault/build/assumptions.md"
+        ],
+        "owner": "EZD-3122",
+        "ts": "2026-12-23T03:30:15Z"
+      }
+    ],
+    "handed": true
+  }
 }
