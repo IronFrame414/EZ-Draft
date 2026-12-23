@@ -529,6 +529,25 @@ describe('EZD-213b inspector input', () => {
       'error.past_corner': 'That goes past the end of the wall',
       'error.overlap': 'That overlaps another door or window',
       'error.not_on_wall': 'Drag it onto a wall first',
+      // EZD-3064 (spec "Inspector fields" Cabinet row; behavior test 2 "Custom height"; assumptions/EZD-3064.md).
+      'cabinet.type': 'Type',
+      'cabinet.group.base': 'Base',
+      'cabinet.group.wall': 'Wall',
+      'cabinet.group.tall': 'Tall',
+      'cabinet.group.appliance': 'Appliance',
+      'cabinet.width': 'Width',
+      'cabinet.depth': 'Depth',
+      'cabinet.height_wall': "Height (wall's)",
+      'cabinet.height_island': "Height (island's)",
+      'cabinet.height_peninsula': "Height (peninsula's)",
+      'cabinet.height_cabinet': "Height (this cabinet's)",
+      'cabinet.top_wall': "Top (wall's)",
+      'cabinet.top_cabinet': "Top (this cabinet's)",
+      'cabinet.custom_height': 'Custom height',
+      'cabinet.position_x': 'Position X',
+      'cabinet.position_y': 'Position Y',
+      'cabinet.rotate': 'Rotate',
+      'cabinet.edit_failed': 'The cabinet could not be changed',
     };
     const keysOf = (catalog: object) =>
       Object.keys(catalog)

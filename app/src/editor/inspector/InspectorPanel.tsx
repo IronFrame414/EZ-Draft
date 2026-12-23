@@ -9,6 +9,7 @@
 // EZD-1915 (AC-EZD-1915-1; editor plan 2.5, 5.3 "inspector/kinds/"): each branch is a kind in kinds/registry.ts, one
 // file per object type (room, pin, beam, ACT grid, switching zone, device, engineer note, then wall / opening /
 // bulk). This file runs the hooks every kind needs, then shows the first kind that names the selection.
+// EZD-3064 (AC-EZD-3064-1..4): one cabinet box alone shows its cabinet panel (kinds/cabinet.tsx).
 // EZD-3066 (AC-EZD-3066-1..3): with nothing selected it shows NothingSelected: the project's default mounting heights
 // and island height, the open floor's model counts and room areas.
 import type { FloorChoice } from '../floors/floors';
@@ -56,7 +57,7 @@ import { InspectorPreview3d } from './InspectorPreview3d';
 import type { InspectorContentProps, InspectorKindContext } from './kinds/types';
 import type { ProjectDefaults } from '../project-defaults';
 import { NothingSelected } from './NothingSelected';
-import { saveProjectDefaults } from './nothing-selected';
+import { defaultInches, saveProjectDefaults } from './nothing-selected';
 
 export { InspectorContent } from './kinds/objects';
 export type { InspectorContentProps } from './kinds/types';
@@ -228,6 +229,8 @@ export function InspectorPanel({
     ...(framingDrawing === undefined ? {} : { framingDrawing }),
     shownSurface,
     idsKey,
+    // EZD-3064: an island cabinet's height reads the project's island_base_height.
+    islandBaseHeight: defaultInches(defaults?.get() ?? null, 'island_base_height'),
   };
   // EZD-1017 (board S03Plan; Settled "Which inspectors show the preview"): the live 3D preview of the selection, last,
   // so it sits above the inspector's footer (More); it hides itself when nothing selected has 3D geometry.

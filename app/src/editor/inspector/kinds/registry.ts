@@ -5,6 +5,7 @@
 import type { InspectorKind } from './types';
 import { kind as actGrid } from './act-grid';
 import { kind as beam } from './beam';
+import { kind as cabinet } from './cabinet';
 import { kind as device } from './device';
 import { kind as ductRun } from './duct-run';
 import { kind as engineerNote } from './engineer-note';
@@ -26,6 +27,7 @@ import { kind as valve } from './valve';
 export const inspectorKinds: readonly InspectorKind[] = [
   actGrid,
   beam,
+  cabinet, // EZD-3064
   device,
   ductRun, // EZD-2114
   engineerNote,
