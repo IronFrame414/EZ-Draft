@@ -138,6 +138,11 @@ export const feature: EditorFeature = {
     { order: 210, part: (ctx) => (ctx.toolsPaused === true ? part(ctx, 'paused') : null) },
   ],
   saveBanner: (ctx) => part(ctx, 'save'),
+  // EZD-3066: the project's Defaults and this tab's lock epoch, which a default edited with nothing selected saves with.
+  inspectorProps: (ctx) => {
+    const s = ctx.ready?.session;
+    return s ? { defaults: s.defaults, lockEpoch: () => s.model.lockEpoch } : {};
+  },
   canvasItems: [{ order: 700, part: (ctx) => part(ctx, 'canvas') }],
   statusStart: (ctx) => part(ctx, 'status'),
 };

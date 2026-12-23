@@ -252,7 +252,13 @@ describe('EZD-1913b AC-EZD-1913b-1 left panel and inspector props', () => {
   it('the inspector gets the surface, fan clearance and ACT border; the framing drawing only off Floor', () => {
     const c = ctxOf(null);
     const props = featureProps(activeFeatures(features, c), 'inspectorProps', c);
-    expect(props).toEqual({ surface: c.page!.surface, fanClearance: 18, actMinShare: 0.25 });
+    // EZD-3066: the lock feature adds this tab's lock epoch (and the session's Defaults, absent from this fake session).
+    expect(props).toEqual({
+      surface: c.page!.surface,
+      fanClearance: 18,
+      actMinShare: 0.25,
+      lockEpoch: expect.any(Function),
+    });
     const drawing = {};
     const rcp = { framingDrawingFor: () => drawing };
     const onCeiling = ctxOf(null, {

@@ -18,6 +18,7 @@ import {
   expect,
   expectTouchTargets,
   setPermissions,
+  signedInJsContents,
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
@@ -412,4 +413,103 @@ test.describe('EZD-213b inspector', () => {
       }
     },
   );
+
+  // EZD-3066 (2.5D build spec "Inspector fields", Nothing selected row; "Device mounting defaults (editable)"; AC-EZD-
+  // 3066-1, -2, -4): the placeholder before the lazy panel is the entry's, unchanged; once the panel is in, nothing
+  // selected lists the spec's mounting defaults and island height, and a changed default saves and is one undo step.
+  test('EZD-3066 AC-EZD-3066-1 AC-EZD-3066-2 AC-EZD-3066-4 nothing selected: defaults, counts, one undo step', async ({
+    page,
+    signInAs,
+  }) => {
+    const { ids, user } = await fixtureS();
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    // AC-4: before any input the editor entry's placeholder shows, with its words unchanged.
+    await expect(id(page, 'inspector-empty')).toContainText(
+      'Select something on the plan to see its details here.',
+    );
+    await expect(id(page, 'inspector-empty-hint')).toHaveText(
+      'Shift-click or drag a box to select more than one.',
+    );
+    await expect(id(page, 'inspector-nothing-mounting')).toHaveCount(0);
+
+    await addIns(page);
+    await saved(page);
+    await view(page);
+    // The lazy panel is drawn by the inspector's next render (no React commit of its own, 11 rule 4): selecting a wall
+    // and then clicking empty plan leaves nothing selected with the panel in.
+    await clickAt(page, SPOT.W1.x, SPOT.W1.y);
+    await expect(id(page, 'inspector')).toHaveAttribute('data-inspector-kind', 'wall');
+    await clickAt(page, 72, 48);
+    await expect(id(page, 'inspector')).toHaveAttribute('data-inspector-kind', 'empty');
+    // AC-1: the spec's five mounting defaults and the island height of a new project.
+    const expected: [string, string][] = [
+      ['mounting_receptacle', '16"'],
+      ['mounting_switch', '48"'],
+      ['mounting_dedicated_receptacle', '48"'],
+      ['mounting_wall_sconce', '66"'],
+      ['mounting_ice_maker_box', '12"'],
+      ['island_base_height', '34 1/2"'],
+    ];
+    for (const [key, value] of expected)
+      await expect(id(page, `inspector-nothing-${key}-input`), key).toHaveValue(value);
+    await expect(id(page, 'inspector-empty')).toContainText(
+      'Select something on the plan to see its details here.',
+    );
+    // Fixture INS: two walls, a window and a door, no cabinets, no devices, no room.
+    await expect(id(page, 'inspector-nothing-count-walls')).toHaveText(/Walls\s*2/);
+    await expect(id(page, 'inspector-nothing-count-openings')).toHaveText(/Openings\s*2/);
+
+    // AC-2: 18" is saved for the project; Undo puts 16" back and saves it.
+    const settings = (method: string) =>
+      page.waitForResponse(
+        (r) =>
+          r.url().endsWith(`/api/projects/${ids.P1}/settings`) && r.request().method() === method,
+      );
+    const input = id(page, 'inspector-nothing-mounting_receptacle-input');
+    await input.fill('18');
+    const set = settings('PATCH');
+    await input.press('Enter');
+    const first = await set;
+    expect(first.status()).toBe(200);
+    expect(first.request().postDataJSON().defaults).toEqual({ mounting_receptacle: 18 });
+    await expect(input).toHaveValue('18"');
+
+    await clickAt(page, 72, 48);
+    const undo = settings('PATCH');
+    await page.keyboard.press('ControlOrMeta+z');
+    const back = await undo;
+    expect(back.status()).toBe(200);
+    expect(back.request().postDataJSON().defaults).toEqual({ mounting_receptacle: 16 });
+    await expect(input).toHaveValue('16"');
+    // The walls and openings added before stay: the undo took back the default only.
+    await expect(id(page, 'inspector-nothing-count-walls')).toHaveText(/Walls\s*2/);
+  });
+
+  // EZD-3066 AC-EZD-3066-4 (CLAUDE.md rule 11): the Nothing selected panel loads with the lazy inspector panel, not in
+  // the editor's first download (whose 480,000-byte limit e2e/ezd-2080-editor-room.spec.ts R1 keeps, not raised).
+  test('EZD-3066 AC-EZD-3066-4 the Nothing selected panel is not in the editor first load', async ({
+    page,
+    browser,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const { ids, user } = await fixtureS();
+    await signInAs(user.email);
+    const url = `/projects/${ids.P1}`;
+    await openReady(page, ids.P1);
+    const state = await page.context().storageState();
+    const contents = await signedInJsContents(browser, state, url, 'editor');
+    expect('error' in contents).toBe(false);
+    const modules = Object.keys(
+      (contents.details as { modules?: Record<string, number> }).modules ?? {},
+    );
+    expect(modules).toContain('app:editor/ProjectEditor.tsx');
+    expect(modules).toContain('app:editor/inspector/InspectorEmpty.tsx');
+    const lazy = [
+      'app:editor/inspector/NothingSelected.tsx',
+      'app:editor/inspector/nothing-selected.ts',
+    ];
+    expect(modules.filter((k) => lazy.some((m) => k === m || k.startsWith(`${m} `)))).toEqual([]);
+  });
 });

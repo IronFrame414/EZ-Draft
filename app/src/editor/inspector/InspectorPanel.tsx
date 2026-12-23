@@ -9,6 +9,8 @@
 // EZD-1915 (AC-EZD-1915-1; editor plan 2.5, 5.3 "inspector/kinds/"): each branch is a kind in kinds/registry.ts, one
 // file per object type (room, pin, beam, ACT grid, switching zone, device, engineer note, then wall / opening /
 // bulk). This file runs the hooks every kind needs, then shows the first kind that names the selection.
+// EZD-3066 (AC-EZD-3066-1..3): with nothing selected it shows NothingSelected: the project's default mounting heights
+// and island height, the open floor's model counts and room areas.
 import type { FloorChoice } from '../floors/floors';
 import { useChosenFloor } from '../floors/use-chosen-floor';
 import {
@@ -52,6 +54,9 @@ import { inspectorKinds } from './kinds/registry';
 import { CodeSection } from './CodeSection';
 import { InspectorPreview3d } from './InspectorPreview3d';
 import type { InspectorContentProps, InspectorKindContext } from './kinds/types';
+import type { ProjectDefaults } from '../project-defaults';
+import { NothingSelected } from './NothingSelected';
+import { saveProjectDefaults } from './nothing-selected';
 
 export { InspectorContent } from './kinds/objects';
 export type { InspectorContentProps } from './kinds/types';
@@ -77,6 +82,10 @@ export type InspectorPanelProps = {
   // EZD-514: the page's framing drawing, from the RCP module (rcp.framingDrawingFor), so the section and the framing
   // line tool share one instance across the two lazy parts; absent until the RCP module is in.
   framingDrawing?: FramingDrawing;
+  // EZD-3066: the open project's Defaults and this tab's lock epoch, for the Nothing selected defaults; absent, they
+  // show the spec's numbers, read only.
+  defaults?: ProjectDefaults | null;
+  lockEpoch?: () => number;
 };
 
 // EZD-213c D-Panel: no drawing controller, nothing to subscribe to.
@@ -92,6 +101,8 @@ export function InspectorPanel({
   actMinShare = 0.5,
   surface,
   framingDrawing,
+  defaults = null,
+  lockEpoch,
 }: InspectorPanelProps): ReactElement {
   const chosen = useChosenFloor(floors);
   const objects = useSyncExternalStore(
@@ -165,6 +176,15 @@ export function InspectorPanel({
     [objects, level, view, onCommit],
   );
 
+  // EZD-3066: the save of a default edited with nothing selected.
+  const saveDefaults = useMemo(
+    () =>
+      projectId === undefined || lockEpoch === undefined
+        ? undefined
+        : saveProjectDefaults(projectId, lockEpoch),
+    [projectId, lockEpoch],
+  );
+
   // D-Focus Length.
   const lengthRef = useRef<HTMLInputElement>(null);
   // Each double-click is handled once: the handled count is kept in a ref, not set back in the effect.
@@ -212,6 +232,18 @@ export function InspectorPanel({
   // EZD-1017 (board S03Plan; Settled "Which inspectors show the preview"): the live 3D preview of the selection, last,
   // so it sits above the inspector's footer (More); it hides itself when nothing selected has 3D geometry.
   const preview = <InspectorPreview3d key="preview-3d" ids={selected.ids} />;
+  if (selected.ids.length === 0)
+    return (
+      <NothingSelected
+        store={store}
+        objects={objects}
+        level={level}
+        canEdit={canEdit}
+        coarse={coarse}
+        defaults={defaults}
+        {...(saveDefaults === undefined ? {} : { save: saveDefaults })}
+      />
+    );
   // Today's order (editor plan 2.5): the first kind that names an object is shown; the last always does.
   for (const kind of inspectorKinds) {
     const id = kind.match(ctx);

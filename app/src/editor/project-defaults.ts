@@ -17,6 +17,8 @@ export type ProjectDefaults = {
   subscribe(cb: () => void): () => void;
   // Re-read now; resolves when the read settled (a failed read keeps the values).
   refresh(): Promise<void>;
+  // EZD-3066: this tab's own save of some project values, shown before the server's next read.
+  apply(values: EffectiveDefaults): void;
   dispose(): void;
 };
 
@@ -62,6 +64,10 @@ export function createProjectDefaults(o: {
       return () => subs.delete(cb);
     },
     refresh,
+    apply(values) {
+      current = { ...current, ...values };
+      for (const cb of [...subs]) cb();
+    },
     dispose() {
       disposed = true;
       subs.clear();
