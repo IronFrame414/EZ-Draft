@@ -58,6 +58,7 @@ test.describe('EZD-2143 tapping the offline icon', () => {
   test(
     'AC-EZD-2143-1 AC-EZD-2143-2 AC-EZD-2143-3 on the phone field pack a tap shows the icon label under the header in each state',
     { tag: ['@phone'] },
+    // EZD-2219 (AC-EZD-2219-3): checked for the same cause and unchanged: the phone header has no late part, so the icon never moves.
     async ({ page, signInAs, network }) => {
       test.setTimeout(120_000);
       const tenant = await createTenant();
@@ -161,6 +162,13 @@ test.describe('EZD-2143 tapping the offline icon', () => {
         )
         .toBe(true);
       const header = page.locator('header').filter({ has: icon(page) });
+      // EZD-2219 (AC-EZD-2219-1 AC-EZD-2219-2 AC-EZD-2219-4 AC-EZD-2219-5): the header is drawn in full before any tap. The lock UI loads on the first pointer move or press
+      // (EZD-126, editor/features/lock.tsx) and then adds the project switcher and Stop editing to the header, which
+      // moves the icon 64 px left. A tap that meets that move gives its touch to the icon (so the line is not closed as
+      // a tap elsewhere) and its click to Upload files (so the icon does not toggle): the line stayed open. A pointer
+      // move loads the lock UI here, and the taps wait until Stop editing is in the header.
+      await page.mouse.move(1, 1);
+      await expect(page.getByTestId('stop-editing')).toBeVisible({ timeout: 20_000 });
 
       await icon(page).tap();
       await expect(line(page)).toHaveText('Saved on this device for offline use');
