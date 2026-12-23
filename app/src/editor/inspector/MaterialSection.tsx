@@ -11,6 +11,9 @@
 // (ColorSelectionForm.tsx) saves through the EZD-3124 routes, a new color fills the slot it was made from, and the
 // saved row replaces its place in the picker's rows, so every slot naming it shows the new swatch at once. A color
 // selection shows a swatch of its hex beside its name.
+// EZD-3127: with Edit model each slot also has New product image, and a slot holding one has Edit product image; the
+// form (ProductImageForm.tsx) sends the photo and its real size to .../material-selections/product-image, a new one
+// fills the slot it was made from, and the saved row replaces its place in the picker's rows as a color does.
 // Loaded with the inspector's lazy chunk (lazy/inspector-panel), never in the editor's first load.
 import { useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { saveToCatalog } from '../../components/selections/company-catalog';
@@ -27,6 +30,8 @@ import type { Objects } from '../model/patches';
 import { objectSlots, slotChange, type ObjectSlot, type SlotPlace } from '../materials/object-slots';
 import { colorFormOf, EMPTY_COLOR_FORM } from './color-form';
 import { ColorSelectionForm, ColorSwatch } from './ColorSelectionForm';
+import { EMPTY_PRODUCT_IMAGE_FORM, productImageFormOf, saveFailureOf } from './product-image-form';
+import { ProductImageForm } from './ProductImageForm';
 import styles from './MaterialSection.module.css';
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
@@ -69,6 +74,17 @@ export type MaterialSectionViewProps = {
   colorForm?: { key: string; mode: 'new' | 'edit' } | null;
   onColorForm?: (slot: ObjectSlot, mode: 'new' | 'edit' | null) => void;
   onSaveColor?: (slot: ObjectSlot, mode: 'new' | 'edit', input: SelectionInput) => Promise<MessageKey | null>;
+  /** EZD-3127: the slot whose product image form is open, new or editing its selection. */
+  productForm?: { key: string; mode: 'new' | 'edit' } | null;
+  onProductForm?: (slot: ObjectSlot, mode: 'new' | 'edit' | null) => void;
+  onSaveProduct?: (
+    slot: ObjectSlot,
+    mode: 'new' | 'edit',
+    input: SelectionInput,
+    file: File | null,
+  ) => Promise<MessageKey | null>;
+  /** Reads a selection's stored photo as a short signed link. */
+  loadPhoto?: (selectionId: string) => Promise<string | null>;
 };
 
 /** The section's markup for a picker state; no store and no fetch, so static markup renders it. */
@@ -87,6 +103,10 @@ export function MaterialSectionView({
   colorForm = null,
   onColorForm,
   onSaveColor,
+  productForm = null,
+  onProductForm,
+  onSaveProduct,
+  loadPhoto,
 }: MaterialSectionViewProps): ReactElement {
   const t = useT();
   const body = (): ReactElement | null => {
@@ -169,6 +189,26 @@ export function MaterialSectionView({
                   >
                     {t('office.inspector.selections.color.new')}
                   </button>
+                  <button
+                    type="button"
+                    className={styles.button}
+                    data-testid="inspector-material-new-product-image"
+                    disabled={busy}
+                    onClick={() => onProductForm?.(slot, 'new')}
+                  >
+                    {t('office.inspector.selections.product_image.new')}
+                  </button>
+                  {selection?.kind === 'product_image' ? (
+                    <button
+                      type="button"
+                      className={styles.button}
+                      data-testid="inspector-material-edit-product-image"
+                      disabled={busy}
+                      onClick={() => onProductForm?.(slot, 'edit')}
+                    >
+                      {t('office.inspector.selections.product_image.edit')}
+                    </button>
+                  ) : null}
                   {selection?.kind === 'color' ? (
                     <button
                       type="button"
@@ -211,6 +251,26 @@ export function MaterialSectionView({
                   initial={colorForm.mode === 'edit' && selection !== null ? colorFormOf(selection) : EMPTY_COLOR_FORM}
                   onSave={(input) => onSaveColor?.(slot, colorForm.mode, input) ?? Promise.resolve(null)}
                   onCancel={() => onColorForm?.(slot, null)}
+                />
+              ) : null}
+              {canEdit &&
+              productForm?.key === slot.key &&
+              (productForm.mode === 'new' || selection?.kind === 'product_image') ? (
+                <ProductImageForm
+                  key={`${productForm.mode}:${selection?.id ?? ''}`}
+                  mode={productForm.mode}
+                  initial={
+                    productForm.mode === 'edit' && selection !== null
+                      ? productImageFormOf(selection)
+                      : EMPTY_PRODUCT_IMAGE_FORM
+                  }
+                  onSave={(input, file) =>
+                    onSaveProduct?.(slot, productForm.mode, input, file) ?? Promise.resolve(null)
+                  }
+                  onCancel={() => onProductForm?.(slot, null)}
+                  {...(productForm.mode === 'edit' && selection !== null && loadPhoto !== undefined
+                    ? { loadPhoto: () => loadPhoto(selection.id) }
+                    : {})}
                 />
               ) : null}
               {error?.key === slot.key ? (
@@ -269,6 +329,7 @@ export function MaterialSection({
   const [notice, setNotice] = useState<{ key: string; message: MessageKey } | null>(null);
   const [busy, setBusy] = useState(false);
   const [colorForm, setColorForm] = useState<{ key: string; mode: 'new' | 'edit' } | null>(null);
+  const [productForm, setProductForm] = useState<{ key: string; mode: 'new' | 'edit' } | null>(null);
   const slots = objectSlots(objects, id);
   if (slots.length === 0) return null;
 
@@ -321,6 +382,22 @@ export function MaterialSection({
     setColorForm(null);
     return null;
   };
+  const onSaveProduct = async (
+    slot: ObjectSlot,
+    mode: 'new' | 'edit',
+    input: SelectionInput,
+    file: File | null,
+  ): Promise<MessageKey | null> => {
+    setError(null);
+    setNotice(null);
+    const editing = mode === 'edit' ? selectionOf(state, slot.selectionId) : null;
+    if (mode === 'edit' && editing === null) return 'office.inspector.selections.product_image.save_failed';
+    const r = await picker.saveProductImage(input, file, editing?.id ?? null);
+    if (!r.ok) return saveFailureOf(r);
+    if (mode === 'new') write(slot, r.selection.id);
+    setProductForm(null);
+    return null;
+  };
   return (
     <MaterialSectionView
       slots={slots}
@@ -335,8 +412,18 @@ export function MaterialSection({
       onClear={(slot) => write(slot, null)}
       onSave={onSave}
       colorForm={colorForm}
-      onColorForm={(slot, mode) => setColorForm(mode === null ? null : { key: slot.key, mode })}
+      onColorForm={(slot, mode) => {
+        setProductForm(null);
+        setColorForm(mode === null ? null : { key: slot.key, mode });
+      }}
       onSaveColor={onSaveColor}
+      productForm={productForm}
+      onProductForm={(slot, mode) => {
+        setColorForm(null);
+        setProductForm(mode === null ? null : { key: slot.key, mode });
+      }}
+      onSaveProduct={onSaveProduct}
+      loadPhoto={picker.imageLink}
     />
   );
 }

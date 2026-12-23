@@ -41,6 +41,20 @@ export type ItemFileFailure =
   | 'upload_refused'
   | 'spec_sheet_invalid';
 
+/** EZD-3127: the 1024 px WebP texture copy of a PNG, JPEG or WebP (turned upright), or null when sharp cannot read
+ * it (a broken or disguised file). Also the stored copy of a product image selection (server/selections). */
+export async function textureCopy(bytes: Uint8Array): Promise<Buffer | null> {
+  try {
+    return await sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS })
+      .rotate()
+      .resize(ITEM_TEXTURE_PX, ITEM_TEXTURE_PX, { fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 85 })
+      .toBuffer();
+  } catch {
+    return null;
+  }
+}
+
 const folderOf = (tenantId: string, itemId: string) => `${tenantId}/tenant/catalog/items/${itemId}`;
 
 // The listed item's company, or null (RLS: the claim tenant; a project-only item needs the project in scope).
@@ -122,21 +136,18 @@ export async function storeItemTexture(
   const tenantId = await itemTenant(client, itemId);
   if (tenantId === null) return { failed: 'catalog_item_not_found' };
   let thumb: Buffer;
-  let texture: Buffer;
   try {
-    const base = () => sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS }).rotate();
-    thumb = await base()
+    thumb = await sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS })
+      .rotate()
       .resize(ITEM_THUMB_PX, ITEM_THUMB_PX, { fit: 'inside', withoutEnlargement: true })
       .webp({ quality: 82 })
-      .toBuffer();
-    texture = await base()
-      .resize(ITEM_TEXTURE_PX, ITEM_TEXTURE_PX, { fit: 'inside', withoutEnlargement: true })
-      .webp({ quality: 85 })
       .toBuffer();
   } catch {
     // Not a picture sharp can read (a broken or disguised file).
     return { failed: 'file_type' };
   }
+  const texture = await textureCopy(bytes);
+  if (texture === null) return { failed: 'file_type' };
   const name = `${folderOf(tenantId, itemId)}/${randomUUID()}`;
   const paths = { thumb: `${name}-thumb.webp`, texture: `${name}-texture.webp` };
   try {

@@ -99,7 +99,8 @@ export async function getSelection(
 
 export async function createSelection(
   client: DbClient,
-  input: { projectId: string; selection: SelectionInput },
+  // EZD-3127: `id` is the row's id when the server picked it first (a product image stored under it); else new.
+  input: { projectId: string; selection: SelectionInput; id?: string },
 ): Promise<SelectionResult<MaterialSelection>> {
   const tenantId = await projectTenant(client, input.projectId);
   if (tenantId === null) return { ok: false, code: 'project_not_found' };
@@ -107,6 +108,7 @@ export async function createSelection(
   const { data, error } = await client
     .from('material_selection')
     .insert({
+      ...(input.id === undefined ? {} : { id: input.id }),
       tenant_id: tenantId,
       project_id: input.projectId,
       kind: input.selection.kind,

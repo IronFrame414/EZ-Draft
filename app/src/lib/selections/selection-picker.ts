@@ -29,9 +29,18 @@ export type SelectionPicker = {
    * joins or replaces its place in the project's rows at once, with no second read; slots hold only the id, so every
    * slot that names it shows the new values. */
   save(input: SelectionInput, selectionId: string | null): Promise<SaveResult>;
+  /** EZD-3127: create (selectionId null) or edit a product image selection with its photo (POST
+   * .../material-selections/product-image, multipart). `file` null keeps the stored photo of an edit. The saved row
+   * joins or replaces its place in the project's rows as save() does. */
+  saveProductImage(input: SelectionInput, file: Blob | null, selectionId: string | null): Promise<SaveResult>;
+  /** EZD-3127: a short signed link to a project selection's stored image, or null. */
+  imageLink(selectionId: string): Promise<string | null>;
 };
 
-export type SaveResult = { ok: true; selection: MaterialSelection } | { ok: false; status: number };
+/** `code` is the server's refusal code when it sent one (file_type, file_too_large, ...). */
+export type SaveResult =
+  | { ok: true; selection: MaterialSelection }
+  | { ok: false; status: number; code?: string };
 
 const CLOSED: PickerState = { status: 'closed' };
 
@@ -65,6 +74,40 @@ export function createSelectionPicker(fetcher: Fetch, projectId: string): Select
     for (const l of listeners) l();
   };
   const projectUrl = `/api/projects/${encodeURIComponent(projectId)}/material-selections`;
+  // One save's answer: 201 for a new row, 200 for an edit; the saved row joins or replaces its place in the rows.
+  // `withCode`: a product image save also answers the server's refusal code (the form names a refused photo).
+  const send = async (
+    isNew: boolean,
+    request: () => Promise<Response>,
+    withCode = false,
+  ): Promise<SaveResult> => {
+    let res: Response;
+    try {
+      res = await request();
+    } catch {
+      return { ok: false, status: 0 };
+    }
+    const json = (await res.json().catch(() => null)) as {
+      selection?: MaterialSelection;
+      error?: { code?: unknown };
+    } | null;
+    if (!(res.status === (isNew ? 201 : 200)) || !json?.selection) {
+      const code = json?.error?.code;
+      return withCode && typeof code === 'string'
+        ? { ok: false, status: res.status, code }
+        : { ok: false, status: res.status };
+    }
+    const saved = json.selection;
+    const s = state;
+    if (s.status === 'ready') {
+      const at = s.project.findIndex((r) => r.id === saved.id);
+      set({
+        ...s,
+        project: at < 0 ? [...s.project, saved] : s.project.map((r, i) => (i === at ? saved : r)),
+      });
+    }
+    return { ok: true, selection: saved };
+  };
 
   return {
     get: () => state,
@@ -104,29 +147,33 @@ export function createSelectionPicker(fetcher: Fetch, projectId: string): Select
     async save(input, selectionId) {
       const url =
         selectionId === null ? projectUrl : `${projectUrl}/${encodeURIComponent(selectionId)}`;
-      let res: Response;
-      try {
-        res = await fetcher(url, {
+      return send(selectionId === null, () =>
+        fetcher(url, {
           method: selectionId === null ? 'POST' : 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(input),
-        });
+        }),
+      );
+    },
+    async saveProductImage(input, file, selectionId) {
+      const body = new FormData();
+      body.set('selection', JSON.stringify(input));
+      if (selectionId !== null) body.set('selectionId', selectionId);
+      if (file !== null) body.set('file', file);
+      return send(selectionId === null, () =>
+        fetcher(`${projectUrl}/product-image`, { method: 'POST', body }),
+        true,
+      );
+    },
+    async imageLink(selectionId) {
+      try {
+        const res = await fetcher(`${projectUrl}/${encodeURIComponent(selectionId)}/image`, { cache: 'no-store' });
+        if (!res.ok) return null;
+        const json = (await res.json()) as { url?: unknown };
+        return typeof json.url === 'string' ? json.url : null;
       } catch {
-        return { ok: false, status: 0 };
+        return null;
       }
-      const json = (await res.json().catch(() => null)) as { selection?: MaterialSelection } | null;
-      if (!(res.status === (selectionId === null ? 201 : 200)) || !json?.selection)
-        return { ok: false, status: res.status };
-      const saved = json.selection;
-      const s = state;
-      if (s.status === 'ready') {
-        const at = s.project.findIndex((r) => r.id === saved.id);
-        set({
-          ...s,
-          project: at < 0 ? [...s.project, saved] : s.project.map((r, i) => (i === at ? saved : r)),
-        });
-      }
-      return { ok: true, selection: saved };
     },
   };
 }
