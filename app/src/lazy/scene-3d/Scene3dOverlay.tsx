@@ -15,6 +15,8 @@
 // object menu (Object3dMenu), and the picked object's tag is drawn above the point clicked, following the camera.
 // EZD-1010: the status bar's Option item reads the current design option (option-view.ts).
 // EZD-1019: the toolbar's View in AR reads the project and the routed store's model (the model the export writes).
+// EZD-3071: while the place on a face tool is on (Place3d.tsx) and the viewer may edit now, a click on a wall face
+// places a device instead of picking, and a press on a wall-hosted device drags it on its face.
 import { useEffect, useMemo, useRef, useSyncExternalStore, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useDefault, type DefaultReader } from '../../editor/shared/use-default';
@@ -27,6 +29,8 @@ import type { EditorFeatureContext } from '../../editor/features/types';
 import { canApplyIn } from './Finish3d';
 import { MemoryWarning } from './MemoryWarning';
 import { Object3dMenu } from './Object3dMenu';
+import { Place3d, usePlaceHandlers, usePlaceKey } from './Place3d';
+import type { PlaceTool3d } from './place-tool-3d';
 import { tagText, type Pick3d } from './pick-3d';
 import { Navigation3d } from './Navigation3d';
 import type { OptionView } from './option-view';
@@ -38,6 +42,7 @@ import { Toolbar3d } from './Toolbar3d';
 import styles from './Scene3dOverlay.module.css';
 
 const noSubscribe = () => () => {};
+const NO_SLOT = { getState: () => ({ base: null, tool: null }) };
 const findStatusEnd = () =>
   document.querySelector('[data-shell-region="status-bar"] [data-status="end"]');
 
@@ -113,8 +118,15 @@ export function Scene3dOverlay({
   const t = useT();
   // With the context, the saved views, Edit model, the key map and the Defaults are read from it.
   const own = ctx?.own?.get('scene-3d') as
-    { pick?: Pick3d | null; views?: SavedViews | null; options?: OptionView } | undefined;
+    | {
+        pick?: Pick3d | null;
+        views?: SavedViews | null;
+        options?: OptionView;
+        place?: PlaceTool3d | null;
+      }
+    | undefined;
   const pick = own?.pick ?? null;
+  const place = own?.place ?? null;
   if (ctx !== undefined) {
     views = own?.views ?? null;
     canEdit = ctx.ready?.canEditModel === true;
@@ -154,14 +166,37 @@ export function Scene3dOverlay({
     [controllers, projectId],
   );
   const empty = useSyncExternalStore(scene.subscribe, scene.isEmpty, scene.isEmpty);
+  // EZD-3071: the place on a face tool's click and drag, with the editor's placing base (store, ids, status, select,
+  // notices: page.deviceSlot) and the Defaults' mounting heights, read at each click.
+  const chipRef = useRef<HTMLSpanElement | null>(null);
+  const deviceSlot = ctx?.page?.deviceSlot;
+  const placing = usePlaceHandlers(
+    {
+      scene,
+      tool: place,
+      slot: deviceSlot ?? NO_SLOT,
+      mounting: () => ctx?.defaults?.get() ?? null,
+      // EZD-1010: the current option's model, as the inspector and the tag read it.
+      store: own?.options?.store ?? null,
+    },
+    ctx?.mayEdit === true && deviceSlot !== undefined,
+    chipRef,
+    (offset, height) => t('office.scene3d_layers.place.drag', { offset, height }),
+  );
+  // Its key (Shift+E) while its rail button is on.
+  usePlaceKey(place, ctx?.mayEdit === true && deviceSlot !== undefined, bindings);
+  // Leaving 3D turns the tool off, as it does Measure.
+  useEffect(() => () => place?.set(false), [place]);
   return (
     <>
       <Navigation3d
         scene={scene}
         bindings={bindings}
-        onPick={pick ? pick.click : undefined}
+        onPick={placing ? placing.onPick : pick ? pick.click : undefined}
         onMenu={pick ? pick.openMenu : undefined}
+        onGrab={placing?.onGrab}
       />
+      {place ? <Place3d tool={place} chipRef={chipRef} bindings={bindings} /> : null}
       <Measure3d scene={scene} bindings={bindings} />
       {pick && store ? <Tag scene={scene} pick={pick} store={own?.options?.store ?? store} /> : null}
       {pick ? (

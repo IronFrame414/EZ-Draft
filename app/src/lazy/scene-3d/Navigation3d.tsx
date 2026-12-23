@@ -18,6 +18,8 @@
 // is on, a press and lift that moved less than TAP_SLOP_PX (a click or a tap) places a measure point, snapped to the
 // mesh under it (scene.pickSnap); a drag still orbits or pans, and a double-click or double-tap does not set the
 // orbit target. A mouse moving with no button held moves the snapped point under the cursor (the measure overlay).
+// EZD-3071: a tool may take a left press or a one-finger press for its own drag (onGrab, the place on a face tool's
+// device drag); a press it does not take orbits, pans and picks as before.
 import {
   useEffect,
   useMemo,
@@ -57,6 +59,14 @@ type Drag = 'orbit' | 'pan' | null;
 export type SurfaceHandlers = {
   onPick?: (ndc: { x: number; y: number }, client: { x: number; y: number }, at: number) => void;
   onMenu?: (ndc: { x: number; y: number }, client: { x: number; y: number }) => void;
+  // EZD-3071 (vault/build/assumptions/EZD-3071.md): a tool that may take a press for its own drag (the place on a face
+  // tool's device drag). `start` is asked on a left press or a one-finger press; true takes the drag, so the pointer's
+  // moves go to `move` and its lift to `end` (done false when the drag was cancelled), with no orbit, pan or pick.
+  onGrab?: {
+    start(ndc: { x: number; y: number }, client: { x: number; y: number }): boolean;
+    move(ndc: { x: number; y: number }, client: { x: number; y: number }): void;
+    end(done: boolean): void;
+  };
 };
 // EZD-233's long press.
 export const LONG_PRESS_MS = 500;
@@ -111,7 +121,22 @@ function useSurface(scene: Scene3d, handlers: SurfaceHandlers = {}) {
       };
     };
 
+    // EZD-3071: the pointer whose drag a tool took (onGrab), until its lift.
+    let grabbed: number | null = null;
     const onDown = (e: PointerEvent) => {
+      const grab = handlersRef.current.onGrab;
+      if (
+        grab !== undefined &&
+        grabbed === null &&
+        pointers.size === 0 &&
+        (e.pointerType === 'mouse' ? e.button === 0 && !e.shiftKey : true) &&
+        grab.start(ndc(local(e)), client(e))
+      ) {
+        e.preventDefault();
+        el.setPointerCapture?.(e.pointerId);
+        grabbed = e.pointerId;
+        return;
+      }
       if (e.pointerType === 'mouse') {
         if (e.button === 0) mouseDrag = e.shiftKey ? 'pan' : 'orbit';
         else if (e.button === 1 || e.button === 2) mouseDrag = 'pan';
@@ -146,6 +171,10 @@ function useSurface(scene: Scene3d, handlers: SurfaceHandlers = {}) {
       }
     };
     const onMove = (e: PointerEvent) => {
+      if (grabbed === e.pointerId) {
+        handlersRef.current.onGrab?.move(ndc(local(e)), client(e));
+        return;
+      }
       const p = pointers.get(e.pointerId);
       if (p === undefined) {
         if (e.pointerType === 'mouse' && scene.measure.on()) scene.measure.move(snapAt(e));
@@ -180,6 +209,11 @@ function useSurface(scene: Scene3d, handlers: SurfaceHandlers = {}) {
       }
     };
     const onUp = (e: PointerEvent) => {
+      if (grabbed === e.pointerId) {
+        grabbed = null;
+        handlersRef.current.onGrab?.end(e.type === 'pointerup');
+        return;
+      }
       const p = pointers.get(e.pointerId);
       if (p === undefined) return;
       pointers.delete(e.pointerId);
@@ -230,7 +264,8 @@ function useSurface(scene: Scene3d, handlers: SurfaceHandlers = {}) {
       handlersRef.current.onMenu?.(ndc(local(e)), client(e));
     };
     const onDouble = (e: MouseEvent) => {
-      if (!scene.measure.on()) setTargetAt(e);
+      // EZD-3071: nor while a tool that takes presses (the place on a face tool) is on.
+      if (!scene.measure.on() && handlersRef.current.onGrab === undefined) setTargetAt(e);
     };
 
     el.addEventListener('pointerdown', onDown);
@@ -512,6 +547,7 @@ export function Navigation3d({
   bindings = DEFAULT_BINDINGS,
   onPick,
   onMenu,
+  onGrab,
   fit = true,
   hints = true,
 }: {
@@ -520,7 +556,7 @@ export function Navigation3d({
   fit?: boolean;
   hints?: boolean;
 } & SurfaceHandlers): ReactElement {
-  const surface = useSurface(scene, { onPick, onMenu });
+  const surface = useSurface(scene, { onPick, onMenu, onGrab });
   const driver = useMemo(() => createWalkDriver({ navigation: scene.navigation }), [scene]);
   useWalkKeys(scene, driver, bindings);
   const mode = useCameraMode(scene);

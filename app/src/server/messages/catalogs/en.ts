@@ -1072,6 +1072,11 @@ export const en = {
   'office.scene3d.finishes': 'Finishes',
   // EZD-1003 (S07 Controls "Walk", "Look up", "Control hint strip"; board S07ThreeD; assumptions EZD-1003): in the 3D
   // screen's lazy slice (scene3d_layers prefix, loaded with the scene), so the editor page sends none of them.
+  // EZD-3071 (2.5D build spec "Tools by view", 3D "place on a face"; assumptions EZD-3071): the 3D place on a face
+  // tool's rail label, its card's hint and the drag's chip, in the 3D screen's lazy slice.
+  'office.scene3d_layers.place.tool': 'Place device on wall',
+  'office.scene3d_layers.place.hint': 'Click a wall to place · Drag a device to move it',
+  'office.scene3d_layers.place.drag': '{offset}" along · {height}" high',
   'office.scene3d_layers.cam.orbit': 'Orbit',
   'office.scene3d_layers.cam.walk': 'Walk',
   'office.scene3d_layers.cam.look_up': 'Look up',

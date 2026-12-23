@@ -19,6 +19,7 @@ import type { FeaturePage } from '../../editor/shared/feature-page';
 import { createSelectionPick3d, type Pick3d, type PickSelection } from './pick-3d';
 import type { RailScreen } from '../../editor/tools/DrawingRail';
 import { rail3d } from './rail-3d';
+import { createPlaceTool3d, type PlaceTool3d } from './place-tool-3d';
 import type { ModelStore } from '../../editor/model/model-store';
 import { createOptionView, type OptionView } from './option-view';
 import { createOptionCosts, type OptionCosts } from './option-costs';
@@ -115,6 +116,8 @@ export type Scene3dOwn = {
   readonly options?: OptionView;
   readonly costs?: OptionCosts;
   readonly hasOptions?: boolean;
+  // EZD-3071: the 3D place on a face tool (place-tool-3d.ts), on its rail button.
+  readonly place?: PlaceTool3d | null;
 };
 
 // EZD-1015: the feature's one call once this module is in (after the first input, or on the first press of 3D):
@@ -234,6 +237,8 @@ export function attach(
           },
         });
   const pick = linked?.pick ?? null;
+  // EZD-3071: the place on a face tool, with the scene; it and Measure are never on together.
+  const place = scene === null ? null : createPlaceTool3d();
   let lost = guard.lost();
   // Nothing to tell yet when 3D was not pressed and the context is there: no React commit for the idle load, which
   // the first pan may start (11 rule 4 "a pan makes no commit"; EZD-207a B3).
@@ -244,13 +249,28 @@ export function attach(
     const railed =
       scene === null || options === null || costs === null
         ? own
-        : { ...own, rail: rail3d(scene.measure, page), options, costs, hasOptions: hasOptions() };
+        : {
+            ...own,
+            rail: rail3d(scene.measure, page, place ?? undefined),
+            options,
+            costs,
+            hasOptions: hasOptions(),
+            place,
+          };
     return pick === null ? railed : { ...railed, pick, picked: pick.get().picked !== null };
   };
   let measureOn = false;
   const offMeasure = scene?.measure.subscribe(() => {
     if (scene.measure.on() === measureOn) return;
     measureOn = scene.measure.on();
+    if (measureOn) place?.set(false);
+    set(withPick({ scene, views, lost }));
+  });
+  let placeOn = false;
+  const offPlace = place?.subscribe(() => {
+    if (place.on() === placeOn) return;
+    placeOn = place.on();
+    if (placeOn) scene?.measure.set(false);
     set(withPick({ scene, views, lost }));
   });
   let wasPicked = false;
@@ -274,6 +294,7 @@ export function attach(
   });
   return () => {
     offMeasure?.();
+    offPlace?.();
     offPick?.();
     offOptions?.();
     offRequest();
