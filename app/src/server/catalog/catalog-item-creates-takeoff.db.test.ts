@@ -141,8 +141,11 @@ describe('EZD-3029 catalog item created items and takeoff items', () => {
     const drawer = await loadDrawerCatalog(db(editor), { withCost: false, withSell: false });
     const item = drawer.items.find((i) => i.id === itemId);
     expect(item).toMatchObject({ name: 'Dishwasher 24' });
-    expect(item).not.toHaveProperty('creates');
+    // EZD-3034: the drawer sends the creates list (a dropped appliance makes its items); takeoff items stay on the detail.
+    expect(item?.creates).toEqual(CREATES);
     expect(item).not.toHaveProperty('takeoffItems');
+    const plainCard = drawer.items.find((i) => i.id === plainId);
+    expect(plainCard).not.toHaveProperty('creates');
   });
 
   it('the database refuses a list that is not a list or is too long', async () => {

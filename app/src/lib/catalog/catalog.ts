@@ -178,6 +178,10 @@ export type DrawerItem = Omit<CatalogItem, 'category'> & {
   // sets catalog_item.discontinued_at; the card shows 'Discontinued' and can still be placed"): present (true) only on an
   // item marked discontinued.
   discontinued?: true;
+  // EZD-3034: the items the item creates when placed and its electrical data, sent by the drawer read only when set,
+  // so a card dropped on the plan makes them (editor/catalog/catalog-place.ts).
+  creates?: CatalogCreatesData['creates'];
+  electrical?: CatalogUtilityData['electrical'];
 };
 
 // EZD-1601: the drawer's GET /api/catalog?view=drawer answer: the items, the header line's library name and
@@ -274,7 +278,12 @@ export function drawerItemOf(detail: ItemDetail): DrawerItem {
     ...item
   } = detail;
   void [_s, _l, _a, _u, _i, _c, _m, _x, _p, _sh, _ps, _es, _mh, _d, _ly, _el, _pl, _cr, _ti];
-  return item;
+  // EZD-3034: the grid keeps the creates list and electrical data when set, as the drawer read sends them.
+  return {
+    ...item,
+    ...(_cr == null || _cr.length === 0 ? {} : { creates: _cr }),
+    ...(_el == null ? {} : { electrical: _el }),
+  };
 }
 
 // EZD-2117 (S09 Controls "Spec sheet PDF is a file upload", "Texture/photo for rendering"; S09 Decision 9;

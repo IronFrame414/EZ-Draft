@@ -36,5 +36,7 @@ export function catalogDropTarget(ctx: EditorFeatureContext): CatalogDropTarget 
     newId: newObjectId,
     select: (ids) => c().selection.select(ids),
     onMessage: ready.onMessage,
+    // EZD-3034: the Defaults the device tools read (DeviceTools `mounting`).
+    defaults: () => ctx.defaults?.get() ?? null,
   };
 }
