@@ -61,6 +61,7 @@ describe('EZD-222 Keyboard shortcuts table', () => {
       // EZD-1708: the rail tools 04 gives no key.
       'assistant',
       'garage-door',
+      'cased-opening', // EZD-3062
       'keynote',
       // EZD-2146: the sheet rail's Viewport, Title block and Symbol key.
       'viewport',
@@ -106,8 +107,8 @@ describe('EZD-222 Keyboard shortcuts table', () => {
     expect(keyCell(html, 'tab-3d')).toBe('2');
     expect(keyCell(html, 'save')).toBe('Ctrl+S');
     // Board S15dDefaults: subtitle with the command count, the view filter, the note.
-    // EZD-1003: 45 + the four walk keys. EZD-2146: + Viewport, Title block, Symbol key.
-    expect(html).toContain('Click a key, then press the new one · 55 commands');
+    // EZD-1003: 45 + the four walk keys. EZD-2146: + Viewport, Title block, Symbol key. EZD-3062: + Cased opening.
+    expect(html).toContain('Click a key, then press the new one · 56 commands');
     const filter = [...html.matchAll(/data-testid="shortcuts-filter-([a-z0-9]+)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]]);
     expect(filter).toEqual([
       ['all', 'All'],

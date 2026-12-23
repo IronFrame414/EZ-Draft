@@ -76,6 +76,7 @@ describe('EZD-1008 the standard rail on the 3D tab', () => {
         'door',
         'window',
         'garage-door',
+        'cased-opening', // EZD-3062: on Plan and 3D, as Garage door
         'cabinets',
         'countertops',
         'fixtures',

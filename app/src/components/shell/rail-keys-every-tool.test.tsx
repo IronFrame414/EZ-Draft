@@ -64,6 +64,8 @@ const PLAN_KEYS: Record<string, string> = {
   help: '?',
   assistant: 'Shift+A',
   'garage-door': 'Shift+D',
+  // EZD-3062 (vault/build/assumptions/EZD-3062.md): the Cased opening tool.
+  'cased-opening': 'Shift+O',
 };
 
 const ev = (key: string, shift = false) => ({
@@ -112,6 +114,7 @@ describe('EZD-1708 every rail tool has a default key shown in its tooltip', () =
     }
     expect(buttons.find(([id]) => id === 'assistant')?.[2]).toBe('Assistant · Shift+A');
     expect(buttons.find(([id]) => id === 'garage-door')?.[2]).toBe('Garage door · Shift+D');
+    expect(buttons.find(([id]) => id === 'cased-opening')?.[2]).toBe('Cased opening · Shift+O');
   });
 
   it('Ceiling view rail: every ceiling tool, Assistant, Check and Help show a key', () => {
@@ -178,6 +181,7 @@ describe('EZD-1708 every rail tool has a default key shown in its tooltip', () =
 
   it('the new keys run their tools: Shift+D Garage door, Shift+A Assistant (also on the Ceiling view), Shift+K Keynote', () => {
     expect(toolForKey(ev('D', true) as never, true, DEFAULT_BINDINGS)).toBe('garage-door');
+    expect(toolForKey(ev('O', true) as never, true, DEFAULT_BINDINGS)).toBe('cased-opening'); // EZD-3062
     // Plain D stays Door.
     expect(toolForKey(ev('d') as never, true, DEFAULT_BINDINGS)).toBe('door');
     expect(commandForKey(DEFAULT_BINDINGS, ev('A', true))).toBe('assistant');
