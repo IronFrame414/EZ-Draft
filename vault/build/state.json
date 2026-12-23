@@ -1074,7 +1074,8 @@
     "EZD-3120",
     "EZD-3014b",
     "EZD-3016",
-    "EZD-3066"
+    "EZD-3066",
+    "EZD-3018"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7056,11 +7057,19 @@
       "ts": "2026-12-23T00:01:49Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3018",
+      "title": "Editing a cabinet height without an override edits the wall's or run's value",
+      "commit": "3c9724383",
+      "ts": "2026-12-23T01:03:07Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8208,19 +8217,6 @@
     }
   },
   "running": {
-    "EZD-3018": {
-      "lane": 2,
-      "title": "Editing a cabinet height without an override edits the wall's or run's value",
-      "started": "2026-12-22T23:26:58Z",
-      "develop": "a48b88039",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 39905,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3116": {
       "lane": 3,
       "title": "Check markers on the item in Plan after a run",
@@ -8230,6 +8226,14 @@
       "groups": [
         {
           "pgid": 39907,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 64631,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 26404,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
@@ -8244,13 +8248,31 @@
         {
           "pgid": 39909,
           "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 16657,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ],
+      "merge_turn_taken": true
+    },
+    "EZD-2218": {
+      "lane": 1,
+      "title": "Fix: the build loop's daily page-size trend run measures develop but records nothing",
+      "started": "2026-12-23T01:23:29Z",
+      "develop": "3c9724383",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 51721,
+          "boot": "2026-12-18T14:23:06Z"
         }
       ]
     }
   },
   "advisories_checked_at": "2026-12-22T20:57:12Z",
   "hold": {},
-  "perf_trend_at": "2026-12-22T00:46:49Z",
+  "perf_trend_at": "2026-12-23T00:47:03Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
@@ -8661,5 +8683,32 @@
   ],
   "backups_checked_at": "2026-12-22T23:02:43Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-3121",
+    "since": "2026-12-23T01:03:07Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(build): EZD-3018 merged",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-3018",
+        "ts": "2026-12-23T01:03:12Z"
+      },
+      {
+        "msg": "docs(build): assumptions index after EZD-3018",
+        "files": [
+          "vault/build/assumptions.md"
+        ],
+        "owner": "EZD-3018",
+        "ts": "2026-12-23T01:03:13Z"
+      }
+    ],
+    "handed": true
+  }
 }
