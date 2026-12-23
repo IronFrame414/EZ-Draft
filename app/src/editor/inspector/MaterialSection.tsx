@@ -7,11 +7,15 @@
 // type, or the neutral state when it is empty or names a selection that is gone. With Edit model each slot has a
 // picker of the project's selections, the company catalog's under them (EZD-3131: choosing one copies it into the
 // project first), and Clear; picking or clearing is one undo step. Without Edit model the slots are text only.
+// EZD-3126: with Edit model each slot also has New color, and a slot holding a color has Edit color; the form
+// (ColorSelectionForm.tsx) saves through the EZD-3124 routes, a new color fills the slot it was made from, and the
+// saved row replaces its place in the picker's rows, so every slot naming it shows the new swatch at once. A color
+// selection shows a swatch of its hex beside its name.
 // Loaded with the inspector's lazy chunk (lazy/inspector-panel), never in the editor's first load.
 import { useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { saveToCatalog } from '../../components/selections/company-catalog';
 import { useT } from '../../lib/messages';
-import type { MaterialSelection } from '../../lib/selections/kinds';
+import type { MaterialSelection, SelectionInput } from '../../lib/selections/kinds';
 import {
   createSelectionPicker,
   selectionOf,
@@ -21,6 +25,8 @@ import type { MessageKey } from '../../server/messages/catalog';
 import type { ModelStore } from '../model/model-store';
 import type { Objects } from '../model/patches';
 import { objectSlots, slotChange, type ObjectSlot, type SlotPlace } from '../materials/object-slots';
+import { colorFormOf, EMPTY_COLOR_FORM } from './color-form';
+import { ColorSelectionForm, ColorSwatch } from './ColorSelectionForm';
 import styles from './MaterialSection.module.css';
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
@@ -59,6 +65,10 @@ export type MaterialSectionViewProps = {
   onPick?: (slot: ObjectSlot, value: string) => void;
   onClear?: (slot: ObjectSlot) => void;
   onSave?: (slot: ObjectSlot, selection: MaterialSelection) => void;
+  /** EZD-3126: the slot whose color form is open, new or editing its selection. */
+  colorForm?: { key: string; mode: 'new' | 'edit' } | null;
+  onColorForm?: (slot: ObjectSlot, mode: 'new' | 'edit' | null) => void;
+  onSaveColor?: (slot: ObjectSlot, mode: 'new' | 'edit', input: SelectionInput) => Promise<MessageKey | null>;
 };
 
 /** The section's markup for a picker state; no store and no fetch, so static markup renders it. */
@@ -74,6 +84,9 @@ export function MaterialSectionView({
   onPick,
   onClear,
   onSave,
+  colorForm = null,
+  onColorForm,
+  onSaveColor,
 }: MaterialSectionViewProps): ReactElement {
   const t = useT();
   const body = (): ReactElement | null => {
@@ -106,11 +119,14 @@ export function MaterialSectionView({
               <span className={styles.label} data-testid="inspector-material-label">
                 {label}
               </span>
-              <span
-                className={selection === null ? styles.neutral : styles.value}
-                data-testid="inspector-material-value"
-              >
-                {slotValueText(t, selection)}
+              <span className={styles.named}>
+                <ColorSwatch selection={selection} />
+                <span
+                  className={selection === null ? styles.neutral : styles.value}
+                  data-testid="inspector-material-value"
+                >
+                  {slotValueText(t, selection)}
+                </span>
               </span>
               {canEdit ? (
                 <span className={styles.controls}>
@@ -144,6 +160,26 @@ export function MaterialSectionView({
                       </optgroup>
                     ) : null}
                   </select>
+                  <button
+                    type="button"
+                    className={styles.button}
+                    data-testid="inspector-material-new-color"
+                    disabled={busy}
+                    onClick={() => onColorForm?.(slot, 'new')}
+                  >
+                    {t('office.inspector.selections.color.new')}
+                  </button>
+                  {selection?.kind === 'color' ? (
+                    <button
+                      type="button"
+                      className={styles.button}
+                      data-testid="inspector-material-edit-color"
+                      disabled={busy}
+                      onClick={() => onColorForm?.(slot, 'edit')}
+                    >
+                      {t('office.inspector.selections.color.edit')}
+                    </button>
+                  ) : null}
                   {selection !== null ? (
                     <>
                       <button
@@ -167,6 +203,15 @@ export function MaterialSectionView({
                     </>
                   ) : null}
                 </span>
+              ) : null}
+              {canEdit && colorForm?.key === slot.key && (colorForm.mode === 'new' || selection?.kind === 'color') ? (
+                <ColorSelectionForm
+                  key={`${colorForm.mode}:${selection?.id ?? ''}`}
+                  mode={colorForm.mode}
+                  initial={colorForm.mode === 'edit' && selection !== null ? colorFormOf(selection) : EMPTY_COLOR_FORM}
+                  onSave={(input) => onSaveColor?.(slot, colorForm.mode, input) ?? Promise.resolve(null)}
+                  onCancel={() => onColorForm?.(slot, null)}
+                />
               ) : null}
               {error?.key === slot.key ? (
                 <span className={styles.error} role="alert">
@@ -223,6 +268,7 @@ export function MaterialSection({
   const [error, setError] = useState<{ key: string; message: MessageKey } | null>(null);
   const [notice, setNotice] = useState<{ key: string; message: MessageKey } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [colorForm, setColorForm] = useState<{ key: string; mode: 'new' | 'edit' } | null>(null);
   const slots = objectSlots(objects, id);
   if (slots.length === 0) return null;
 
@@ -260,6 +306,21 @@ export function MaterialSection({
           });
       });
   };
+  const onSaveColor = async (
+    slot: ObjectSlot,
+    mode: 'new' | 'edit',
+    input: SelectionInput,
+  ): Promise<MessageKey | null> => {
+    setError(null);
+    setNotice(null);
+    const editing = mode === 'edit' ? selectionOf(state, slot.selectionId) : null;
+    if (mode === 'edit' && editing === null) return 'office.inspector.selections.color.save_failed';
+    const r = await picker.save(input, editing?.id ?? null);
+    if (!r.ok) return r.status === 403 ? 'error.not_authorized' : 'office.inspector.selections.color.save_failed';
+    if (mode === 'new') write(slot, r.selection.id);
+    setColorForm(null);
+    return null;
+  };
   return (
     <MaterialSectionView
       slots={slots}
@@ -273,6 +334,9 @@ export function MaterialSection({
       onPick={onPick}
       onClear={(slot) => write(slot, null)}
       onSave={onSave}
+      colorForm={colorForm}
+      onColorForm={(slot, mode) => setColorForm(mode === null ? null : { key: slot.key, mode })}
+      onSaveColor={onSaveColor}
     />
   );
 }

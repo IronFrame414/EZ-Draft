@@ -6,7 +6,7 @@
 // rows usable with no company group. Browser-safe and zod-free (kinds.ts types only), so it stays light in the
 // inspector's lazy chunk.
 import { chooseFromCatalog, pickerGroups, type PickerGroups } from '../../components/selections/company-catalog';
-import type { MaterialSelection } from './kinds';
+import type { MaterialSelection, SelectionInput } from './kinds';
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -25,7 +25,13 @@ export type SelectionPicker = {
   close(): void;
   /** A company row chosen here: the slot value of the project's new copy, which joins the project's rows. */
   chooseCompany(companySelectionId: string): Promise<{ selectionId: string } | null>;
+  /** EZD-3126: create (selectionId null) or edit a project selection through the EZD-3124 routes. The saved row
+   * joins or replaces its place in the project's rows at once, with no second read; slots hold only the id, so every
+   * slot that names it shows the new values. */
+  save(input: SelectionInput, selectionId: string | null): Promise<SaveResult>;
 };
+
+export type SaveResult = { ok: true; selection: MaterialSelection } | { ok: false; status: number };
 
 const CLOSED: PickerState = { status: 'closed' };
 
@@ -94,6 +100,33 @@ export function createSelectionPicker(fetcher: Fetch, projectId: string): Select
           project: [...s.project, { ...source, id: r.value.selectionId, projectId, sourceSelectionId: source.id }],
         });
       return r.value;
+    },
+    async save(input, selectionId) {
+      const url =
+        selectionId === null ? projectUrl : `${projectUrl}/${encodeURIComponent(selectionId)}`;
+      let res: Response;
+      try {
+        res = await fetcher(url, {
+          method: selectionId === null ? 'POST' : 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(input),
+        });
+      } catch {
+        return { ok: false, status: 0 };
+      }
+      const json = (await res.json().catch(() => null)) as { selection?: MaterialSelection } | null;
+      if (!(res.status === (selectionId === null ? 201 : 200)) || !json?.selection)
+        return { ok: false, status: res.status };
+      const saved = json.selection;
+      const s = state;
+      if (s.status === 'ready') {
+        const at = s.project.findIndex((r) => r.id === saved.id);
+        set({
+          ...s,
+          project: at < 0 ? [...s.project, saved] : s.project.map((r, i) => (i === at ? saved : r)),
+        });
+      }
+      return { ok: true, selection: saved };
     },
   };
 }
