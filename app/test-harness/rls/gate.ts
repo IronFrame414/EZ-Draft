@@ -459,6 +459,16 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
     fn: 'set_catalog_spec_sheet',
     args: { p_item: '00000000-0000-4000-8000-000000000000', p_path: null },
   },
+  // EZD-3131: the company selections catalog writes (authenticated only, own Edit catalog switch).
+  {
+    fn: 'add_company_selection',
+    args: { p_id: null, p_kind: 'color', p_name: 'Probe', p_data: {} },
+  },
+  {
+    fn: 'update_company_selection',
+    args: { p_id: '00000000-0000-4000-8000-000000000000', p_name: 'Probe', p_data: {} },
+  },
+  { fn: 'delete_company_selection', args: { p_id: '00000000-0000-4000-8000-000000000000' } },
   // EZD-125 (Q-0697): the edit lock functions, authenticated only (sweep_edit_locks is service_role only).
   {
     fn: 'acquire_edit_lock',

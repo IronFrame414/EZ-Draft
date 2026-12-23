@@ -288,6 +288,7 @@ describe('EZD-3124 material selections', () => {
       'data',
       'created_at',
       'updated_at',
+      'source_selection_id',
     ]);
     const { data } = await adminDb().from('material_selection').select('*').limit(1);
     expect(Object.keys(data?.[0] ?? {}).join(' ')).not.toMatch(/cost|price|sell|markup|supplier/i);

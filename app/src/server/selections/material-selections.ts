@@ -15,10 +15,11 @@ export type SelectionRefusal =
 export type SelectionResult<T> =
   { ok: true; tenantId: string; value: T } | { ok: false; code: SelectionRefusal };
 
-type Row = {
+export type Row = {
   id: string;
   tenant_id: string;
-  project_id: string;
+  project_id: string | null;
+  source_selection_id: string | null;
   kind: string;
   name: string;
   data: Json;
@@ -26,13 +27,14 @@ type Row = {
   updated_at: string;
 };
 
-const COLUMNS = 'id, tenant_id, project_id, kind, name, data, created_at, updated_at';
+export const COLUMNS =
+  'id, tenant_id, project_id, source_selection_id, kind, name, data, created_at, updated_at';
 
-const isRefused = (error: { code?: string } | null) => error?.code === '42501';
+export const isRefused = (error: { code?: string } | null) => error?.code === '42501';
 // The table's check: the route checked the body first, so this is a path outside the company folder.
-const isCheck = (error: { code?: string } | null) => error?.code === '23514';
+export const isCheck = (error: { code?: string } | null) => error?.code === '23514';
 
-async function projectTenant(client: DbClient, projectId: string): Promise<string | null> {
+export async function projectTenant(client: DbClient, projectId: string): Promise<string | null> {
   const { data, error } = await client
     .from('project')
     .select('tenant_id')
@@ -43,7 +45,7 @@ async function projectTenant(client: DbClient, projectId: string): Promise<strin
 }
 
 // An image path, when set, sits under the caller's company folder (the table checks it again).
-function pathInCompany(input: SelectionInput, tenantId: string): boolean {
+export function pathInCompany(input: SelectionInput, tenantId: string): boolean {
   if (input.kind === 'color') return true;
   const p = input.data.imagePath;
   return p === null || p.startsWith(`${tenantId}/`);
@@ -53,6 +55,7 @@ export function toSelection(row: Row): MaterialSelection {
   return {
     id: row.id,
     projectId: row.project_id,
+    sourceSelectionId: row.source_selection_id,
     kind: row.kind,
     name: row.name,
     data: row.data,

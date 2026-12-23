@@ -19,7 +19,13 @@ vi.mock('../../../../../server/selections/material-selections', () => ({
   createSelection: vi.fn(),
 }));
 
+// EZD-3131: choosing a company selection.
+vi.mock('../../../../../server/selections/company-selections', () => ({
+  chooseCompanySelection: vi.fn(),
+}));
+
 import { requireApiPermission } from '../../../../../server/permissions';
+import { chooseCompanySelection } from '../../../../../server/selections/company-selections';
 import {
   createSelection,
   listSelections,
@@ -157,5 +163,47 @@ describe('EZD-3124 material-selections route', () => {
     guard.mockResolvedValueOnce(permitted());
     vi.mocked(createSelection).mockResolvedValueOnce({ ok: false, code: 'project_not_found' });
     expect((await post(TILE)).status).toBe(404);
+  });
+});
+
+// EZD-3131 AC-EZD-3131-2: POST { sourceSelectionId } copies a company selection into the project (Edit model, project
+// scope) and answers the copy, whose sourceSelectionId names the company row.
+describe('EZD-3131 choosing a company selection', () => {
+  afterEach(() => vi.clearAllMocks());
+  const C = '55555555-5555-4555-8555-555555555555';
+  const COPY = { ...STORED, sourceSelectionId: C };
+
+  it('AC-EZD-3131-2 POST { sourceSelectionId } asks for Edit model and answers the project copy', async () => {
+    guard.mockResolvedValueOnce(permitted());
+    vi.mocked(chooseCompanySelection).mockResolvedValueOnce({
+      ok: true,
+      tenantId: T,
+      value: COPY as never,
+    });
+    const res = await post({ sourceSelectionId: C });
+    expect(guard).toHaveBeenCalledWith('edit_model');
+    expect(vi.mocked(chooseCompanySelection)).toHaveBeenCalledWith(expect.anything(), {
+      projectId: P,
+      companySelectionId: C,
+    });
+    expect(createSelection).not.toHaveBeenCalled();
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ selection: COPY });
+  });
+
+  it('AC-EZD-3131-2 a company selection that is not in the catalog is 404, a bad id is 400', async () => {
+    guard.mockResolvedValueOnce(permitted());
+    vi.mocked(chooseCompanySelection).mockResolvedValueOnce({
+      ok: false,
+      code: 'selection_not_found',
+    });
+    const res = await post({ sourceSelectionId: C });
+    expect(res.status).toBe(404);
+    expect((await res.json()).error.code).toBe('selection_not_found');
+    guard.mockResolvedValueOnce(permitted());
+    expect((await post({ sourceSelectionId: 'nope' })).status).toBe(400);
+    guard.mockResolvedValueOnce(permitted());
+    expect((await post({ sourceSelectionId: C, name: 'extra' })).status).toBe(400);
+    expect(vi.mocked(chooseCompanySelection)).toHaveBeenCalledTimes(1);
   });
 });

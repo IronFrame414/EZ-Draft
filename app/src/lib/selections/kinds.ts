@@ -57,9 +57,12 @@ export type SelectionInput =
   | { kind: 'tile_plank'; name: string; data: TilePlankData }
   | { kind: 'stone_slab'; name: string; data: StoneSlabData };
 
+// EZD-3131: projectId null is a row of the company selections catalog; sourceSelectionId is the company row a project
+// row was copied from, or null.
 export type MaterialSelection = SelectionInput & {
   id: string;
-  projectId: string;
+  projectId: string | null;
+  sourceSelectionId: string | null;
   createdAt: string;
   updatedAt: string;
 };

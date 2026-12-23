@@ -1343,14 +1343,14 @@ isOneToOne: false
                   ]
                 },"material_selection": {
                   Row: {
-                    "created_at": string,"data": NonNullable<Json>,"id": string,"kind": string,"name": string,"project_id": string,"tenant_id": string,"updated_at": string
+                    "created_at": string,"data": NonNullable<Json>,"id": string,"kind": string,"name": string,"project_id": string | null,"source_selection_id": string | null,"tenant_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"data": NonNullable<Json>,"id"?: string,"kind": string,"name": string,"project_id": string,"tenant_id": string,"updated_at"?: string
+                    "created_at"?: string,"data": NonNullable<Json>,"id"?: string,"kind": string,"name": string,"project_id"?: string | null,"source_selection_id"?: string | null,"tenant_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"data"?: NonNullable<Json>,"id"?: string,"kind"?: string,"name"?: string,"project_id"?: string,"tenant_id"?: string,"updated_at"?: string
+                    "created_at"?: string,"data"?: NonNullable<Json>,"id"?: string,"kind"?: string,"name"?: string,"project_id"?: string | null,"source_selection_id"?: string | null,"tenant_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1358,6 +1358,12 @@ isOneToOne: false
       columns: ["project_id","tenant_id"]
 isOneToOne: false
       referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "material_selection_source_fkey"
+      columns: ["source_selection_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "material_selection"
       referencedColumns: ["id","tenant_id"]
     },{
       foreignKeyName: "material_selection_tenant_id_fkey"
@@ -2809,6 +2815,24 @@ isOneToOne: false
 "add_client_comment":
 { Args: { "p_parent": string,"p_render": string,"p_sheet": string,"p_strokes"?: Json,"p_text": string,"p_token_hash": string,"p_x": number,"p_y": number }; Returns: Json
                            },
+"add_company_selection":
+{ Args: { "p_data": Json,"p_id": string,"p_kind": string,"p_name": string }; Returns: {
+              "created_at": string,
+"data": NonNullable<Json>,
+"id": string,
+"kind": string,
+"name": string,
+"project_id": string | null,
+"source_selection_id": string | null,
+"tenant_id": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "material_selection"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "add_edge_profile":
 { Args: { "p_name": string,"p_radius": number,"p_svg": string,"p_thickness": number }; Returns: {
               "created_at": string,
@@ -3034,6 +3058,9 @@ isOneToOne: false
                            },
 "decide_reference_version":
 { Args: { "p_decision": string,"p_project": string,"p_version": string }; Returns: undefined
+                           },
+"delete_company_selection":
+{ Args: { "p_id": string }; Returns: boolean
                            },
 "delete_edge_profile":
 { Args: { "p_id": string }; Returns: string
@@ -3741,6 +3768,24 @@ isOneToOne: false
 "touch_last_active":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"update_company_selection":
+{ Args: { "p_data": Json,"p_id": string,"p_name": string }; Returns: {
+              "created_at": string,
+"data": NonNullable<Json>,
+"id": string,
+"kind": string,
+"name": string,
+"project_id": string | null,
+"source_selection_id": string | null,
+"tenant_id": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "material_selection"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "update_edge_profile":
 { Args: { "p_id": string,"p_name": string,"p_radius": number,"p_svg": string,"p_thickness": number }; Returns: {
               "created_at": string,
