@@ -6734,6 +6734,8 @@ export const en = {
   'office.check.pill.not_run': 'Check not run',
   'office.check.pill.pass': 'Last check {time} · No warnings',
   'office.check.pill.warnings': { one: 'Last check {time} · {count} warning', other: 'Last check {time} · {count} warnings' },
+  // EZD-3116: a check marker's accessible name on Plan (the object as the results list names it).
+  'office.check.marker': { one: '{name}: {count} warning', other: '{name}: {count} warnings' },
   // EZD-716 (S13 Issue checklist; board S13Sheets inspector): the issue checklist rows.
   'office.issue_checklist.title': 'Issue checklist',
   'office.issue_checklist.summary': { one: 'Permit set · {count} sheet', other: 'Permit set · {count} sheets' },
