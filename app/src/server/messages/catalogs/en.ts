@@ -5957,6 +5957,8 @@ export const en = {
   'office.fixtures.detail.tubular': 'Tubular skylight',
   'office.ceiling.device.place_failed': 'The device could not be placed',
   'office.ceiling.device.chooser': 'Kind to place',
+  // EZD-3023 (2.5D build spec "UI requirements > Behavior": "Over the counter: set to 42" and changed to GFCI").
+  'office.ceiling.device.over_counter': 'Over the counter: set to {height}" and changed to GFCI',
   // EZD-512: the HVAC diffuser or return tool's third kind (wording for Josh, vault/build/assumptions/EZD-512.md).
   'office.fixtures.detail.exhaust_fan': 'Exhaust fan',
   'office.device.type.heading': 'Fixture type',

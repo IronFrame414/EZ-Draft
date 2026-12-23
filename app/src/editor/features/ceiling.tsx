@@ -13,6 +13,7 @@
 // - EZD-514, EZD-515, EZD-511: the selection inspector's Framing known section, fan clearance and ACT border.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DEFAULT_BINDINGS } from '../../lib/defaults/shortcut-keys';
+import type { MessageParams } from '../../lib/messages/types';
 import type { MessageKey } from '../../server/messages/catalog';
 import { useCeilingKeys } from '../ceiling/CeilingParts';
 import { beamSpacingModule, ceilingDeviceModule } from '../ceiling/ceiling-tool-modules';
@@ -159,7 +160,7 @@ function useCeilingPage(ctx: EditorFeatureContext): CeilingOwn {
       newStatus: () => phase.newObjectStatus(),
       newId: newObjectId,
       select: (ids: readonly string[]) => selection.select(ids),
-      onMessage: (key: MessageKey) => messageRef.current?.(key),
+      onMessage: (key: MessageKey, params?: MessageParams) => messageRef.current?.(key, params),
     };
     const receivers = ceilingReceivers(
       ceilingTools,

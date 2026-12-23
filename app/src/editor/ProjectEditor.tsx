@@ -27,7 +27,7 @@ import { OfflineBanner } from '../components/states/OfflineBanner';
 import { Skeleton, SkeletonGroup } from '../components/states/Skeleton';
 import { useToast } from '../components/states/ToastProvider';
 import { useCoarsePointer } from '../lib/device/useDeviceLayout';
-import { useT } from '../lib/messages';
+import { useT, type MessageParams } from '../lib/messages';
 import type { MessageKey } from '../server/messages/catalog';
 import type { EditorSession, OpenDeps } from './editor-session';
 import { InspectorMore, InspectorStack } from './edit/InspectorMore';
@@ -205,7 +205,7 @@ export function ProjectEditor({
   const showPlan = plan !== null && !canvasFailed;
 
   // EZD-1913a: what the registry features read, and the ones on now (lower order first).
-  const showMessage = useCallback((key: MessageKey) => toast.show({ message: key }), [toast]);
+  const showMessage = useCallback((key: MessageKey, params?: MessageParams) => toast.show({ message: key, params }), [toast]);
   const ready: FeatureReady | undefined =
     state.kind === 'ready'
       ? {
