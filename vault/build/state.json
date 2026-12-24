@@ -1105,7 +1105,8 @@
     "EZD-3037a",
     "EZD-3102",
     "EZD-3128",
-    "EZD-3037b"
+    "EZD-3037b",
+    "EZD-3103"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7344,11 +7345,19 @@
       "ts": "2026-12-24T01:03:20Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3103",
+      "title": "Ceiling area, sloped for vaults",
+      "commit": "ea92f8d44",
+      "ts": "2026-12-24T01:48:49Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -7535,7 +7544,8 @@
     "EZD-3154": 1,
     "EZD-2212": 1,
     "EZD-2215": 1,
-    "EZD-3066": 1
+    "EZD-3066": 1,
+    "EZD-3038a": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -8493,22 +8503,15 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-3038a": {
+      "ts": "2026-12-24T02:23:22Z",
+      "reason": "check red after a review fix",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-3103": {
-      "lane": 2,
-      "title": "Ceiling area, sloped for vaults",
-      "started": "2026-12-23T23:47:22Z",
-      "develop": "c673fdce6",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 70124,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3129": {
       "lane": 3,
       "title": "Stone or slab with vein direction and placement",
@@ -8519,13 +8522,43 @@
         {
           "pgid": 32791,
           "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 61015,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ],
+      "merge_turn_taken": true
+    },
+    "EZD-3070": {
+      "lane": 2,
+      "title": "Dragging along the host is one undo step, for every hosted item on the Plan",
+      "started": "2026-12-24T01:48:57Z",
+      "develop": "ea92f8d44",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 88700,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 40916,
+          "boot": "2026-12-18T14:23:06Z"
         }
       ]
     },
-    "PERF-TREND": {
+    "EZD-3113": {
       "lane": 4,
-      "title": "perf trend on develop",
-      "started": "2026-12-24T00:47:19Z"
+      "title": "Takeoff tab, updated on every change",
+      "started": "2026-12-24T01:48:58Z",
+      "develop": "ea92f8d44",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 88702,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
     }
   },
   "advisories_checked_at": "2026-12-23T22:08:09Z",
@@ -8941,5 +8974,52 @@
   ],
   "backups_checked_at": "2026-12-23T23:03:03Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-3129",
+    "since": "2026-12-24T01:48:49Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(build): EZD-3103 merged",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-3103",
+        "ts": "2026-12-24T01:48:55Z"
+      },
+      {
+        "msg": "docs(build): assumptions index after EZD-3103",
+        "files": [
+          "vault/build/assumptions.md",
+          "vault/build/wording-for-josh.md"
+        ],
+        "owner": "EZD-3103",
+        "ts": "2026-12-24T01:48:55Z"
+      },
+      {
+        "msg": "docs(plans): EZD-3038a attempt 1 note (build loop assessment)",
+        "files": [
+          "vault/plans/EZD-3038a.md"
+        ],
+        "owner": "EZD-3038a",
+        "ts": "2026-12-24T02:23:45Z"
+      },
+      {
+        "msg": "docs(build): EZD-3038a aside",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-3038a",
+        "ts": "2026-12-24T02:23:51Z"
+      }
+    ],
+    "handed": true
+  }
 }
