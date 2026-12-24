@@ -19,6 +19,7 @@ import { cabinetsOnWall } from '../cabinets/hosting';
 import { zoneSpans } from '../cabinets/zones';
 import { NICHE_DEPTH_IN, frameToWorld, showerFrame, showerSide } from '../fixtures/tile-shower';
 import { outlineAreaSqIn, pointInRing } from '../rooms/area';
+import { ceilingAreaSqIn } from '../ceiling/area';
 import { cabinetFloorFootprints } from './floor-footprints';
 import type { ModelObject, Point } from '../schema';
 import { DEFAULT_WALL_TILE_HEIGHT, type TilePattern } from '../schema/tile-layout';
@@ -48,6 +49,8 @@ export const TAKEOFF_ITEMS = [
   // EZD-3098: the room's floor area and its flooring (the floor less floor-standing cabinet footprints).
   'floor_area',
   'flooring',
+  // EZD-3103: the room's ceiling area, sloped for vaults.
+  'ceiling_area',
   // EZD-3099: gross wall area, openings, and net drywall and paint.
   'wall_gross',
   'openings',
@@ -61,11 +64,12 @@ export const TAKEOFF_ITEMS = [
   'casing',
 ] as const;
 export type TakeoffItem = (typeof TAKEOFF_ITEMS)[number];
-export type TakeoffTrade = 'flooring' | 'tile' | 'drywall' | 'paint' | 'trim';
+export type TakeoffTrade = 'flooring' | 'tile' | 'drywall' | 'paint' | 'trim' | 'ceiling';
 
 export const TAKEOFF_TRADE: Readonly<Record<TakeoffItem, TakeoffTrade>> = {
   floor_area: 'flooring',
   flooring: 'flooring',
+  ceiling_area: 'ceiling',
   wall_gross: 'drywall',
   openings: 'drywall',
   wall_net: 'drywall',
@@ -508,6 +512,7 @@ export function roomFinishTakeoff(
   // less the footprints to 0.1 SF, so the two lines and their difference read alike (vault/build/assumptions/
   // EZD-3098.md). A line for every counted room (all scope: every room not Demo; new scope: New rooms). No waste.
   const standing = cabinetFloorFootprints(objects);
+  const ceilingSqIn = (r: Room) => ceilingAreaSqIn(r, objects);
   for (const r of rooms) {
     if (!counted(r)) continue;
     const floorSf = roundTenth(outlineAreaSqIn(ring(r)) / SQ_IN_PER_SQ_FT);
@@ -518,6 +523,9 @@ export function roomFinishTakeoff(
     const flooringSf = roundTenth(Math.max(0, floorSf - offSf));
     push(r, flatLine(lineRoom(r), 'floor_area', floorSf, [r.id]));
     push(r, flatLine(lineRoom(r), 'flooring', flooringSf, [r.id, ...on.map((f) => f.id)]));
+    // EZD-3103: the ceiling area, the floor area for a flat, soffit or tray ceiling and the sloped planes' area for a
+    // vault (ceiling/area.ts), to the nearest 0.1 SF, no waste.
+    push(r, flatLine(lineRoom(r), 'ceiling_area', roundTenth(ceilingSqIn(r) / SQ_IN_PER_SQ_FT), [r.id]));
   }
 
   // EZD-3099: gross wall area (each piece's length x its wall's height), openings (width x height of every non-demo
@@ -721,16 +729,18 @@ export function roomFinishTakeoff(
           p.ids,
         ),
       );
-      // Ceiling: the room's ceiling.
+      // Ceiling: the room's ceiling, the same area as its ceiling line (EZD-3103: sloped for a vault), to the nearest
+      // 0.1 SF as that line is, so the two read alike.
       push(
         r,
         line(
           room,
           'paint_ceiling',
-          outlineAreaSqIn(ring(r)) / SQ_IN_PER_SQ_FT,
+          ceilingSqIn(r) / SQ_IN_PER_SQ_FT,
           paintWaste,
           gallons,
           [r.id],
+          roundTenth,
         ),
       );
       // EZD-3100: base trim, the inside lengths of the room's non-demo wall faces, less the width of every non-demo door

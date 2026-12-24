@@ -7717,6 +7717,9 @@ export const en = {
   'office.takeoff.save_failed': "Couldn't save. Try again.",
   'office.takeoff.item.floor_area': 'Floor area',
   'office.takeoff.item.flooring': 'Flooring',
+  // EZD-3103 (2.5D build spec "Finish and fixture quantities" Ceiling row; wording for Josh,
+  // vault/build/assumptions/EZD-3103.md).
+  'office.takeoff.item.ceiling_area': 'Ceiling area',
   // EZD-3099 (2.5D build spec "Takeoff > Finish and fixture quantities" row names; wording for Josh,
   // vault/build/assumptions/EZD-3099.md).
   'office.takeoff.item.wall_gross': 'Wall area, gross',

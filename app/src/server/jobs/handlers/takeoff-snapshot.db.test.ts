@@ -51,7 +51,8 @@ const expectedLines = (read('act.expected.json') as { lines: unknown[] }).lines;
 // 34 + 3 x 3 = 43 lines.
 // EZD-3100: base trim is read from wall faces only (inside lengths of the room's non-demo wall faces), so a room with no
 // walls has 0 LF of base trim (the line stays, at 0).
-const ALL_LINES = 43;
+// EZD-3103: each room also gives a ceiling area line, its floor area (flat ceilings): 43 + 3 = 46 lines.
+const ALL_LINES = 46;
 const uidOf = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
 function expectAllWork(lines: unknown[], actLines: unknown[]): void {
   expect(lines).toHaveLength(ALL_LINES);
@@ -71,6 +72,7 @@ function expectAllWork(lines: unknown[], actLines: unknown[]): void {
     expect(qty(room, 'base_trim')).toEqual([0]);
     expect(qty(room, 'floor_area')).toEqual([sf]);
     expect(qty(room, 'flooring')).toEqual([sf]);
+    expect(qty(room, 'ceiling_area')).toEqual([sf]);
     expect(qty(room, 'wall_gross')).toEqual([0]);
     expect(qty(room, 'openings')).toEqual([0]);
     expect(qty(room, 'wall_net')).toEqual([0]);
