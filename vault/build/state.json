@@ -1102,7 +1102,8 @@
     "EZD-3101",
     "EZD-3135a",
     "EZD-3127",
-    "EZD-3037a"
+    "EZD-3037a",
+    "EZD-3102"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7317,11 +7318,19 @@
       "ts": "2026-12-23T23:03:39Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3102",
+      "title": "Backsplash area",
+      "commit": "c673fdce6",
+      "ts": "2026-12-23T23:47:14Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8469,19 +8478,6 @@
     }
   },
   "running": {
-    "EZD-3102": {
-      "lane": 2,
-      "title": "Backsplash area",
-      "started": "2026-12-23T21:34:28Z",
-      "develop": "51a8c3949",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 1196,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3128": {
       "lane": 3,
       "title": "Tile and plank pattern from one image: stack, offset, herringbone, diagonal, grout",
@@ -8491,6 +8487,45 @@
       "groups": [
         {
           "pgid": 86436,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 19774,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ],
+      "merge_turn_taken": true
+    },
+    "EZD-3037b": {
+      "lane": 1,
+      "title": "Remove the Existing and Proposed view switch and its Phase eyes",
+      "started": "2026-12-23T23:04:41Z",
+      "develop": "d126cf179",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 80800,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 42277,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 8228,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3103": {
+      "lane": 2,
+      "title": "Ceiling area, sloped for vaults",
+      "started": "2026-12-23T23:47:22Z",
+      "develop": "c673fdce6",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 70124,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
@@ -8909,5 +8944,33 @@
   ],
   "backups_checked_at": "2026-12-23T23:03:03Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-3128",
+    "since": "2026-12-23T23:47:14Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(build): EZD-3102 merged",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-3102",
+        "ts": "2026-12-23T23:47:19Z"
+      },
+      {
+        "msg": "docs(build): assumptions index after EZD-3102",
+        "files": [
+          "vault/build/assumptions.md",
+          "vault/build/wording-for-josh.md"
+        ],
+        "owner": "EZD-3102",
+        "ts": "2026-12-23T23:47:19Z"
+      }
+    ],
+    "handed": true
+  }
 }
