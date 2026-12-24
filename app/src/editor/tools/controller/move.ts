@@ -1,6 +1,15 @@
 // EZD-1919: the Move tool and every object drag (EZD-212b D7): a snapped base and target, or a press dragged past
 // MOVE_DRAG_PX; a Select drag handed over by the selection controller; one move as one edit.
-import { deviceChips, snap, wallChips, type ModelObject, type Point } from '@ezdraft/geometry';
+// EZD-3070 (AC-EZD-3070-2): a drag writes nothing until release, then the whole drag as one edit (one undo step).
+import {
+  CURRENT_SCHEMA_VERSION,
+  deviceChips,
+  isCabinetRunMember,
+  snap,
+  wallChips,
+  type ModelObject,
+  type Point,
+} from '@ezdraft/geometry';
 import type { PlanPointerEvent } from '../../plan/input';
 import { idKey } from '../../shared/ids';
 import {
@@ -148,16 +157,27 @@ export function applyMove(c: DrawingCore, outcome: MoveOutcome): void {
   const after = before.map((o) => swapped.get(idKey(o.id)) ?? o);
   // EZD-655: a fuel-burning appliance (hvac) a gas point serves lists its utilities to move too.
   const fixtureMoved = outcome.changed.some((o) => o.type === 'fixture' || o.type === 'hvac');
-  c.store.applyEdit(
-    moveEditChanges(
+  // EZD-3070: a moved cabinet is written as it is, in the same edit, so the whole drag is one undo step.
+  const cabinets = outcome.changed.filter(isCabinetRunMember);
+  const rest = outcome.changed.filter((o) => !isCabinetRunMember(o));
+  c.store.applyEdit([
+    ...moveEditChanges(
       c.store.getState().objects,
       level,
-      outcome.changed,
+      rest,
       c.newId,
       c.store.getState().numberHighs,
       newStatus(c),
     ),
-  );
+    ...cabinets.map((o) => ({
+      id: o.id,
+      value: {
+        type: o.type,
+        schemaVersion: CURRENT_SCHEMA_VERSION,
+        data: o.data as unknown as Record<string, unknown>,
+      },
+    })),
+  ]);
   c.setUi({ utilities: null });
   if (fixtureMoved) {
     const seq = ++c.utilitiesSeq;

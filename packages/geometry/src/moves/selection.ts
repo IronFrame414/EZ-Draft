@@ -13,6 +13,8 @@
 // the point its arc passes through), and a selected note moves its position while its leader's arrow end stays.
 // EZD-2044 (Q-0923; AC-EZD-2044-5): a selected shower head or handle on a wall moves with its selected wall by the
 // delta, and alone slides along its wall (slideWallFixture); one whose wall was deleted moves by the delta.
+// EZD-3070 (AC-EZD-3070-1 to -3; moves/host-drag.ts): a selected cabinet changes only its offset along its wall (or
+// its position on an island run), and a wall device's offset stays inside the wall's inside length.
 import { roomInsideBox, wallsOuterBox } from '../dimensions/auto';
 import { measureDimension, type DimensionObject } from '../dimensions/measure';
 import type { TextObject } from '../dimensions/items';
@@ -29,7 +31,8 @@ import { moveRamp, type RampObject } from '../fixtures/ramp-drawing';
 import { moveLoft, type LoftObject } from '../fixtures/loft-drawing';
 import type { SkylightObject } from '../drawing/skylight-drawing';
 import { moveFireplace, type FireplaceObject } from '../fireplaces/fireplace-symbol';
-import { moveDevicePlace } from '../electrical/device-move';
+import { isCabinetRunMember, type CabinetRunMember } from '../cabinets/run';
+import { dragCabinet, dragDevice } from './host-drag';
 import { wallOffsetOf, withWallOffset } from '../openings/offsets';
 import type { OpeningObject } from '../openings/opening';
 import type { ModelObject, Point } from '../schema';
@@ -176,14 +179,21 @@ export function moveSelection(
   const looseIds = new Set<string>();
   const blockingIds = new Set<string>();
   const annotationIds = new Set<string>();
+  const cabinetIds = new Set<string>();
   for (const id of ids) {
     const o = objects.find(
       (x) =>
-        (isWall(x) || isOpening(x) || isLoose(x) || isBlocking(x) || isAnnotation(x)) &&
+        (isWall(x) ||
+          isOpening(x) ||
+          isLoose(x) ||
+          isBlocking(x) ||
+          isAnnotation(x) ||
+          isCabinetRunMember(x)) &&
         lower(x.id) === lower(id),
     );
     if (o === undefined) return { ok: false, reason: 'not_found', id };
-    if (isAnnotation(o)) annotationIds.add(lower(o.id));
+    if (isCabinetRunMember(o)) cabinetIds.add(lower(o.id));
+    else if (isAnnotation(o)) annotationIds.add(lower(o.id));
     else if (isWall(o)) wallIds.push(o.id);
     else if (isLoose(o)) looseIds.add(lower(o.id));
     else if (isBlocking(o)) blockingIds.add(lower(o.id));
@@ -273,7 +283,7 @@ export function moveSelection(
         if (o.type === 'device') {
           const host = o.data.geometry.host;
           if (host?.kind === 'wall' && selectedWalls.has(lower(host.wallId))) return [];
-          const m = moveDevicePlace(o, after, delta);
+          const m = dragDevice(o, after, delta);
           return m === null ? [] : [m];
         }
         if (o.type !== 'fixture' || !isWallFixture(o)) return [moveLoose(o, delta)];
@@ -287,6 +297,15 @@ export function moveSelection(
         return slid === null || pointsEqual(slid.data.geometry.center, c) ? [] : [slid];
       }),
       ...annotations,
+      // EZD-3070: then the selected cabinets, against the walls after the move; one whose host wall moves with it
+      // keeps its offset and follows.
+      ...objects.flatMap((o) => {
+        if (!isCabinetRunMember(o) || !cabinetIds.has(lower(o.id))) return [];
+        const host = o.data.geometry?.host;
+        if (host?.kind === 'wall' && selectedWalls.has(lower(host.wallId))) return [];
+        const m: CabinetRunMember | null = dragCabinet(o, after, delta);
+        return m === null ? [] : [m];
+      }),
     ],
   };
 }

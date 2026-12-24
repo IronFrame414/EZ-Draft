@@ -202,7 +202,7 @@ test.describe('EZD-212b Move tool', () => {
     await saved(page);
   });
 
-  test('EZD-212b B2 drag a door along, off and onto a wall', async ({ page, signInAs }) => {
+  test('EZD-212b B2 drag a door along and off its wall; it stays on it', async ({ page, signInAs }) => {
     const { ids, user } = await fixtureS();
     await signInAs(user.email);
     await openReady(page, ids.P1);
@@ -228,20 +228,21 @@ test.describe('EZD-212b Move tool', () => {
     nearTol(door.center.x, 144);
     expect(door.hostWallId).toBe(seed.E);
 
-    await drag(pt(144, 80), [pt(144, 100), pt(200, 100)]);
+    // EZD-3070 (AC-EZD-3070-1, -3): off the wall the door slides along its own wall to the pointer's foot; past the
+    // wall's end its edge stops at the inside end (120 - 18 = 102), wherever the pointer snaps.
+    await drag(pt(144, 80), [pt(144, 100), pt(200, 140)]);
     await expect
-      .poll(async () => Math.abs((await openingOf(page, seed.doorId)).center.y - 100))
+      .poll(async () => Math.abs((await openingOf(page, seed.doorId)).center.y - 102))
       .toBeLessThanOrEqual(COMPARISON_TOLERANCE_IN);
     door = await openingOf(page, seed.doorId);
     nearTol(door.center.x, 144);
     expect(door.hostWallId).toBe(seed.E);
 
-    await drag(pt(144, 100), [pt(100, 118)]);
-    await expect
-      .poll(async () => Math.abs((await openingOf(page, seed.doorId)).center.y - 120))
-      .toBeLessThanOrEqual(COMPARISON_TOLERANCE_IN);
+    // EZD-3070: near another wall a hosted door no longer re-hosts; it stays on its own wall.
+    await drag(pt(144, 102), [pt(100, 118)]);
     door = await openingOf(page, seed.doorId);
-    nearTol(door.center.x, 100);
-    expect(door.hostWallId).toBe(seed.N);
+    nearTol(door.center.x, 144);
+    nearTol(door.center.y, 102);
+    expect(door.hostWallId).toBe(seed.E);
   });
 });

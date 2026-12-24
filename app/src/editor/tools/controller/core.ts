@@ -47,7 +47,7 @@ import {
   type ResizeHandle,
   type ResizeOutcome,
 } from '../index';
-import { devicesOn } from '../device-move';
+import { cabinetsOn, devicesOn } from '../device-move';
 import { annotationsOn, mechanicalOn } from '../model-changes';
 import type { DuctSpec } from '../duct-tool';
 import type { NoteBox } from '../text-tool';
@@ -128,6 +128,8 @@ export type DrawingCore = {
   beams: ModelObject[];
   // EZD-602: the electrical devices, which a drag in electrical mode moves.
   devices: ModelObject[];
+  // EZD-3070: the cabinet runs and their members, which a Plan drag moves along their host.
+  cabinets: ModelObject[];
   // EZD-216: the level's dimensions and notes, which move with Move and Select drags.
   annotations: (DimensionObject | TextObject)[];
   // EZD-743: the level's equipment, registers and duct runs, which move with Move and Select drags.
@@ -210,6 +212,7 @@ export function createCore(deps: DrawingDeps): DrawingCore {
     blockings: [],
     beams: [],
     devices: [],
+    cabinets: [],
     annotations: [],
     mechanical: [],
     ductSpec: null,
@@ -270,6 +273,7 @@ export function readLevel(c: DrawingCore): void {
   c.blockings = level === null ? [] : blockingsOn(objects, level);
   c.beams = level === null ? [] : beamsOn(objects, level);
   c.devices = level === null ? [] : devicesOn(objects, level);
+  c.cabinets = level === null ? [] : cabinetsOn(objects, level);
   c.annotations = level === null ? [] : annotationsOn(objects, level);
   c.mechanical = level === null ? [] : mechanicalOn(objects, level);
   c.moveCache = null;
@@ -322,6 +326,7 @@ export function moveModels(c: DrawingCore): ModelObject[] {
       ...c.loose,
       ...c.beams,
       ...c.devices,
+      ...c.cabinets,
       ...c.annotations,
       ...c.mechanical,
     ];
