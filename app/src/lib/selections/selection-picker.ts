@@ -31,7 +31,8 @@ export type SelectionPicker = {
   save(input: SelectionInput, selectionId: string | null): Promise<SaveResult>;
   /** EZD-3127: create (selectionId null) or edit a product image selection with its photo (POST
    * .../material-selections/product-image, multipart). `file` null keeps the stored photo of an edit. The saved row
-   * joins or replaces its place in the project's rows as save() does. */
+   * joins or replaces its place in the project's rows as save() does. EZD-3128: a tile_plank record with its one tile
+   * photo goes the same way. */
   saveProductImage(input: SelectionInput, file: Blob | null, selectionId: string | null): Promise<SaveResult>;
   /** EZD-3127: a short signed link to a project selection's stored image, or null. */
   imageLink(selectionId: string): Promise<string | null>;

@@ -76,4 +76,16 @@ describe('EZD-3125 AC-EZD-3125-4 the picker stays in the inspector lazy chunk', 
       expect(specs, f).not.toContain('../../lib/selections/material-selection');
     }
   });
+
+  // EZD-3128: the tile or plank form rides in the same lazy chunk; the texture painter is loaded only by import().
+  it('EZD-3128 the tile form is imported only by the section, the painter by nothing static, and neither takes zod or three', () => {
+    expect(importers('editor/inspector/TilePlankForm', 'static')).toEqual(['editor/inspector/MaterialSection.tsx']);
+    expect(importers('editor/materials/tile-texture', 'static')).toEqual([]);
+    for (const f of ['editor/inspector/TilePlankForm.tsx', 'editor/inspector/tile-plank-form.ts', 'editor/materials/tile-texture.ts']) {
+      const text = fs.readFileSync(path.join(SRC, f), 'utf8');
+      const specs = [...text.matchAll(STATIC)].map((m) => m[1]);
+      expect(specs.filter((s) => s === 'zod' || s?.startsWith('zod/') || s === 'three' || s?.startsWith('three/')), f).toEqual([]);
+      expect(specs, f).not.toContain('../../lib/selections/material-selection');
+    }
+  });
 });

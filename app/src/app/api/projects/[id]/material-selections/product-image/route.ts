@@ -7,6 +7,8 @@
 // { selection } for a new one, 200 { selection } for a change. 400 invalid_input, file_required, file_type,
 // file_too_large; 403 permission_denied; 404 project_not_found, selection_not_found. The server keeps a compressed
 // copy in the company's own folder (server/selections/product-images.ts). Never stored (no-store).
+// EZD-3128: a tile_plank record { imagePath, width, length, pattern, groutWidth, groutColor } is taken the same way,
+// its one tile image uploaded as a product photo is (vault/build/assumptions/EZD-3128.md).
 import { z } from 'zod';
 import { TEXTURE_MAX_BYTES } from '../../../../../../lib/catalog/catalog';
 import { parseSelectionInput } from '../../../../../../lib/selections/material-selection';
@@ -58,7 +60,8 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
     const form = await request.formData().catch(() => null);
     if (form === null) return fail(400, 'invalid_input');
     const selection = selectionOf(form.get('selection'));
-    if (selection === null || selection.kind !== 'product_image') return fail(400, 'invalid_input');
+    if (selection === null || (selection.kind !== 'product_image' && selection.kind !== 'tile_plank'))
+      return fail(400, 'invalid_input');
     const rawId = form.get('selectionId');
     const selectionId = rawId === null || rawId === '' ? null : rawId;
     if (selectionId !== null && !z.uuid().safeParse(selectionId).success)

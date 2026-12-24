@@ -9,6 +9,8 @@
 //   textureCopy), at media/<tenant_id>/<project_id>/selections/<selection_id>/<uuid>.webp: the company's own folder,
 //   as a project row's image copy (company-selections.ts). A new name every time; nothing is overwritten or removed.
 // - The row's id is picked here first, so the image sits in its own row's folder, then the row is written.
+// - EZD-3128: a tile or plank selection's one tile image is uploaded the same way (the same checks, copy and folder);
+//   its record keeps width, length, pattern, grout width and grout color as the caller sent them.
 // - The image is answered only as a short signed link (SELECTION_IMAGE_LINK_SECONDS), never its bytes or a lasting URL.
 import { randomUUID } from 'node:crypto';
 import { TEXTURE_MAX_BYTES, textureTypeOf } from '../../lib/catalog/catalog';
@@ -44,7 +46,7 @@ export function photoRefusal(bytes: Uint8Array): 'file_type' | 'file_too_large' 
 }
 
 /**
- * Makes (selectionId null) or changes a product image selection. `bytes` is the uploaded photo; a new selection needs
+ * Makes (selectionId null) or changes a product image (or EZD-3128 tile or plank) selection. `bytes` is the uploaded photo; a new selection needs
  * one, a change without one keeps the stored image. The record's imagePath is the server's, never the caller's.
  */
 export async function saveProductImage(
@@ -57,7 +59,7 @@ export async function saveProductImage(
   },
 ): Promise<ProductImageResult> {
   const { projectId, selectionId, selection, bytes } = input;
-  if (selection.kind !== 'product_image') return { ok: false, code: 'invalid_input' };
+  if (selection.kind !== 'product_image' && selection.kind !== 'tile_plank') return { ok: false, code: 'invalid_input' };
   if (bytes !== null) {
     const refused = photoRefusal(bytes);
     if (refused !== null) return { ok: false, code: refused };
@@ -71,9 +73,10 @@ export async function saveProductImage(
   } else {
     const before = await getSelection(client, { projectId, selectionId });
     if (!before.ok) return before;
-    if (before.value.kind !== 'product_image') return { ok: false, code: 'kind_changed' };
+    const prior = before.value;
+    if (prior.kind === 'color' || prior.kind !== selection.kind) return { ok: false, code: 'kind_changed' };
     tenantId = before.tenantId;
-    keptPath = before.value.data.imagePath;
+    keptPath = prior.data.imagePath;
   }
 
   const id = selectionId ?? randomUUID();
@@ -89,7 +92,8 @@ export async function saveProductImage(
       throw e;
     }
   }
-  const record: SelectionInput = { ...selection, data: { ...selection.data, imagePath } };
+  // The kind is unchanged; only the image path is the server's.
+  const record = { ...selection, data: { ...selection.data, imagePath } } as SelectionInput;
   return selectionId === null
     ? createSelection(client, { projectId, selection: record, id })
     : updateSelection(client, { projectId, selectionId, selection: record });

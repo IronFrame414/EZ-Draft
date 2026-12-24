@@ -14,6 +14,8 @@
 // EZD-3127: with Edit model each slot also has New product image, and a slot holding one has Edit product image; the
 // form (ProductImageForm.tsx) sends the photo and its real size to .../material-selections/product-image, a new one
 // fills the slot it was made from, and the saved row replaces its place in the picker's rows as a color does.
+// EZD-3128: with Edit model each slot also has New tile or plank, and a slot holding one has Edit tile or plank; the
+// form (TilePlankForm.tsx) sends the one tile photo with its size, pattern and grout through the same upload route.
 // Loaded with the inspector's lazy chunk (lazy/inspector-panel), never in the editor's first load.
 import { useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { saveToCatalog } from '../../components/selections/company-catalog';
@@ -32,6 +34,8 @@ import { colorFormOf, EMPTY_COLOR_FORM } from './color-form';
 import { ColorSelectionForm, ColorSwatch } from './ColorSelectionForm';
 import { EMPTY_PRODUCT_IMAGE_FORM, productImageFormOf, saveFailureOf } from './product-image-form';
 import { ProductImageForm } from './ProductImageForm';
+import { EMPTY_TILE_PLANK_FORM, tilePlankFormOf, tileSaveFailureOf } from './tile-plank-form';
+import { TilePlankForm } from './TilePlankForm';
 import styles from './MaterialSection.module.css';
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
@@ -83,6 +87,15 @@ export type MaterialSectionViewProps = {
     input: SelectionInput,
     file: File | null,
   ) => Promise<MessageKey | null>;
+  /** EZD-3128: the slot whose tile or plank form is open, new or editing its selection. */
+  tileForm?: { key: string; mode: 'new' | 'edit' } | null;
+  onTileForm?: (slot: ObjectSlot, mode: 'new' | 'edit' | null) => void;
+  onSaveTile?: (
+    slot: ObjectSlot,
+    mode: 'new' | 'edit',
+    input: SelectionInput,
+    file: File | null,
+  ) => Promise<MessageKey | null>;
   /** Reads a selection's stored photo as a short signed link. */
   loadPhoto?: (selectionId: string) => Promise<string | null>;
 };
@@ -106,6 +119,9 @@ export function MaterialSectionView({
   productForm = null,
   onProductForm,
   onSaveProduct,
+  tileForm = null,
+  onTileForm,
+  onSaveTile,
   loadPhoto,
 }: MaterialSectionViewProps): ReactElement {
   const t = useT();
@@ -198,6 +214,26 @@ export function MaterialSectionView({
                   >
                     {t('office.inspector.selections.product_image.new')}
                   </button>
+                  <button
+                    type="button"
+                    className={styles.button}
+                    data-testid="inspector-material-new-tile-plank"
+                    disabled={busy}
+                    onClick={() => onTileForm?.(slot, 'new')}
+                  >
+                    {t('office.inspector.selections.tile_plank.new')}
+                  </button>
+                  {selection?.kind === 'tile_plank' ? (
+                    <button
+                      type="button"
+                      className={styles.button}
+                      data-testid="inspector-material-edit-tile-plank"
+                      disabled={busy}
+                      onClick={() => onTileForm?.(slot, 'edit')}
+                    >
+                      {t('office.inspector.selections.tile_plank.edit')}
+                    </button>
+                  ) : null}
                   {selection?.kind === 'product_image' ? (
                     <button
                       type="button"
@@ -273,6 +309,20 @@ export function MaterialSectionView({
                     : {})}
                 />
               ) : null}
+              {canEdit && tileForm?.key === slot.key && (tileForm.mode === 'new' || selection?.kind === 'tile_plank') ? (
+                <TilePlankForm
+                  key={`${tileForm.mode}:${selection?.id ?? ''}`}
+                  mode={tileForm.mode}
+                  initial={
+                    tileForm.mode === 'edit' && selection !== null ? tilePlankFormOf(selection) : EMPTY_TILE_PLANK_FORM
+                  }
+                  onSave={(input, file) => onSaveTile?.(slot, tileForm.mode, input, file) ?? Promise.resolve(null)}
+                  onCancel={() => onTileForm?.(slot, null)}
+                  {...(tileForm.mode === 'edit' && selection !== null && loadPhoto !== undefined
+                    ? { loadPhoto: () => loadPhoto(selection.id) }
+                    : {})}
+                />
+              ) : null}
               {error?.key === slot.key ? (
                 <span className={styles.error} role="alert">
                   {t(error.message)}
@@ -330,6 +380,7 @@ export function MaterialSection({
   const [busy, setBusy] = useState(false);
   const [colorForm, setColorForm] = useState<{ key: string; mode: 'new' | 'edit' } | null>(null);
   const [productForm, setProductForm] = useState<{ key: string; mode: 'new' | 'edit' } | null>(null);
+  const [tileForm, setTileForm] = useState<{ key: string; mode: 'new' | 'edit' } | null>(null);
   const slots = objectSlots(objects, id);
   if (slots.length === 0) return null;
 
@@ -398,6 +449,22 @@ export function MaterialSection({
     setProductForm(null);
     return null;
   };
+  const onSaveTile = async (
+    slot: ObjectSlot,
+    mode: 'new' | 'edit',
+    input: SelectionInput,
+    file: File | null,
+  ): Promise<MessageKey | null> => {
+    setError(null);
+    setNotice(null);
+    const editing = mode === 'edit' ? selectionOf(state, slot.selectionId) : null;
+    if (mode === 'edit' && editing === null) return 'office.inspector.selections.tile_plank.save_failed';
+    const r = await picker.saveProductImage(input, file, editing?.id ?? null);
+    if (!r.ok) return tileSaveFailureOf(r);
+    if (mode === 'new') write(slot, r.selection.id);
+    setTileForm(null);
+    return null;
+  };
   return (
     <MaterialSectionView
       slots={slots}
@@ -414,15 +481,24 @@ export function MaterialSection({
       colorForm={colorForm}
       onColorForm={(slot, mode) => {
         setProductForm(null);
+        setTileForm(null);
         setColorForm(mode === null ? null : { key: slot.key, mode });
       }}
       onSaveColor={onSaveColor}
       productForm={productForm}
       onProductForm={(slot, mode) => {
         setColorForm(null);
+        setTileForm(null);
         setProductForm(mode === null ? null : { key: slot.key, mode });
       }}
       onSaveProduct={onSaveProduct}
+      tileForm={tileForm}
+      onTileForm={(slot, mode) => {
+        setColorForm(null);
+        setProductForm(null);
+        setTileForm(mode === null ? null : { key: slot.key, mode });
+      }}
+      onSaveTile={onSaveTile}
       loadPhoto={picker.imageLink}
     />
   );
