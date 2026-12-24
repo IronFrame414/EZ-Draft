@@ -3,7 +3,35 @@
 Tickets set aside after a failed try. A failed try is assessed and retried on Fable; a ticket is set aside only when its assessment says it needs a fact nobody in the repo can supply or a design decision only Josh can make (needs Josh), or after its third failed try (for overwatch: fix the blocker and retry). Each keeps its branch and worktree.
 To retry one, run `node scripts/loop.mjs --retry <ticket>` (the loop picks it up again).
 
-None.
+## EZD-3038a · Original layout: stored state, freeze and reopen on the server
+- When: 2026-12-24T07:40:36Z
+- Reason: check red after merging newer develop (try 3 of 3, claude-opus-5-5; earlier: check still red after 2 fix rounds; for overwatch: fix the blocker and retry)
+- For: for overwatch: fix the blocker and retry
+- Assessment (needs a fact or a design decision only Josh has?): no · vault/plans/EZD-3038a.md, Attempt 3
+- Branch: t/EZD-3038a · worktree: .claude/worktrees/EZD-3038a
+- Last output:
+```
+e:78606) [THREE_CJS_DEPRECATED] DeprecationWarning: `require("three")` is deprecated and will be removed.
+Replace `const THREE = require("three")` with `import * as THREE from "three"`.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+EZD-423 editor route compressed JavaScript: 474623 bytes
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+EZD-2080 editor route compressed download: 474623 bytes
+(node:78608) [THREE_CJS_DEPRECATED] DeprecationWarning: `require("three")` is deprecated and will be removed.
+Replace `const THREE = require("three")` with `import * as THREE from "three"`.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+EZD-2157 Projects page: 223534 JavaScript and CSS + 67339 HTML bytes
+EZD-2212 largest parts before any input (minified bytes): [["pkg:three",560190],["pkg:react-dom",207485],["pkg:next",206963],["pkg:zod",74927],["app:editor/plan",61665],["geometry:schema",41078],["app:editor/features",31377],["pkg:react-server-dom-turbopack",24174],["app:editor/tools",23557],["app:editor/layers",17027],["geometry:drawing",15810],["app:components/shell",15674],["app:lib/outbox",15521],["app:editor/selection",14832],["geometry:fixtures",13449],["other:turbopack:",11189],["app:editor/status",10780],["geometry:rooms",9530],["geometry:snap",8849],["pkg:react",8305]]
+EZD-2212 editor route compressed download: 474623 bytes
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+  ✘   530 [desktop] › e2e/left-panel.spec.ts:152:7 › EZD-218 left panel: Layers and Rooms › EZD-218 B1 tabs, eyes and the Rooms list; a click inside a room selects it; Delete leaves it (10.2s)
+  ✘   571 [desktop] › e2e/net-guard.spec.ts:14:7 › EZD-021 net guard in browser tests › EZD-021 T14 (a) a page request to a live host fails the test (120ms)
+  ✘   572
+```
 
 ## History (last 20 retries)
 
