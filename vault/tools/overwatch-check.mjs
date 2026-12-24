@@ -20,7 +20,11 @@ const hrs = (t) => (now - Date.parse(t)) / 3600e3;
 const status = sh('node', ['scripts/launchd/build.mjs', 'status']);
 if (!/com\.ezdraft\.build: running/.test(status)) needs.push(`loop service not running: ${status.split('\n')[0]}`);
 if (!/com\.ezdraft\.build-watchdog/.test(status)) needs.push('watchdog not listed');
-if (existsSync(path.join(B, 'STOP'))) needs.push('vault/build/STOP exists');
+// Josh 2026-12-24: a pause he ordered (vault/build/PAUSED.md beside STOP) is expected, not a fault; only his written
+// instruction clears it. A STOP file without that note is still reported.
+const paused = existsSync(path.join(B, 'STOP')) && existsSync(path.join(B, 'PAUSED.md'));
+if (paused) info.push('PAUSED by Josh (vault/build/PAUSED.md): start nothing, retry nothing, leave vault/build/STOP');
+else if (existsSync(path.join(B, 'STOP'))) needs.push('vault/build/STOP exists');
 let hb = {};
 try { hb = JSON.parse(readFileSync(path.join(B, 'heartbeat.jsonl'), 'utf8').trim().split('\n').pop()); } catch {}
 const hbAge = hb.ts ? (now - Date.parse(hb.ts)) / 60e3 : Infinity;
@@ -40,7 +44,7 @@ const since = st.lines ?? log.length;
 const fresh = log.slice(Math.min(since, log.length));
 const lastMerged = [...log].reverse().find((l) => / MERGED EZD-/.test(l));
 const lm = lastMerged?.match(/^\[([^\]]+)\]/)?.[1];
-if (lm && hrs(lm) > 4) needs.push(`no MERGED in ${hrs(lm).toFixed(1)} h (last ${lm})`);
+if (lm && hrs(lm) > 4 && !paused) needs.push(`no MERGED in ${hrs(lm).toFixed(1)} h (last ${lm})`);
 for (const l of fresh) {
   if (/MAC RESTARTED|LOOP CHANGE NOT LOADED|DOCKER DOWN/.test(l)) needs.push(`log: ${l.slice(0, 160)}`);
   if (/CLAUDE DIED .*SIGTERM/.test(l)) needs.push(`log: ${l.slice(0, 160)}`);
@@ -57,12 +61,15 @@ if (sa.length) needs.push(`set aside: ${sa.join(', ')}`);
 const prs = sh('gh', ['pr', 'list', '--repo', REPO, '--base', 'main', '--state', 'open', '--json', 'number,mergeStateStatus,headRefOid,statusCheckRollup']);
 let open = []; try { open = JSON.parse(prs); } catch { needs.push(`gh pr list failed: ${prs.slice(0, 120)}`); }
 for (const p of open) {
-  const gate = (p.statusCheckRollup || []).find((c) => c.name === 'gate');
-  const g = gate ? (gate.conclusion || gate.status) : 'none';
-  if (g === 'SUCCESS' && p.mergeStateStatus !== 'BEHIND') needs.push(`release PR #${p.number} green: merge it (run gh pr merge in the background)`);
-  else if (p.mergeStateStatus === 'BEHIND') needs.push(`release PR #${p.number} BEHIND: gh pr update-branch`);
-  else if (g === 'FAILURE' || g === 'CANCELLED' || g === 'TIMED_OUT') needs.push(`release PR #${p.number} gate ${g} on ${p.headRefOid.slice(0, 8)}: read check-failures.log, rerun or fix ticket`);
-  else info.push(`release PR #${p.number} gate ${g}`);
+  // Josh 2026-12-24: the release tests run on this Mac. The merge needs a passing recorded local gate run of the head
+  // commit (scripts/local-gate.mjs --verify), not the GitHub check.
+  let v = 0, out = '';
+  try { out = execFileSync(process.execPath, ['scripts/local-gate.mjs', '--verify', p.headRefOid], { encoding: 'utf8', cwd: ROOT, timeout: 60000, stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { v = e.status ?? 1; out = String(e.stdout || ''); }
+  const head = p.headRefOid.slice(0, 8);
+  if (p.mergeStateStatus === 'BEHIND') needs.push(`release PR #${p.number} BEHIND: gh pr update-branch`);
+  else if (v === 0) needs.push(`release PR #${p.number} local gate green on ${head}: merge it, with the commit, test counts and exit code in the merge message`);
+  else if (/no recorded run/.test(out)) needs.push(`release PR #${p.number}: no local gate run of ${head} yet: node scripts/local-gate.mjs ${head} (one run at a time, in the background)`);
+  else needs.push(`release PR #${p.number} local gate FAILED on ${head}: read vault/build/local-gate-logs, fix ticket`);
 }
 if (!open.length) {
   sh('git', ['fetch', '-q', 'origin']);
@@ -74,7 +81,8 @@ if (!open.length) {
     const mig = sh('gh', ['run', 'list', '--repo', REPO, '--workflow', 'Supabase dev migrations', '--limit', '1', '--json', 'conclusion,headSha']);
     let m = {}; try { m = JSON.parse(mig)[0] || {}; } catch {}
     const changed = m.headSha ? sh('git', ['diff', '--name-only', m.headSha, 'origin/develop', '--', 'supabase/migrations']) : 'unknown';
-    if (m.conclusion === 'success' && !changed) needs.push(`release due: ${ahead} tickets on develop not on main; migrations current: open a release PR`);
+    if (paused) info.push(`release due (${ahead} tickets ahead) but the build is paused`);
+    else if (m.conclusion === 'success' && !changed) needs.push(`release due: ${ahead} tickets on develop not on main; migrations current: open a release PR`);
     else info.push(`release due but migrations not current (${m.conclusion}; changed: ${changed.split('\n').length})`);
   } else info.push(`no release PR; ${ahead} tickets ahead; last PR #${lp.number} ${ref ? hrs(ref).toFixed(1) + ' h ago' : ''}`);
 }
