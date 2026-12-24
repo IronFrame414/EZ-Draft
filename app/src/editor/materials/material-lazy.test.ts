@@ -88,4 +88,15 @@ describe('EZD-3125 AC-EZD-3125-4 the picker stays in the inspector lazy chunk', 
       expect(specs, f).not.toContain('../../lib/selections/material-selection');
     }
   });
+
+  // EZD-3129: the stone or slab form rides in the same lazy chunk.
+  it('EZD-3129 the slab form is imported only by the section and takes neither zod nor three', () => {
+    expect(importers('editor/inspector/StoneSlabForm', 'static')).toEqual(['editor/inspector/MaterialSection.tsx']);
+    for (const f of ['editor/inspector/StoneSlabForm.tsx', 'editor/inspector/stone-slab-form.ts']) {
+      const text = fs.readFileSync(path.join(SRC, f), 'utf8');
+      const specs = [...text.matchAll(STATIC)].map((m) => m[1]);
+      expect(specs.filter((s) => s === 'zod' || s?.startsWith('zod/') || s === 'three' || s?.startsWith('three/')), f).toEqual([]);
+      expect(specs, f).not.toContain('../../lib/selections/material-selection');
+    }
+  });
 });

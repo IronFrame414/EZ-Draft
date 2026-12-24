@@ -16,8 +16,13 @@
 // fills the slot it was made from, and the saved row replaces its place in the picker's rows as a color does.
 // EZD-3128: with Edit model each slot also has New tile or plank, and a slot holding one has Edit tile or plank; the
 // form (TilePlankForm.tsx) sends the one tile photo with its size, pattern and grout through the same upload route.
+// EZD-3129: with Edit model each slot also has New stone or slab, and a slot holding one has Edit stone or slab; the
+// form (StoneSlabForm.tsx) sends the slab photo with its real size and vein direction through the same upload route.
+// An object slot holding a slab also shows Offset X and Offset Y, the slab image's corner from the surface's origin
+// (materials/slab-placement.ts in the geometry package); each typed change is one undo step (placementChange).
 // Loaded with the inspector's lazy chunk (lazy/inspector-panel), never in the editor's first load.
 import { useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
+import { LengthInput, type LengthOutcome } from '../../components/panel/LengthInput';
 import { saveToCatalog } from '../../components/selections/company-catalog';
 import { useT } from '../../lib/messages';
 import type { MaterialSelection, SelectionInput } from '../../lib/selections/kinds';
@@ -29,13 +34,27 @@ import {
 import type { MessageKey } from '../../server/messages/catalog';
 import type { ModelStore } from '../model/model-store';
 import type { Objects } from '../model/patches';
-import { objectSlots, slotChange, type ObjectSlot, type SlotPlace } from '../materials/object-slots';
+import {
+  objectSlots,
+  placementChange,
+  slotChange,
+  type ObjectSlot,
+  type SlotPlace,
+} from '../materials/object-slots';
 import { colorFormOf, EMPTY_COLOR_FORM } from './color-form';
 import { ColorSelectionForm, ColorSwatch } from './ColorSelectionForm';
 import { EMPTY_PRODUCT_IMAGE_FORM, productImageFormOf, saveFailureOf } from './product-image-form';
 import { ProductImageForm } from './ProductImageForm';
 import { EMPTY_TILE_PLANK_FORM, tilePlankFormOf, tileSaveFailureOf } from './tile-plank-form';
 import { TilePlankForm } from './TilePlankForm';
+import {
+  EMPTY_STONE_SLAB_FORM,
+  offsetOf,
+  offsetText,
+  slabSaveFailureOf,
+  stoneSlabFormOf,
+} from './stone-slab-form';
+import { StoneSlabForm } from './StoneSlabForm';
 import styles from './MaterialSection.module.css';
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
@@ -96,6 +115,17 @@ export type MaterialSectionViewProps = {
     input: SelectionInput,
     file: File | null,
   ) => Promise<MessageKey | null>;
+  /** EZD-3129: the slot whose stone or slab form is open, new or editing its selection. */
+  slabForm?: { key: string; mode: 'new' | 'edit' } | null;
+  onSlabForm?: (slot: ObjectSlot, mode: 'new' | 'edit' | null) => void;
+  onSaveSlab?: (
+    slot: ObjectSlot,
+    mode: 'new' | 'edit',
+    input: SelectionInput,
+    file: File | null,
+  ) => Promise<MessageKey | null>;
+  /** EZD-3129: a typed Offset X or Offset Y of a slot holding a slab; answers the refusal, or null when taken. */
+  onOffset?: (slot: ObjectSlot, axis: 'x' | 'y', text: string) => LengthOutcome;
   /** Reads a selection's stored photo as a short signed link. */
   loadPhoto?: (selectionId: string) => Promise<string | null>;
 };
@@ -122,6 +152,10 @@ export function MaterialSectionView({
   tileForm = null,
   onTileForm,
   onSaveTile,
+  slabForm = null,
+  onSlabForm,
+  onSaveSlab,
+  onOffset,
   loadPhoto,
 }: MaterialSectionViewProps): ReactElement {
   const t = useT();
@@ -223,6 +257,26 @@ export function MaterialSectionView({
                   >
                     {t('office.inspector.selections.tile_plank.new')}
                   </button>
+                  <button
+                    type="button"
+                    className={styles.button}
+                    data-testid="inspector-material-new-stone-slab"
+                    disabled={busy}
+                    onClick={() => onSlabForm?.(slot, 'new')}
+                  >
+                    {t('office.inspector.selections.stone_slab.new')}
+                  </button>
+                  {selection?.kind === 'stone_slab' ? (
+                    <button
+                      type="button"
+                      className={styles.button}
+                      data-testid="inspector-material-edit-stone-slab"
+                      disabled={busy}
+                      onClick={() => onSlabForm?.(slot, 'edit')}
+                    >
+                      {t('office.inspector.selections.stone_slab.edit')}
+                    </button>
+                  ) : null}
                   {selection?.kind === 'tile_plank' ? (
                     <button
                       type="button"
@@ -323,6 +377,45 @@ export function MaterialSectionView({
                     : {})}
                 />
               ) : null}
+              {selection?.kind === 'stone_slab' && slot.place.kind === 'slot' ? (
+                <span className={styles.controls} data-testid="inspector-material-offset">
+                  {(['x', 'y'] as const).map((axis) => (
+                    <label key={axis} className={styles.field}>
+                      <span className={styles.label}>
+                        {t(`office.inspector.selections.stone_slab.offset_${axis}` as MessageKey)}
+                      </span>
+                      <LengthInput
+                        className={styles.offsetBox}
+                        type="text"
+                        autoComplete="off"
+                        spellCheck={false}
+                        maxLength={32}
+                        disabled={!canEdit || busy}
+                        data-testid={`inspector-material-offset-${axis}`}
+                        value={offsetText(slot.placement?.[axis] ?? 0)}
+                        onText={(text) => onOffset?.(slot, axis, text) ?? 'revert'}
+                        errorAs="span"
+                        errorClassName={styles.error}
+                        errorTestId={`inspector-material-offset-${axis}-error`}
+                      />
+                    </label>
+                  ))}
+                </span>
+              ) : null}
+              {canEdit && slabForm?.key === slot.key && (slabForm.mode === 'new' || selection?.kind === 'stone_slab') ? (
+                <StoneSlabForm
+                  key={`${slabForm.mode}:${selection?.id ?? ''}`}
+                  mode={slabForm.mode}
+                  initial={
+                    slabForm.mode === 'edit' && selection !== null ? stoneSlabFormOf(selection) : EMPTY_STONE_SLAB_FORM
+                  }
+                  onSave={(input, file) => onSaveSlab?.(slot, slabForm.mode, input, file) ?? Promise.resolve(null)}
+                  onCancel={() => onSlabForm?.(slot, null)}
+                  {...(slabForm.mode === 'edit' && selection !== null && loadPhoto !== undefined
+                    ? { loadPhoto: () => loadPhoto(selection.id) }
+                    : {})}
+                />
+              ) : null}
               {error?.key === slot.key ? (
                 <span className={styles.error} role="alert">
                   {t(error.message)}
@@ -381,6 +474,7 @@ export function MaterialSection({
   const [colorForm, setColorForm] = useState<{ key: string; mode: 'new' | 'edit' } | null>(null);
   const [productForm, setProductForm] = useState<{ key: string; mode: 'new' | 'edit' } | null>(null);
   const [tileForm, setTileForm] = useState<{ key: string; mode: 'new' | 'edit' } | null>(null);
+  const [slabForm, setSlabForm] = useState<{ key: string; mode: 'new' | 'edit' } | null>(null);
   const slots = objectSlots(objects, id);
   if (slots.length === 0) return null;
 
@@ -465,6 +559,40 @@ export function MaterialSection({
     setTileForm(null);
     return null;
   };
+  const onSaveSlab = async (
+    slot: ObjectSlot,
+    mode: 'new' | 'edit',
+    input: SelectionInput,
+    file: File | null,
+  ): Promise<MessageKey | null> => {
+    setError(null);
+    setNotice(null);
+    const editing = mode === 'edit' ? selectionOf(state, slot.selectionId) : null;
+    if (mode === 'edit' && editing === null) return 'office.inspector.selections.stone_slab.save_failed';
+    const r = await picker.saveProductImage(input, file, editing?.id ?? null);
+    if (!r.ok) return slabSaveFailureOf(r);
+    if (mode === 'new') write(slot, r.selection.id);
+    setSlabForm(null);
+    return null;
+  };
+  // One typed offset is one change, so one undo step; typing equal to the stored value sends nothing.
+  const onOffset = (slot: ObjectSlot, axis: 'x' | 'y', text: string): LengthOutcome => {
+    const r = offsetOf(text);
+    if ('error' in r) return r.error;
+    const objectsNow = store.getState().objects;
+    const now = objectSlots(objectsNow, id).find((s) => s.key === slot.key);
+    if (now === undefined) return 'revert';
+    const was = now.placement ?? { x: 0, y: 0 };
+    const change = placementChange(objectsNow, id, slot.key, { ...was, [axis]: r.inches });
+    if (change !== null) store.applyEdit([change]);
+    return null;
+  };
+  const closeForms = () => {
+    setColorForm(null);
+    setProductForm(null);
+    setTileForm(null);
+    setSlabForm(null);
+  };
   return (
     <MaterialSectionView
       slots={slots}
@@ -480,25 +608,29 @@ export function MaterialSection({
       onSave={onSave}
       colorForm={colorForm}
       onColorForm={(slot, mode) => {
-        setProductForm(null);
-        setTileForm(null);
+        closeForms();
         setColorForm(mode === null ? null : { key: slot.key, mode });
       }}
       onSaveColor={onSaveColor}
       productForm={productForm}
       onProductForm={(slot, mode) => {
-        setColorForm(null);
-        setTileForm(null);
+        closeForms();
         setProductForm(mode === null ? null : { key: slot.key, mode });
       }}
       onSaveProduct={onSaveProduct}
       tileForm={tileForm}
       onTileForm={(slot, mode) => {
-        setColorForm(null);
-        setProductForm(null);
+        closeForms();
         setTileForm(mode === null ? null : { key: slot.key, mode });
       }}
       onSaveTile={onSaveTile}
+      slabForm={slabForm}
+      onSlabForm={(slot, mode) => {
+        closeForms();
+        setSlabForm(mode === null ? null : { key: slot.key, mode });
+      }}
+      onSaveSlab={onSaveSlab}
+      onOffset={onOffset}
       loadPhoto={picker.imageLink}
     />
   );

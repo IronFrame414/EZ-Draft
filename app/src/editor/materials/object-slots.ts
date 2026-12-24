@@ -10,6 +10,8 @@
 //
 // The object slots of EZD-3121 hold `{ selectionId }` under `attributes.materials`; a wall zone holds `selectionId`
 // itself. A demo object lists none (spec "demo hidden by default", as surfaceSlots).
+// EZD-3129: an object slot also reports its stored placement (the slab image's offset, schema/material-slot.ts), and
+// placementChange sets it, one undo step. A wall zone holds its selection id alone and takes no placement.
 import {
   CABINET_BOX_SLOT_KEYS,
   COUNTER_SLOT_KEYS,
@@ -19,9 +21,12 @@ import {
   SOFFIT_SLOT_KEYS,
   TRAY_SLOT_KEYS,
   isLightDeviceKind,
+  slotPlacementValue,
   slotSelection,
   withMaterialSlot,
+  withSlotPlacement,
   type MaterialSlotValue,
+  type SlotPlacement,
 } from '@ezdraft/geometry';
 import type { Change, Objects } from '../model/patches';
 import { idKey } from '../shared/ids';
@@ -41,6 +46,8 @@ export type ObjectSlot = {
   place: SlotPlace;
   /** The stored selection, or null when the slot is empty. */
   selectionId: string | null;
+  /** EZD-3129: the stored placement of an object slot, or null (none stored, or a wall zone, which takes none). */
+  placement: SlotPlacement | null;
 };
 
 type Attrs = Record<string, unknown>;
@@ -89,12 +96,12 @@ function wallSlots(attrs: Attrs): ObjectSlot[] {
   const areas = faceLists(attrs, 'faceAreas');
   for (const face of ['left', 'right'] as const) {
     bands[face].forEach((b, i) =>
-      out.push({ key: `faces.${face}.${b.id}`, place: { kind: 'band', face, n: i + 1 }, selectionId: b.selectionId }),
+      out.push({ key: `faces.${face}.${b.id}`, place: { kind: 'band', face, n: i + 1 }, selectionId: b.selectionId, placement: null }),
     );
     let n = 0;
     for (const a of areas[face]) {
       const place: SlotPlace = a.kind === 'backsplash' ? { kind: 'backsplash', face } : { kind: 'area', face, n: ++n };
-      out.push({ key: `faceAreas.${face}.${a.id}`, place, selectionId: a.selectionId });
+      out.push({ key: `faceAreas.${face}.${a.id}`, place, selectionId: a.selectionId, placement: null });
     }
   }
   return out;
@@ -113,6 +120,7 @@ export function objectSlots(objects: Objects, id: string): ObjectSlot[] {
     key: slot,
     place: { kind: 'slot', slot },
     selectionId: slotSelection(materials, slot),
+    placement: slotPlacementValue(materials, slot),
   }));
 }
 
@@ -143,5 +151,28 @@ export function slotChange(objects: Objects, id: string, key: string, selectionI
     return { id: found.id, value: { ...found.value, data: { ...data, attributes } } };
   }
   const next = withMaterialSlot(data as { attributes: object }, key, selectionId);
+  return { id: found.id, value: { ...found.value, data: next as Record<string, unknown> } };
+}
+
+/**
+ * EZD-3129: the change that sets the placement of the filled object slot `key` (a materials map slot, not a wall zone)
+ * to `placement`; null when the object or slot is gone, the slot is empty or a wall zone, or nothing changes. An
+ * unset slot reads as 0, 0, so setting 0, 0 there changes nothing. Applied alone it is one undo step.
+ */
+export function placementChange(
+  objects: Objects,
+  id: string,
+  key: string,
+  placement: SlotPlacement,
+): Change | null {
+  const found = find(objects, id);
+  if (found === null || found.value.type === 'wall') return null;
+  if (!Number.isFinite(placement.x) || !Number.isFinite(placement.y)) return null;
+  const slot = objectSlots(objects, id).find((s) => s.key === key);
+  if (slot === undefined || slot.place.kind !== 'slot' || slot.selectionId === null) return null;
+  const was = slot.placement ?? { x: 0, y: 0 };
+  if (was.x === placement.x && was.y === placement.y) return null;
+  const data = found.value.data;
+  const next = withSlotPlacement(data as { attributes: object }, key, placement);
   return { id: found.id, value: { ...found.value, data: next as Record<string, unknown> } };
 }

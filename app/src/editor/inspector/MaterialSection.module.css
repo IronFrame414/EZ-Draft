@@ -157,3 +157,8 @@
   border: 1px solid var(--ez-border);
   border-radius: var(--ez-radius-4);
 }
+
+/* EZD-3129: the Offset X and Offset Y boxes of a slot holding a slab. */
+.offsetBox {
+  width: 96px;
+}

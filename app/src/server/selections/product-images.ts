@@ -11,6 +11,8 @@
 // - The row's id is picked here first, so the image sits in its own row's folder, then the row is written.
 // - EZD-3128: a tile or plank selection's one tile image is uploaded the same way (the same checks, copy and folder);
 //   its record keeps width, length, pattern, grout width and grout color as the caller sent them.
+// - EZD-3129: a stone or slab selection's slab image is uploaded the same way; its record keeps the real width and
+//   height and the vein direction as the caller sent them.
 // - The image is answered only as a short signed link (SELECTION_IMAGE_LINK_SECONDS), never its bytes or a lasting URL.
 import { randomUUID } from 'node:crypto';
 import { TEXTURE_MAX_BYTES, textureTypeOf } from '../../lib/catalog/catalog';
@@ -59,7 +61,8 @@ export async function saveProductImage(
   },
 ): Promise<ProductImageResult> {
   const { projectId, selectionId, selection, bytes } = input;
-  if (selection.kind !== 'product_image' && selection.kind !== 'tile_plank') return { ok: false, code: 'invalid_input' };
+  if (selection.kind !== 'product_image' && selection.kind !== 'tile_plank' && selection.kind !== 'stone_slab')
+    return { ok: false, code: 'invalid_input' };
   if (bytes !== null) {
     const refused = photoRefusal(bytes);
     if (refused !== null) return { ok: false, code: refused };

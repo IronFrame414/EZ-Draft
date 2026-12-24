@@ -8,7 +8,21 @@
 // EZD-3122 and the backsplash in EZD-3123.
 import * as z from 'zod/mini';
 
-export const materialSlotValueSchema = z.strictObject({ selectionId: z.uuid() });
+// EZD-3129 (2.5D build spec "Selection types", row Stone or slab: "Image at true size; the user can place where it
+// falls"; AC-EZD-3129-3; vault/build/assumptions/EZD-3129.md): a slot may also carry a placement, the offset in inches
+// of the slab image's corner from the surface's own origin (x along the surface, y up it). Optional, so every stored
+// slot stays valid; any finite number, negative included, so a slab larger than the surface can show its middle. It is
+// read only while the slot's selection is a stone or slab (materials/slab-placement.ts).
+export const slotPlacementSchema = z.strictObject({
+  x: z.number().check(z.refine(Number.isFinite)),
+  y: z.number().check(z.refine(Number.isFinite)),
+});
+export type SlotPlacement = z.infer<typeof slotPlacementSchema>;
+
+export const materialSlotValueSchema = z.strictObject({
+  selectionId: z.uuid(),
+  placement: z.optional(slotPlacementSchema),
+});
 export type MaterialSlotValue = z.infer<typeof materialSlotValueSchema>;
 
 // The slot keys of each object type that takes a selection.
@@ -61,9 +75,20 @@ export function slotSelection(
   return materials?.[key]?.selectionId ?? null;
 }
 
+/** EZD-3129: the placement stored in one slot, or null when the slot is empty or has none. */
+export function slotPlacementValue(
+  materials: Readonly<Record<string, MaterialSlotValue | undefined>> | undefined,
+  key: string,
+): SlotPlacement | null {
+  const p = materials?.[key]?.placement;
+  return p === undefined ? null : { x: p.x, y: p.y };
+}
+
 /**
  * The object's data with one slot set to `selectionId`, or cleared when it is null. Clearing the last slot removes the
  * map, so an object with no selection stores what it stored before this ticket. Pure: the input is not changed.
+ * EZD-3129: choosing another selection keeps the slot's placement (it is ignored while the selection is not a slab);
+ * Clear removes it with the slot.
  */
 export function withMaterialSlot<D extends { attributes: object }>(
   data: D,
@@ -73,9 +98,26 @@ export function withMaterialSlot<D extends { attributes: object }>(
   const attrs = data.attributes as { materials?: Record<string, MaterialSlotValue> };
   const next: Record<string, MaterialSlotValue> = { ...(attrs.materials ?? {}) };
   if (selectionId === null) delete next[key];
-  else next[key] = { selectionId };
+  else next[key] = { ...next[key], selectionId };
   const attributes: Record<string, unknown> = { ...attrs };
   if (Object.keys(next).length === 0) delete attributes.materials;
   else attributes.materials = next;
   return { ...data, attributes } as D;
+}
+
+/**
+ * EZD-3129: the object's data with the placement of one filled slot set, or removed when it is null; the data
+ * unchanged when the slot is empty (a placement needs a selection). Pure.
+ */
+export function withSlotPlacement<D extends { attributes: object }>(
+  data: D,
+  key: string,
+  placement: SlotPlacement | null,
+): D {
+  const attrs = data.attributes as { materials?: Record<string, MaterialSlotValue> };
+  const value = attrs.materials?.[key];
+  if (value === undefined) return data;
+  const nextValue: MaterialSlotValue = { selectionId: value.selectionId };
+  if (placement !== null) nextValue.placement = { x: placement.x, y: placement.y };
+  return { ...data, attributes: { ...attrs, materials: { ...attrs.materials, [key]: nextValue } } } as D;
 }

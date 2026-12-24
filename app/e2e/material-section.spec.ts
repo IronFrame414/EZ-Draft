@@ -324,3 +324,55 @@ test.describe('EZD-3127 product image from an uploaded photo', () => {
     await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBe(64);
   });
 });
+
+// EZD-3129 (AC-EZD-3129-1, -3): a floor slot holding the seeded slab shows Offset X and Offset Y; a typed offset is
+// saved on the slot as its placement in inches and is read back after a reload; a slot holding a color shows none.
+test.describe('EZD-3129 slab offsets', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test.afterAll(async () => {
+    try {
+      await cleanup();
+    } finally {
+      await closeHarness();
+    }
+  });
+
+  test('AC-EZD-3129-1, -3: Offset X 10" on the slab floor is stored as placement x 10 and survives reload', async ({
+    page,
+    signInAs,
+  }) => {
+    const { ids, user, slab, alabaster } = await fixture(['view_projects', 'edit_model']);
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    const roomId = await seedRoom(page);
+    await saved(page);
+    await selectRoom(page);
+    await openSection(page);
+
+    await slot(page, 'floor').getByTestId('inspector-material-picker').selectOption(slab);
+    await slot(page, 'ceiling').getByTestId('inspector-material-picker').selectOption(alabaster);
+    await expect(slot(page, 'floor').getByTestId('inspector-material-offset-x')).toHaveValue('0"');
+    await expect(slot(page, 'ceiling').getByTestId('inspector-material-offset')).toHaveCount(0);
+
+    const x = slot(page, 'floor').getByTestId('inspector-material-offset-x');
+    await x.fill('10"');
+    await x.press('Enter');
+    await expect(x).toHaveValue('10"');
+    await saved(page);
+
+    await openReady(page, ids.P1);
+    await selectRoom(page);
+    await openSection(page);
+    await expect(slot(page, 'floor').getByTestId('inspector-material-offset-x')).toHaveValue('10"');
+    await expect(slot(page, 'floor').getByTestId('inspector-material-offset-y')).toHaveValue('0"');
+    const stored = await page.evaluate(
+      (rid) => (window as unknown as Window2).__ezdraftEditor.objects().find((o) => o.id === rid)!.data,
+      roomId,
+    );
+    expect((stored as { attributes: { materials?: unknown } }).attributes.materials).toEqual({
+      floor: { selectionId: slab, placement: { x: 10, y: 0 } },
+      ceiling: { selectionId: alabaster },
+    });
+  });
+});
