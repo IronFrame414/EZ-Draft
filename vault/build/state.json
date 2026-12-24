@@ -1111,7 +1111,8 @@
     "EZD-2221",
     "EZD-3070",
     "EZD-3038a",
-    "EZD-2220"
+    "EZD-2220",
+    "EZD-3130"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7398,11 +7399,19 @@
       "ts": "2026-12-24T16:04:51Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3130",
+      "title": "Selections from a supplier link",
+      "commit": "19224e14c",
+      "ts": "2026-12-24T16:47:22Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8591,30 +8600,7 @@
       "model": "claude-opus-5-5"
     }
   },
-  "running": {
-    "EZD-3130": {
-      "lane": 4,
-      "title": "Selections from a supplier link",
-      "started": "2026-12-24T12:27:09Z",
-      "develop": "6e67761f2",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 2257,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 2660,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 65191,
-          "boot": "2026-12-24T09:33:47Z"
-        }
-      ],
-      "merge_turn_taken": true
-    }
-  },
+  "running": {},
   "advisories_checked_at": "2026-12-24T12:27:08Z",
   "hold": {},
   "perf_trend_at": "2026-12-24T00:47:19Z",
@@ -9035,24 +9021,5 @@
   ],
   "backups_checked_at": "2026-12-23T23:03:03Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-3130",
-    "since": "2026-12-24T16:04:51Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-2220 merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-2220",
-        "ts": "2026-12-24T16:04:56Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
