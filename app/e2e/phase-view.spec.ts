@@ -4,6 +4,8 @@
 // `__ezdraftEditor` test hooks. No import.meta or __dirname (L-017).
 // EZD-3037a (AC-EZD-3037a-1, -2; audit reversal 5): every phase is drawn at once and the View only sets what new work is
 // drawn as; the Demo layer's eye (model-layer-eye-demo) hides Demo objects.
+// EZD-3037b (AC-EZD-3037b-1, AC-EZD-3037b-2): no view switch changes what is drawn and the left panel has no Phase eyes; the
+// status-phase control is the one for what new work is drawn as.
 import {
   CURRENT_SCHEMA_VERSION,
   createWallData,
@@ -209,6 +211,26 @@ test.describe('EZD-214 status and phase switch', () => {
     expect(await wallAt(page, body(0))).toBe(a);
     expect(await wallAt(page, body(96))).toBe(c);
     expect(await statusOf(page, drawn.id)).toBe('new');
+
+    // AC-EZD-3037b-1: the left panel has no Phase eyes (the Demo layer's eye is the only one for a phase), and the
+    // new-work control set back to Existing makes the next wall drawn Existing.
+    for (const s of ['existing', 'new', 'demo']) await expect(id(page, `layer-eye-${s}`)).toHaveCount(0);
+    await expect(demoEye(page)).toHaveCount(1);
+    await viewButton(page, 'existing').click();
+    await expect(viewButton(page, 'existing')).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('w');
+    await clickAt(page, 0, -48);
+    await clickAt(page, 96, -48);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect
+      .poll(async () => (await objects(page)).filter((o) => o.type === 'wall').length)
+      .toBe(5);
+    const next = (await objects(page)).find(
+      (o) => o.type === 'wall' && ![a, b, c, drawn.id].includes(o.id),
+    )!;
+    expect((next.data as { status: string }).status).toBe('existing');
+    await saved(page);
   });
 
   test('EZD-214 B2 Status set in the inspector is saved and survives a reload', async ({
