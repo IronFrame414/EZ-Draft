@@ -1108,7 +1108,8 @@
     "EZD-3037b",
     "EZD-3103",
     "EZD-3129",
-    "EZD-2221"
+    "EZD-2221",
+    "EZD-3070"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7371,11 +7372,19 @@
       "ts": "2026-12-24T06:52:42Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-3070",
+      "title": "Dragging along the host is one undo step, for every hosted item on the Plan",
+      "commit": "0846263ac",
+      "ts": "2026-12-24T14:38:46Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
-  "red_streak": 2,
-  "push_pending": true,
+  "red_streak": 0,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8565,47 +8574,60 @@
     }
   },
   "running": {
-    "EZD-3070": {
-      "lane": 3,
-      "title": "Dragging along the host is one undo step, for every hosted item on the Plan",
-      "started": "2026-12-24T06:52:51Z",
-      "develop": "105721d03",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 17951,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
-    "EZD-3130": {
+    "EZD-2220": {
       "lane": 1,
-      "title": "Selections from a supplier link",
-      "started": "2026-12-24T07:30:25Z",
-      "develop": "105721d03",
+      "title": "Fix: the takeoff All work and New work only browser test failed once on GitHub and passed on the next run",
+      "started": "2026-12-24T12:27:08Z",
+      "develop": "6e67761f2",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 11184,
-          "boot": "2026-12-18T14:23:06Z"
+          "pgid": 2251,
+          "boot": "2026-12-24T09:33:47Z"
+        },
+        {
+          "pgid": 23758,
+          "boot": "2026-12-24T09:33:47Z"
         }
       ]
     },
     "EZD-3038a": {
       "lane": 2,
       "title": "Original layout: stored state, freeze and reopen on the server",
-      "started": "2026-12-24T07:42:41Z",
-      "develop": "4f4e306d1",
+      "started": "2026-12-24T12:27:08Z",
+      "develop": "6e67761f2",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 38571,
-          "boot": "2026-12-18T14:23:06Z"
+          "pgid": 2253,
+          "boot": "2026-12-24T09:33:47Z"
+        },
+        {
+          "pgid": 50334,
+          "boot": "2026-12-24T09:33:47Z"
+        }
+      ],
+      "merge_turn_taken": true
+    },
+    "EZD-3130": {
+      "lane": 4,
+      "title": "Selections from a supplier link",
+      "started": "2026-12-24T12:27:09Z",
+      "develop": "6e67761f2",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 2257,
+          "boot": "2026-12-24T09:33:47Z"
+        },
+        {
+          "pgid": 2660,
+          "boot": "2026-12-24T09:33:47Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-24T04:37:43Z",
+  "advisories_checked_at": "2026-12-24T12:27:08Z",
   "hold": {},
   "perf_trend_at": "2026-12-24T00:47:19Z",
   "set_aside_history": [
@@ -9025,5 +9047,32 @@
   ],
   "backups_checked_at": "2026-12-23T23:03:03Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-3038a",
+    "since": "2026-12-24T14:38:46Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(build): EZD-3070 merged",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-3070",
+        "ts": "2026-12-24T14:38:51Z"
+      },
+      {
+        "msg": "docs(build): assumptions index after EZD-3070",
+        "files": [
+          "vault/build/assumptions.md"
+        ],
+        "owner": "EZD-3070",
+        "ts": "2026-12-24T14:38:52Z"
+      }
+    ],
+    "handed": true
+  }
 }
