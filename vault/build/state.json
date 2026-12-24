@@ -1107,7 +1107,8 @@
     "EZD-3128",
     "EZD-3037b",
     "EZD-3103",
-    "EZD-3129"
+    "EZD-3129",
+    "EZD-2221"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7362,11 +7363,19 @@
       "ts": "2026-12-24T02:29:31Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2221",
+      "title": "Fix: the harness browser close tests fail when the Mac is very busy and cost two tickets a try",
+      "commit": "105721d03",
+      "ts": "2026-12-24T06:52:42Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
-  "red_streak": 2,
-  "push_pending": true,
+  "red_streak": 1,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -7554,10 +7563,11 @@
     "EZD-2212": 1,
     "EZD-2215": 1,
     "EZD-3066": 1,
-    "EZD-3038a": 2,
+    "EZD-3038a": 3,
     "EZD-3113": 1,
     "EZD-3130": 1,
-    "EZD-3070": 1
+    "EZD-3070": 1,
+    "EZD-3133": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -8517,9 +8527,9 @@
       "model": "claude-opus-5-5"
     },
     "EZD-3038a": {
-      "ts": "2026-12-24T04:37:04Z",
-      "reason": "check still red after 2 fix rounds",
-      "try": 2,
+      "ts": "2026-12-24T07:40:07Z",
+      "reason": "check red after merging newer develop",
+      "try": 3,
       "model": "claude-opus-5-5"
     },
     "EZD-3113": {
@@ -8539,6 +8549,12 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-3133": {
+      "ts": "2026-12-24T07:29:50Z",
+      "reason": "check still red after 2 fix rounds",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
@@ -8556,31 +8572,63 @@
         {
           "pgid": 4853,
           "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
-    "EZD-2221": {
-      "lane": 3,
-      "title": "Fix: the harness browser close tests fail when the Mac is very busy and cost two tickets a try",
-      "started": "2026-12-24T03:59:40Z",
-      "develop": "7ffda1a78",
-      "model": "claude-opus-5-5",
-      "groups": [
+        },
         {
-          "pgid": 8767,
+          "pgid": 61666,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 24995,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
     },
-    "EZD-3133": {
-      "lane": 1,
-      "title": "3D shows selections at true scale from the shared materials data",
-      "started": "2026-12-24T04:37:39Z",
-      "develop": "7ffda1a78",
+    "EZD-3038a": {
+      "lane": 2,
+      "title": "Original layout: stored state, freeze and reopen on the server",
+      "started": "2026-12-24T04:38:46Z",
+      "develop": "d131cbba3",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 99210,
+          "pgid": 587,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 12447,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 36533,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ],
+      "merge_turn_taken": true,
+      "counted": true,
+      "carry": false
+    },
+    "EZD-3070": {
+      "lane": 3,
+      "title": "Dragging along the host is one undo step, for every hosted item on the Plan",
+      "started": "2026-12-24T06:52:51Z",
+      "develop": "105721d03",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 17951,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3130": {
+      "lane": 1,
+      "title": "Selections from a supplier link",
+      "started": "2026-12-24T07:30:25Z",
+      "develop": "105721d03",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 11184,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
@@ -8999,5 +9047,51 @@
   ],
   "backups_checked_at": "2026-12-23T23:03:03Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-3038a",
+    "since": "2026-12-24T06:52:42Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(build): EZD-2221 merged",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-2221",
+        "ts": "2026-12-24T06:52:48Z"
+      },
+      {
+        "msg": "docs(build): assumptions index after EZD-2221",
+        "files": [
+          "vault/build/assumptions.md"
+        ],
+        "owner": "EZD-2221",
+        "ts": "2026-12-24T06:52:48Z"
+      },
+      {
+        "msg": "docs(plans): EZD-3133 attempt 1 note (build loop assessment)",
+        "files": [
+          "vault/plans/EZD-3133.md"
+        ],
+        "owner": "EZD-3133",
+        "ts": "2026-12-24T07:30:16Z"
+      },
+      {
+        "msg": "docs(build): EZD-3133 red",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-3133",
+        "ts": "2026-12-24T07:30:25Z"
+      }
+    ],
+    "handed": true
+  }
 }
