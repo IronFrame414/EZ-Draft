@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 1208,
+ "count": 1234,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -37013,6 +37013,29 @@
     "AC-EZD-3157-4"
    ],
    "acs_source": "2.5D model build spec, Josh 2026-12-19; audit and decisions 2026-12-19"
+  },
+  {
+   "id": "EZD-2222",
+   "phase": 10,
+   "title": "Fix: the 3D Walk forward and the door-in-wall click browser tests failed once on GitHub and passed on the rerun",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-24 (rule from the spec session: one failure of a test in a GitHub check that the Mac did not see is enough to file it; Josh said yes to filing, relayed by the spec session). In the manual CI run 51586770516 on commit 93a65ec1 (e2e devices 3/4, 2026-12-24 about 13:00Z) two tests failed: e2e/scene-3d-walk.spec.ts:90 \"AC-EZD-1003-1 holding W in Walk moves the camera along its heading at the eye height\" [desktop] with expect(received).toBeGreaterThan(expected), and e2e/selection.spec.ts:286 \"EZD-208b B1 done when: clicks at one spot on a door in a wall select the door, then the wall, then the door\" [desktop] with expect(received).toEqual(expected). Both passed in the rerun of the same job about 13:25Z and in the full local run of the same commit on the Mac (vault/build/local-gate.jsonl). The build is paused; this ticket builds after Josh resumes.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2222-1",
+    "AC-EZD-2222-2",
+    "AC-EZD-2222-3",
+    "AC-EZD-2222-4",
+    "AC-EZD-2222-5"
+   ],
+   "acs_source": "overwatch 2026-12-24 (scene-3d-walk.spec.ts:90 and selection.spec.ts:286 failed once in manual CI run 51586770516)"
   }
  ],
  "recut_applied": "2026-10-20"
