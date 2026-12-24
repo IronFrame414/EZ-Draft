@@ -7366,7 +7366,7 @@
   ],
   "set_aside": {},
   "red_streak": 2,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8542,38 +8542,6 @@
     }
   },
   "running": {
-    "EZD-3070": {
-      "lane": 2,
-      "title": "Dragging along the host is one undo step, for every hosted item on the Plan",
-      "started": "2026-12-24T01:48:57Z",
-      "develop": "ea92f8d44",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 88700,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 40916,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 29537,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 96105,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 98223,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ],
-      "merge_turn_taken": true,
-      "counted": true,
-      "carry": false
-    },
     "EZD-2220": {
       "lane": 4,
       "title": "Fix: the takeoff All work and New work only browser test failed once on GitHub and passed on the next run",
@@ -8618,7 +8586,7 @@
       ]
     }
   },
-  "advisories_checked_at": "2026-12-23T22:08:09Z",
+  "advisories_checked_at": "2026-12-24T04:37:43Z",
   "hold": {},
   "perf_trend_at": "2026-12-24T00:47:19Z",
   "set_aside_history": [
@@ -9031,51 +8999,5 @@
   ],
   "backups_checked_at": "2026-12-23T23:03:03Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-3070",
-    "since": "2026-12-24T03:53:05Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(plans): EZD-3130 attempt 1 note (build loop assessment)",
-        "files": [
-          "vault/plans/EZD-3130.md"
-        ],
-        "owner": "EZD-3130",
-        "ts": "2026-12-24T03:59:34Z"
-      },
-      {
-        "msg": "docs(build): EZD-3130 red",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3130",
-        "ts": "2026-12-24T03:59:40Z"
-      },
-      {
-        "msg": "docs(plans): EZD-3038a attempt 2 note (build loop assessment)",
-        "files": [
-          "vault/plans/EZD-3038a.md"
-        ],
-        "owner": "EZD-3038a",
-        "ts": "2026-12-24T04:37:33Z"
-      },
-      {
-        "msg": "docs(build): EZD-3038a red",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3038a",
-        "ts": "2026-12-24T04:37:39Z"
-      }
-    ],
-    "first": true
-  }
+  "carried": {}
 }
