@@ -1104,7 +1104,8 @@
     "EZD-3127",
     "EZD-3037a",
     "EZD-3102",
-    "EZD-3128"
+    "EZD-3128",
+    "EZD-3037b"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7335,11 +7336,19 @@
       "ts": "2026-12-24T00:25:31Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-3037b",
+      "title": "Remove the Existing and Proposed view switch and its Phase eyes",
+      "commit": "9eaa6387d",
+      "ts": "2026-12-24T01:03:20Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8487,28 +8496,6 @@
     }
   },
   "running": {
-    "EZD-3037b": {
-      "lane": 1,
-      "title": "Remove the Existing and Proposed view switch and its Phase eyes",
-      "started": "2026-12-23T23:04:41Z",
-      "develop": "d126cf179",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 80800,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 42277,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 8228,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
     "EZD-3103": {
       "lane": 2,
       "title": "Ceiling area, sloped for vaults",
@@ -8954,33 +8941,5 @@
   ],
   "backups_checked_at": "2026-12-23T23:03:03Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-3037b",
-    "since": "2026-12-24T00:25:31Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-3128 merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3128",
-        "ts": "2026-12-24T00:25:39Z"
-      },
-      {
-        "msg": "docs(build): assumptions index after EZD-3128",
-        "files": [
-          "vault/build/assumptions.md",
-          "vault/build/wording-for-josh.md"
-        ],
-        "owner": "EZD-3128",
-        "ts": "2026-12-24T00:25:39Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
