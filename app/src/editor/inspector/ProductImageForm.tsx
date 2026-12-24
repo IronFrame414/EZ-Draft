@@ -6,6 +6,9 @@
 // nothing is sent (product-image-form.ts). Editing shows the stored photo through its short signed link. Choosing a
 // photo reads only its first bytes for the type check; nothing here decodes or compresses an image (the server
 // makes the stored copy). Loaded with the inspector's lazy chunk, never in the editor's first load.
+// EZD-3130: the Link field has a Read button (LinkReadField.tsx): a finished read fills the product name, the image and
+// the real width and height where the page gave them; the read's image stands in for the photo until one is chosen,
+// and Save sends the read's id so the server keeps a copy of that image. Nothing is saved before Save.
 import { useEffect, useId, useState, type ReactElement } from 'react';
 import { useT } from '../../lib/messages';
 import { TEXTURE_ACCEPT } from '../../lib/catalog/catalog';
@@ -20,6 +23,8 @@ import {
   type ProductImageFormField,
   type ProductImageFormValues,
 } from './product-image-form';
+import type { LinkReader } from './link-read-client';
+import { LinkReadFieldView, useLinkRead, type LinkReadStatus } from './LinkReadField';
 import styles from './MaterialSection.module.css';
 
 export type ProductImageFormViewProps = {
@@ -35,9 +40,14 @@ export type ProductImageFormViewProps = {
   onPhoto?: (file: File | null) => void;
   onSubmit?: () => void;
   onCancel?: () => void;
+  /** EZD-3130: the Read button's state; it shows only when `canRead`. */
+  linkStatus?: LinkReadStatus;
+  canRead?: boolean;
+  onRead?: () => void;
 };
 
-const TEXT_FIELDS = ['productName', 'width', 'height', 'link'] as const;
+// EZD-3130: the Link field is LinkReadFieldView, after these.
+const TEXT_FIELDS = ['productName', 'width', 'height'] as const;
 const FIELD_KEY = {
   productName: 'product_name',
   width: 'width',
@@ -47,7 +57,6 @@ const FIELD_KEY = {
 const PLACEHOLDER: Partial<Record<(typeof TEXT_FIELDS)[number], string>> = {
   width: `2' 0"`,
   height: `2' 0"`,
-  link: 'https://',
 };
 
 /** The form's markup for a set of values and errors; no state, so static markup renders it. */
@@ -63,6 +72,9 @@ export function ProductImageFormView({
   onPhoto,
   onSubmit,
   onCancel,
+  linkStatus = { kind: 'idle' },
+  canRead = false,
+  onRead,
 }: ProductImageFormViewProps): ReactElement {
   const t = useT();
   const fieldId = (f: ProductImageFormField) => `${idBase}-${f}`;
@@ -132,7 +144,7 @@ export function ProductImageFormView({
           <input
             id={fieldId(f)}
             name={f}
-            type={f === 'link' ? 'url' : 'text'}
+            type="text"
             className={styles.input}
             data-testid={`product-image-form-${f}`}
             value={values[f]}
@@ -145,6 +157,19 @@ export function ProductImageFormView({
           {errorOf(f)}
         </span>
       ))}
+      <LinkReadFieldView
+        id={fieldId('link')}
+        label={t('office.inspector.selections.product_image.field.link')}
+        value={values.link}
+        testIdBase="product-image-form"
+        disabled={busy}
+        status={linkStatus}
+        canRead={canRead}
+        describe={describe('link')}
+        error={errorOf('link')}
+        onChange={(v) => onChange?.('link', v)}
+        onRead={() => onRead?.()}
+      />
       <span className={styles.controls}>
         <button type="submit" className={styles.button} data-testid="product-image-form-save" disabled={busy}>
           {t('office.inspector.selections.product_image.save')}
@@ -171,11 +196,16 @@ export function ProductImageFormView({
 export type ProductImageFormProps = {
   mode: 'new' | 'edit';
   initial: ProductImageFormValues;
-  /** Sends the checked record and photo (null keeps the stored one); answers the refusal, or null when it saved. */
-  onSave: (input: SelectionInput, file: File | null) => Promise<MessageKey | null>;
+  /**
+   * Sends the checked record and photo (null keeps the stored one, or EZD-3130 the read's image when `readId` names a
+   * read that found one); answers the refusal, or null when it saved.
+   */
+  onSave: (input: SelectionInput, file: File | null, readId: string | null) => Promise<MessageKey | null>;
   onCancel: () => void;
   /** Editing: reads the stored photo's signed link. */
   loadPhoto?: () => Promise<string | null>;
+  /** EZD-3130: reads the Link's product page; absent, the field has no Read button. */
+  readLink?: LinkReader;
 };
 
 async function headOf(file: File): Promise<Uint8Array> {
@@ -183,7 +213,14 @@ async function headOf(file: File): Promise<Uint8Array> {
 }
 
 /** The form with its own values: the check runs on Save, and nothing is sent while a field is refused. */
-export function ProductImageForm({ mode, initial, onSave, onCancel, loadPhoto }: ProductImageFormProps): ReactElement {
+export function ProductImageForm({
+  mode,
+  initial,
+  onSave,
+  onCancel,
+  loadPhoto,
+  readLink,
+}: ProductImageFormProps): ReactElement {
   const idBase = useId();
   const [values, setValues] = useState<ProductImageFormValues>(initial);
   const [file, setFile] = useState<File | null>(null);
@@ -191,6 +228,16 @@ export function ProductImageForm({ mode, initial, onSave, onCancel, loadPhoto }:
   const [failure, setFailure] = useState<MessageKey | null>(null);
   const [busy, setBusy] = useState(false);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const read = useLinkRead(readLink, (fill) => {
+    setValues((prev) => ({
+      ...prev,
+      ...(fill.name === undefined ? {} : { productName: fill.name }),
+      ...(fill.width === undefined ? {} : { width: fill.width }),
+      ...(fill.height === undefined ? {} : { height: fill.height }),
+    }));
+    setErrors((prev) => ({ ...prev, productName: undefined, width: undefined, height: undefined, photo: undefined }));
+  });
+  const readImage = read.result?.imageUrl ?? null;
   // The stored photo's link is read once when the edit form opens (the form is remade for another selection).
   const [load] = useState(() => (mode === 'edit' ? loadPhoto : undefined));
   useEffect(() => {
@@ -210,7 +257,10 @@ export function ProductImageForm({ mode, initial, onSave, onCancel, loadPhoto }:
       errors={errors}
       failure={failure}
       busy={busy}
-      photoUrl={file === null ? photoUrl : null}
+      photoUrl={file === null ? (readImage ?? photoUrl) : null}
+      linkStatus={read.status}
+      canRead={readLink !== undefined}
+      onRead={() => read.run(values.link)}
       idBase={idBase}
       onChange={(f, v) => {
         setValues((prev) => ({ ...prev, [f]: v }));
@@ -228,14 +278,15 @@ export function ProductImageForm({ mode, initial, onSave, onCancel, loadPhoto }:
         // Only the photo's first bytes are read, for its type; the server checks it again.
         void (file === null ? Promise.resolve(null) : headOf(file)).then(async (head) => {
           const chosen: ChosenPhoto | null = file === null || head === null ? null : { size: file.size, head };
-          const found = productImageFormErrors(values, chosen, mode);
+          // EZD-3130: a read's image stands in for the photo a new product image needs.
+          const found = productImageFormErrors(values, chosen, readImage !== null ? 'edit' : mode);
           setErrors(found);
           const input = productImageInputOf(values);
           if (input === null || Object.keys(found).length > 0) {
             setBusy(false);
             return;
           }
-          const refused = await onSave(input, file);
+          const refused = await onSave(input, file, file === null && readImage !== null ? (read.result?.readId ?? null) : null);
           setBusy(false);
           setFailure(refused);
         });

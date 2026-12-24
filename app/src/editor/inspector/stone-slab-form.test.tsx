@@ -176,7 +176,7 @@ describe('EZD-3129 the stone or slab record', () => {
       />,
     );
     const labels = [...html.matchAll(/<label[^>]*>(.*?)<\/label>/g)].map((m) => textOf(m[1]!));
-    expect(labels).toEqual(['Slab photo', 'Name', 'Real width', 'Real height', 'Vein direction']);
+    expect(labels).toEqual(['Slab photo', 'Name', 'Real width', 'Real height', 'Vein direction', 'Product link (optional)']);
     const options = [...html.matchAll(/<option[^>]*>(.*?)<\/option>/g)].map((m) => textOf(m[1]!));
     expect(options).toEqual(['Horizontal', 'Vertical']);
     expect(textOf(elements(html, 'stone-slab-form-error-width')[0]!.inner)).toBe('Enter a size above zero.');

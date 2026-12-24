@@ -33,7 +33,13 @@ export type SelectionPicker = {
    * .../material-selections/product-image, multipart). `file` null keeps the stored photo of an edit. The saved row
    * joins or replaces its place in the project's rows as save() does. EZD-3128: a tile_plank record with its one tile
    * photo goes the same way. */
-  saveProductImage(input: SelectionInput, file: Blob | null, selectionId: string | null): Promise<SaveResult>;
+  // EZD-3130: `readId` names the caller's own supplier link read whose image is kept when no file is sent.
+  saveProductImage(
+    input: SelectionInput,
+    file: Blob | null,
+    selectionId: string | null,
+    readId?: string | null,
+  ): Promise<SaveResult>;
   /** EZD-3127: a short signed link to a project selection's stored image, or null. */
   imageLink(selectionId: string): Promise<string | null>;
 };
@@ -156,11 +162,12 @@ export function createSelectionPicker(fetcher: Fetch, projectId: string): Select
         }),
       );
     },
-    async saveProductImage(input, file, selectionId) {
+    async saveProductImage(input, file, selectionId, readId = null) {
       const body = new FormData();
       body.set('selection', JSON.stringify(input));
       if (selectionId !== null) body.set('selectionId', selectionId);
       if (file !== null) body.set('file', file);
+      else if (readId !== null) body.set('readId', readId);
       return send(selectionId === null, () =>
         fetcher(`${projectUrl}/product-image`, { method: 'POST', body }),
         true,

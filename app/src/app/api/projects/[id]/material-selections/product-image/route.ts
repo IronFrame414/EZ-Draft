@@ -11,6 +11,9 @@
 // its one tile image uploaded as a product photo is (vault/build/assumptions/EZD-3128.md).
 // EZD-3129: a stone_slab record { imagePath, width, height, vein } is taken the same way, its slab image uploaded as a
 // product photo is (vault/build/assumptions/EZD-3129.md).
+// EZD-3130: `readId` (instead of `file`) names the caller's own supplier link read (POST .../material-selections/
+// read-link); its found image is kept as the photo would be. A file sent too wins. 404 read_not_found when the read is
+// not the caller's own of this project, or is gone.
 import { z } from 'zod';
 import { TEXTURE_MAX_BYTES } from '../../../../../../lib/catalog/catalog';
 import { parseSelectionInput } from '../../../../../../lib/selections/material-selection';
@@ -35,6 +38,7 @@ function refused(code: ProductImageRefusal): Response {
   if (code === 'permission_denied') return fail(403, 'permission_denied', 'error.not_authorized');
   if (code === 'selection_not_found') return fail(404, 'selection_not_found');
   if (code === 'project_not_found') return fail(404, 'project_not_found');
+  if (code === 'read_not_found') return fail(404, 'read_not_found');
   if (code === 'file_required' || code === 'file_type' || code === 'file_too_large')
     return fail(400, code, 'error.invalid_input');
   return fail(400, 'invalid_input');
@@ -67,6 +71,9 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
     const selectionId = rawId === null || rawId === '' ? null : rawId;
     if (selectionId !== null && !z.uuid().safeParse(selectionId).success)
       return fail(404, 'selection_not_found');
+    const rawRead = form.get('readId');
+    const readId = rawRead === null || rawRead === '' ? null : rawRead;
+    if (readId !== null && !z.uuid().safeParse(readId).success) return fail(404, 'read_not_found');
     const file = form.get('file');
     if (file !== null && !(file instanceof Blob)) return fail(400, 'invalid_input');
     if (file instanceof Blob && file.size > TEXTURE_MAX_BYTES)
@@ -76,6 +83,7 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
       selectionId: selectionId as string | null,
       selection,
       bytes: file instanceof Blob ? new Uint8Array(await file.arrayBuffer()) : null,
+      readId: readId as string | null,
     });
     if (!r.ok) return refused(r.code);
     return Response.json({ selection: r.value }, { status: selectionId === null ? 201 : 200, headers });

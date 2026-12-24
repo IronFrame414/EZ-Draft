@@ -43,12 +43,16 @@ export type TilePlankData = {
   pattern: TileLayoutPattern;
   groutWidth: number;
   groutColor: string;
+  // EZD-3130: the supplier link it was read from; absent on rows saved before.
+  link?: string | null;
 };
 export type StoneSlabData = {
   imagePath: string | null;
   width: number;
   height: number;
   vein: VeinDirection;
+  // EZD-3130: the supplier link it was read from; absent on rows saved before.
+  link?: string | null;
 };
 
 export type SelectionInput =

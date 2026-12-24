@@ -4,6 +4,8 @@
 // one tile's photo, uploaded as a product image's is (product-image-form.ts photoError, the same route). Tile width,
 // tile length and grout width take the feet-and-inches forms of packages/geometry/src/length.ts; a tile size must be
 // above zero, a grout width may be 0 (butted). Zod-free: the inspector's lazy chunk stays light.
+// EZD-3130: an optional supplier link (values.link, absent until typed or stored), checked as the product image's link
+// (link-read-fill.ts savedLinkError) and kept on the record only when not empty, so a tile saved without one is unchanged.
 import { formatLength, parseLength } from '@ezdraft/geometry';
 import {
   HEX_COLOR,
@@ -14,6 +16,7 @@ import {
   type TileLayoutPattern,
 } from '../../lib/selections/kinds';
 import type { MessageKey } from '../../server/messages/catalog';
+import { savedLinkError } from './link-read-fill';
 import { photoError, realSizeOf, type ChosenPhoto } from './product-image-form';
 
 export type TilePlankFormValues = {
@@ -23,6 +26,7 @@ export type TilePlankFormValues = {
   pattern: TileLayoutPattern;
   groutWidth: string;
   groutColor: string;
+  link?: string;
 };
 
 export type TilePlankFormField = keyof TilePlankFormValues | 'photo';
@@ -51,6 +55,7 @@ export function tilePlankFormOf(selection: MaterialSelection): TilePlankFormValu
     pattern: d.pattern,
     groutWidth: formatLength(d.groutWidth, 16),
     groutColor: d.groutColor.toLowerCase(),
+    ...(d.link == null ? {} : { link: d.link }),
   };
 }
 
@@ -80,6 +85,8 @@ export function tilePlankFormErrors(
   const grout = groutWidthOf(values.groutWidth);
   if ('error' in grout) errors.groutWidth = grout.error;
   if (!HEX_COLOR.test(values.groutColor.trim())) errors.groutColor = `${KEY}.grout_color`;
+  const link = savedLinkError(values.link ?? '');
+  if (link !== null) errors.link = link;
   const p = photoError(photo, mode);
   if (p !== null) errors.photo = p;
   return errors;
@@ -92,6 +99,8 @@ export function tilePlankInputOf(values: TilePlankFormValues): SelectionInput | 
   const grout = groutWidthOf(values.groutWidth);
   const name = values.name.trim();
   const color = values.groutColor.trim();
+  const link = (values.link ?? '').trim();
+  if (savedLinkError(link) !== null) return null;
   if ('error' in width || 'error' in length || 'error' in grout) return null;
   if (name === '' || name.length > SELECTION_NAME_MAX) return null;
   if (!TILE_LAYOUT_PATTERNS.includes(values.pattern) || !HEX_COLOR.test(color)) return null;
@@ -105,6 +114,7 @@ export function tilePlankInputOf(values: TilePlankFormValues): SelectionInput | 
       pattern: values.pattern,
       groutWidth: grout.inches,
       groutColor: color.toLowerCase(),
+      ...(link === '' ? {} : { link }),
     },
   };
 }

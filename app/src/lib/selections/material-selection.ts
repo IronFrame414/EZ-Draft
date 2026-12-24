@@ -80,6 +80,8 @@ export const tilePlankDataSchema = z
     pattern: z.enum(TILE_LAYOUT_PATTERNS),
     groutWidth: z.number().finite().min(0),
     groutColor: hex,
+    // EZD-3130: the supplier link, optional so rows saved before it still read.
+    link: link.optional(),
   })
   .strict();
 
@@ -89,6 +91,8 @@ export const stoneSlabDataSchema = z
     width: inches,
     height: inches,
     vein: z.enum(VEIN_DIRECTIONS),
+    // EZD-3130: the supplier link, optional so rows saved before it still read.
+    link: link.optional(),
   })
   .strict();
 

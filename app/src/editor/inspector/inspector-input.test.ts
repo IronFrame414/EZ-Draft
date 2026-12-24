@@ -575,6 +575,13 @@ describe('EZD-213b inspector input', () => {
       'selections.product_image.error.photo_type': 'Choose a JPEG, PNG or WebP photo.',
       'selections.product_image.error.photo_size': 'Choose a photo of 4 MB or less.',
       'selections.product_image.save_failed': "That product image couldn't be saved.",
+      // EZD-3130: the Read button of a selection form's product link.
+      'selections.link_read.field': 'Product link (optional)',
+      'selections.link_read.read': 'Read',
+      'selections.link_read.reading': 'Reading page...',
+      'selections.link_read.done': 'Filled from the page. Check the values and type what is missing.',
+      'selections.link_read.failed': "That page couldn't be read. Enter the details by hand.",
+      'selections.link_read.link_required': 'Enter the product link first.',
       // EZD-3128: the tile or plank form.
       'selections.tile_plank.new': 'New tile or plank',
       'selections.tile_plank.edit': 'Edit tile or plank',
