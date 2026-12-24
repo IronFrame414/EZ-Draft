@@ -59,3 +59,5 @@ vault/build/*.tmp-*
 # and add to it); kept out of the tree so every worktree stays small.
 /vault/snapshots/
 /vault/archive/
+# Local gate (scripts/local-gate.mjs): full logs stay on this Mac; the record vault/build/local-gate.jsonl is tracked
+vault/build/local-gate-logs/
