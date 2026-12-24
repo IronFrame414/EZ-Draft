@@ -1675,14 +1675,14 @@ isOneToOne: false
                   ]
                 },"project": {
                   Row: {
-                    "address": string,"archived_at": string | null,"client_name": string | null,"code_edition": string | null,"code_edition_auto": boolean,"code_fields": NonNullable<Json>,"completed_at": string | null,"completed_from": string | null,"created_at": string,"customer_id": string | null,"ezbinder_job_id": string | null,"ezbinder_job_no": string | null,"id": string,"is_benchmark": boolean,"name": string,"open_items_count": number,"permit_application_date": string | null,"phase_default": string,"property_record_id": string | null,"scope_of_work": string | null,"scope_trades": (string)[],"settings": NonNullable<Json>,"status": string,"submittal_profile_id": string | null,"tenant_id": string,"thumbnail_path": string | null,"type": string,"updated_at": string
+                    "address": string,"archived_at": string | null,"client_name": string | null,"code_edition": string | null,"code_edition_auto": boolean,"code_fields": NonNullable<Json>,"completed_at": string | null,"completed_from": string | null,"created_at": string,"customer_id": string | null,"ezbinder_job_id": string | null,"ezbinder_job_no": string | null,"id": string,"is_benchmark": boolean,"name": string,"open_items_count": number,"original_reopened": boolean,"original_version_id": string | null,"permit_application_date": string | null,"phase_default": string,"property_record_id": string | null,"scope_of_work": string | null,"scope_trades": (string)[],"settings": NonNullable<Json>,"status": string,"submittal_profile_id": string | null,"tenant_id": string,"thumbnail_path": string | null,"type": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address": string,"archived_at"?: string | null,"client_name"?: string | null,"code_edition"?: string | null,"code_edition_auto"?: boolean,"code_fields"?: NonNullable<Json>,"completed_at"?: string | null,"completed_from"?: string | null,"created_at"?: string,"customer_id"?: string | null,"ezbinder_job_id"?: string | null,"ezbinder_job_no"?: string | null,"id"?: string,"is_benchmark"?: boolean,"name": string,"open_items_count"?: number,"permit_application_date"?: string | null,"phase_default"?: string,"property_record_id"?: string | null,"scope_of_work"?: string | null,"scope_trades"?: (string)[],"settings"?: NonNullable<Json>,"status"?: string,"submittal_profile_id"?: string | null,"tenant_id": string,"thumbnail_path"?: string | null,"type": string,"updated_at"?: string
+                    "address": string,"archived_at"?: string | null,"client_name"?: string | null,"code_edition"?: string | null,"code_edition_auto"?: boolean,"code_fields"?: NonNullable<Json>,"completed_at"?: string | null,"completed_from"?: string | null,"created_at"?: string,"customer_id"?: string | null,"ezbinder_job_id"?: string | null,"ezbinder_job_no"?: string | null,"id"?: string,"is_benchmark"?: boolean,"name": string,"open_items_count"?: number,"original_reopened"?: boolean,"original_version_id"?: string | null,"permit_application_date"?: string | null,"phase_default"?: string,"property_record_id"?: string | null,"scope_of_work"?: string | null,"scope_trades"?: (string)[],"settings"?: NonNullable<Json>,"status"?: string,"submittal_profile_id"?: string | null,"tenant_id": string,"thumbnail_path"?: string | null,"type": string,"updated_at"?: string
                   }
                   Update: {
-                    "address"?: string,"archived_at"?: string | null,"client_name"?: string | null,"code_edition"?: string | null,"code_edition_auto"?: boolean,"code_fields"?: NonNullable<Json>,"completed_at"?: string | null,"completed_from"?: string | null,"created_at"?: string,"customer_id"?: string | null,"ezbinder_job_id"?: string | null,"ezbinder_job_no"?: string | null,"id"?: string,"is_benchmark"?: boolean,"name"?: string,"open_items_count"?: number,"permit_application_date"?: string | null,"phase_default"?: string,"property_record_id"?: string | null,"scope_of_work"?: string | null,"scope_trades"?: (string)[],"settings"?: NonNullable<Json>,"status"?: string,"submittal_profile_id"?: string | null,"tenant_id"?: string,"thumbnail_path"?: string | null,"type"?: string,"updated_at"?: string
+                    "address"?: string,"archived_at"?: string | null,"client_name"?: string | null,"code_edition"?: string | null,"code_edition_auto"?: boolean,"code_fields"?: NonNullable<Json>,"completed_at"?: string | null,"completed_from"?: string | null,"created_at"?: string,"customer_id"?: string | null,"ezbinder_job_id"?: string | null,"ezbinder_job_no"?: string | null,"id"?: string,"is_benchmark"?: boolean,"name"?: string,"open_items_count"?: number,"original_reopened"?: boolean,"original_version_id"?: string | null,"permit_application_date"?: string | null,"phase_default"?: string,"property_record_id"?: string | null,"scope_of_work"?: string | null,"scope_trades"?: (string)[],"settings"?: NonNullable<Json>,"status"?: string,"submittal_profile_id"?: string | null,"tenant_id"?: string,"thumbnail_path"?: string | null,"type"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1691,6 +1691,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "customer"
       referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "project_original_version_id_fkey"
+      columns: ["original_version_id"]
+isOneToOne: false
+      referencedRelation: "model_version"
+      referencedColumns: ["id"]
     },{
       foreignKeyName: "project_submittal_profile_fkey"
       columns: ["submittal_profile_id","tenant_id"]
@@ -3546,6 +3552,9 @@ isOneToOne: false
 "reopen_field_measure_session":
 { Args: { "p_project": string }; Returns: Json
                            },
+"reopen_original_layout":
+{ Args: { "p_project": string }; Returns: Json
+                           },
 "reopen_project":
 { Args: { "p_project": string }; Returns: Json
                            },
@@ -3698,6 +3707,9 @@ isOneToOne: false
                            },
 "set_design_option_cost_lines":
 { Args: { "p_lines": Json,"p_lock_epoch": number,"p_option": string,"p_project": string }; Returns: Json
+                           },
+"set_original_layout":
+{ Args: { "p_project": string }; Returns: Json
                            },
 "set_phase_default":
 { Args: { "p_phase": string,"p_project": string }; Returns: string

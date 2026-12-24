@@ -127,6 +127,9 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'carry_code_check_acceptances', args: { p_run: null } },
   // EZD-122: Name snapshot and Revert (authenticated only).
   { fn: 'name_snapshot', args: { p_project: null, p_version: null, p_name: null } },
+  // EZD-3038a: set and reopen the Original layout (authenticated only).
+  { fn: 'set_original_layout', args: { p_project: null } },
+  { fn: 'reopen_original_layout', args: { p_project: null } },
   // EZD-2036: the Project history read (authenticated only).
   { fn: 'list_project_history', args: { p_project: null, p_page: 1 } },
   {

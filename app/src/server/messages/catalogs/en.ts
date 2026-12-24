@@ -7813,6 +7813,9 @@ export const en = {
   'office.takeoff.unit.sheets': 'sheets',
   'office.takeoff.unit.gal': 'gal',
   'office.takeoff.unit.pcs': 'pcs',
+  // EZD-3038a: the Original layout route's two state refusals.
+  'error.original_layout_set': 'The original layout is already set. Reopen it to make corrections.',
+  'error.original_layout_not_set': "The original layout isn't set yet.",
 } as const satisfies Record<string, Message>;
 
 export type MessageKey = keyof typeof en;

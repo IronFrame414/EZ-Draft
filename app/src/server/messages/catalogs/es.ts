@@ -662,4 +662,7 @@ export const es = {
   'field.event.field_pack.responsibility_acknowledged': 'Responsabilidad aceptada al emitir el paquete de obra',
   'field.event.field_pack.pdf_saved': 'PDF del paquete de obra guardado',
   'field.event.field_photo.added': 'Foto de campo agregada',
+  // EZD-3038a: the Original layout route's two state refusals.
+  'error.original_layout_set': 'La distribución original ya está fijada. Reábrela para hacer correcciones.',
+  'error.original_layout_not_set': 'La distribución original aún no está fijada.',
 } as const satisfies Record<SpanishKey, Message>;
