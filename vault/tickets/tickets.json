@@ -32602,6 +32602,29 @@
    "acs_source": "overwatch 2026-12-23 (offline-icon-tap.spec.ts:142 broke the merge group of EZD-3118)"
   },
   {
+   "id": "EZD-2220",
+   "phase": 10,
+   "title": "Fix: the takeoff All work and New work only browser test failed once on GitHub and passed on the next run",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-24 (Josh: flaky tests first; rule from the spec session: one failure of a test in a GitHub release check that the Mac did not see is enough to file it). e2e/takeoff-screen.spec.ts:140 \"AC-EZD-3097-4: All work | New work only switches the table and back, and leaves the model alone\" [desktop] was the only failing test in the release check of pull request 110 on commit ea92f8d4 (run 51486163579, e2e devices 4/4, 2026-12-24 about 02:15Z): expect(received).toBe(expected). It passed in the Mac checks of EZD-3097, EZD-3099, EZD-3100, EZD-3101, EZD-3102 and EZD-3103, and in the same job on the next commit 17fe7e21 about 02:50Z.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2220-1",
+    "AC-EZD-2220-2",
+    "AC-EZD-2220-3",
+    "AC-EZD-2220-4",
+    "AC-EZD-2220-5"
+   ],
+   "acs_source": "overwatch 2026-12-24 (takeoff-screen.spec.ts:140 failed once in the release check of pull request 110)"
+  },
+  {
    "id": "EZD-3001",
    "phase": 59,
    "title": "Sample kitchen fixture model",

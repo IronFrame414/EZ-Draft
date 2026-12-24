@@ -115,6 +115,8 @@ export function keyLabel(
   line: Pick<TakeoffViewLine, 'item' | 'key'>,
 ): { readonly key: MessageKey } | { readonly text: string } | null {
   if (line.key === null || line.key === '') return null;
+  // EZD-3102: a backsplash line's key is its wall's id and face, which tells lines apart but names nothing.
+  if (line.item === 'backsplash') return null;
   if (line.item === 'fixture') return { key: `office.fixtures.kind.${line.key}` as MessageKey };
   // EZD-2033: a phase 57 object's line is named by its type or kind alone ("Stair", "Tubular skylight").
   if (line.item === 'code_object')
@@ -297,6 +299,15 @@ export function lineItemId(
   line: Pick<TakeoffViewLine, 'item' | 'sourceIds'>,
   objectOf: (id: string) => ObjectLike | undefined,
 ): string | null {
+  // EZD-3101: the countertop length and area lines list the cabinets under the counter, whose catalog items are not
+  // the counter's, so no item (and no cost) is read from them.
+  // EZD-3102: the backsplash line lists the same cabinets, so it takes no item or cost from them either.
+  if (
+    line.item === 'countertop_length' ||
+    line.item === 'countertop_area' ||
+    line.item === 'backsplash'
+  )
+    return null;
   const field =
     line.item === 'floor_tile'
       ? 'floorFinishItemId'

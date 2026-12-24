@@ -9,14 +9,13 @@
 import {
   CURRENT_SCHEMA_VERSION,
   PLUMBING_LOCATION_TYPE,
-  type ObjectStatus,
   type Point,
 } from '@ezdraft/geometry';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { MessagesProvider } from '../../lib/messages';
 import type { ObjectValue } from '../../lib/outbox/model-api';
-import { eyeDefaults, type PhaseEyes } from '../../lib/plan/phase-view';
+import type { PhaseEyes } from '../../lib/plan/phase-view';
 import { catalogFor } from '../../server/messages/catalog';
 import { attr, elements, textOf } from '../../../test-harness/projects-markup';
 import { createModelStore } from '../model/model-store';
@@ -46,11 +45,8 @@ const UNLOCKED: LayerLocks = {
 };
 
 function phase(): LayerPhase {
-  const eyes: PhaseEyes = eyeDefaults('existing');
   return {
-    get: () => ({ eyes }),
     version: () => 0,
-    setEye: (_s: ObjectStatus, _on: boolean) => {},
     subscribe: () => () => {},
   };
 }
@@ -201,30 +197,35 @@ describe('EZD-729 left panel Plumbing row', () => {
     );
   };
 
-  it('Layers shows an Overlays heading between Phase and Rooms, with a Plumbing row, its lock and eye', () => {
+  // EZD-3036: the Plumbing row is now the Plumbing model layer's row, after Phase and before Overlays; its eye is a
+  // button named Plumbing and pressed while shown.
+  it('Layers shows the Plumbing row between Phase and Overlays, with its lock and eye', () => {
     const layers = createLayerSetting(phase());
     const html = render(layers);
     const phaseAt = html.indexOf('>Phase<');
+    const plumbingAt = html.indexOf('data-testid="layer-row-plumbing"');
     const overlaysAt = html.indexOf('>Overlays<');
     const roomsAt = html.indexOf('data-testid="layer-row-rooms"');
     expect(phaseAt).toBeGreaterThan(-1);
-    expect(overlaysAt).toBeGreaterThan(phaseAt);
+    expect(plumbingAt).toBeGreaterThan(phaseAt);
+    expect(overlaysAt).toBeGreaterThan(plumbingAt);
     expect(roomsAt).toBeGreaterThan(overlaysAt);
     const rows = elements(html, 'layer-row-plumbing');
     expect(rows).toHaveLength(1);
     expect(textOf(rows[0]!.inner)).toBe('Plumbing');
     const eye = elements(html, 'layer-eye-plumbing')[0]!;
-    expect(attr(eye.attrs, 'aria-label')).toBe('Hide Plumbing');
+    expect(textOf(eye.inner)).toBe('Plumbing');
+    expect(attr(eye.attrs, 'aria-pressed')).toBe('true');
     expect(attr(eye.attrs, 'data-on')).toBe('true');
     const lock = elements(html, 'layer-lock-plumbing')[0]!;
     expect(attr(lock.attrs, 'aria-label')).toBe('Lock Plumbing');
   });
 
-  it('AC-1 with Plumbing off the row reads Show Plumbing and its eye is off', () => {
+  it('AC-1 with Plumbing off the row is not pressed and its eye is off', () => {
     const layers = createLayerSetting(phase());
     layers.setPlumbingEye(false);
     const eye = elements(render(layers), 'layer-eye-plumbing')[0]!;
-    expect(attr(eye.attrs, 'aria-label')).toBe('Show Plumbing');
+    expect(attr(eye.attrs, 'aria-pressed')).toBe('false');
     expect(attr(eye.attrs, 'data-on')).toBe('false');
     expect(eye.inner).toContain('#ez-icon-visibility_off"');
   });

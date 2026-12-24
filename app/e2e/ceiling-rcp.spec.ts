@@ -192,7 +192,7 @@ test.describe('EZD-502 RCP view and ceiling rail', () => {
       Math.min(...rcpBatches(d).map((b) => b.order)),
     );
 
-    // Legend chip; status bar View and Joists, with the Existing/Proposed toggle and Scale kept.
+    // Legend chip; status bar View and Joists, with the new-work control (status-phase) and Scale kept.
     await expect(id(page, 'ceiling-legend')).toContainText('Switch zone');
     await expect(id(page, 'status-ceiling-view')).toHaveText('Reflected ceiling plan');
     await expect(id(page, 'status-joists')).toHaveText('unknown · beam clash checks off');

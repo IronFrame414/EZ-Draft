@@ -3,9 +3,8 @@
 // — left panel (Phase rows show and hide Existing, Demo, New; a lock on each layer row limits what can be selected);
 // 03 Q-0664 "View default" (eyes and locks belong to the device session and reset on reload); Q-0667 (Existing view
 // shows Existing and Demo, hides New).
-import type { ObjectStatus } from '@ezdraft/geometry';
 import { describe, expect, it } from 'vitest';
-import { eyeDefaults, type PhaseEyes } from '../../lib/plan/phase-view';
+import type { PhaseEyes } from '../../lib/plan/phase-view';
 import {
   createLayerSetting,
   objectLayers,
@@ -26,26 +25,8 @@ const UNLOCKED: LayerLocks = {
   dimensions: false, // EZD-216: the Dimensions layer
 };
 
-function fakePhase(): LayerPhase & { calls: Array<[ObjectStatus, boolean]> } {
-  let eyes: PhaseEyes = eyeDefaults('existing');
-  let version = 0;
-  const listeners = new Set<() => void>();
-  const calls: Array<[ObjectStatus, boolean]> = [];
-  return {
-    calls,
-    get: () => ({ eyes }),
-    version: () => version,
-    setEye(status, on) {
-      calls.push([status, on]);
-      eyes = { ...eyes, [status]: on };
-      version += 1;
-      for (const l of [...listeners]) l();
-    },
-    subscribe(l) {
-      listeners.add(l);
-      return () => void listeners.delete(l);
-    },
-  };
+function fakePhase(): LayerPhase {
+  return { version: () => 0, subscribe: () => () => {} };
 }
 
 describe('EZD-218 layer rules', () => {
@@ -89,12 +70,12 @@ describe('EZD-218 layer store', () => {
       underlayEye: true, // EZD-3073: the Underlay eye starts on
       locks: UNLOCKED,
     });
-    expect(layers.eyes()).toEqual({ existing: true, demo: true, new: false });
+    // EZD-3037a (AC-EZD-3037a-2): every phase is shown, whatever the view.
+    expect(layers.eyes()).toEqual({ existing: true, demo: true, new: true });
   });
 
-  it('AC-2 the Rooms eye hides rooms only; the Phase eyes are the phase setting’s', () => {
-    const phase = fakePhase();
-    const layers = createLayerSetting(phase);
+  it('AC-2 the Rooms eye hides rooms only; Demo is the Demo layer’s eye (EZD-3037a)', () => {
+    const layers = createLayerSetting(fakePhase());
     let told = 0;
     layers.subscribe(() => (told += 1));
     const v0 = layers.version();
@@ -104,10 +85,11 @@ describe('EZD-218 layer store', () => {
     expect(layers.shownObject?.('room', 'existing')).toBe(false);
     expect(layers.shownObject?.('wall', 'existing')).toBe(true);
     const v1 = layers.version();
-    layers.setEye('new', true);
-    expect(phase.calls).toEqual([['new', true]]);
+    layers.setEye('demo', false);
+    expect(layers.modelLayers().get('demo').visible).toBe(false);
     expect(told).toBe(2);
     expect(layers.version()).not.toBe(v1);
+    expect(layers.shown('demo')).toBe(false);
     expect(layers.shown('new')).toBe(true);
     layers.setRoomsEye(false);
     expect(told).toBe(2);

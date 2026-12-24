@@ -24,7 +24,6 @@ import { planDetailItems } from '../../lazy/room-fields/details-drawing';
 import { mechanicalViewportDrawingList } from '../../lazy/mechanical-sheet';
 import { equipmentRows, equipmentSheetFor } from '../../lib/sheets/trade-tables';
 import type { ObjectValue } from '../../lib/outbox/model-api';
-import type { PhaseEyes } from '../../lib/plan/phase-view';
 import { levelModelObjects } from '../inspector/inspector-edits';
 import { createLayerSetting, objectLayers, type LayerPhase } from '../layers/layer-setting';
 import { createModelStore } from '../model/model-store';
@@ -67,11 +66,8 @@ const KINDS = [
   ['generator', 'GEN', 48, 26],
 ] as const;
 
-const ALL_ON: PhaseEyes = { existing: true, demo: true, new: true };
 const phase = (): LayerPhase => ({
-  get: () => ({ eyes: ALL_ON }),
   version: () => 0,
-  setEye: () => {},
   subscribe: () => () => {},
 });
 

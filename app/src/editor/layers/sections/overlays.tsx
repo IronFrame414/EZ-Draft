@@ -9,6 +9,9 @@
 // (the editor's underlay part sets `underlay`), an "Underlay" row, built as the Architect DXF row: its name and an eye
 // that hides and shows it (no lock: the underlay is never picked). Its name is a set-scale word (office.pdf_scale.,
 // which the editor page already sends).
+// EZD-3036 (ticket "The old Plumbing and Dimensions overlay rows become the Plumbing and Dimensions layers, not second
+// rows"): the Plumbing and Dimensions rows moved to the model layers section (model-layers.tsx); Mechanical, the
+// Architect DXF and the Underlay rows stay here as they were.
 import type { IconName } from '../../../components/icon/icon-names.generated';
 import { Icon } from '../../../components/icon/Icon';
 import touch from '../../../styles/touch.module.css';
@@ -20,7 +23,7 @@ import { LayerControls } from './parts/LayerControls';
 import type { LeftPanelSection, SectionContext } from './types';
 
 type Overlay = {
-  readonly layer: 'plumbing' | 'mechanical' | 'dimensions';
+  readonly layer: 'mechanical';
   readonly icon: IconName;
   readonly on: (s: LayerState) => boolean;
   readonly set: (layers: LayerSetting, on: boolean) => void;
@@ -28,22 +31,10 @@ type Overlay = {
 
 const OVERLAYS: readonly Overlay[] = [
   {
-    layer: 'plumbing',
-    icon: 'wash',
-    on: (s) => s.plumbingEye,
-    set: (l, on) => l.setPlumbingEye(on),
-  },
-  {
     layer: 'mechanical',
     icon: 'autorenew',
     on: (s) => s.mechanicalEye,
     set: (l, on) => l.setMechanicalEye(on),
-  },
-  {
-    layer: 'dimensions',
-    icon: 'straighten',
-    on: (s) => s.dimensionsEye,
-    set: (l, on) => l.setDimensionsEye(on),
   },
 ];
 

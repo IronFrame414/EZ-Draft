@@ -10,6 +10,11 @@
 // EZD-216 (09-calculations Q-0664 "Text paper sizes", "Plan display scale"): `planAnnotation` sizes stored dimension
 // and note text at its paper size on the plan, at the plan scale: model inches = paper × 12 ÷ scale, so it shows at
 // paper × 96 px × zoom (glyph quads are PT_TO_MODEL_IN model inches per point).
+// EZD-3037a (spec additions 2026-12-19-model-2-5d-build-spec.md "Generated views > Working plan": "Walls are colored
+// by phase: existing dark gray, new in the accent color, demo as a dashed red outline"; AC-EZD-3037a-1;
+// vault/build/assumptions/EZD-3037a.md): every phase is drawn at once, each in its own token. Demo has no fill and
+// every demo line is cut into dashes: the sheets' hidden dash (SHEET_HIDDEN_DASH_IN, 3/32" dash and 1/16" gap on
+// paper, which the demo plan's removed lines use) at the quarter-inch plan scale, so 4 1/2" dash and 3" gap.
 import {
   type AnnotationScale,
   PLUMBING_LOCATION_TYPE,
@@ -64,7 +69,15 @@ const LAYER_TOKEN: Record<DrawingLayer, `--ez-${string}`> = {
   reference: '--ez-slate-300',
 };
 
-const STATUS_LAYERS: ReadonlySet<DrawingLayer> = new Set(['existing', 'demo', 'new']);
+// EZD-3037a: demo is an outline only, so only Existing and New are filled.
+const FILLED_LAYERS: ReadonlySet<DrawingLayer> = new Set(['existing', 'new']);
+
+/**
+ * EZD-3037a: the demo dash and gap in model inches: the sheets' hidden dash (sheet-svg.ts SHEET_HIDDEN_DASH_IN, 3/32"
+ * and 1/16" on paper) ÷ the quarter-inch scale (1/48). Written out, not imported, so the sheet module stays out of the
+ * Plan bundle (EZD-702b AC-3); phases-together.test.ts pins it to the sheet values.
+ */
+export const DEMO_DASH_IN: readonly [number, number] = [4.5, 3];
 
 function parsedObjects(objects: Objects): ModelObject[] {
   const out: ModelObject[] = [];
@@ -101,7 +114,8 @@ export function planDrawingList(
       ? parsed
       : parsed.filter((o) => {
           const d = o.data as { status?: unknown; attributes?: { kind?: unknown } };
-          return objectShownBy(phase, o.type, d.status, d.attributes?.kind);
+          // EZD-3036: the id lets the filter test the object's model layer.
+          return objectShownBy(phase, o.type, d.status, d.attributes?.kind, o.id);
         });
   const list = buildDrawingList(
     { objects: shown },
@@ -164,11 +178,23 @@ export function buildPlanBatches(list: DrawingList | null): PlanBatch[] {
     }
     return batch.values;
   };
-  const segment = (values: number[], a: Point, b: Point) => {
+  const solid = (values: number[], a: Point, b: Point) => {
     values.push(a.x, a.y, 0, b.x, b.y, 0);
+  };
+  // EZD-3037a: a demo line is its dashes, each from the line's start; the last dash may be cut short.
+  const dashed = (values: number[], a: Point, b: Point) => {
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    if (length === 0) return;
+    const [dash, gap] = DEMO_DASH_IN;
+    const at = (d: number): Point => ({
+      x: a.x + ((b.x - a.x) * d) / length,
+      y: a.y + ((b.y - a.y) * d) / length,
+    });
+    for (let d = 0; d < length - 1e-9; d += dash + gap) solid(values, at(d), at(Math.min(d + dash, length)));
   };
 
   for (const item of list.items) {
+    const segment = item.layer === 'demo' ? dashed : solid;
     if (item.kind === 'line') {
       segment(target(item.layer, 'segments', item.role), item.from, item.to);
     } else if (item.kind === 'arc') {
@@ -179,7 +205,7 @@ export function buildPlanBatches(list: DrawingList | null): PlanBatch[] {
       const values = target(item.layer, 'segments', item.role);
       for (const s of item.segments) segment(values, s.from, s.to);
     } else if (item.kind === 'fill') {
-      if (!STATUS_LAYERS.has(item.layer) || item.points.length < 3) continue;
+      if (!FILLED_LAYERS.has(item.layer) || item.points.length < 3) continue;
       // three's triangulation calls Vector2 methods and may drop a closing point, so it gets its own copies.
       const contour = item.points.map((p) => new Vector2(p.x, p.y));
       const triangles = ShapeUtils.triangulateShape(contour, []);

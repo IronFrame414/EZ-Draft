@@ -45,8 +45,6 @@ const id = (page: Page, testId: string): Locator => page.getByTestId(testId);
 const canvasRegion = (page: Page) => page.locator('[data-shell-region="canvas"]');
 const saved = (page: Page) =>
   expect(id(page, 'save-state')).toHaveText('Saved just now', { timeout: 15_000 });
-const viewButton = (page: Page, v: 'existing' | 'proposed') =>
-  id(page, 'status-phase').locator(`button[data-value="${v}"]`);
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
@@ -133,7 +131,7 @@ test.describe('EZD-215 bearing wall rule', () => {
       .toBe(1);
     await saved(page);
 
-    // AC-3: it survives a reload and a checkpoint, and shows in Existing and Proposed.
+    // AC-3: it survives a reload and a checkpoint, and is drawn (EZD-3037b: every phase is drawn; no view switch).
     await page.reload();
     await openReady(page, ids.P1);
     expect((await notes(page)).map((n) => n.id)).toEqual([note!.id]);
@@ -149,13 +147,11 @@ test.describe('EZD-215 bearing wall rule', () => {
       version!.model_json.objects.filter((o) => o.type === 'engineer_note').map((o) => o.id),
     ).toEqual([note!.id]);
     const inspector = page.locator('[data-inspector-kind="engineer_note"]');
-    for (const v of ['proposed', 'existing'] as const) {
-      await page.keyboard.press('Escape');
-      await viewButton(page, v).click();
-      await clickAt(page, 60, 0);
-      await expect(inspector).toBeVisible();
-      await expect(id(page, 'engineer-required')).toHaveText('Engineer required');
-    }
+    // EZD-3037b (AC-EZD-3037b-2): there is no view switch; the note is always drawn, so one click on it selects it.
+    await page.keyboard.press('Escape');
+    await clickAt(page, 60, 0);
+    await expect(inspector).toBeVisible();
+    await expect(id(page, 'engineer-required')).toHaveText('Engineer required');
 
     // AC-4: Save refuses an empty name; the tick waits for both texts; a PDF letter attaches.
     await id(page, 'engineer-approved').fill('Header 2-2x12 over 10 ft opening');

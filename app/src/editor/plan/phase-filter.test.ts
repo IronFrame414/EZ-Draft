@@ -4,6 +4,8 @@
 // hidden opening leaves its wall whole), Q-0671 (a) (hidden objects are not picked, boxed, taken by Select all or
 // snapped to, and leave the selection), S03 Status bar "View" (Proposed: new objects are New). Fake render root
 // and canvas handles; no browser, no live service.
+// EZD-3037a (audit reversal 5; AC-EZD-3037a-2): the view no longer hides New or Demo and the Phase eyes are gone; the
+// filter is the layer setting, where the Demo layer's eye hides Demo objects only.
 import { CURRENT_SCHEMA_VERSION, type ObjectStatus, type Point } from '@ezdraft/geometry';
 import { describe, expect, it, vi } from 'vitest';
 import type { ObjectValue } from '../../lib/outbox/model-api';
@@ -11,6 +13,7 @@ import { createModelStore } from '../model/model-store';
 import type { Objects } from '../model/patches';
 import { createSelectionController } from '../selection/selection-controller';
 import { createPickIndex } from '../selection/pick-index';
+import { createLayerSetting } from '../layers/layer-setting';
 import { createPhaseSetting } from '../status/phase-setting';
 import { createDrawingController, type DrawingHandle } from '../tools/drawing-controller';
 import {
@@ -50,87 +53,85 @@ function threeWalls(): Map<string, ObjectValue> {
   return withStatus(o, uid(3), 'demo');
 }
 
-const drawnIds = (objects: Objects, phase: ReturnType<typeof createPhaseSetting> | null) =>
-  new Set(planDrawingList(objects, {}, phase, null)!.items.map((i) => i.objectId?.toLowerCase()));
+// EZD-3037a (audit reversal 5; AC-EZD-3037a-2): what the editor filters with: the layer setting over the phase
+// setting. The view decides nothing drawn; the Demo layer's eye hides demo objects only.
+function layered(view: 'existing' | 'proposed') {
+  const phase = createPhaseSetting({ view, canEdit: false, save: async () => true });
+  const layers = createLayerSetting(phase);
+  return { phase, layers };
+}
 
-const setting = (view: 'existing' | 'proposed') =>
-  createPhaseSetting({ view, canEdit: false, save: async () => true });
+type Filter = Parameters<typeof planDrawingList>[2];
+const drawnIds = (objects: Objects, filter: Filter) =>
+  new Set(planDrawingList(objects, {}, filter, null)!.items.map((i) => i.objectId?.toLowerCase()));
 
-describe('EZD-214 drawing list filter', () => {
-  it('09m rows 1-4: Existing hides New, Proposed hides Demo; Existing shows in both', () => {
+describe('EZD-214 drawing list filter (EZD-3037a: all phases together)', () => {
+  it('EZD-3037a: both views draw Existing, New and Demo; the Demo layer off hides Demo only', () => {
     const o = threeWalls();
-    const ex = drawnIds(o, setting('existing'));
-    expect(ex.has(uid(1))).toBe(true);
-    expect(ex.has(uid(2))).toBe(false);
-    expect(ex.has(uid(3))).toBe(true);
-    const pr = drawnIds(o, setting('proposed'));
-    expect(pr.has(uid(1))).toBe(true);
-    expect(pr.has(uid(2))).toBe(true);
-    expect(pr.has(uid(3))).toBe(false);
+    for (const view of ['existing', 'proposed'] as const) {
+      const { layers } = layered(view);
+      const ids = drawnIds(o, layers);
+      expect([ids.has(uid(1)), ids.has(uid(2)), ids.has(uid(3))], view).toEqual([true, true, true]);
+      layers.setEye('demo', false);
+      const off = drawnIds(o, layers);
+      expect([off.has(uid(1)), off.has(uid(2)), off.has(uid(3))], view).toEqual([true, true, false]);
+    }
   });
 
-  it('09m rows 5, 6: an eye overrides the view', () => {
-    const o = threeWalls();
-    const pr = setting('proposed');
-    pr.setEye('new', false);
-    pr.setEye('demo', true);
-    const ids = drawnIds(o, pr);
-    expect(ids.has(uid(2))).toBe(false);
-    expect(ids.has(uid(3))).toBe(true);
-  });
-
-  it('Q-0668 (a): a hidden New door leaves its Existing wall drawn whole', () => {
+  it('Q-0668 (a): a hidden Demo door leaves its Existing wall drawn whole', () => {
     const plain = withWalls(baseObjects(), 1, [pt(0, 0), pt(144, 0)], false);
-    const door = withStatus(withOpening(plain, 9, 'door', 1, pt(72, 0)), uid(9), 'new');
+    const door = withStatus(withOpening(plain, 9, 'door', 1, pt(72, 0)), uid(9), 'demo');
+    const { layers } = layered('existing');
+    expect(drawnIds(door, layers).has(uid(9))).toBe(true);
+    layers.setEye('demo', false);
     const wallItems = (objects: Objects) =>
-      planDrawingList(objects, {}, setting('existing'), null)!.items.filter(
+      planDrawingList(objects, {}, layers, null)!.items.filter(
         (i) => i.objectId?.toLowerCase() === uid(1),
       );
-    expect(drawnIds(door, setting('existing')).has(uid(9))).toBe(false);
+    expect(drawnIds(door, layers).has(uid(9))).toBe(false);
     expect(wallItems(door)).toEqual(wallItems(plain));
-    expect(drawnIds(door, setting('proposed')).has(uid(9))).toBe(true);
   });
 
   it('AC-6: without a filter every stored object is drawn (objects stored before phase 6 are Existing)', () => {
     const o = withWalls(baseObjects(), 1, [pt(0, 0), pt(144, 0)], false);
-    expect(drawnIds(o, setting('existing')).has(uid(1))).toBe(true);
-    expect(drawnIds(o, setting('proposed')).has(uid(1))).toBe(true);
+    expect(drawnIds(o, null).has(uid(1))).toBe(true);
+    expect(drawnIds(o, layered('existing').layers).has(uid(1))).toBe(true);
+    expect(drawnIds(o, layered('proposed').layers).has(uid(1))).toBe(true);
   });
 });
 
 describe('EZD-214 hover and pick indexes', () => {
   it('a hidden wall is not hovered; a new filter version resyncs in full', () => {
     const o = threeWalls();
-    const phase = setting('existing');
+    const { layers } = layered('existing');
     const hover = createHoverIndex();
-    hover.sync(o, openFloorId(o, null), [], phase);
-    expect(pickWall(hover.index, pt(72, 60), 1)).toBeNull();
-    expect(pickWall(hover.index, pt(72, 120), 1)).toBe(uid(3));
-    phase.setView('proposed');
-    hover.sync(o, openFloorId(o, null), [], phase);
+    hover.sync(o, openFloorId(o, null), [], layers);
+    expect(pickWall(hover.index, pt(72, 60), 1)?.toLowerCase()).toBe(uid(2));
+    expect(pickWall(hover.index, pt(72, 120), 1)?.toLowerCase()).toBe(uid(3));
+    layers.setEye('demo', false);
+    hover.sync(o, openFloorId(o, null), [], layers);
     expect(pickWall(hover.index, pt(72, 60), 1)?.toLowerCase()).toBe(uid(2));
     expect(pickWall(hover.index, pt(72, 120), 1)).toBeNull();
   });
 
   it('Q-0671 (a): a hidden object is not picked, boxed or in all()', () => {
     const o = threeWalls();
-    const phase = setting('existing');
+    const { layers } = layered('proposed');
     const pick = createPickIndex();
-    pick.sync(o, openFloorId(o, null), [], phase);
+    pick.sync(o, openFloorId(o, null), [], layers);
+    expect(pick.has(uid(3))).toBe(true);
+    layers.setEye('demo', false);
+    pick.sync(o, openFloorId(o, null), [], layers);
     const all = pick.all().map((id) => id.toLowerCase());
     expect(all).toContain(uid(1));
-    expect(all).toContain(uid(3));
-    expect(all).not.toContain(uid(2));
-    expect(pick.pick(pt(72, 60), 1)).toEqual([]);
+    expect(all).toContain(uid(2));
+    expect(all).not.toContain(uid(3));
+    expect(pick.pick(pt(72, 120), 1)).toEqual([]);
     expect(
       pick
         .inRect({ minX: -10, minY: -10, maxX: 200, maxY: 200 }, 'touch')
         .map((id) => id.toLowerCase()),
-    ).not.toContain(uid(2));
-    phase.setView('proposed');
-    pick.sync(o, openFloorId(o, null), [], phase);
-    expect(pick.has(uid(2))).toBe(true);
-    expect(pick.has(uid(3))).toBe(false);
+    ).not.toContain(uid(3));
   });
 });
 
@@ -149,25 +150,27 @@ function fakeRoot() {
 }
 
 describe('EZD-214 plan controller', () => {
-  it('AC-2, AC-9: a View switch rebuilds once and the canvas follows; no model change', () => {
+  it('EZD-3037a: a View switch changes nothing drawn; the Demo layer off takes the demo wall off the canvas', () => {
     const store = createModelStore({ objects: threeWalls() });
-    const phase = createPhaseSetting({ view: 'existing', canEdit: false, save: async () => true });
+    const { phase, layers } = layered('existing');
     const root = fakeRoot();
     const controller = createPlanController(
-      { store, phase },
+      { store, phase: layers },
       { createRoot: () => root, keys: new EventTarget() },
     );
     controller.setCanvasRect({ left: 0, top: 0, width: 1600, height: 1000 });
     controller.setRegionRect({ left: 0, top: 0, width: 1600, height: 1000 });
     const { handle } = controller;
     const at = (p: Point) => handle.wallAt(handle.modelToScreen(p))?.toLowerCase() ?? null;
-    expect(at(pt(72, 60))).toBeNull();
+    expect(at(pt(72, 60))).toBe(uid(2));
     expect(at(pt(72, 120))).toBe(uid(3));
     const objectsBefore = store.getState().objects;
-    const uploads = controller.stats().bufferUploads;
-
     phase.setView('proposed');
-    expect(controller.stats().bufferUploads).toBeGreaterThan(uploads);
+    expect(at(pt(72, 60))).toBe(uid(2));
+    expect(at(pt(72, 120))).toBe(uid(3));
+
+    // The demo wall is its own batch, so hiding it removes that batch (no upload) and the canvas follows.
+    layers.setEye('demo', false);
     expect(at(pt(72, 60))).toBe(uid(2));
     expect(at(pt(72, 120))).toBeNull();
     expect(store.getState().objects).toBe(objectsBefore);
@@ -191,13 +194,13 @@ function selectionHandle() {
 describe('EZD-214 selection', () => {
   it('Q-0671 (a): Select all takes only shown objects; a selected object leaves when it becomes hidden', () => {
     const store = createModelStore({ objects: threeWalls() });
-    const phase = createPhaseSetting({ view: 'proposed', canEdit: false, save: async () => true });
+    const { layers } = layered('proposed');
     const selection = createSelectionController({
       handle: selectionHandle(),
       store,
       drawing: null,
       setReceiver: () => {},
-      phase,
+      phase: layers,
     });
     selection.selectAll();
     const ids = () =>
@@ -205,9 +208,9 @@ describe('EZD-214 selection', () => {
         .getUi()
         .ids.map((id) => id.toLowerCase())
         .sort();
+    expect(ids()).toEqual([uid(1), uid(2), uid(3)].sort());
+    layers.setEye('demo', false);
     expect(ids()).toEqual([uid(1), uid(2)].sort());
-    phase.setView('existing');
-    expect(ids()).toEqual([uid(1)]);
     selection.dispose();
   });
 });
@@ -241,7 +244,16 @@ function drawingHandle() {
 
 function drawingSetup(view: 'existing' | 'proposed', objects = baseObjects()) {
   const store = createModelStore({ objects });
-  const phase = createPhaseSetting({ view, canEdit: true, save: async () => true });
+  const setting = createPhaseSetting({ view, canEdit: true, save: async () => true });
+  const layers = createLayerSetting(setting);
+  // As create-controllers.ts wires it: the layer filter, and the View's status for new objects.
+  const phase = {
+    version: () => layers.version(),
+    shown: (status: unknown) => layers.shown(status),
+    shownObject: layers.shownObject,
+    subscribe: (l: () => void) => layers.subscribe(l),
+    newObjectStatus: () => setting.newObjectStatus(),
+  };
   const h = drawingHandle();
   const controller = createDrawingController({
     handle: h.handle,
@@ -256,7 +268,7 @@ function drawingSetup(view: 'existing' | 'proposed', objects = baseObjects()) {
     h.send('down', x, y);
     h.send('up', x, y);
   };
-  return { store, phase, controller, click, h };
+  return { store, phase: setting, layers, controller, click, h };
 }
 
 describe('EZD-214 new objects take the view status', () => {
@@ -311,15 +323,17 @@ describe('EZD-214 new objects take the view status', () => {
   });
 
   it('Q-0671 (a): a hidden wall is not snapped to while drawing', () => {
-    // One New wall (0,0)-(144,0). In Proposed its end snaps a new wall's start; in Existing it does not.
+    // EZD-3037a: one Demo wall (0,0)-(144,0). With the Demo layer on its end snaps a new wall's start; off, it does not.
     const one = withStatus(
       withWalls(baseObjects(), 1, [pt(0, 0), pt(144, 0)], false),
       uid(1),
-      'new',
+      'demo',
     );
     const starts: Point[] = [];
-    for (const view of ['proposed', 'existing'] as const) {
-      const { store, controller, click } = drawingSetup(view, one);
+    for (const demoOn of [true, false]) {
+      const view = demoOn ? 'demo on' : 'demo off';
+      const { store, controller, click, layers } = drawingSetup('existing', one);
+      layers.setEye('demo', demoOn);
       controller.selectTool('wall');
       click(143.3, 0.3);
       click(143.3, 60.3);
@@ -341,20 +355,19 @@ describe('EZD-214 new objects take the view status', () => {
 });
 
 describe('EZD-214 Show on a hidden object', () => {
-  it('turns that status eye on, then fits the object', () => {
+  it('EZD-3037a: Show on a demo object turns the Demo layer on, then fits the object', () => {
     const store = createModelStore({ objects: threeWalls() });
-    const phase = createPhaseSetting({ view: 'existing', canEdit: false, save: async () => true });
+    const { layers } = layered('existing');
+    layers.setEye('demo', false);
     const controller = createPlanController(
-      { store, phase },
+      { store, phase: layers },
       { createRoot: () => fakeRoot(), keys: new EventTarget() },
     );
     controller.setCanvasRect({ left: 0, top: 0, width: 1600, height: 1000 });
     controller.setRegionRect({ left: 0, top: 0, width: 1600, height: 1000 });
-    expect(controller.handle.showObject(uid(2))).toBe(true);
-    expect(phase.get()).toEqual({
-      view: 'existing',
-      eyes: { existing: true, demo: true, new: true },
-    });
+    expect(controller.handle.showObject(uid(3))).toBe(true);
+    expect(layers.modelLayers().get('demo').visible).toBe(true);
+    expect(layers.eyes()).toEqual({ existing: true, demo: true, new: true });
     controller.dispose();
   });
 });

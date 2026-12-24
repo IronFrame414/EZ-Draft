@@ -8,7 +8,6 @@ import path from 'node:path';
 import type { Point } from '@ezdraft/geometry';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { eyeDefaults, type PhaseEyes } from '../../../lib/plan/phase-view';
 import { MessagesProvider } from '../../../lib/messages';
 import { catalogFor } from '../../../server/messages/catalog';
 import { feature as ceiling } from '../../features/ceiling';
@@ -25,11 +24,8 @@ const HERE = path.dirname(new URL(import.meta.url).pathname);
 const pt = (x: number, y: number): Point => ({ x, y });
 
 function phase(): LayerPhase {
-  const eyes: PhaseEyes = eyeDefaults('existing');
   return {
-    get: () => ({ eyes }),
     version: () => 0,
-    setEye: () => {},
     subscribe: () => () => {},
   };
 }
@@ -52,8 +48,9 @@ function renderLayers(): string {
 }
 
 describe('EZD-1916 left panel registered sections', () => {
-  it('AC-1 lists Phase, Overlays and Rooms, in that order', () => {
-    expect(sections.map((s) => s.id)).toEqual(['phase', 'overlays', 'rooms']);
+  // EZD-3036: the ten model layers' section sits between Phase and Overlays.
+  it('AC-1 lists Phase, the model layers, Overlays and Rooms, in that order', () => {
+    expect(sections.map((s) => s.id)).toEqual(['phase', 'model-layers', 'overlays', 'rooms']);
   });
 
   it('AC-1 the Layers tab draws the sections in S03 order: Phase rows, Overlays rows, then Rooms', () => {
@@ -68,10 +65,11 @@ describe('EZD-1916 left panel registered sections', () => {
       'data-testid="layer-row-existing"',
       'data-testid="layer-row-demo"',
       'data-testid="layer-row-new"',
-      '>Overlays<',
+      'data-testid="model-layer-row-walls"',
       'data-testid="layer-row-plumbing"',
-      'data-testid="layer-row-mechanical"',
       'data-testid="layer-row-dimensions"',
+      '>Overlays<',
+      'data-testid="layer-row-mechanical"',
       'data-testid="layer-row-rooms"',
       'data-testid="room-row"',
     ].map(at);
@@ -111,7 +109,7 @@ describe('EZD-1916 left panel registered sections', () => {
       'left-panel-tab-rooms',
       'left-panel-layers',
       'layer-row-rooms',
-      'layer-eye-existing',
+      'layer-lock-existing', // EZD-3037a: the Phase rows lost their eyes
       'layer-eye-rooms',
       'layer-lock-rooms',
       'room-row',

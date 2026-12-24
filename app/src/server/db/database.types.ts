@@ -2639,6 +2639,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"surface_approval": {
+                  Row: {
+                    "approved_at": string,"id": string,"object_id": string,"project_id": string,"selection_id": string,"sent_package_id": string,"slot_key": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved_at"?: string,"id"?: string,"object_id": string,"project_id": string,"selection_id": string,"sent_package_id": string,"slot_key": string,"tenant_id": string
+                  }
+                  Update: {
+                    "approved_at"?: string,"id"?: string,"object_id"?: string,"project_id"?: string,"selection_id"?: string,"sent_package_id"?: string,"slot_key"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "surface_approval_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "surface_approval_sent_package_id_fkey"
+      columns: ["sent_package_id"]
+isOneToOne: false
+      referencedRelation: "sent_package"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "surface_approval_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sync_conflict": {
                   Row: {
                     "base_seq": number,"created_at": string,"data": Json | null,"deleted": boolean,"id": string,"object_id": string,"project_id": string,"reason": string,"schema_version": number | null,"tenant_id": string,"type": string | null,"updated_at": string,"user_id": string
@@ -2866,6 +2898,9 @@ isOneToOne: false
                            },
 "approve_selection_set":
 { Args: { "p_email": string,"p_ip": unknown,"p_ip_key"?: string,"p_printed_name": string,"p_set_id": string,"p_token_hash": string,"p_tz": string }; Returns: Json
+                           },
+"approve_surface":
+{ Args: { "p_object": string,"p_slot": string,"p_token_hash": string }; Returns: Json
                            },
 "archive_project":
 { Args: { "p_project": string }; Returns: Json
@@ -3180,6 +3215,9 @@ isOneToOne: false
 "flag_supplier_mismatch":
 { Args: { "p_expiry_days": number,"p_note": string,"p_project": string,"p_tag": string,"p_token_hash": string }; Returns: Json
                            },
+"freeze_send_surfaces":
+{ Args: { "p_sent_package": string,"p_surfaces": Json }; Returns: Json
+                           },
 "get_my_ai_key":
 { Args: Record<PropertyKey, never>; Returns: {
               "app_user_id": string,"ciphertext": string,"last4": string,"secret_version": number,"tenant_id": string
@@ -3395,6 +3433,9 @@ isOneToOne: false
 { Args: { "p_project": string }; Returns: Json
                            },
 "project_selections_pdf":
+{ Args: { "p_project": string }; Returns: Json
+                           },
+"project_surface_approvals":
 { Args: { "p_project": string }; Returns: Json
                            },
 "publish_field_tasks":

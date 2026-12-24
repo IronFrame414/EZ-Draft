@@ -8,8 +8,6 @@ import { plumbingViewportDrawingList } from '../../lazy/plumbing-sheet';
 import { valvePlanItems } from '../../lazy/room-fields';
 import { viewportDrawingList } from '../../workers/sheet-job';
 import { describe, expect, it } from 'vitest';
-import type { ObjectStatus } from '@ezdraft/geometry';
-import { eyeDefaults, type PhaseEyes } from '../../lib/plan/phase-view';
 import { planAnnotation, planDrawingList } from '../plan/batches';
 import { createPickIndex } from '../selection/pick-index';
 import { placeFixture } from '../tools/fixture-tool';
@@ -20,8 +18,7 @@ import { createLayerSetting, objectLayers, type LayerPhase } from './layer-setti
 const TAGS = { rpz: 'RPZ', double_check: 'DC', pvb: 'PVB', avb: 'AVB', mixing: 'TMV', gas_regulator: 'REG', backwater: 'BWV', aav: 'AAV' };
 
 function phase(): LayerPhase {
-  const eyes: PhaseEyes = eyeDefaults('existing');
-  return { get: () => ({ eyes }), version: () => 0, setEye: (_s: ObjectStatus, _on: boolean) => {}, subscribe: () => () => {} };
+  return { version: () => 0, subscribe: () => () => {} };
 }
 
 // The plan passes the valves through its lazy details (controller.ts extraItems), at its annotation scale.

@@ -7,10 +7,12 @@
 // EZD-1611c: and the ACT waste, main spacing, hanger wire spacing and minimum border (the ACT lines). The server's
 // takeoff_snapshot job reads its settings through takeoffSettingsFrom too, so a sent version's takeoff uses the same
 // numbers the panel shows.
+// EZD-3102: and the backsplash height.
 // EZD-3097: the input may name a scope, `all` (every object that is not Demo, the default) or `new` (New objects
 // only); anything else reads as all.
 import { parseStoredObject, type ModelObject, type StoredObject } from '@ezdraft/geometry';
 import {
+  BACKSPLASH_SET_HEIGHT_IN,
   takeoff,
   type TakeoffAllSettings,
   type TakeoffAnyLine,
@@ -62,6 +64,8 @@ export function takeoffSettingsFrom(read: (key: string) => unknown): TakeoffAllS
       const v = num(read('wire_slack'));
       return v !== null && v >= 0 ? v : 15;
     })(),
+    // EZD-3102: the backsplash height above the counter where no wall cabinet is above (18").
+    backsplashHeightIn: positive('backsplash_height', BACKSPLASH_SET_HEIGHT_IN),
     // 09i ACT rows: waste 5% (null when not entered), mains and hanger wire at 4 ft.
     actWaste: num(read('act_waste')),
     actMainSpacingIn: positive('act_main_spacing', 48),
@@ -106,6 +110,7 @@ function readDefaults(
   return takeoffSettingsFrom((key) => {
     if (key === 'waste_countertop') return v.countertopWaste;
     if (key === 'wire_slack') return v.wireSlack;
+    if (key === 'backsplash_height') return v.backsplashHeightIn;
     if (key === 'act_waste') return v.actWaste;
     if (key === 'act_main_spacing') return v.actMainSpacingIn;
     if (key === 'hanger_wire_spacing') return v.hangerSpacingIn;

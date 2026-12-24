@@ -217,7 +217,8 @@ function parseOnFloor(
   if (!r.ok || !hasLevel(r.object)) return null;
   // EZD-729: the kind puts a water or drain point in the Plumbing layer.
   const d = r.object.data as { status?: unknown; attributes?: { kind?: unknown } };
-  if (!objectShownBy(phase, r.object.type, d.status, d.attributes?.kind)) return null;
+  // EZD-3036: and the id its model layer.
+  if (!objectShownBy(phase, r.object.type, d.status, d.attributes?.kind, id)) return null;
   return r.object.data.level.toLowerCase() === floorId.toLowerCase() ? r.object : null;
 }
 

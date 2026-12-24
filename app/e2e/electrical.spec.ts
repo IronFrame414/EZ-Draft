@@ -553,11 +553,15 @@ test.describe('EZD-604 circuits', () => {
     expect(await textsOf(page, placed[1]!.id)).toEqual(['2']);
     expect(await textsOf(page, placed[2]!.id)).toEqual(['2']);
     expect(await textsOf(page, ON_24)).toEqual(['24']);
-    // Home runs on: circuit 24's home run shows too.
+    // Home runs on: circuit 24's home run shows too. EZD-3037a: every phase is drawn, so its first drawn device (the
+    // one that carries the home run) is now one of its New devices, not ON_24; the home run is read by its tag.
+    const homeRuns24 = async () => (await drawnTexts(page)).filter((t) => t.text === 'A-24').length;
+    expect(await homeRuns24()).toBe(0);
     await tid(page, 'electrical-chip-home_runs').click();
-    await expect.poll(() => textsOf(page, ON_24)).toEqual(['24', 'A-24']);
+    await expect.poll(homeRuns24).toBe(1);
     await tid(page, 'electrical-chip-home_runs').click();
-    await expect.poll(() => textsOf(page, ON_24)).toEqual(['24']);
+    await expect.poll(homeRuns24).toBe(0);
+    expect(await textsOf(page, ON_24)).toEqual(['24']);
 
     // Rename by double-click; set the breaker to 15A.
     await tid(page, 'device-tool-circuit').click();
@@ -724,12 +728,8 @@ test.describe('EZD-609 panel schedule', () => {
     expect(await x(24)).toBe(await x(2));
     await expect(tid(page, 'panel-schedule-left')).toHaveText('31 spaces left');
 
-    // Clicking space 24 chooses Kitchen lighting and selects its device on the plan. The device is new, so the View
-    // goes to Proposed first (the View opens on Existing, which hides new objects).
-    await tid(page, 'status-phase').locator('button[data-value="proposed"]').click();
-    await expect(
-      tid(page, 'status-phase').locator('button[data-value="proposed"]'),
-    ).toHaveAttribute('aria-pressed', 'true');
+    // Clicking space 24 chooses Kitchen lighting and selects its device on the plan. EZD-3037a: the device is new and
+    // is drawn in either View, so no View switch is needed first.
     await space(24).click();
     await expect(space(24)).toHaveAttribute('aria-pressed', 'true');
     await expect

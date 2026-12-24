@@ -16,7 +16,7 @@ import {
   type WallObject,
   type WallSnapIndex,
 } from '@ezdraft/geometry';
-import { shownBy, type PhaseFilter } from '../../lib/plan/phase-view';
+import { objectShownBy, type PhaseFilter } from '../../lib/plan/phase-view';
 import type { Objects } from '../model/patches';
 import { buildPlanBatches } from './batches';
 
@@ -157,7 +157,8 @@ function wallOnFloor(
     data: value.data,
   });
   if (!r.ok || r.object.type !== 'wall') return null;
-  if (!shownBy(phase, r.object.data.status)) return null;
+  // EZD-3036: a wall on a hidden model layer (Walls, or Demo for a demo wall) is not hovered.
+  if (!objectShownBy(phase, 'wall', r.object.data.status, undefined, id)) return null;
   return r.object.data.level.toLowerCase() === floorId.toLowerCase() ? r.object : null;
 }
 

@@ -23,7 +23,6 @@ import {
 import { describe, expect, it } from 'vitest';
 import { planDetailItems } from '../../lazy/room-fields/details-drawing';
 import type { ObjectValue } from '../../lib/outbox/model-api';
-import type { PhaseEyes } from '../../lib/plan/phase-view';
 import { disconnectView } from '../inspector/kinds/disconnect-view';
 import { createLayerSetting, type LayerPhase } from '../layers/layer-setting';
 import { createModelStore } from '../model/model-store';
@@ -49,11 +48,8 @@ const DS = uid(971);
 const KITCHEN_LIGHTING = uid(212);
 const P = (x: number, y: number) => ({ x, y });
 
-const ALL_ON: PhaseEyes = { existing: true, demo: true, new: true };
 const phase = (): LayerPhase => ({
-  get: () => ({ eyes: ALL_ON }),
   version: () => 0,
-  setEye: () => {},
   subscribe: () => () => {},
 });
 

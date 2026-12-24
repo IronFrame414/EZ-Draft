@@ -46,7 +46,6 @@ import { describe, expect, it } from 'vitest';
 import { attr, elements } from '../../../test-harness/projects-markup';
 import { ConfirmProvider } from '../../components/states/ConfirmProvider';
 import { DEFAULT_BINDINGS, DEFAULT_KEYS } from '../../lib/defaults/shortcut-keys';
-import { eyeDefaults, type PhaseEyes } from '../../lib/plan/phase-view';
 import { MessagesProvider } from '../../lib/messages';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import { catalogFor } from '../../server/messages/catalog';
@@ -201,8 +200,7 @@ describe('EZD-1901 contract: rail tools and keys (section 2.2, 2.3)', () => {
 // ---- Section 2.4 left panel tabs ------------------------------------------------------------------------------------
 
 function phaseStub(): LayerPhase {
-  const eyes: PhaseEyes = eyeDefaults('existing');
-  return { get: () => ({ eyes }), version: () => 0, setEye: () => {}, subscribe: () => () => {} };
+  return { version: () => 0, subscribe: () => () => {} };
 }
 
 describe('EZD-1901 contract: left panel (section 2.4)', () => {

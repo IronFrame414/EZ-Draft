@@ -103,9 +103,11 @@ describe('EZD-3099 sample kitchen wall lines', () => {
 
   it('the three lines follow floor area and flooring, in the spec table order', () => {
     const items = roomFinishTakeoff(sample(), SETTINGS).map((l) => l.item);
-    expect(items.slice(0, 5)).toEqual([
+    // EZD-3103: the spec table's Ceiling row sits between Flooring and Wall area, gross.
+    expect(items.slice(0, 6)).toEqual([
       'floor_area',
       'flooring',
+      'ceiling_area',
       'wall_gross',
       'openings',
       'wall_net',

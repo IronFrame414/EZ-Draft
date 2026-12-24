@@ -230,3 +230,27 @@
     height: var(--ez-touch-target);
   }
 }
+
+/* EZD-3036: a model layer row's button holds its name and eye; the row's lock, when it has one, sits after it. */
+.layerButton {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.showAll {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ez-cobalt);
+  font: inherit;
+  cursor: pointer;
+}

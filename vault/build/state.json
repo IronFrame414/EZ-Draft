@@ -1096,7 +1096,18 @@
     "EZD-3099",
     "EZD-3125",
     "EZD-3034",
-    "EZD-3100"
+    "EZD-3100",
+    "EZD-3126",
+    "EZD-3036",
+    "EZD-3101",
+    "EZD-3135a",
+    "EZD-3127",
+    "EZD-3037a",
+    "EZD-3102",
+    "EZD-3128",
+    "EZD-3037b",
+    "EZD-3103",
+    "EZD-3129"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7261,6 +7272,96 @@
       "ts": "2026-12-23T18:40:38Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3126",
+      "title": "Color selections",
+      "commit": "3af4b3bd3",
+      "ts": "2026-12-23T19:26:06Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-3036",
+      "title": "Layer panel in Plan: any combination",
+      "commit": "6303909d6",
+      "ts": "2026-12-23T20:24:42Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3101",
+      "title": "Countertop length and area with overhang",
+      "commit": "51a8c3949",
+      "ts": "2026-12-23T21:33:34Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-3135a",
+      "title": "Surface approval: table, frozen surfaces on a send, and the client and member functions",
+      "commit": "e1b2e8382",
+      "ts": "2026-12-23T22:08:08Z",
+      "kind": "ticket",
+      "lane": 4,
+      "group": "EZD-3135a"
+    },
+    {
+      "id": "EZD-3127",
+      "title": "Product images at real size, from an uploaded photo",
+      "commit": "8b4628ed0",
+      "ts": "2026-12-23T22:08:20Z",
+      "kind": "ticket",
+      "lane": 3,
+      "group": "EZD-3135a"
+    },
+    {
+      "id": "EZD-3037a",
+      "title": "Plan draws existing, new and demo together by colour",
+      "commit": "f36e0b658",
+      "ts": "2026-12-23T23:03:39Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3102",
+      "title": "Backsplash area",
+      "commit": "c673fdce6",
+      "ts": "2026-12-23T23:47:14Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-3128",
+      "title": "Tile and plank pattern from one image: stack, offset, herringbone, diagonal, grout",
+      "commit": "927874e4f",
+      "ts": "2026-12-24T00:25:31Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-3037b",
+      "title": "Remove the Existing and Proposed view switch and its Phase eyes",
+      "commit": "9eaa6387d",
+      "ts": "2026-12-24T01:03:20Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3103",
+      "title": "Ceiling area, sloped for vaults",
+      "commit": "ea92f8d44",
+      "ts": "2026-12-24T01:48:49Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-3129",
+      "title": "Stone or slab with vein direction and placement",
+      "commit": "17fe7e21b",
+      "ts": "2026-12-24T02:29:31Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -7452,7 +7553,8 @@
     "EZD-3154": 1,
     "EZD-2212": 1,
     "EZD-2215": 1,
-    "EZD-3066": 1
+    "EZD-3066": 1,
+    "EZD-3038a": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -8410,39 +8512,49 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-3038a": {
+      "ts": "2026-12-24T02:23:22Z",
+      "reason": "check red after a review fix",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-3036": {
-      "lane": 1,
-      "title": "Layer panel in Plan: any combination",
-      "started": "2026-12-23T17:21:04Z",
-      "develop": "4f1392080",
+    "EZD-3070": {
+      "lane": 2,
+      "title": "Dragging along the host is one undo step, for every hosted item on the Plan",
+      "started": "2026-12-24T01:48:57Z",
+      "develop": "ea92f8d44",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 16206,
+          "pgid": 88700,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 40916,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
     },
-    "EZD-3126": {
-      "lane": 3,
-      "title": "Color selections",
-      "started": "2026-12-23T17:21:31Z",
-      "develop": "4f1392080",
+    "EZD-3113": {
+      "lane": 4,
+      "title": "Takeoff tab, updated on every change",
+      "started": "2026-12-24T01:48:58Z",
+      "develop": "ea92f8d44",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 16530,
+          "pgid": 88702,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-23T15:44:26Z",
+  "advisories_checked_at": "2026-12-23T22:08:09Z",
   "hold": {},
-  "perf_trend_at": "2026-12-23T00:47:03Z",
+  "perf_trend_at": "2026-12-24T00:47:19Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
@@ -8851,7 +8963,7 @@
       "by": "josh"
     }
   ],
-  "backups_checked_at": "2026-12-22T23:02:43Z",
+  "backups_checked_at": "2026-12-23T23:03:03Z",
   "interrupted": {},
   "carried": {}
 }

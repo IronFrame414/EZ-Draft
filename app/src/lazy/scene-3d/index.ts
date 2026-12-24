@@ -27,7 +27,14 @@ import { currentOption, optionRequest } from '../../editor/ceiling/make-options'
 import { renderRequest } from './render-request';
 import { decidedStatuses, optionStatuses } from '../../lib/sends/composer';
 
-export type { DisplayMode, Finish3d, FinishSource, LighterSource, Scene3d, Scene3dStats } from './scene';
+export type {
+  DisplayMode,
+  Finish3d,
+  FinishSource,
+  LighterSource,
+  Scene3d,
+  Scene3dStats,
+} from './scene';
 // EZD-1004: the section plane's state, as the 3D dev hook reports it.
 export type { SectionState } from './section';
 export { Scene3dOverlay } from './Scene3dOverlay';
@@ -69,7 +76,8 @@ export function createScene3d(
     readonly routed: SceneInput['store'];
     readonly phase: SceneInput['phase'];
     // EZD-1022: the editor's floor view, which a 3D pick on another floor opens.
-    readonly floors: (NonNullable<SceneInput['floors']> & { setOpenFloor?(id: string | null): void }) | undefined;
+    readonly floors:
+      (NonNullable<SceneInput['floors']> & { setOpenFloor?(id: string | null): void }) | undefined;
   },
   scanUrl?: string | null,
   memory?: LighterSource | null,
@@ -127,6 +135,24 @@ export type Scene3dOwn = {
 // EZD-1017: with the scene, the inspectors' preview, drawn through the plan's offscreen draw (the shared renderer), and
 // the link the inspectors read (`previewLink`): the preview, `want` (the feature makes the scene) and `open` (the
 // camera on the ids, then the 3D tab pressed as the header does).
+// EZD-3036 (vault/build/assumptions/EZD-3036.md): the Plan shares these eyes and starts Demo as its Phase Demo eye, so
+// the first time the 3D view is shown in the session Demo is turned off (AC-EZD-3042-3, spec "3D view": 3D shows the
+// proposed condition); later the Plan and 3D keep whatever the user sets. A scene made only for the inspector's preview
+// does not count. Without the page (tests) the scene's making counts as shown.
+const demoTurnedOff = new WeakSet<object>();
+function demoOffWhen3dShown(
+  session: object,
+  page: Pick<FeaturePage, 'view'> | undefined,
+): () => void {
+  const check = () => {
+    if (demoTurnedOff.has(session) || (page !== undefined && page.view.get() !== '3d')) return;
+    demoTurnedOff.add(session);
+    modelLayersFor(session).set('demo', { visible: false });
+  };
+  check();
+  return page === undefined || demoTurnedOff.has(session) ? () => {} : page.view.subscribe(check);
+}
+
 export function attach(
   c: Parameters<typeof createScene3d>[0] & {
     // EZD-1010: the routed store's edits, which the current option's model passes on (option-view.ts).
@@ -143,6 +169,7 @@ export function attach(
 ): () => void {
   const guard = memoryGuardFor(c.plan);
   const stopWatch = guard.watch();
+  const stopDemo = opened || page !== undefined ? demoOffWhen3dShown(c.plan, page) : () => {};
   // EZD-1010: the scene shows the routed model with the current option's patches applied (Plan keeps the working copy).
   const options = opened ? createOptionView(c.routed) : null;
   const costs = options === null ? null : createOptionCosts(projectId);
@@ -307,6 +334,7 @@ export function attach(
     linked?.stop();
     off();
     stopWatch();
+    stopDemo();
     // Taken back a task later unless the next attach (the scene made on a preview's ask, or on a press of 3D) has put
     // its own, so the inspectors' boxes stay mounted through the swap.
     if (mine !== null)

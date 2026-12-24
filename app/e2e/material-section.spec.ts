@@ -3,6 +3,9 @@
 // are seeded in the database. A closed 144 x 120 room (as ceiling-rcp.spec.ts) is selected by a click inside it on
 // the ceiling surface. The Material section reads the selections only when opened; a pick goes through the real save
 // and is read back after a reload; a deleted selection reads as empty. Helpers are copies of ceiling-rcp.spec.ts.
+// EZD-3127 (AC-EZD-3127-1, -2, -4): a product image made from an uploaded photo through the form, with its real size
+// in feet and inches, fills the slot; a refused size and a refused file show their messages; the editor's first load
+// carries no image encoder and no product image form code.
 import { CURRENT_SCHEMA_VERSION, createWallData, newRoomAttributes, type Point } from '@ezdraft/geometry';
 import type { Page } from '@playwright/test';
 import {
@@ -13,6 +16,7 @@ import {
   expect,
   harnessSql,
   setPermissions,
+  signedInJsContents,
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
@@ -214,5 +218,161 @@ test.describe('EZD-3125 Material section', () => {
     await expect(slot(page, 'floor').getByTestId('inspector-material-value')).toHaveText('Calacatta slab · Stone or slab');
     await expect(id(page, 'inspector-material').locator('select')).toHaveCount(0);
     await expect(id(page, 'inspector-material-clear')).toHaveCount(0);
+  });
+});
+
+// EZD-3127: a 64 x 64 PNG (generated once, base64) and a GIF named .png.
+const PNG_64 = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAn0lEQVRoge2SQQkAQRDDqrOaTk4Eroh7hIFCBKSh4etpohuwAdUrsgv1LtEN2IDqFdmFepfoBmxA9YrsQr1LdAM2oHpFdqHeJboBG1C9IrtQ7xLdgA2oXpFdqHeJbsAGVK/ILtS7RDdgA6pXZBfqXaIbsAHVK7IL9S7RDdiA6hXZhXqX6AZsQPWK7EK9S3QDNqB6RXah3iW6ARtQveIfHgvCoXj/T5qHAAAAAElFTkSuQmCC',
+  'base64',
+);
+const GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
+
+test.describe('EZD-3127 product image from an uploaded photo', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test.afterAll(async () => {
+    try {
+      await cleanup();
+    } finally {
+      await closeHarness();
+    }
+  });
+
+  test('AC-EZD-3127-4: the editor first load has no image encoder and no product image form', async ({
+    page,
+    browser,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const { ids, user } = await fixture(['view_projects', 'edit_model']);
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    const contents = await signedInJsContents(browser, await page.context().storageState(), `/projects/${ids.P1}`, 'editor');
+    expect('error' in contents).toBe(false);
+    const modules = Object.keys((contents.details as { modules?: Record<string, number> }).modules ?? {});
+    expect(modules.some((m) => m.startsWith('app:'))).toBe(true);
+    expect(modules.filter((m) => m.startsWith('pkg:@jsquash/') || m === 'pkg:sharp')).toEqual([]);
+    expect(modules).not.toContain('app:editor/inspector/ProductImageForm.tsx');
+    expect(modules).not.toContain('app:editor/inspector/product-image-form.ts');
+  });
+
+  test('AC-EZD-3127-1, -2: New product image refuses a bad size and file, then saves the photo at 2 x 2 feet', async ({
+    page,
+    signInAs,
+  }) => {
+    const { ids, user } = await fixture(['view_projects', 'edit_model']);
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    const roomId = await seedRoom(page);
+    await saved(page);
+    await selectRoom(page);
+    await openSection(page);
+    await expect(id(page, 'inspector-material-slot')).toHaveCount(5);
+
+    await slot(page, 'floor').getByTestId('inspector-material-new-product-image').click();
+    const form = id(page, 'product-image-form');
+    await expect(form).toBeVisible();
+    await form.getByLabel('Product name').fill('Oak leaf wallpaper');
+    await form.getByLabel('Real width').fill('0');
+    await form.getByLabel('Real height').fill('two feet');
+    await form.getByLabel('Photo').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: GIF });
+    await form.getByTestId('product-image-form-save').click();
+    await expect(form.getByTestId('product-image-form-error-width')).toHaveText('Enter a size above zero.');
+    await expect(form.getByTestId('product-image-form-error-height')).toHaveText(`Use 2', 2'-6", 24" or 1' 6 1/2"`);
+    await expect(form.getByTestId('product-image-form-error-photo')).toHaveText('Choose a JPEG, PNG or WebP photo.');
+
+    const posts: string[] = [];
+    page.on('request', (r) => {
+      if (r.method() === 'POST' && r.url().includes('material-selections')) posts.push(new URL(r.url()).pathname);
+    });
+    await form.getByLabel('Real width').fill(`2'`);
+    await form.getByLabel('Real height').fill('24"');
+    await form.getByLabel('Photo').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PNG_64 });
+    await form.getByTestId('product-image-form-save').click();
+    await expect(slot(page, 'floor').getByTestId('inspector-material-value')).toHaveText(
+      'Oak leaf wallpaper · Product image',
+    );
+    await expect(form).toHaveCount(0);
+    expect(posts).toEqual([`/api/projects/${ids.P1}/material-selections/product-image`]);
+    await saved(page);
+
+    // One product_image row, 24 x 24, its image a stored copy under the company's own folder.
+    const rows = await harnessSql()<{ id: string; tenant_id: string; data: { imagePath: string; width: number; height: number } }[]>`
+      select id, tenant_id, data from public.material_selection
+      where project_id = ${ids.P1}::uuid and kind = 'product_image'`;
+    expect(rows).toHaveLength(1);
+    const row = rows[0]!;
+    expect(row.data).toMatchObject({ width: 24, height: 24 });
+    expect(row.data.imagePath.startsWith(`${row.tenant_id}/${ids.P1}/selections/${row.id}/`)).toBe(true);
+    const objects = await harnessSql()<{ n: number }[]>`
+      select count(*)::int as n from storage.objects where bucket_id = 'media' and name = ${row.data.imagePath}`;
+    expect(objects[0]!.n).toBe(1);
+    const stored = await page.evaluate(
+      (rid) => (window as unknown as Window2).__ezdraftEditor.objects().find((o) => o.id === rid)!.data,
+      roomId,
+    );
+    expect((stored as { attributes: { materials?: unknown } }).attributes.materials).toEqual({
+      floor: { selectionId: row.id },
+    });
+
+    // Edit product image shows the stored photo through its signed link.
+    await slot(page, 'floor').getByTestId('inspector-material-edit-product-image').click();
+    await expect(id(page, 'product-image-form').getByLabel('Real width')).toHaveValue(`2' 0"`);
+    const img = id(page, 'product-image-form-photo');
+    await expect(img).toBeVisible();
+    await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBe(64);
+  });
+});
+
+// EZD-3129 (AC-EZD-3129-1, -3): a floor slot holding the seeded slab shows Offset X and Offset Y; a typed offset is
+// saved on the slot as its placement in inches and is read back after a reload; a slot holding a color shows none.
+test.describe('EZD-3129 slab offsets', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test.afterAll(async () => {
+    try {
+      await cleanup();
+    } finally {
+      await closeHarness();
+    }
+  });
+
+  test('AC-EZD-3129-1, -3: Offset X 10" on the slab floor is stored as placement x 10 and survives reload', async ({
+    page,
+    signInAs,
+  }) => {
+    const { ids, user, slab, alabaster } = await fixture(['view_projects', 'edit_model']);
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    const roomId = await seedRoom(page);
+    await saved(page);
+    await selectRoom(page);
+    await openSection(page);
+
+    await slot(page, 'floor').getByTestId('inspector-material-picker').selectOption(slab);
+    await slot(page, 'ceiling').getByTestId('inspector-material-picker').selectOption(alabaster);
+    await expect(slot(page, 'floor').getByTestId('inspector-material-offset-x')).toHaveValue('0"');
+    await expect(slot(page, 'ceiling').getByTestId('inspector-material-offset')).toHaveCount(0);
+
+    const x = slot(page, 'floor').getByTestId('inspector-material-offset-x');
+    await x.fill('10"');
+    await x.press('Enter');
+    await expect(x).toHaveValue('10"');
+    await saved(page);
+
+    await openReady(page, ids.P1);
+    await selectRoom(page);
+    await openSection(page);
+    await expect(slot(page, 'floor').getByTestId('inspector-material-offset-x')).toHaveValue('10"');
+    await expect(slot(page, 'floor').getByTestId('inspector-material-offset-y')).toHaveValue('0"');
+    const stored = await page.evaluate(
+      (rid) => (window as unknown as Window2).__ezdraftEditor.objects().find((o) => o.id === rid)!.data,
+      roomId,
+    );
+    expect((stored as { attributes: { materials?: unknown } }).attributes.materials).toEqual({
+      floor: { selectionId: slab, placement: { x: 10, y: 0 } },
+      ceiling: { selectionId: alabaster },
+    });
   });
 });

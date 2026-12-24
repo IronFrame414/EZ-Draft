@@ -60,6 +60,11 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   // EZD-1208: the client's selection choice (anon only) and the members' read of a project's choices (authenticated).
   { fn: 'choose_selection', args: { p_token_hash: null, p_offer: null, p_choice: null } },
   { fn: 'project_selections', args: { p_project: null } },
+  // EZD-3135a: the send's frozen surfaces (authenticated), the client's surface approval (anon only) and the members'
+  // read of the approvals (authenticated).
+  { fn: 'freeze_send_surfaces', args: { p_sent_package: null, p_surfaces: null } },
+  { fn: 'approve_surface', args: { p_token_hash: null, p_object: null, p_slot: null } },
+  { fn: 'project_surface_approvals', args: { p_project: null } },
   // EZD-1204: the client's comments and replies (anon only).
   { fn: 'client_comments', args: { p_token_hash: null } },
   {

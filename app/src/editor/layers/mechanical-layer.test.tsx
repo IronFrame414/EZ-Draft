@@ -6,7 +6,6 @@
 // 10" × 4", its outline with both diagonals, as EZD-229). By hand: a condenser placed at (100, 50) has corners
 // (85, 35), (115, 35), (115, 65), (85, 65): four lines and one text; a supply register at (200, 50) has four outline
 // lines and two diagonals.
-import { type ObjectStatus } from '@ezdraft/geometry';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { MessagesProvider } from '../../lib/messages';
@@ -44,9 +43,7 @@ const UNLOCKED: LayerLocks = {
 
 function phase(): LayerPhase {
   return {
-    get: () => ({ eyes: ALL_ON }),
     version: () => 0,
-    setEye: (_s: ObjectStatus, _on: boolean) => {},
     subscribe: () => () => {},
   };
 }
@@ -194,15 +191,16 @@ describe('EZD-731 left panel Mechanical row', () => {
     );
   };
 
-  it('Overlays has a Mechanical row after Plumbing and before Rooms, with its lock and eye', () => {
+  // EZD-3036: Plumbing moved to the model layers section, before Overlays; Mechanical stays in Overlays.
+  it('Overlays has a Mechanical row after the Plumbing layer and before Rooms, with its lock and eye', () => {
     const html = render(createLayerSetting(phase()));
     const overlaysAt = html.indexOf('>Overlays<');
     const plumbingAt = html.indexOf('data-testid="layer-row-plumbing"');
     const mechanicalAt = html.indexOf('data-testid="layer-row-mechanical"');
     const roomsAt = html.indexOf('data-testid="layer-row-rooms"');
-    expect(overlaysAt).toBeGreaterThan(-1);
-    expect(plumbingAt).toBeGreaterThan(overlaysAt);
-    expect(mechanicalAt).toBeGreaterThan(plumbingAt);
+    expect(plumbingAt).toBeGreaterThan(-1);
+    expect(overlaysAt).toBeGreaterThan(plumbingAt);
+    expect(mechanicalAt).toBeGreaterThan(overlaysAt);
     expect(roomsAt).toBeGreaterThan(mechanicalAt);
     const rows = elements(html, 'layer-row-mechanical');
     expect(rows).toHaveLength(1);

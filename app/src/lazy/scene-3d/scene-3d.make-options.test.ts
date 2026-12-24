@@ -66,7 +66,8 @@ function page() {
     shown,
     page: {
       viewPressed: { notify: (x: string) => pressed.push(x) },
-      view: { set: (x: string) => shown.push(x) },
+      // EZD-3036: attach also reads the shown view (Demo is turned off the first time 3D is shown).
+      view: { set: (x: string) => shown.push(x), get: () => 'plan', subscribe: () => () => {} },
     } as never,
   };
 }

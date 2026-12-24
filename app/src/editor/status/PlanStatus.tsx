@@ -148,9 +148,11 @@ export function StatusPopover({
   );
 }
 
+// EZD-3037a (AC-EZD-3037a-2; vault/build/assumptions/EZD-3037a.md): the stored view now only sets what new work is
+// drawn as, so the control is labelled for that: Existing, or New (the stored 'proposed').
 const PHASE_LABELS: Readonly<Record<PhaseView, MessageKey>> = {
   existing: 'office.phase.existing',
-  proposed: 'office.phase.proposed',
+  proposed: 'office.phase.new',
 };
 
 const segmentClass = `${styles.segmentButton} ${touch.hitArea}`;
@@ -162,12 +164,12 @@ export function PhaseViewControl(props: { phase: PhaseSetting }): ReactElement {
   return (
     <div className={styles.item} data-status-item="">
       <span className={styles.label} data-status-label="">
-        {t('office.phase.view')}
+        {t('office.phase.new_work')}
       </span>
       <div
         className={styles.segment}
         role="group"
-        aria-label={t('office.phase.group')}
+        aria-label={t('office.phase.new_work_group')}
         data-testid="status-phase"
       >
         {PHASE_VIEWS.map((v) => (

@@ -32,9 +32,9 @@ export function ceilingAware(
   return {
     version: () => base.version() * 2 + (onFloor() ? 0 : 1),
     shown: (status) => base.shown(status),
-    shownObject(type, status, kind) {
+    shownObject(type, status, kind, id) {
       if (onFloor() && CEILING_ONLY_TYPES.has(type)) return false;
-      return base.shownObject ? base.shownObject(type, status, kind) : base.shown(status);
+      return base.shownObject ? base.shownObject(type, status, kind, id) : base.shown(status);
     },
     subscribe(listener) {
       const a = base.subscribe(listener);

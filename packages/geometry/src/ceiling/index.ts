@@ -9,3 +9,5 @@ export * from './act-grid';
 export * from './keep-clear';
 // EZD-3010: the one ceiling record per room.
 export * from './record';
+// EZD-3103: a room's ceiling area, sloped for vaults.
+export * from './area';

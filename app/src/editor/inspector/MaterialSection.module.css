@@ -147,3 +147,18 @@
     min-height: var(--ez-touch-target);
   }
 }
+
+/* EZD-3127: the stored photo of a product image, in its form. */
+.photo {
+  display: block;
+  max-width: 100%;
+  max-height: 120px;
+  object-fit: contain;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-4);
+}
+
+/* EZD-3129: the Offset X and Offset Y boxes of a slot holding a slab. */
+.offsetBox {
+  width: 96px;
+}

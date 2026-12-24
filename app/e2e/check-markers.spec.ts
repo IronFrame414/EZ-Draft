@@ -229,9 +229,8 @@ test.describe('EZD-3116 check markers on Plan', () => {
       )
       .count();
     expect(toiletFails).toBeGreaterThanOrEqual(2);
-    // The project's phase view is Existing, so the New toilet is not drawn and its marker is hidden; Go to shows New
-    // work (EZD-214), and the marker shows on the toilet.
-    await expect(marker(page, toilet)).toBeHidden();
+    // EZD-3037a: every phase is drawn whatever the View, so the New toilet's marker shows at once; Go to keeps it.
+    await expect(marker(page, toilet)).toBeVisible();
     await item(page, 'P-025').getByTestId('check-go-to').click();
     await id(page, 'check-close').click();
     await expect(marker(page, toilet)).toBeVisible();

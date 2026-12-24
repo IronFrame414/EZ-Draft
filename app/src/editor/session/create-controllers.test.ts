@@ -35,7 +35,13 @@ vi.mock('../layers/layer-setting', () => ({
   createLayerSetting: () => {
     log.push('build layers');
     // EZD-902: the Architect DXF eye is wired to the plan through the layer setting's subscribe.
-    return { selectable: () => true, subscribe: () => () => {}, get: () => ({ referenceEye: true }) };
+    // EZD-3036: and it takes the session's model layer store.
+    return {
+      selectable: () => true,
+      subscribe: () => () => {},
+      get: () => ({ referenceEye: true }),
+      attachModelLayers: () => {},
+    };
   },
 }));
 vi.mock('../derived/model-derived', () => ({

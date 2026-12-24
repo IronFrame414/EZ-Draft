@@ -13,7 +13,6 @@ import { createPhaseSetting } from '../status/phase-setting';
 import { pinChoice, placeFixture } from '../tools/fixture-tool';
 import { baseObjects, F1, idSeq, uid } from '../tools/test-utils/fixtures';
 import { openFloorId, planDrawingList } from './batches';
-import { viewShowsType } from './phase-filter';
 
 const pt = (x: number, y: number): Point => ({ x, y });
 const PIN = uid(900);
@@ -78,41 +77,27 @@ describe('EZD-220 pin plan mark', () => {
   });
 });
 
-describe('EZD-220 AC-5 pins show in Existing and hide in Proposed; the eyes override', () => {
-  it('the type rule: pins in the Existing view only; other types follow the eyes', () => {
-    expect(viewShowsType('existing', 'pin')).toBe(true);
-    expect(viewShowsType('proposed', 'pin')).toBe(false);
-    expect(viewShowsType('proposed', 'wall')).toBe(true);
-    expect(viewShowsType(undefined, 'pin')).toBe(true);
-  });
-
-  it('drawn in Existing, hidden in Proposed', () => {
+// EZD-3037a (audit reversal 5: all phases shown together; vault/build/assumptions/EZD-3037a.md): the View no longer
+// hides pins; a pin is drawn and picked in either view.
+describe('EZD-220 AC-5 pins (EZD-3037a: drawn in both views)', () => {
+  it('drawn in Existing and in Proposed', () => {
     expect(pinItems(withPin(), layersFor('existing').layers)).toHaveLength(2);
-    expect(pinItems(withPin(), layersFor('proposed').layers)).toEqual([]);
+    expect(pinItems(withPin(), layersFor('proposed').layers)).toHaveLength(2);
   });
 
-  it('switching the View hides and shows them again', () => {
+  it('switching the View leaves them drawn', () => {
     const { phase, layers } = layersFor('existing');
     phase.setView('proposed');
-    expect(pinItems(withPin(), layers)).toEqual([]);
-    phase.setView('existing');
     expect(pinItems(withPin(), layers)).toHaveLength(2);
   });
 
-  it('the Existing eye off hides them in Existing', () => {
-    const { layers } = layersFor('existing');
-    layers.setEye('existing', false);
-    expect(pinItems(withPin(), layers)).toEqual([]);
-  });
-
-  it('a hidden pin is not picked; a shown one is', () => {
+  it('a pin is picked in either view', () => {
     const o = withPin();
-    const shown = createPickIndex();
-    shown.sync(o, openFloorId(o, null), [], layersFor('existing').layers.selectable);
-    expect(shown.pick(pt(48, 40), 1)).toEqual([PIN]);
-    const hidden = createPickIndex();
-    hidden.sync(o, openFloorId(o, null), [], layersFor('proposed').layers.selectable);
-    expect(hidden.pick(pt(48, 40), 1)).toEqual([]);
+    for (const view of ['existing', 'proposed'] as const) {
+      const pick = createPickIndex();
+      pick.sync(o, openFloorId(o, null), [], layersFor(view).layers.selectable);
+      expect(pick.pick(pt(48, 40), 1), view).toEqual([PIN]);
+    }
   });
 });
 
