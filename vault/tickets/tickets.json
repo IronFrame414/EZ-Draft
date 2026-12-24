@@ -32625,6 +32625,29 @@
    "acs_source": "overwatch 2026-12-24 (takeoff-screen.spec.ts:140 failed once in the release check of pull request 110)"
   },
   {
+   "id": "EZD-2221",
+   "phase": 10,
+   "title": "Fix: the harness browser close tests fail when the Mac is very busy and cost two tickets a try",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-24 (Josh: flaky tests first; a flaky ticket is filed when the same test costs a second ticket a try). app/test-harness/local-browser.test.ts:31 \"L2 a browser that closes by itself is closed, and its process is gone\" and :66 \"L5 close can be called twice and gives the same answer\" were the only two failing tests in the unit test stage of EZD-3038a (try 1, check red after a review fix, 2026-12-24 02:23Z) and of EZD-3113 (try 1, check red after merging newer develop, 03:22Z). Both times the Mac load average was above 100 (heartbeat.jsonl 02:16Z to 02:24Z and 03:13Z to 03:25Z; memory and swap normal). Neither ticket changes these files.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2221-1",
+    "AC-EZD-2221-2",
+    "AC-EZD-2221-3",
+    "AC-EZD-2221-4",
+    "AC-EZD-2221-5"
+   ],
+   "acs_source": "overwatch 2026-12-24 (local-browser.test.ts:31 and :66 cost EZD-3038a and EZD-3113 a try each)"
+  },
+  {
    "id": "EZD-3001",
    "phase": 59,
    "title": "Sample kitchen fixture model",
