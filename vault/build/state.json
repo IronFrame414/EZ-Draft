@@ -1119,7 +1119,8 @@
     "EZD-2222",
     "EZD-3039",
     "EZD-3105",
-    "EZD-3040a"
+    "EZD-3040a",
+    "EZD-3153"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7470,11 +7471,19 @@
       "ts": "2026-12-25T22:10:20Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3153",
+      "title": "Confirmed layout becomes the model, then wall heights",
+      "commit": "e4027b2d6",
+      "ts": "2026-12-25T22:56:58Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8699,28 +8708,6 @@
         }
       ]
     },
-    "EZD-3153": {
-      "lane": 1,
-      "title": "Confirmed layout becomes the model, then wall heights",
-      "started": "2026-12-25T18:39:58Z",
-      "develop": "255099d36",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 24867,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 93352,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 55872,
-          "boot": "2026-12-24T09:33:47Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
     "EZD-3106": {
       "lane": 3,
       "title": "Default waste factors and spacings in settings",
@@ -9172,24 +9159,5 @@
   ],
   "backups_checked_at": "2026-12-25T06:08:05Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-3153",
-    "since": "2026-12-25T22:10:20Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-3040a merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3040a",
-        "ts": "2026-12-25T22:10:25Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
