@@ -70,7 +70,7 @@ function useCeilingPage(ctx: EditorFeatureContext): CeilingOwn {
   const selection = ready?.controllers.selection ?? null;
   const toolRoute = ready?.controllers.toolRoute ?? null;
   const routedStore = ready?.controllers.routed ?? null;
-  const phase = ready?.controllers.phase ?? null;
+  const original = ready?.controllers.originalLayout ?? null;
   const bindings = ready?.bindings;
   const meshUrl = ready?.meshUrl ?? null;
   const onMessage = ready?.onMessage;
@@ -147,7 +147,7 @@ function useCeilingPage(ctx: EditorFeatureContext): CeilingOwn {
       toolRoute === null ||
       routedStore === null ||
       selection === null ||
-      phase === null
+      original === null
     )
       return;
     // EZD-222 (11 Budgets; EZD-1401 precedent): the placement code comes with the tools' lazy modules; a click before
@@ -157,7 +157,7 @@ function useCeilingPage(ctx: EditorFeatureContext): CeilingOwn {
     const base = {
       store: routedStore,
       chosenFloor: () => chosenFloor(floors),
-      newStatus: () => phase.newObjectStatus(),
+      newStatus: () => original.newObjectStatus(), // EZD-3038b
       newId: newObjectId,
       select: (ids: readonly string[]) => selection.select(ids),
       onMessage: (key: MessageKey, params?: MessageParams) => messageRef.current?.(key, params),
@@ -179,7 +179,7 @@ function useCeilingPage(ctx: EditorFeatureContext): CeilingOwn {
     toolRoute,
     routedStore,
     selection,
-    phase,
+    original,
     floors,
     surface,
     mayEdit,
@@ -202,7 +202,7 @@ function partsOf(ctx: EditorFeatureContext): Parts | null {
 // EZD-503, EZD-508 to EZD-510: the left panel's sections on Ceiling or Both.
 function ceilingSections({ ctx, ready, page, own }: Parts, rcp: Rcp): ReactNode {
   const { session } = ready;
-  const { selection, routed, phase } = ready.controllers;
+  const { selection, routed, originalLayout } = ready.controllers;
   const { readScan } = own;
   return (
     <>
@@ -226,7 +226,7 @@ function ceilingSections({ ctx, ready, page, own }: Parts, rcp: Rcp): ReactNode 
             canEdit={ctx.mayEdit}
             defaults={own.autoLayout}
             newId={newObjectId}
-            newStatus={() => phase.newObjectStatus()}
+            newStatus={() => originalLayout.newObjectStatus()} // EZD-3038b
             actMinShare={own.actMinShare}
           />
         }

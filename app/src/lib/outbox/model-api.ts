@@ -7,6 +7,7 @@ import type { NumberHighs, ObjectIssue } from '@ezdraft/geometry';
 import type { OutboxEntry } from './outbox';
 import type { PlanScale } from '../plan/plan-scale';
 import type { PhaseView } from '../plan/phase-view';
+import type { OriginalLayout } from '../plan/original-layout';
 import type { IpadDrawing } from '../profile/profile';
 import type { EffectiveDefaults } from '../defaults/values';
 import type { CodeEdition } from '../code-edition/edition-rules';
@@ -23,6 +24,8 @@ export type ModelLoad = {
     clientName: string | null;
     planScale: PlanScale;
     phaseDefault?: PhaseView;
+    // EZD-3038b: the project's Original layout step; missing reads as not set.
+    originalLayout?: OriginalLayout;
     // EZD-121 (Q-0700 05): the highest sent version number for the header; null or missing before any send.
     versionNo?: number | null;
     // EZD-717: the newest issued permit revision (Rev N) for the header; missing before Rev 0.

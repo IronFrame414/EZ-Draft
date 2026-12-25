@@ -15,10 +15,18 @@ function targetsOf(base: readonly Change[], ids: readonly string[]): string[] {
   return ids.filter((id) => gone.has(id.toLowerCase()));
 }
 
-/** The objects Delete removes with the selected walls without their being chosen (0 when none). */
-export function deleteHosted(objects: Objects, level: string, ids: readonly string[]): number {
+/**
+ * The objects Delete removes with the selected walls without their being chosen (0 when none). EZD-3038b: with
+ * `status` new an existing wall is marked demo, not removed, so what it hosts stays and is not counted.
+ */
+export function deleteHosted(
+  objects: Objects,
+  level: string,
+  ids: readonly string[],
+  status: ObjectStatus = 'existing',
+): number {
   // The new ids are not kept: only which selected ids go matters here.
-  const base = deleteChanges(objects, level, ids, () => crypto.randomUUID());
+  const base = deleteChanges(objects, level, ids, () => crypto.randomUUID(), status);
   return base.length === 0 ? 0 : wallCascade(objects, level, targetsOf(base, ids)).hosted.length;
 }
 
@@ -71,7 +79,7 @@ export function deleteWalls(
   };
   const first = read();
   if (first === null) return false;
-  const count = deleteHosted(first.objects, first.level, ids);
+  const count = deleteHosted(first.objects, first.level, ids, newStatus());
   if (count === 0) return false;
   // A second Delete while the question is open does nothing.
   if (asking.has(deps)) return true;

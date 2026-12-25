@@ -1826,6 +1826,23 @@ export const en = {
   'office.phase.new_work': 'New work',
   'office.phase.new_work_group': 'What new work is drawn as',
   'office.phase.new': 'New',
+  // EZD-3038b: the Original layout step in the Plan's status bar (wording in vault/build/assumptions/EZD-3038b.md).
+  'office.original_layout.label': 'Original layout',
+  'office.original_layout.not_set': 'Not set',
+  'office.original_layout.set_state': 'Set',
+  'office.original_layout.reopened': 'Reopened',
+  'office.original_layout.saving': 'Saving…',
+  'office.original_layout.set': 'Set original layout',
+  'office.original_layout.reopen': 'Reopen',
+  'office.original_layout.set_title': 'Set the original layout?',
+  'office.original_layout.set_message':
+    'The plan as it is now is saved as the Original layout. After this, what you draw is new work and deleting an existing item marks it demo.',
+  'office.original_layout.reopen_title': 'Reopen the original layout?',
+  'office.original_layout.reopen_message':
+    'While it is reopened, what you draw is existing again. Set it again when the corrections are done; the earlier Original layout is kept in Versions.',
+  'office.original_layout.failed': "Couldn't save the original layout. Try again.",
+  'office.original_layout.unsaved':
+    "Your latest changes aren't saved yet, so the original layout wasn't set. Try again once they save.",
   'office.settings.title': 'Settings',
   'office.settings.back': 'Projects',
   'office.settings.nav_label': 'Company settings',

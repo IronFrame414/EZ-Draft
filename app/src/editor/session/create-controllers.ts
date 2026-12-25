@@ -35,6 +35,11 @@ import {
 } from '../selection/selection-controller';
 import { createPhaseSetting, type PhaseSetting } from '../status/phase-setting';
 import {
+  createOriginalLayoutSetting,
+  type OriginalLayoutSetting,
+} from '../status/original-layout-setting';
+import { originalLayoutOf, postOriginalLayout } from '../../lib/plan/original-layout';
+import {
   createScaleSetting,
   deviceSnapSettings,
   trackSnapHold,
@@ -56,6 +61,8 @@ export type EditorControllers = {
   edit: EditController;
   scale: ScaleSetting;
   phase: PhaseSetting;
+  // EZD-3038b: the Original layout step; the status of the next object drawn reads from it.
+  originalLayout: OriginalLayoutSetting;
   layers: LayerSetting;
   derived: ModelDerived;
   assistant: AssistantLoader | null;
@@ -98,6 +105,20 @@ export function createControllers({
     canEdit: session.model.viewer.canEdit,
     save: (v) => savePhaseView(projectId, v),
   });
+  // EZD-3038b (decision row 2, Josh 2026-12-19; AC-EZD-3038b-1): what new work is drawn as now comes from the Original
+  // layout step, not the stored View: existing until it is set and while it is reopened, new once set.
+  const originalLayout = createOriginalLayoutSetting({
+    layout: originalLayoutOf(session.model.project.originalLayout),
+    canEdit: session.model.viewer.canEdit,
+    post: (action) => postOriginalLayout(projectId, action),
+    flush: async () => {
+      const sync = session.sync;
+      if (sync === null) return true;
+      await sync.flush();
+      const status = sync.getState().status;
+      return status === 'idle' || status === 'saved';
+    },
+  });
   // EZD-5605 D-Who gets which store: the canvas and the editing controllers use the routed store, which is
   // the model store except while an Assistant preview is adjusted.
   const routed = createRoutedStore(session.store);
@@ -130,13 +151,13 @@ export function createControllers({
       // EZD-3025: every snap is off while the snap-off key is held.
       snapSettings: () => deviceSnapSettings.effective(),
       // EZD-3036 (AC-EZD-3036-4): snaps read the layer filter (overlay and model layer eyes; EZD-3037a: no Phase eyes); a new object
-      // still takes the View's status.
+      // takes the Original layout step's status (EZD-3038b).
       phase: {
         version: () => layers.version(),
         shown: (status) => layers.shown(status),
         shownObject: (type, status, kind, id) => objectShownBy(layers, type, status, kind, id),
         subscribe: (listener) => layers.subscribe(listener),
-        newObjectStatus: () => phase.newObjectStatus(),
+        newObjectStatus: () => originalLayout.newObjectStatus(),
       },
       ipadDrawing: () => session.model.viewer.ipadDrawing ?? 'finger',
       floors,
@@ -173,7 +194,7 @@ export function createControllers({
     drawing,
     handle: plan.handle,
     canEdit: session.model.viewer.canEdit,
-    newStatus: () => phase.newObjectStatus(),
+    newStatus: () => originalLayout.newObjectStatus(),
     floors,
     keys: shortcutKeys,
     confirm,
@@ -190,7 +211,7 @@ export function createControllers({
             sync,
             getFloorId: () => openFloorId(session.store.getState().objects, floors.getState().chosenId),
             getSelectedIds: () => selection.getUi().ids,
-            getNewStatus: () => phase.newObjectStatus(),
+            getNewStatus: () => originalLayout.newObjectStatus(),
             // EZD-5604b D-Editor: the preview watches the open model store; nothing in it is saved.
             preview: {
               model: session.store,
@@ -229,6 +250,7 @@ export function createControllers({
     unsubscribeReferenceEye();
     scale.dispose();
     phase.dispose();
+    originalLayout.dispose();
     drawing.dispose();
     plan.dispose();
   };
@@ -240,6 +262,7 @@ export function createControllers({
       edit,
       scale,
       phase,
+      originalLayout,
       layers,
       derived,
       assistant,

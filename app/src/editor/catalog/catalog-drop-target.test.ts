@@ -11,7 +11,8 @@ const page = createFeaturePage();
 const newObjectStatus = vi.fn(() => 'existing' as const);
 const ready = {
   controllers: {
-    phase: { newObjectStatus },
+    // EZD-3038b: a placed item's status comes from the Original layout step, no longer the phase View.
+    originalLayout: { newObjectStatus },
     plan: { handle: { screenToModel: (p: unknown) => p, getPixelsPerInch: () => 3 } },
   },
   onMessage: () => {},
@@ -39,7 +40,7 @@ const ctx = (o: {
 };
 
 describe('EZD-1602 where cards drop', () => {
-  it('on the Plan tab floor view, for a member who may edit; the new status is the toggle', () => {
+  it('on the Plan tab floor view, for a member who may edit; the new status is the Original layout step\'s', () => {
     const t = catalogDropTarget(ctx({}));
     expect(t).not.toBeNull();
     expect(t!.newStatus()).toBe('existing');

@@ -198,6 +198,7 @@ describe('EZD-1912 createControllers (AC-EZD-1912-1)', () => {
         'edit',
         'floors',
         'layers',
+        'originalLayout',
         'phase',
         'plan',
         'routed',

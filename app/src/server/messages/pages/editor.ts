@@ -85,6 +85,7 @@ export const EDITOR = [
   'office.lock.someone',
   'office.lock.tools_',
   'office.new_project.continue_review',
+  'office.original_layout.', // EZD-3038b
   ...BELL,
   'office.pdf_scale.',
   'office.phase.',

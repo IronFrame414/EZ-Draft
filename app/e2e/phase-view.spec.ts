@@ -6,13 +6,15 @@
 // drawn as; the Demo layer's eye (model-layer-eye-demo) hides Demo objects.
 // EZD-3037b (AC-EZD-3037b-1, AC-EZD-3037b-2): no view switch changes what is drawn and the left panel has no Phase eyes; the
 // status-phase control is the one for what new work is drawn as.
+// EZD-3038b: the Original layout step replaces that control (original-layout.spec.ts); the steps that pressed it are
+// gone from here.
 import {
   CURRENT_SCHEMA_VERSION,
   createWallData,
   type ObjectStatus,
   type Point,
 } from '@ezdraft/geometry';
-import type { Locator, Page, Request } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import {
   cleanup,
   closeHarness,
@@ -26,7 +28,6 @@ import { seedFixtureS } from '../test-harness/projects-fixture';
 import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
-const VIEWER = ['view_projects'];
 
 async function fixtureS(permissions: string[] = EDITOR) {
   const tenant = await createTenant();
@@ -54,8 +55,6 @@ type Window2 = {
 };
 
 const id = (page: Page, testId: string): Locator => page.getByTestId(testId);
-const viewButton = (page: Page, v: 'existing' | 'proposed') =>
-  id(page, 'status-phase').locator(`button[data-value="${v}"]`);
 const canvasRegion = (page: Page) => page.locator('[data-shell-region="canvas"]');
 const saved = (page: Page) =>
   expect(id(page, 'save-state')).toHaveText('Saved just now', { timeout: 15_000 });
@@ -123,14 +122,6 @@ async function seedWalls(page: Page, walls: Array<{ y: number; status: ObjectSta
 // The point inside a seeded wall's body.
 const body = (y: number): Point => ({ x: 72, y: y - 2.25 });
 
-function phaseRequests(page: Page): Request[] {
-  const seen: Request[] = [];
-  page.on('request', (r) => {
-    if (r.url().includes('/phase-default')) seen.push(r);
-  });
-  return seen;
-}
-
 test.describe('EZD-214 status and phase switch', () => {
   test.afterAll(async () => {
     try {
@@ -140,7 +131,7 @@ test.describe('EZD-214 status and phase switch', () => {
     }
   });
 
-  test('EZD-214 B1 (EZD-3037a) every phase draws in either View; the Demo layer hides Demo; the View is kept', async ({
+  test('EZD-214 B1 (EZD-3037a) every phase draws together; the Demo layer hides Demo; kept after a reload', async ({
     page,
     signInAs,
   }) => {
@@ -148,11 +139,8 @@ test.describe('EZD-214 status and phase switch', () => {
     await signInAs(user.email);
     await openReady(page, ids.P1);
 
-    // 09m row 7: a new project opens in Existing (what new work is drawn as).
-    await expect(id(page, 'status-phase')).toHaveAttribute('aria-label', 'What new work is drawn as');
-    await expect(viewButton(page, 'existing')).toHaveAttribute('aria-pressed', 'true');
-    await expect(viewButton(page, 'proposed')).toHaveAttribute('aria-pressed', 'false');
-    await expect(viewButton(page, 'proposed')).toHaveText('New');
+    // EZD-3038b: no View or new-work control in the status bar.
+    await expect(id(page, 'status-phase')).toHaveCount(0);
 
     const [a, b, c] = await seedWalls(page, [
       { y: 0, status: 'existing' },
@@ -161,19 +149,6 @@ test.describe('EZD-214 status and phase switch', () => {
     ]);
     // AC-EZD-3037a-1: all three drawn at once.
     await expect.poll(() => wallAt(page, body(0))).toBe(a);
-    expect(await wallAt(page, body(48))).toBe(b);
-    expect(await wallAt(page, body(96))).toBe(c);
-
-    const answer = page.waitForResponse(
-      (r) => r.url().includes('/phase-default') && r.request().method() === 'PUT',
-    );
-    await viewButton(page, 'proposed').click();
-    const res = await answer;
-    expect(res.status()).toBe(200);
-    expect(res.request().postData()).toBe('{"phase":"proposed"}');
-    await expect(viewButton(page, 'proposed')).toHaveAttribute('aria-pressed', 'true');
-    // The View changes nothing drawn.
-    expect(await wallAt(page, body(0))).toBe(a);
     expect(await wallAt(page, body(48))).toBe(b);
     expect(await wallAt(page, body(96))).toBe(c);
 
@@ -186,51 +161,17 @@ test.describe('EZD-214 status and phase switch', () => {
     await demoEye(page).click();
     await expect.poll(() => wallAt(page, body(96))).toBe(c);
 
-    // AC-1: a wall drawn in Proposed is New.
-    await page.keyboard.press('w');
-    await clickAt(page, 0, 144);
-    await clickAt(page, 96, 144);
-    await page.keyboard.press('Escape');
-    await page.keyboard.press('Escape');
-    await expect
-      .poll(async () => (await objects(page)).filter((o) => o.type === 'wall').length)
-      .toBe(4);
-    const drawn = (await objects(page)).find(
-      (o) => o.type === 'wall' && ![a, b, c].includes(o.id),
-    )!;
-    expect((drawn.data as { status: string }).status).toBe('new');
+    // AC-EZD-3037a-2: after a reload all three phases are still drawn with the Demo layer on; AC-EZD-3037b-1: the
+    // left panel has no Phase eyes (the Demo layer's eye is the only one for a phase).
     await saved(page);
-
-    // The View is kept on the project (phase_default) and survives a reload; AC-EZD-3037a-2: a project that stored
-    // 'proposed' opens with all three phases drawn.
     await page.reload();
     await openReady(page, ids.P1);
-    await expect(viewButton(page, 'proposed')).toHaveAttribute('aria-pressed', 'true');
     await expect(demoEye(page)).toHaveAttribute('data-on', 'true');
     await expect.poll(() => wallAt(page, body(48))).toBe(b);
     expect(await wallAt(page, body(0))).toBe(a);
     expect(await wallAt(page, body(96))).toBe(c);
-    expect(await statusOf(page, drawn.id)).toBe('new');
-
-    // AC-EZD-3037b-1: the left panel has no Phase eyes (the Demo layer's eye is the only one for a phase), and the
-    // new-work control set back to Existing makes the next wall drawn Existing.
     for (const s of ['existing', 'new', 'demo']) await expect(id(page, `layer-eye-${s}`)).toHaveCount(0);
     await expect(demoEye(page)).toHaveCount(1);
-    await viewButton(page, 'existing').click();
-    await expect(viewButton(page, 'existing')).toHaveAttribute('aria-pressed', 'true');
-    await page.keyboard.press('w');
-    await clickAt(page, 0, -48);
-    await clickAt(page, 96, -48);
-    await page.keyboard.press('Escape');
-    await page.keyboard.press('Escape');
-    await expect
-      .poll(async () => (await objects(page)).filter((o) => o.type === 'wall').length)
-      .toBe(5);
-    const next = (await objects(page)).find(
-      (o) => o.type === 'wall' && ![a, b, c, drawn.id].includes(o.id),
-    )!;
-    expect((next.data as { status: string }).status).toBe('existing');
-    await saved(page);
   });
 
   test('EZD-214 B2 Status set in the inspector is saved and survives a reload', async ({
@@ -254,28 +195,7 @@ test.describe('EZD-214 status and phase switch', () => {
     await page.reload();
     await openReady(page, ids.P1);
     expect(await statusOf(page, a)).toBe('demo');
-    // EZD-3037a: Demo is shown in Existing and in Proposed.
+    // EZD-3037a: Demo is drawn.
     await expect.poll(() => wallAt(page, body(0))).toBe(a);
-    await viewButton(page, 'proposed').click();
-    expect(await wallAt(page, body(0))).toBe(a);
-  });
-
-  test('EZD-214 B3 a view-only user switches the display and nothing is saved', async ({
-    page,
-    signInAs,
-  }) => {
-    const { ids, user } = await fixtureS(VIEWER);
-    await signInAs(user.email);
-    await openReady(page, ids.P1);
-    const requests = phaseRequests(page);
-    await expect(viewButton(page, 'existing')).toHaveAttribute('aria-pressed', 'true');
-    await viewButton(page, 'proposed').click();
-    await expect(viewButton(page, 'proposed')).toHaveAttribute('aria-pressed', 'true');
-    expect(requests).toHaveLength(0);
-
-    await page.reload();
-    await openReady(page, ids.P1);
-    await expect(viewButton(page, 'existing')).toHaveAttribute('aria-pressed', 'true');
-    expect(requests).toHaveLength(0);
   });
 });

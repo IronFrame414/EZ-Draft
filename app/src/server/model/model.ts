@@ -34,6 +34,7 @@ import { projectEdition } from '../../lib/code-edition/edition-rules';
 import { loadTenantDefaults, projectCopyOf } from '../defaults/defaults';
 import { planScaleFromSettings, type PlanScale } from '../../lib/plan/plan-scale';
 import { phaseViewOf, type PhaseView } from '../../lib/plan/phase-view';
+import { originalLayoutOf } from '../../lib/plan/original-layout';
 import type { Database, Json } from '../db/database.types';
 import { ipadDrawingOf } from '../../lib/profile/profile';
 import { can, type PermissionContext } from '../permissions';
@@ -499,7 +500,7 @@ export async function loadModel(
       client
         .from('project')
         .select(
-          'id, name, tenant_id, settings, phase_default, code_edition, permit_application_date, created_at, customer!project_customer_fk(name)',
+          'id, name, tenant_id, settings, phase_default, original_version_id, original_reopened, code_edition, permit_application_date, created_at, customer!project_customer_fk(name)',
         )
         .eq('id', projectId)
         .maybeSingle(),
@@ -601,6 +602,11 @@ export async function loadModel(
       clientName: project.data.customer?.name ?? null,
       planScale: planScaleFromSettings(project.data.settings),
       phaseDefault: phaseViewOf(project.data.phase_default),
+      // EZD-3038b (AC-EZD-3038b-2): the Original layout step's state, so it survives a reload.
+      originalLayout: originalLayoutOf({
+        versionId: project.data.original_version_id,
+        reopened: project.data.original_reopened,
+      }),
       // Absent before any send (the header reads "Working copy").
       ...(lastSent.data?.version_no == null ? {} : { versionNo: lastSent.data.version_no }),
       // EZD-717: absent before Rev 0.

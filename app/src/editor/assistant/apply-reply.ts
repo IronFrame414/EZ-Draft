@@ -622,8 +622,9 @@ class Pass {
   private remove(c: Extract<AssistantChange, { op: 'remove' }>) {
     const key = this.lookup(c.ref, c.type, false);
     this.used.add(c.ref);
-    // EZD-3024: a removed wall takes what it hosts, as the Delete key does (Q-0638).
-    this.apply(wallDeleteChanges(this.scratch, this.floor, [key], this.input.newId));
+    // EZD-3024: a removed wall takes what it hosts, as the Delete key does (Q-0638). EZD-3038b: with the original layout
+    // set (status new) an existing wall is marked demo instead, as the Delete key does.
+    this.apply(wallDeleteChanges(this.scratch, this.floor, [key], this.input.newId, this.status));
   }
 }
 
