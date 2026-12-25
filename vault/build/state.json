@@ -1117,7 +1117,8 @@
     "EZD-3104",
     "EZD-3038b",
     "EZD-2222",
-    "EZD-3039"
+    "EZD-3039",
+    "EZD-3105"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7452,6 +7453,14 @@
       "ts": "2026-12-25T19:59:22Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3105",
+      "title": "Demo quantities",
+      "commit": "cd17dd945",
+      "ts": "2026-12-25T21:04:35Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -8660,23 +8669,6 @@
     }
   },
   "running": {
-    "EZD-3105": {
-      "lane": 3,
-      "title": "Demo quantities",
-      "started": "2026-12-25T16:03:45Z",
-      "develop": "acf352a50",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 41366,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 27400,
-          "boot": "2026-12-24T09:33:47Z"
-        }
-      ]
-    },
     "EZD-3135b": {
       "lane": 4,
       "title": "Surface approval: client page list with Approve, and the approved state in the office",
@@ -8707,6 +8699,19 @@
         },
         {
           "pgid": 93352,
+          "boot": "2026-12-24T09:33:47Z"
+        }
+      ]
+    },
+    "EZD-3040a": {
+      "lane": 2,
+      "title": "Devices draw on the Plan under the Electrical and Lighting layers",
+      "started": "2026-12-25T19:59:32Z",
+      "develop": "5362916ba",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 78442,
           "boot": "2026-12-24T09:33:47Z"
         }
       ]
