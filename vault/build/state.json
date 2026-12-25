@@ -7612,7 +7612,7 @@
     "EZD-3113": 1,
     "EZD-3130": 1,
     "EZD-3070": 1,
-    "EZD-3133": 1,
+    "EZD-3133": 2,
     "EZD-2220": 1
   },
   "retry_log": {
@@ -8597,9 +8597,9 @@
       "model": "claude-opus-5-5"
     },
     "EZD-3133": {
-      "ts": "2026-12-24T07:29:50Z",
-      "reason": "check still red after 2 fix rounds",
-      "try": 1,
+      "ts": "2026-12-25T09:43:00Z",
+      "reason": "check red after a review fix",
+      "try": 2,
       "model": "claude-opus-5-5"
     },
     "EZD-2220": {
@@ -8624,26 +8624,9 @@
         {
           "pgid": 43104,
           "boot": "2026-12-24T09:33:47Z"
-        }
-      ]
-    },
-    "EZD-3133": {
-      "lane": 4,
-      "title": "3D shows selections at true scale from the shared materials data",
-      "started": "2026-12-25T06:09:02Z",
-      "develop": "6302fcb8a",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 56993,
-          "boot": "2026-12-24T09:33:47Z"
         },
         {
-          "pgid": 38425,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 39619,
+          "pgid": 19518,
           "boot": "2026-12-24T09:33:47Z"
         }
       ]
@@ -8661,6 +8644,19 @@
         },
         {
           "pgid": 44681,
+          "boot": "2026-12-24T09:33:47Z"
+        }
+      ]
+    },
+    "EZD-3104": {
+      "lane": 3,
+      "title": "Counts: cabinets with location, devices and connections, plumbing fixtures",
+      "started": "2026-12-25T08:09:58Z",
+      "develop": "f2c339efd",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 28571,
           "boot": "2026-12-24T09:33:47Z"
         }
       ]
