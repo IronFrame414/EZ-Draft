@@ -206,20 +206,22 @@ describe('EZD-212b move outcomes', () => {
     expect(s.data.geometry.hostWallId).toBe(uid(2));
     s = at(200, 80);
     near(s.data.geometry.center, p(144, 80));
+    // EZD-3070 (AC-EZD-3070-1, -3): a hosted door no longer re-hosts; near the N wall it stops with its edge at its
+    // own wall's inside end (120 - 18), and off every wall it slides to the pointer's foot on its wall.
     s = at(100, 120);
-    near(s.data.geometry.center, p(100, 120));
-    expect(s.data.geometry.hostWallId).toBe(uid(3));
+    near(s.data.geometry.center, p(144, 102));
+    expect(s.data.geometry.hostWallId).toBe(uid(2));
     s = at(60, 90);
-    near(s.data.geometry.center, p(100, 120));
-    expect(s.data.geometry.hostWallId).toBe(uid(3));
+    near(s.data.geometry.center, p(144, 90));
+    expect(s.data.geometry.hostWallId).toBe(uid(2));
 
     const out = dragOutcome(drag, { objects, at: p(60, 90) });
     expect(out.ok).toBe(true);
     if (out.ok) {
       expect(out.changed).toHaveLength(1);
       const moved = out.changed[0] as OpeningObject;
-      near(moved.data.geometry.center, p(100, 120));
-      expect(moved.data.geometry.hostWallId).toBe(uid(3));
+      near(moved.data.geometry.center, p(144, 90));
+      expect(moved.data.geometry.hostWallId).toBe(uid(2));
     }
 
     expect(startMoveDrag(objects, [uid(2)], p(144, 60)).slide).toBeNull();

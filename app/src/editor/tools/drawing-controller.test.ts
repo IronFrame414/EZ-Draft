@@ -687,15 +687,18 @@ describe('EZD-212b Move tool and drags in the drawing controller', () => {
     a.controller.startDrag([uid(50)], pt(144, 80));
     dragEv(a, 'move', 144, 100);
     dragEv(a, 'move', 200, 100);
+    // EZD-3070 (AC-EZD-3070-1): off every wall it slides along its host to the snapped pointer's foot.
+    const off = a.controller.getFrame()!.to!;
     dragEv(a, 'up', 200, 100);
-    near(door(a).data.geometry.center, pt(144, 100));
+    near(door(a).data.geometry.center, pt(144, off.y));
     expect(door(a).data.geometry.hostWallId).toBe(uid(2));
 
-    a.controller.startDrag([uid(50)], pt(144, 100));
+    a.controller.startDrag([uid(50)], pt(144, off.y));
     dragEv(a, 'move', 100, 118);
     dragEv(a, 'up', 100, 118);
-    near(door(a).data.geometry.center, pt(100, 120));
-    expect(door(a).data.geometry.hostWallId).toBe(uid(3));
+    // EZD-3070: near the N wall it no longer re-hosts; it stops with its edge at its own wall's inside end.
+    near(door(a).data.geometry.center, pt(144, 102));
+    expect(door(a).data.geometry.hostWallId).toBe(uid(2));
     expect(pastLen(a)).toBe(3);
   });
 

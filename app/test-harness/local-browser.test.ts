@@ -23,12 +23,36 @@ describe('EZD-2067 openLocalBrowser', () => {
     expect(CLOSE_GRACE_MS).toBeLessThan(HOOK_LIMIT_MS);
   });
 
+  // EZD-2221 (AC-EZD-2221-1): with the real 3 s grace time, L2 and L5 failed on the Mac at load average above 100
+  // (EZD-3038a, EZD-3113; reproduced at 69 to 74): the browser's own close took over 3 s (3077 to 3223 ms), the
+  // grace time ended first and close() answered 'stopped'. That answer was right for a close slower than the grace
+  // time; the tests were racing the machine's speed. So L2 and L5 hold the grace time on a test clock whose timer
+  // is never fired: the real browser and its real close decide the answer. The 3 s bound itself is proven by L1,
+  // L3, L4 and G1 to G4 on the real clock.
+  const heldClock = () => {
+    const asked: number[] = [];
+    const cleared: unknown[] = [];
+    const clock: GraceClock = {
+      now: () => performance.now(),
+      setTimer: (_fn, ms) => {
+        asked.push(ms);
+        return asked.length;
+      },
+      clearTimer: (timer) => cleared.push(timer),
+    };
+    return { clock, asked, cleared };
+  };
+
   test('L2 a browser that closes by itself is closed, and its process is gone', async () => {
-    const local = await openLocalBrowser();
+    const held = heldClock();
+    const local = await openLocalBrowser({ clock: held.clock });
     const tab = await local.browser.newPage();
     await tab.setContent('<p id="p">ok</p>');
     expect(await tab.locator('#p').textContent()).toBe('ok');
     expect(await local.close()).toBe('closed');
+    // The grace time was the real 3 s one, and it was ended once the browser had closed.
+    expect(held.asked).toEqual([CLOSE_GRACE_MS]);
+    expect(held.cleared).toEqual([1]);
     await local.exited;
     expect(gone(local.pid)).toBe(true);
   });
@@ -61,10 +85,23 @@ describe('EZD-2067 openLocalBrowser', () => {
   });
 
   test('L5 close can be called twice and gives the same answer', async () => {
-    const local = await openLocalBrowser();
+    const held = heldClock();
+    let asked = 0;
+    const local = await openLocalBrowser({
+      clock: held.clock,
+      // The real close, counted.
+      politeClose: (server) => {
+        asked += 1;
+        return server.close();
+      },
+    });
     const [a, b] = await Promise.all([local.close(), local.close()]);
     expect(a).toBe('closed');
     expect(b).toBe('closed');
+    expect(asked).toBe(1);
+    expect(held.asked).toEqual([CLOSE_GRACE_MS]);
+    await local.exited;
+    expect(gone(local.pid)).toBe(true);
   });
 });
 

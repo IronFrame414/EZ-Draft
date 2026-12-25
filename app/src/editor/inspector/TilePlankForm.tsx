@@ -6,6 +6,9 @@
 // and Grout color, each with its own label; a refusal shows beside its field and nothing is sent (tile-plank-form.ts).
 // The photo goes up as a product image's does; nothing here decodes or compresses an image. Loaded with the
 // inspector's lazy chunk, never in the editor's first load.
+// EZD-3130: a Product link field with a Read button (LinkReadField.tsx) closes the form: a finished read fills the
+// name, the image and the real size where the page gave them, and Save sends the read's id so the server keeps a
+// copy of that image; the link is kept on the selection. Nothing is saved before Save.
 import { useEffect, useId, useState, type ReactElement } from 'react';
 import { useT } from '../../lib/messages';
 import { TEXTURE_ACCEPT } from '../../lib/catalog/catalog';
@@ -23,6 +26,8 @@ import {
   type TilePlankFormField,
   type TilePlankFormValues,
 } from './tile-plank-form';
+import type { LinkReader } from './link-read-client';
+import { LinkReadFieldView, useLinkRead, type LinkReadStatus } from './LinkReadField';
 import styles from './MaterialSection.module.css';
 
 export type TilePlankFormViewProps = {
@@ -37,6 +42,10 @@ export type TilePlankFormViewProps = {
   onPhoto?: (file: File | null) => void;
   onSubmit?: () => void;
   onCancel?: () => void;
+  /** EZD-3130: the Product link's Read button state; it shows only when `canRead`. */
+  linkStatus?: LinkReadStatus;
+  canRead?: boolean;
+  onRead?: () => void;
 };
 
 const TEXT_FIELDS = ['name', 'width', 'length'] as const;
@@ -67,6 +76,9 @@ export function TilePlankFormView({
   onPhoto,
   onSubmit,
   onCancel,
+  linkStatus = { kind: 'idle' },
+  canRead = false,
+  onRead,
 }: TilePlankFormViewProps): ReactElement {
   const t = useT();
   const fieldId = (f: TilePlankFormField) => `${idBase}-${f}`;
@@ -86,7 +98,7 @@ export function TilePlankFormView({
         {t(errors[f])}
       </span>
     );
-  const label = (f: keyof TilePlankFormValues) => (
+  const label = (f: Exclude<keyof TilePlankFormValues, 'link'>) => (
     <label htmlFor={fieldId(f)} className={styles.label}>
       {t(`office.inspector.selections.tile_plank.field.${FIELD_KEY[f]}` as MessageKey)}
     </label>
@@ -196,6 +208,19 @@ export function TilePlankFormView({
         />
         {errorOf('groutColor')}
       </span>
+      <LinkReadFieldView
+        id={fieldId('link')}
+        label={t('office.inspector.selections.link_read.field')}
+        value={values.link ?? ''}
+        testIdBase="tile-plank-form"
+        disabled={busy}
+        status={linkStatus}
+        canRead={canRead}
+        describe={describe('link')}
+        error={errorOf('link')}
+        onChange={(v) => onChange?.('link', v)}
+        onRead={() => onRead?.()}
+      />
       <span className={styles.controls}>
         <button
           type="submit"
@@ -227,10 +252,15 @@ export function TilePlankFormView({
 export type TilePlankFormProps = {
   mode: 'new' | 'edit';
   initial: TilePlankFormValues;
-  /** Sends the checked record and photo (null keeps the stored one); answers the refusal, or null when it saved. */
-  onSave: (input: SelectionInput, file: File | null) => Promise<MessageKey | null>;
+  /**
+   * Sends the checked record and photo (null keeps the stored one, or EZD-3130 the read's image when `readId` names a
+   * read that found one); answers the refusal, or null when it saved.
+   */
+  onSave: (input: SelectionInput, file: File | null, readId: string | null) => Promise<MessageKey | null>;
   onCancel: () => void;
   loadPhoto?: () => Promise<string | null>;
+  /** EZD-3130: reads the Product link's page; absent, the field has no Read button. */
+  readLink?: LinkReader;
 };
 
 async function headOf(file: File): Promise<Uint8Array> {
@@ -244,6 +274,7 @@ export function TilePlankForm({
   onSave,
   onCancel,
   loadPhoto,
+  readLink,
 }: TilePlankFormProps): ReactElement {
   const idBase = useId();
   const [values, setValues] = useState<TilePlankFormValues>(initial);
@@ -252,6 +283,17 @@ export function TilePlankForm({
   const [failure, setFailure] = useState<MessageKey | null>(null);
   const [busy, setBusy] = useState(false);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const read = useLinkRead(readLink, (fill) => {
+    setValues((prev) => ({
+      ...prev,
+      ...(fill.name === undefined ? {} : { name: fill.name }),
+      ...(fill.width === undefined ? {} : { width: fill.width }),
+      // The page's height is the tile's long side (vault/build/assumptions/EZD-3130.md).
+      ...(fill.height === undefined ? {} : { length: fill.height }),
+    }));
+    setErrors((prev) => ({ ...prev, name: undefined, width: undefined, length: undefined, photo: undefined }));
+  });
+  const readImage = read.result?.imageUrl ?? null;
   const [load] = useState(() => (mode === 'edit' ? loadPhoto : undefined));
   useEffect(() => {
     if (load === undefined) return;
@@ -270,7 +312,10 @@ export function TilePlankForm({
       errors={errors}
       failure={failure}
       busy={busy}
-      photoUrl={file === null ? photoUrl : null}
+      photoUrl={file === null ? (readImage ?? photoUrl) : null}
+      linkStatus={read.status}
+      canRead={readLink !== undefined}
+      onRead={() => read.run(values.link ?? '')}
       idBase={idBase}
       onChange={(f, v) => {
         setValues((prev) => ({ ...prev, [f]: v }));
@@ -288,14 +333,15 @@ export function TilePlankForm({
         void (file === null ? Promise.resolve(null) : headOf(file)).then(async (head) => {
           const chosen: ChosenPhoto | null =
             file === null || head === null ? null : { size: file.size, head };
-          const found = tilePlankFormErrors(values, chosen, mode);
+          // EZD-3130: a read's image stands in for the photo a new selection needs.
+          const found = tilePlankFormErrors(values, chosen, readImage !== null ? 'edit' : mode);
           setErrors(found);
           const input = tilePlankInputOf(values);
           if (input === null || Object.keys(found).length > 0) {
             setBusy(false);
             return;
           }
-          const refused = await onSave(input, file);
+          const refused = await onSave(input, file, file === null && readImage !== null ? (read.result?.readId ?? null) : null);
           setBusy(false);
           setFailure(refused);
         });

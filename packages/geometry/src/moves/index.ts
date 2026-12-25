@@ -5,3 +5,5 @@ export * from './resize-wall';
 export * from './resize-opening';
 export * from './chips';
 export * from './device-chips';
+// EZD-3070: Plan drags along the host.
+export * from './host-drag';

@@ -13,7 +13,7 @@ import { cabinetRunRowPlaces, cabinetRunViewsByLevel } from '../cabinets/run-vie
 import { countertopScheduleRows } from '../countertops/schedule';
 import { deviceMountHeight, devicePlanPoint } from '../electrical/device-place';
 import { pointInRing } from '../rooms/area';
-import type { DeviceKind, ModelObject, Point } from '../schema';
+import type { CabinetHost, DeviceKind, ModelObject, Point, UtilityKind } from '../schema';
 import type {
   FireplaceConstruction,
   FixtureKind,
@@ -25,6 +25,7 @@ import type {
 import { ceilingHeightAt, ceilingSurface } from '../scene3d/ceiling-mesh';
 import { COMPARISON_TOLERANCE_IN } from '../tolerance';
 import { dist } from '../vec';
+import { wallInsideNormal } from '../walls/frame';
 import { DEFAULT_WALL_HEIGHT_IN, wallFaceLines } from '../walls/wall';
 import { backsplashFaces } from './backsplash';
 export { BACKSPLASH_SET_HEIGHT_IN } from './backsplash';
@@ -62,6 +63,8 @@ export const TAKEOFF_COUNT_ITEMS = [
   // EZD-2033: the phase 57 objects (stairs, skylights, garage doors, valves and the rest), one count line per kind.
   'code_object',
   'device',
+  // EZD-3104: the supply, drain, gas and electric points (utility points, by kind), hand-drawn or made by an appliance.
+  'connection',
   'wire',
 ] as const;
 export type TakeoffCountItem = (typeof TAKEOFF_COUNT_ITEMS)[number];
@@ -77,16 +80,59 @@ export const TAKEOFF_COUNT_TRADE: Readonly<Record<TakeoffCountItem, TakeoffCount
   fixture: 'fixtures',
   code_object: 'fixtures',
   device: 'electrical',
+  connection: 'fixtures',
   wire: 'electrical',
 };
+
+// EZD-3104 (2.5D build spec "Takeoff > Finish and fixture quantities": "Devices and connections: count by type,
+// including those created by appliances"; vault/build/assumptions/EZD-3104.md): one connection line per utility point
+// kind, in this order; the water, drain and gas points are the plumber's (Fixtures), the electric point the
+// electrician's.
+export const TAKEOFF_CONNECTION_KINDS = [
+  'water',
+  'drain',
+  'gas',
+  'electric',
+] as const satisfies readonly UtilityKind[];
+export const TAKEOFF_CONNECTION_TRADE: Readonly<Record<UtilityKind, TakeoffCountTrade>> = {
+  water: 'fixtures',
+  drain: 'fixtures',
+  gas: 'fixtures',
+  electric: 'electrical',
+};
+
+// EZD-3104 (2.5D build spec "Cabinets: count by code, with where each sits"): where a cabinet line's members sit. A wall
+// is named by the side of the room it stands on (model +x east, +y north: the compass point opposite its face's inside
+// normal); an island or peninsula run by its kind; any other run (a free run with no wall) as a run.
+export const TAKEOFF_CABINET_WHERE = [
+  'north',
+  'south',
+  'east',
+  'west',
+  'island',
+  'peninsula',
+  'run',
+] as const;
+export type TakeoffCabinetWhere = (typeof TAKEOFF_CABINET_WHERE)[number];
+
+/**
+ * A cabinet line's key: its code, then `|`, then where it sits and the host's id (`B18|north:<wall id>`,
+ * `B24|island:<run id>`), so the same code on two hosts gives two lines and a stored line keeps its place. A key with
+ * no `|` (a takeoff stored before EZD-3104) is the code alone.
+ */
+export const takeoffCabinetKey = (
+  code: string,
+  where: TakeoffCabinetWhere,
+  hostId: string,
+): string => `${code}|${where}:${hostId.toLowerCase()}`;
 
 export type TakeoffCountLine = {
   roomId: string | null;
   roomName: string | null;
   trade: TakeoffCountTrade;
   item: TakeoffCountItem;
-  // What the line counts: the piece label, the cabinet code (as first met in run order), the fixture or device kind,
-  // or the circuit id.
+  // What the line counts: the piece label, the cabinet code (as first met in run order) and its host
+  // (takeoffCabinetKey), the fixture or device kind, the utility point kind, or the circuit id.
   key: string;
   unit: 'SF' | 'LF' | 'EA';
   // The measured quantity before waste or slack: SF and LF up to 0.1, counts whole.
@@ -147,6 +193,14 @@ export const TAKEOFF_DEVICE_KINDS = [
   // EZD-673 (Q-0791, Q-0912; AC-EZD-673-4): the EV charger (EZD-671) and the disconnect (EZD-668).
   'ev_charger',
   'disconnect',
+  // EZD-3104 (AC-EZD-3104-2, -3): the EZD-3009 types, among them the dedicated receptacle and ice maker box an appliance
+  // creates (EZD-3034).
+  'receptacle_gfci',
+  'receptacle_dedicated',
+  'receptacle_floor',
+  'wall_sconce',
+  'pendant',
+  'ice_maker_box',
 ] as const satisfies readonly DeviceKind[];
 
 // EZD-2033 (Q-0912, Q-0789; AC-EZD-2033-1; vault/build/assumptions/EZD-2033.md): the phase 57 object types and kinds
@@ -411,11 +465,12 @@ export function countTakeoff(
   });
   const countOne = (
     room: Room | null,
-    item: 'cabinet' | 'fixture' | 'code_object' | 'device',
+    item: 'cabinet' | 'fixture' | 'code_object' | 'device' | 'connection',
     k: string,
     groupKey: string,
     order: number,
     id: string,
+    trade: TakeoffCountTrade = TAKEOFF_COUNT_TRADE[item],
   ) => {
     const ak = `${room?.id ?? ''}|${item}|${groupKey}`;
     let acc = accs.get(ak);
@@ -427,7 +482,7 @@ export function countTakeoff(
         order,
         line: {
           ...lineRoom(room),
-          trade: TAKEOFF_COUNT_TRADE[item],
+          trade,
           item,
           key: k,
           unit: 'EA',
@@ -495,7 +550,31 @@ export function countTakeoff(
   // Cabinets: New boxes and fillers by code (EZD-409's grouping: trimmed, case ignored), in the room holding the
   // middle of the member's footprint (its depth off the run line, to the side that is inside a room). EZD-3012b: each
   // member stands at its x in the run view (cabinetRunRowPlaces), so a hosted cabinet beside a gap counts in the room
-  // it truly stands in.
+  // it truly stands in. EZD-3104: and by where it sits (takeoffCabinetKey): its own host (EZD-3006), else its run's
+  // wall, else its run; a code on two walls, or on a wall and the island, gives a line for each.
+  const compass = (n: Point): TakeoffCabinetWhere =>
+    Math.abs(n.y) >= Math.abs(n.x) ? (n.y < 0 ? 'north' : 'south') : n.x < 0 ? 'east' : 'west';
+  const onWall = (wallId: string, side: 'left' | 'right' | undefined) => {
+    const w = byId.get(key(wallId));
+    const n = w?.type === 'wall' ? wallInsideNormal(w, side) : null;
+    return n === null ? null : { where: compass(n), id: wallId };
+  };
+  const onRun = (r: ModelObject | undefined) => {
+    if (r?.type !== 'cabinet_run') return null;
+    const kind = cabinetRunKind(r);
+    return { where: kind === 'island' || kind === 'peninsula' ? kind : ('run' as const), id: r.id };
+  };
+  const cabinetWhere = (
+    host: CabinetHost | undefined,
+    run: Extract<ModelObject, { type: 'cabinet_run' }>,
+  ): { where: TakeoffCabinetWhere; id: string } =>
+    (host?.kind === 'wall' ? onWall(host.wallId, host.side) : null) ??
+    (host?.kind === 'run' ? onRun(byId.get(key(host.runId))) : null) ??
+    (run.data.geometry.hostWallId === null
+      ? null
+      : onWall(run.data.geometry.hostWallId, undefined)) ??
+    onRun(run)!;
+  const hostOrder = new Map<string, number>();
   const viewsOn = cabinetRunViewsByLevel(objects);
   for (const run of objects) {
     if (run.type !== 'cabinet_run') continue;
@@ -511,12 +590,14 @@ export function countTakeoff(
         const right = { x: mid.x + (axis.y * depth) / 2, y: mid.y - (axis.x * depth) / 2 };
         const code = m.data.attributes.code.trim();
         const lvl = run.data.level;
+        const at = cabinetWhere(m.data.geometry?.host, run);
+        if (!hostOrder.has(key(at.id))) hostOrder.set(key(at.id), hostOrder.size);
         countOne(
           roomAt(left, lvl) ?? roomAt(right, lvl),
           'cabinet',
-          code,
-          code.toUpperCase(),
-          0,
+          takeoffCabinetKey(code, at.where, at.id),
+          takeoffCabinetKey(code.toUpperCase(), at.where, at.id),
+          hostOrder.get(key(at.id))!,
           m.id,
         );
       }
@@ -673,7 +754,7 @@ export function countTakeoff(
     });
   });
 
-  // Fixtures by kind and devices by device type, New only, in the room holding the fixture's centre or the device.
+  // Fixtures by kind and devices by device type (EZD-3097: every one not Demo, or New only in the `new` scope), in the room holding the fixture's centre or the device.
   for (const o of objects) {
     if (o.type === 'fixture' && counted(o)) {
       const kind = o.data.attributes.kind;
@@ -687,6 +768,18 @@ export function countTakeoff(
       // EZD-3013: in the room holding its plan place (devicePlanPoint); a device with none is in no room.
       const p = devicePlanPoint(o, objects);
       countOne(p === null ? null : deviceRoom(o, p), 'device', kind, kind, at, o.id);
+    } else if (o.type === 'utility_point' && counted(o)) {
+      // EZD-3104: by kind, made by hand or by an appliance (sourceCabinetId) alike, in the room holding its point.
+      const kind = o.data.attributes.kind;
+      countOne(
+        roomAt(o.data.geometry.point, o.data.level),
+        'connection',
+        kind,
+        kind,
+        TAKEOFF_CONNECTION_KINDS.indexOf(kind),
+        o.id,
+        TAKEOFF_CONNECTION_TRADE[kind],
+      );
     }
   }
 
@@ -906,9 +999,12 @@ export function countTakeoff(
   });
 
   // Rooms in model order, then "Not in a room"; in each, the formulas table's order; in each item, label order
-  // (countertops), EZD-409's code order (cabinets), the kind lists' order, or panel then space (wire).
+  // (countertops), EZD-409's code order (cabinets; EZD-3104: by host as first met in run order, then code), the kind
+  // lists' order, or panel then space (wire).
+  const codeOf = (k: string) => k.slice(0, k.lastIndexOf('|'));
   const codeOrder = (p: string, q: string) =>
-    p.toUpperCase().localeCompare(q.toUpperCase(), 'en', { numeric: true }) || p.localeCompare(q);
+    codeOf(p).toUpperCase().localeCompare(codeOf(q).toUpperCase(), 'en', { numeric: true }) ||
+    p.localeCompare(q);
   const all = [...accs.values()];
   const out: TakeoffCountLine[] = [];
   for (const r of [...rooms, null]) {
@@ -918,7 +1014,8 @@ export function countTakeoff(
         .sort(
           (x, y) =>
             TAKEOFF_COUNT_ITEMS.indexOf(x.item) - TAKEOFF_COUNT_ITEMS.indexOf(y.item) ||
-            (x.item === 'cabinet' ? codeOrder(x.key, y.key) : x.order - y.order),
+            x.order - y.order ||
+            (x.item === 'cabinet' ? codeOrder(x.key, y.key) : 0),
         )
         .map((a) => a.line),
     );

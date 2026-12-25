@@ -34,7 +34,7 @@ async function openReady(page: Page, projectId: string) {
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready', { timeout: 30_000 });
 }
 
-// A closed 144 x 120 Kitchen with its four walls, New unless `status` says otherwise, in one edit.
+// A closed 144 x 120 Kitchen with its four walls, New unless `status` says otherwise, in one edit, saved.
 async function seedRoom(page: Page, status: 'new' | 'existing' = 'new'): Promise<string> {
   const level = await page.evaluate(() => {
     const floor = (window as unknown as Win).__ezdraftEditor.objects().find((o) => o.type === 'floor');
@@ -68,6 +68,26 @@ async function seedRoom(page: Page, status: 'new' | 'existing' = 'new'): Promise
     },
   };
   await page.evaluate((c) => (window as unknown as Win).__ezdraftEditor.edit(c), [...walls, room]);
+  // EZD-2220 (AC-EZD-2220-1 the cause, AC-EZD-2220-2 wait on the real condition, AC-EZD-2220-3 every test here that
+  // seeds a room): the seed's walls go in without a number; the autosave sends them 2,000 ms after the edit and its answer
+  // puts the server's wall numbers into the open model (model-store applySavedNumbers). Return only once that answer
+  // is in, so a test that reads, compares or selects the model starts from the settled one, not a model that changes
+  // under it partway through.
+  const wallIds = walls.map((w) => w.id.toLowerCase());
+  await expect
+    .poll(
+      () =>
+        page.evaluate((want) => {
+          const objects = (window as unknown as Win).__ezdraftEditor.objects();
+          return want.every((w) => {
+            const o = objects.find((x) => x.id.toLowerCase() === w);
+            const attrs = o?.data.attributes as { number?: unknown } | undefined;
+            return typeof attrs?.number === 'number';
+          });
+        }, wallIds),
+      { timeout: 30_000 },
+    )
+    .toBe(true);
   return roomId;
 }
 
@@ -137,6 +157,9 @@ test.describe('EZD-1613 Takeoff screen', () => {
 
   // EZD-3097 (AC-EZD-3097-4; audit decision 7: "new work only" stays as a view option): an all-Existing Kitchen has
   // lines in all work (where the screen starts) and none in new work only; the choice never changes the model.
+  // EZD-2220 (AC-EZD-2220-4: every assertion kept, no time limit raised, no retry; AC-EZD-2220-5: this file passed 20
+  // runs in a row with the browser CPU slowed 6x, times in the EZD-2220 commit): `before` is read after seedRoom has
+  // waited for the seed's save answer, so the only thing compared is what the scope switch could change.
   test('AC-EZD-3097-4: All work | New work only switches the table and back, and leaves the model alone', async ({
     page,
     signInAs,

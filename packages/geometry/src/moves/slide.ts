@@ -9,6 +9,7 @@ import type { ModelObject, Point } from '../schema';
 import { COMPARISON_TOLERANCE_IN } from '../tolerance';
 import { wallLength, type WallLine, type WallObject } from '../walls/wall';
 import { clamp } from '../vec';
+import { offsetOfPoint, pointAtOffset, wallInsideRange } from '../walls/frame';
 
 const tol = COMPARISON_TOLERANCE_IN;
 
@@ -74,6 +75,30 @@ export function placeOnWall(
   return r.ok ? r.center : null;
 }
 
+// EZD-3070 (AC-EZD-3070-1, -3; moves/host-drag.ts): the host-locked slide.
+/**
+ * A hosted opening (or blocking, through asOpening) dragged toward `target`: the target's foot on `host`, its centre
+ * kept so both edges stay inside the wall's inside length, then placed by placeOnWall (between the host's corners and
+ * clear of the other openings on it). Null when that place is refused (it overlaps another opening), so the caller
+ * keeps the last spot.
+ */
+export function slideOpeningOnHost(
+  opening: OpeningObject,
+  host: WallObject,
+  objects: readonly ModelObject[],
+  target: Point,
+): Point | null {
+  if (!Number.isFinite(target.x) || !Number.isFinite(target.y)) return null;
+  const walls = objects.filter(
+    (x): x is WallObject => isWall(x) && lower(x.data.level) === lower(host.data.level),
+  );
+  const [lo, hi] = wallInsideRange(host, undefined, walls) ?? [0, wallLength(host.data.geometry)];
+  const half = opening.data.attributes.width / 2;
+  const s = offsetOfPoint(host, target);
+  const mid = hi - lo < 2 * half ? (lo + hi) / 2 : clamp(s, lo + half, hi - half);
+  return placeOnWall(opening, host, objects, pointAtOffset(host, mid));
+}
+
 export function slideOpening(input: {
   opening: OpeningObject;
   objects: readonly ModelObject[];
@@ -96,12 +121,12 @@ export function slideOpening(input: {
   );
   const hostId = o.data.geometry.hostWallId;
   const host = hostId === null ? undefined : levelWalls.find((w) => lower(w.id) === lower(hostId));
-  // (a) On its host, within the capture.
-  if (host !== undefined && pointSegmentDistance(target, host.data.geometry) <= captureIn)
-    return placeOnWall(o, host, objects, target) ?? copy(centre);
-  // (b) Near another wall of its level: nearest first, ties to the lower id.
+  // (a) EZD-3070 (ticket spec_ref "every Plan drag of a hosted item change only its offset along the host";
+  // AC-EZD-3070-1): a hosted opening slides along its host's inside length to the target's foot, however far the
+  // target is, and never re-hosts (Q-0630 row 11's hold and re-host are replaced).
+  if (host !== undefined) return slideOpeningOnHost(o, host, objects, target) ?? copy(centre);
+  // (b) A flagged opening near a wall of its level: nearest first, ties to the lower id.
   const near = levelWalls
-    .filter((w) => w !== host)
     .map((w) => ({ w, dist: pointSegmentDistance(target, w.data.geometry) }))
     .filter((x) => x.dist <= captureIn)
     .sort((a, b) => {
@@ -114,7 +139,6 @@ export function slideOpening(input: {
     const c = placeOnWall(o, w, objects, target);
     if (c !== null) return c;
   }
-  // (c) Off every wall: a hosted opening keeps its last spot; one with no host follows the cursor.
-  if (host !== undefined) return copy(centre);
+  // (c) Off every wall: a flagged opening follows the cursor.
   return copy(target);
 }

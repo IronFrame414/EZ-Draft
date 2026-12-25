@@ -134,4 +134,37 @@ describe('EZD-3127 product-image route', () => {
     expect((await post({ selection: RECORD, selectionId: 'nope' })).status).toBe(404);
     expect(save).not.toHaveBeenCalled();
   });
+
+  it("EZD-3130 AC-EZD-3130-1 a readId with no file is passed on; a malformed one or a read that is not the caller's is 404", async () => {
+    const R = '55555555-5555-4555-8555-555555555555';
+    const send = (readId: string) => {
+      const form = new FormData();
+      form.set('selection', JSON.stringify(RECORD));
+      form.set('readId', readId);
+      return POST(
+        new Request(`http://localhost/api/projects/${P}/material-selections/product-image`, {
+          method: 'POST',
+          body: form,
+        }),
+        {
+          params: Promise.resolve({ id: P }),
+        },
+      );
+    };
+    guard.mockResolvedValue(permitted());
+    save.mockResolvedValueOnce({ ok: true, tenantId: T, value: STORED as never });
+    expect((await send(R)).status).toBe(201);
+    expect(save.mock.calls[0]![1]).toMatchObject({
+      projectId: P,
+      selectionId: null,
+      bytes: null,
+      readId: R,
+    });
+    save.mockResolvedValueOnce({ ok: false, code: 'read_not_found' });
+    const gone = await send(R);
+    expect(gone.status).toBe(404);
+    expect((await gone.json()).error.code).toBe('read_not_found');
+    expect((await send('nope')).status).toBe(404);
+    expect(save).toHaveBeenCalledTimes(2);
+  });
 });

@@ -20,3 +20,30 @@ export function devicesOn(objects: Objects, level: string): DeviceObject[] {
   }
   return out;
 }
+
+// EZD-3070 (AC-EZD-3070-1, -2): the cabinet run members and runs of a level, which Plan drags move along their host
+// (moves/host-drag.ts dragCabinet). The runs are read so each member's row, and so its zone, is known.
+const CABINET_TYPES: ReadonlySet<string> = new Set([
+  'cabinet_run',
+  'cabinet_box',
+  'cabinet_filler',
+  'cabinet_panel',
+  'cabinet_corner',
+  'cabinet_shelf',
+]);
+export function cabinetsOn(objects: Objects, level: string): ModelObject[] {
+  const lvl = level.toLowerCase();
+  const out: ModelObject[] = [];
+  for (const [id, v] of objects) {
+    if (!CABINET_TYPES.has(v.type)) continue;
+    if (typeof v.data.level !== 'string' || v.data.level.toLowerCase() !== lvl) continue;
+    const r = parseStoredObject({
+      id,
+      type: v.type,
+      schema_version: v.schemaVersion,
+      data: v.data,
+    });
+    if (r.ok) out.push(r.object);
+  }
+  return out;
+}

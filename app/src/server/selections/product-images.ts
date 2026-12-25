@@ -13,6 +13,8 @@
 //   its record keeps width, length, pattern, grout width and grout color as the caller sent them.
 // - EZD-3129: a stone or slab selection's slab image is uploaded the same way; its record keeps the real width and
 //   height and the vein direction as the caller sent them.
+// - EZD-3130: instead of a photo, `readId` names the caller's own supplier link read (link-read.ts); its found image is
+//   copied the same way (the same checks and compressed copy), only when the form is saved. A photo sent too wins.
 // - The image is answered only as a short signed link (SELECTION_IMAGE_LINK_SECONDS), never its bytes or a lasting URL.
 import { randomUUID } from 'node:crypto';
 import { TEXTURE_MAX_BYTES, textureTypeOf } from '../../lib/catalog/catalog';
@@ -25,6 +27,7 @@ import {
   type DbClient,
 } from '../storage/objects';
 import { projectImageFolder } from './company-selections';
+import { readImageBytes } from './link-read';
 import {
   createSelection,
   getSelection,
@@ -35,7 +38,12 @@ import {
 
 export const SELECTION_IMAGE_LINK_SECONDS = 300;
 
-export type ProductImageRefusal = SelectionRefusal | 'file_required' | 'file_type' | 'file_too_large';
+export type ProductImageRefusal =
+  | SelectionRefusal
+  | 'file_required'
+  | 'file_type'
+  | 'file_too_large'
+  | 'read_not_found';
 export type ProductImageResult =
   | { ok: true; tenantId: string; value: MaterialSelection }
   | { ok: false; code: ProductImageRefusal };
@@ -58,11 +66,21 @@ export async function saveProductImage(
     selectionId: string | null;
     selection: SelectionInput;
     bytes: Uint8Array | null;
+    /** EZD-3130: the caller's own link read whose image is kept when no photo is sent. */
+    readId?: string | null;
   },
 ): Promise<ProductImageResult> {
-  const { projectId, selectionId, selection, bytes } = input;
+  const { projectId, selectionId, selection } = input;
+  let { bytes } = input;
   if (selection.kind !== 'product_image' && selection.kind !== 'tile_plank' && selection.kind !== 'stone_slab')
     return { ok: false, code: 'invalid_input' };
+  if (bytes === null && input.readId != null) {
+    const found = await readImageBytes(client, projectId, input.readId);
+    if (!found.ok) {
+      // A read with no image is as no photo: a new selection still needs one, a change keeps the stored image.
+      if (found.code === 'read_not_found') return { ok: false, code: 'read_not_found' };
+    } else bytes = found.bytes;
+  }
   if (bytes !== null) {
     const refused = photoRefusal(bytes);
     if (refused !== null) return { ok: false, code: refused };

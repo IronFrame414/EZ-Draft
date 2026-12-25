@@ -11,7 +11,7 @@ import { deepFreeze, ID, LEVEL_1, partition, roomWalls } from '../walls/test-uti
 import { slideOpening } from './slide';
 import { flaggedObj, openingObj } from './test-utils/fixtures';
 
-const { W1, W2, D1 } = ID;
+const { W1, D1 } = ID;
 const P = (x: number, y: number): Point => ({ x, y });
 
 const room = () => roomWalls(144, 120);
@@ -37,7 +37,8 @@ describe('EZD-212a slideOpening', () => {
     const door = doorOnW1(54);
     const objs: ModelObject[] = deepFreeze([...room(), door]);
     expectPoint(slide(door, objs, P(60, 10)), 60, 0, 'at the capture');
-    expectPoint(slide(door, objs, P(60, 10.5)), 54, 0, 'past the capture');
+    // EZD-3070 (AC-EZD-3070-1): past the capture, near no other wall, it still slides along its host.
+    expectPoint(slide(door, objs, P(60, 10.5)), 60, 0, 'past the capture');
     expectPoint(slide(door, objs, P(150, -3)), 126, 0, 'host first');
 
     const teeDoor = doorOnW1(100);
@@ -45,12 +46,14 @@ describe('EZD-212a slideOpening', () => {
     expectPoint(slide(teeDoor, tee, P(50, 2)), 39.75, 0, 'west bay');
   });
 
-  it('EZD-212a slideOpening re-hosts near another wall', () => {
+  // EZD-3070 (ticket spec_ref "every Plan drag of a hosted item change only its offset along the host"): near
+  // another wall a hosted door no longer re-hosts; it stops with its edge at its own wall's inside end (144 - 18).
+  it('EZD-3070 a hosted door near another wall stays on its own wall', () => {
     const door = doorOnW1(54);
     const walls = room();
     const objs: ModelObject[] = deepFreeze([...walls, door]);
     const c = slide(door, objs, P(140, 50));
-    expectPoint(c, 144, 50, 'on W2');
+    expectPoint(c, 126, 0, 'on W1');
 
     const moved: OpeningObject = {
       ...door,
@@ -62,8 +65,7 @@ describe('EZD-212a slideOpening', () => {
       previousWalls: walls,
       openings: [moved],
     });
-    expect(updates).toHaveLength(1);
-    expect(updates[0]!.data.geometry.hostWallId).toBe(W2);
+    expect(updates.every((u) => u.data.geometry.hostWallId === W1)).toBe(true);
   });
 
   it('EZD-212a a flagged door follows the cursor until on a wall', () => {

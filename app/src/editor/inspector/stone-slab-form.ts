@@ -4,6 +4,8 @@
 // holding a slab. The slab photo is uploaded as a product image's is (product-image-form.ts photoError, the same
 // route). Real width and real height take the feet-and-inches forms of packages/geometry/src/length.ts and must be
 // above zero. An offset may be negative (a leading minus) or 0. Zod-free: the inspector's lazy chunk stays light.
+// EZD-3130: an optional supplier link (values.link, absent until typed or stored), checked as the product image's link
+// (link-read-fill.ts savedLinkError) and kept on the record only when not empty, so a slab saved without one is unchanged.
 import { formatLength, parseLength } from '@ezdraft/geometry';
 import {
   SELECTION_NAME_MAX,
@@ -13,6 +15,7 @@ import {
   type VeinDirection,
 } from '../../lib/selections/kinds';
 import type { MessageKey } from '../../server/messages/catalog';
+import { savedLinkError } from './link-read-fill';
 import { photoError, realSizeOf, type ChosenPhoto } from './product-image-form';
 
 export type StoneSlabFormValues = {
@@ -20,6 +23,7 @@ export type StoneSlabFormValues = {
   width: string;
   height: string;
   vein: VeinDirection;
+  link?: string;
 };
 
 export type StoneSlabFormField = keyof StoneSlabFormValues | 'photo';
@@ -38,6 +42,7 @@ export function stoneSlabFormOf(selection: MaterialSelection): StoneSlabFormValu
     width: formatLength(d.width, 16),
     height: formatLength(d.height, 16),
     vein: d.vein,
+    ...(d.link == null ? {} : { link: d.link }),
   };
 }
 
@@ -56,6 +61,8 @@ export function stoneSlabFormErrors(
     if ('error' in r) errors[f] = r.error;
   }
   if (!VEIN_DIRECTIONS.includes(values.vein)) errors.vein = `${KEY}.vein`;
+  const link = savedLinkError(values.link ?? '');
+  if (link !== null) errors.link = link;
   const p = photoError(photo, mode);
   if (p !== null) errors.photo = p;
   return errors;
@@ -66,13 +73,21 @@ export function stoneSlabInputOf(values: StoneSlabFormValues): SelectionInput | 
   const width = realSizeOf(values.width);
   const height = realSizeOf(values.height);
   const name = values.name.trim();
+  const link = (values.link ?? '').trim();
+  if (savedLinkError(link) !== null) return null;
   if ('error' in width || 'error' in height) return null;
   if (name === '' || name.length > SELECTION_NAME_MAX) return null;
   if (!VEIN_DIRECTIONS.includes(values.vein)) return null;
   return {
     kind: 'stone_slab',
     name,
-    data: { imagePath: null, width: width.inches, height: height.inches, vein: values.vein },
+    data: {
+      imagePath: null,
+      width: width.inches,
+      height: height.inches,
+      vein: values.vein,
+      ...(link === '' ? {} : { link }),
+    },
   };
 }
 

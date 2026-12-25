@@ -212,6 +212,7 @@ describe('EZD-3128 the form and the Material section', () => {
       'Pattern',
       'Grout width',
       'Grout color',
+      'Product link (optional)',
     ]);
     const options = [...html.matchAll(/<option[^>]*>(.*?)<\/option>/g)].map((m) => textOf(m[1]!));
     expect(options).toEqual(['Stack', 'Offset', 'Herringbone', 'Diagonal']);

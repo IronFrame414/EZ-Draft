@@ -6,9 +6,11 @@
 // EZD-3127 (AC-EZD-3127-1, -2, -4): a product image made from an uploaded photo through the form, with its real size
 // in feet and inches, fills the slot; a refused size and a refused file show their messages; the editor's first load
 // carries no image encoder and no product image form code.
+// EZD-3130 (AC-EZD-3130-1, -2): Read on a product link fills the form from a seeded recorded read; see its describe.
 import { CURRENT_SCHEMA_VERSION, createWallData, newRoomAttributes, type Point } from '@ezdraft/geometry';
 import type { Page } from '@playwright/test';
 import {
+  adminDb,
   cleanup,
   closeHarness,
   createMember,
@@ -374,5 +376,205 @@ test.describe('EZD-3129 slab offsets', () => {
       floor: { selectionId: slab, placement: { x: 10, y: 0 } },
       ceiling: { selectionId: alabaster },
     });
+  });
+});
+
+// EZD-3130 (AC-EZD-3130-1, -2; vault/build/assumptions/EZD-3130.md): Read on a product link. A recorded read is seeded
+// in the database for the member (its job done, its catalog_read row with the recording's name and size, its image
+// in the company's read folder), and only the read's start is answered in the browser with that job's id, so no
+// job runs, and no supplier site or model is reached. The job, the read's answer and the save go through the real
+// routes. Expected values come from the product page recording (server/ai/test-harness/recordings/product-page.ts):
+// "Pull-down kitchen faucet, 1 handle", 2.25 in. wide, 17.5 in. high (2 1/4" and 1' 5 1/2").
+test.describe('EZD-3130 selections from a supplier link', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test.afterAll(async () => {
+    try {
+      await cleanup();
+    } finally {
+      await closeHarness();
+    }
+  });
+
+  const PAGE = 'https://shop.example.com/kitchen/faucets/pull-down-kitchen-faucet-7594-mb';
+
+  async function seedRead(
+    tenant: string,
+    projectId: string,
+    userId: string,
+    fields: Record<string, unknown> | null,
+  ): Promise<string> {
+    const sql = harnessSql();
+    const [job] = await sql<{ id: string }[]>`
+      insert into public.job (tenant_id, project_id, kind, payload, status, max_attempts, created_by, error)
+      values (${tenant}::uuid, ${projectId}::uuid, 'ai_read', '{}'::jsonb, ${fields === null ? 'failed' : 'done'}, 1,
+        ${userId}::uuid, ${fields === null ? 'page_blocked' : null})
+      returning id`;
+    if (fields === null) return job!.id;
+    const folder = `${tenant}/tenant/catalog/reads/${job!.id}`;
+    for (const name of ['thumb.webp', 'texture.webp']) {
+      const up = await adminDb()
+        .storage.from('media')
+        .upload(`${folder}/${name}`, PNG_64, { contentType: 'image/png', upsert: true });
+      if (up.error) throw up.error;
+    }
+    const [read] = await sql<{ id: string }[]>`
+      insert into public.catalog_read
+        (tenant_id, project_id, created_by, job_id, mode, source_url, fields, thumb_path, texture_path, page_cost)
+      values (${tenant}::uuid, ${projectId}::uuid, ${userId}::uuid, ${job!.id}::uuid, 'link', ${PAGE}, ${sql.json(fields as never)},
+        ${`${folder}/thumb.webp`}, ${`${folder}/texture.webp`}, 289)
+      returning id`;
+    await sql`update public.job set result = ${sql.json({ output: { readId: read!.id, filled: 3, elapsedMs: 900 } })}
+      where id = ${job!.id}::uuid`;
+    return job!.id;
+  }
+
+  async function answerReadStart(page: Page, jobId: string): Promise<string[]> {
+    const sent: string[] = [];
+    await page.route('**/material-selections/read-link', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      sent.push((route.request().postDataJSON() as { url: string }).url);
+      await route.fulfill({ status: 202, contentType: 'application/json', body: JSON.stringify({ jobId }) });
+    });
+    return sent;
+  }
+
+  test('AC-EZD-3130-1: Read fills the name, the image and the size, all editable, and Save stores them with the link', async ({
+    page,
+    signInAs,
+  }) => {
+    const { ids, user } = await fixture(['view_projects', 'edit_model', 'see_company_costs']);
+    const [{ tenant_id: tenant }] = await harnessSql()<{ tenant_id: string }[]>`
+      select tenant_id from public.project where id = ${ids.P1}::uuid`;
+    const jobId = await seedRead(tenant!, ids.P1, user.appUserId, {
+      name: 'Pull-down kitchen faucet, 1 handle',
+      width: 2.25,
+      depth: 9.75,
+      height: 17.5,
+    });
+    const sent = await answerReadStart(page, jobId);
+    const answers: string[] = [];
+    page.on('response', async (r) => {
+      if (r.url().includes('read-link?id=')) answers.push(await r.text());
+    });
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    await seedRoom(page);
+    await saved(page);
+    await selectRoom(page);
+    await openSection(page);
+
+    await slot(page, 'floor').getByTestId('inspector-material-new-product-image').click();
+    const form = id(page, 'product-image-form');
+    await form.getByTestId('product-image-form-link').fill(PAGE);
+    await form.getByTestId('product-image-form-read').click();
+    await expect(form.getByTestId('product-image-form-read-status')).toHaveText(
+      'Filled from the page. Check the values and type what is missing.',
+    );
+    expect(sent).toEqual([PAGE]);
+    await expect(form.getByLabel('Product name')).toHaveValue('Pull-down kitchen faucet, 1 handle');
+    await expect(form.getByLabel('Real width')).toHaveValue('2 1/4"');
+    await expect(form.getByLabel('Real height')).toHaveValue(`1' 5 1/2"`);
+    const img = id(page, 'product-image-form-photo');
+    await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBe(64);
+    // The read's answer carries no price, though the member may See company costs.
+    await expect.poll(() => answers.length).toBe(1);
+    const answer = JSON.parse(answers[0]!) as { read: Record<string, unknown> };
+    expect(Object.keys(answer.read).sort()).toEqual(['height', 'imageUrl', 'name', 'readId', 'sourceUrl', 'width']);
+    expect(Object.values(answer.read)).not.toContain(289);
+    expect(answers[0]).not.toContain('pageCost');
+
+    // Every filled field stays editable.
+    await form.getByLabel('Product name').fill('Matte black faucet');
+    await form.getByTestId('product-image-form-save').click();
+    await expect(slot(page, 'floor').getByTestId('inspector-material-value')).toHaveText(
+      'Matte black faucet · Product image',
+    );
+    const rows = await harnessSql()<{ id: string; data: Record<string, unknown> }[]>`
+      select id, data from public.material_selection where project_id = ${ids.P1}::uuid and kind = 'product_image'`;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.data).toMatchObject({ productName: 'Matte black faucet', width: 2.25, height: 17.5, link: PAGE });
+    expect(Object.keys(rows[0]!.data).sort()).toEqual(['height', 'imagePath', 'link', 'productName', 'width']);
+    expect(String(rows[0]!.data.imagePath).startsWith(`${tenant}/${ids.P1}/selections/${rows[0]!.id}/`)).toBe(true);
+  });
+
+  test('AC-EZD-3130-2: a read with no size leaves width and height empty and Save refused; a failed read leaves every field to type', async ({
+    page,
+    signInAs,
+  }) => {
+    const { ids, user } = await fixture(['view_projects', 'edit_model']);
+    const [{ tenant_id: tenant }] = await harnessSql()<{ tenant_id: string }[]>`
+      select tenant_id from public.project where id = ${ids.P1}::uuid`;
+    const noSize = await seedRead(tenant!, ids.P1, user.appUserId, { name: 'Natural oak plank' });
+    const failed = await seedRead(tenant!, ids.P1, user.appUserId, null);
+    let next = noSize;
+    await page.route('**/material-selections/read-link', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      await route.fulfill({ status: 202, contentType: 'application/json', body: JSON.stringify({ jobId: next }) });
+    });
+    const posts: string[] = [];
+    page.on('request', (r) => {
+      if (r.method() === 'POST' && r.url().includes('material-selections/product-image')) posts.push(r.url());
+    });
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    await seedRoom(page);
+    await saved(page);
+    await selectRoom(page);
+    await openSection(page);
+
+    await slot(page, 'floor').getByTestId('inspector-material-new-tile-plank').click();
+    const form = id(page, 'tile-plank-form');
+    await form.getByTestId('tile-plank-form-link').fill('https://shop.example.com/oak');
+    await form.getByTestId('tile-plank-form-read').click();
+    await expect(form.getByTestId('tile-plank-form-read-status')).toBeVisible();
+    await expect(form.getByLabel('Name')).toHaveValue('Natural oak plank');
+    await expect(form.getByLabel('Tile width')).toHaveValue('');
+    await expect(form.getByLabel('Tile length')).toHaveValue('');
+    const img = id(page, 'tile-plank-form-photo');
+    await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBe(64);
+    await form.getByTestId('tile-plank-form-save').click();
+    await expect(form.getByTestId('tile-plank-form-error-width')).toBeVisible();
+    await expect(form.getByTestId('tile-plank-form-error-length')).toBeVisible();
+    expect(posts).toEqual([]);
+
+    // Typed, the sizes save with the read's image (no photo chosen) and the link.
+    await form.getByLabel('Tile width').fill('7"');
+    await form.getByLabel('Tile length').fill(`4'`);
+    await form.getByTestId('tile-plank-form-save').click();
+    await expect(slot(page, 'floor').getByTestId('inspector-material-value')).toHaveText(
+      'Natural oak plank · Tile or plank',
+    );
+    expect(posts).toHaveLength(1);
+    const rows = await harnessSql()<{ id: string; data: Record<string, unknown> }[]>`
+      select id, data from public.material_selection where project_id = ${ids.P1}::uuid and kind = 'tile_plank'`;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.data).toMatchObject({ width: 7, length: 48, link: 'https://shop.example.com/oak' });
+    expect(String(rows[0]!.data.imagePath).startsWith(`${tenant}/${ids.P1}/selections/${rows[0]!.id}/`)).toBe(true);
+
+    // A read that fails, on a new stone or slab: the message shows and every field can still be typed.
+    next = failed;
+    await slot(page, 'ceiling').getByTestId('inspector-material-new-stone-slab').click();
+    const slab = id(page, 'stone-slab-form');
+    await slab.getByTestId('stone-slab-form-link').fill('https://shop.example.com/calacatta');
+    await slab.getByTestId('stone-slab-form-read').click();
+    await expect(slab.getByTestId('stone-slab-form-read-failure')).toHaveText(
+      "That page couldn't be read. Enter the details by hand.",
+    );
+    for (const label of ['Name', 'Real width', 'Real height', 'Slab photo', 'Product link (optional)'])
+      await expect(slab.getByLabel(label)).toBeEditable();
+    await expect(slab.getByLabel('Vein direction')).toBeEnabled();
+    await slab.getByLabel('Name').fill('Calacatta slab B');
+    await slab.getByLabel('Real width').fill(`10' 6"`);
+    await slab.getByLabel('Real height').fill(`5' 3"`);
+    await slab.getByLabel('Slab photo').setInputFiles({ name: 'slab.png', mimeType: 'image/png', buffer: PNG_64 });
+    await slab.getByTestId('stone-slab-form-save').click();
+    await expect(slot(page, 'ceiling').getByTestId('inspector-material-value')).toHaveText(
+      'Calacatta slab B · Stone or slab',
+    );
+    const slabs = await harnessSql()<{ data: Record<string, unknown> }[]>`
+      select data from public.material_selection where project_id = ${ids.P1}::uuid and name = 'Calacatta slab B'`;
+    expect(slabs).toHaveLength(1);
+    expect(slabs[0]!.data).toMatchObject({ width: 126, height: 63, link: 'https://shop.example.com/calacatta' });
   });
 });

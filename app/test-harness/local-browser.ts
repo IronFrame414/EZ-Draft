@@ -24,6 +24,10 @@ export interface LocalBrowserOptions {
   graceMs?: number;
   // The polite close; tests replace it with one that never finishes.
   politeClose?: (server: BrowserServer) => Promise<void>;
+  // EZD-2221: the clock the grace time runs on (performance.now and real timers by default). Tests that prove a
+  // real browser's own close answers 'closed' pass a clock whose timer they never fire, so the answer comes from the
+  // browser closing, not from a race with the grace time on a busy machine.
+  clock?: GraceClock;
 }
 
 // EZD-2073: the grace wait, measured on the clock the callers and tests read (performance.now). A Node timer runs
@@ -90,7 +94,7 @@ export async function openLocalBrowser(options: LocalBrowserOptions = {}): Promi
   let result: Promise<CloseResult> | undefined;
   const close = (): Promise<CloseResult> => {
     result ??= (async (): Promise<CloseResult> => {
-      const grace = waitGrace(graceMs);
+      const grace = waitGrace(graceMs, options.clock);
       const polite = politeClose(server).then(
         () => 'closed' as const,
         () => 'late' as const,

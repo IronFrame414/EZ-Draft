@@ -20,6 +20,8 @@
 // form (StoneSlabForm.tsx) sends the slab photo with its real size and vein direction through the same upload route.
 // An object slot holding a slab also shows Offset X and Offset Y, the slab image's corner from the surface's origin
 // (materials/slab-placement.ts in the geometry package); each typed change is one undo step (placementChange).
+// EZD-3130: each of those three forms has a Read button on its product link (LinkReadField.tsx, link-read-client.ts);
+// a read's image is sent as the read's id on Save, and the server keeps its own copy of it.
 // Loaded with the inspector's lazy chunk (lazy/inspector-panel), never in the editor's first load.
 import { useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { LengthInput, type LengthOutcome } from '../../components/panel/LengthInput';
@@ -55,6 +57,7 @@ import {
   stoneSlabFormOf,
 } from './stone-slab-form';
 import { StoneSlabForm } from './StoneSlabForm';
+import { createLinkReader, type LinkReader } from './link-read-client';
 import styles from './MaterialSection.module.css';
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
@@ -105,6 +108,7 @@ export type MaterialSectionViewProps = {
     mode: 'new' | 'edit',
     input: SelectionInput,
     file: File | null,
+    readId: string | null,
   ) => Promise<MessageKey | null>;
   /** EZD-3128: the slot whose tile or plank form is open, new or editing its selection. */
   tileForm?: { key: string; mode: 'new' | 'edit' } | null;
@@ -114,6 +118,7 @@ export type MaterialSectionViewProps = {
     mode: 'new' | 'edit',
     input: SelectionInput,
     file: File | null,
+    readId: string | null,
   ) => Promise<MessageKey | null>;
   /** EZD-3129: the slot whose stone or slab form is open, new or editing its selection. */
   slabForm?: { key: string; mode: 'new' | 'edit' } | null;
@@ -123,11 +128,14 @@ export type MaterialSectionViewProps = {
     mode: 'new' | 'edit',
     input: SelectionInput,
     file: File | null,
+    readId: string | null,
   ) => Promise<MessageKey | null>;
   /** EZD-3129: a typed Offset X or Offset Y of a slot holding a slab; answers the refusal, or null when taken. */
   onOffset?: (slot: ObjectSlot, axis: 'x' | 'y', text: string) => LengthOutcome;
   /** Reads a selection's stored photo as a short signed link. */
   loadPhoto?: (selectionId: string) => Promise<string | null>;
+  /** EZD-3130: reads a form's product link; absent, the link fields have no Read button. */
+  readLink?: LinkReader;
 };
 
 /** The section's markup for a picker state; no store and no fetch, so static markup renders it. */
@@ -157,6 +165,7 @@ export function MaterialSectionView({
   onSaveSlab,
   onOffset,
   loadPhoto,
+  readLink,
 }: MaterialSectionViewProps): ReactElement {
   const t = useT();
   const body = (): ReactElement | null => {
@@ -354,9 +363,10 @@ export function MaterialSectionView({
                       ? productImageFormOf(selection)
                       : EMPTY_PRODUCT_IMAGE_FORM
                   }
-                  onSave={(input, file) =>
-                    onSaveProduct?.(slot, productForm.mode, input, file) ?? Promise.resolve(null)
+                  onSave={(input, file, readId) =>
+                    onSaveProduct?.(slot, productForm.mode, input, file, readId) ?? Promise.resolve(null)
                   }
+                  {...(readLink === undefined ? {} : { readLink })}
                   onCancel={() => onProductForm?.(slot, null)}
                   {...(productForm.mode === 'edit' && selection !== null && loadPhoto !== undefined
                     ? { loadPhoto: () => loadPhoto(selection.id) }
@@ -370,7 +380,10 @@ export function MaterialSectionView({
                   initial={
                     tileForm.mode === 'edit' && selection !== null ? tilePlankFormOf(selection) : EMPTY_TILE_PLANK_FORM
                   }
-                  onSave={(input, file) => onSaveTile?.(slot, tileForm.mode, input, file) ?? Promise.resolve(null)}
+                  onSave={(input, file, readId) =>
+                    onSaveTile?.(slot, tileForm.mode, input, file, readId) ?? Promise.resolve(null)
+                  }
+                  {...(readLink === undefined ? {} : { readLink })}
                   onCancel={() => onTileForm?.(slot, null)}
                   {...(tileForm.mode === 'edit' && selection !== null && loadPhoto !== undefined
                     ? { loadPhoto: () => loadPhoto(selection.id) }
@@ -409,7 +422,10 @@ export function MaterialSectionView({
                   initial={
                     slabForm.mode === 'edit' && selection !== null ? stoneSlabFormOf(selection) : EMPTY_STONE_SLAB_FORM
                   }
-                  onSave={(input, file) => onSaveSlab?.(slot, slabForm.mode, input, file) ?? Promise.resolve(null)}
+                  onSave={(input, file, readId) =>
+                    onSaveSlab?.(slot, slabForm.mode, input, file, readId) ?? Promise.resolve(null)
+                  }
+                  {...(readLink === undefined ? {} : { readLink })}
                   onCancel={() => onSlabForm?.(slot, null)}
                   {...(slabForm.mode === 'edit' && selection !== null && loadPhoto !== undefined
                     ? { loadPhoto: () => loadPhoto(selection.id) }
@@ -453,6 +469,8 @@ export type MaterialSectionProps = {
   projectId: string;
   /** Tests pass a stub; the page uses the browser's fetch. */
   fetcher?: Fetch;
+  /** EZD-3130: tests pass a stub; the page reads through the read-link route and the project channel. */
+  linkReader?: LinkReader;
 };
 
 const browserFetch: Fetch = (input, init) => fetch(input, init);
@@ -465,8 +483,13 @@ export function MaterialSection({
   canEdit,
   projectId,
   fetcher = browserFetch,
+  linkReader,
 }: MaterialSectionProps): ReactElement | null {
   const picker = useMemo(() => createSelectionPicker(fetcher, projectId), [fetcher, projectId]);
+  const readLink = useMemo(
+    () => linkReader ?? createLinkReader(projectId, { fetchImpl: fetcher }),
+    [linkReader, projectId, fetcher],
+  );
   const state = useSyncExternalStore(picker.subscribe, picker.get, picker.get);
   const [error, setError] = useState<{ key: string; message: MessageKey } | null>(null);
   const [notice, setNotice] = useState<{ key: string; message: MessageKey } | null>(null);
@@ -532,12 +555,13 @@ export function MaterialSection({
     mode: 'new' | 'edit',
     input: SelectionInput,
     file: File | null,
+    readId: string | null = null,
   ): Promise<MessageKey | null> => {
     setError(null);
     setNotice(null);
     const editing = mode === 'edit' ? selectionOf(state, slot.selectionId) : null;
     if (mode === 'edit' && editing === null) return 'office.inspector.selections.product_image.save_failed';
-    const r = await picker.saveProductImage(input, file, editing?.id ?? null);
+    const r = await picker.saveProductImage(input, file, editing?.id ?? null, readId);
     if (!r.ok) return saveFailureOf(r);
     if (mode === 'new') write(slot, r.selection.id);
     setProductForm(null);
@@ -548,12 +572,13 @@ export function MaterialSection({
     mode: 'new' | 'edit',
     input: SelectionInput,
     file: File | null,
+    readId: string | null = null,
   ): Promise<MessageKey | null> => {
     setError(null);
     setNotice(null);
     const editing = mode === 'edit' ? selectionOf(state, slot.selectionId) : null;
     if (mode === 'edit' && editing === null) return 'office.inspector.selections.tile_plank.save_failed';
-    const r = await picker.saveProductImage(input, file, editing?.id ?? null);
+    const r = await picker.saveProductImage(input, file, editing?.id ?? null, readId);
     if (!r.ok) return tileSaveFailureOf(r);
     if (mode === 'new') write(slot, r.selection.id);
     setTileForm(null);
@@ -564,12 +589,13 @@ export function MaterialSection({
     mode: 'new' | 'edit',
     input: SelectionInput,
     file: File | null,
+    readId: string | null = null,
   ): Promise<MessageKey | null> => {
     setError(null);
     setNotice(null);
     const editing = mode === 'edit' ? selectionOf(state, slot.selectionId) : null;
     if (mode === 'edit' && editing === null) return 'office.inspector.selections.stone_slab.save_failed';
-    const r = await picker.saveProductImage(input, file, editing?.id ?? null);
+    const r = await picker.saveProductImage(input, file, editing?.id ?? null, readId);
     if (!r.ok) return slabSaveFailureOf(r);
     if (mode === 'new') write(slot, r.selection.id);
     setSlabForm(null);
@@ -632,6 +658,7 @@ export function MaterialSection({
       onSaveSlab={onSaveSlab}
       onOffset={onOffset}
       loadPhoto={picker.imageLink}
+      readLink={readLink}
     />
   );
 }

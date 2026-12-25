@@ -46,7 +46,7 @@ const pkg = ['-r', '--if-present', '--filter', '!./spikes/**', 'run'];
 //   perf/__tests__/pan.test.mjs       timing-sensitive on CI (EZD-398, retired 2026-11-14)
 //   perf/__tests__/profiles.test.mjs  timing-sensitive on CI (EZD-399, retired 2026-11-14)
 const LIVE_SCRIPT_DIRS = ['release', 'backup', 'conventions', 'db', 'e2e', 'test-harness', 'fixtures', 'email', 'errors',
-  'auth', 'ai', 'hosting', 'perf', 'loop', 'launchd'];
+  'auth', 'ai', 'hosting', 'perf', 'loop', 'launchd', 'local-gate'];
 const SKIP_SCRIPT_TESTS = new Set(['perf/__tests__/pan.test.mjs', 'perf/__tests__/profiles.test.mjs']);
 function liveScriptTests() {
   const out = [];

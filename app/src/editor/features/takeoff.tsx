@@ -11,6 +11,11 @@
 // - The parts, the takeoff worker and their messages load when the tab first opens (11 rule 7; CLAUDE.md rule 11),
 //   through the screen's loader.
 // - No "Push to EZ Binder estimate" (Q-0919).
+// - EZD-3113 (2.5D build spec "Takeoff": "computed from the model on every change"): the page's live takeoff
+//   (lazy/takeoff-screen/live-takeoff.ts) keeps the screen's lines current whether the tab is open or not. Its code
+//   and the takeoff worker load on the first model change after the editor is ready (or when the tab opens), never
+//   with the editor's first load (CLAUDE.md rule 11).
+import { useEffect } from 'react';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { lazyPart } from '../shared/lazy-part';
 import type { EditorFeature, EditorFeatureContext } from './types';
@@ -20,6 +25,43 @@ const LazyTakeoff = lazyPart(
   lazyModule(() => import('../../lazy/takeoff-screen/load').then((m) => m.loadTakeoffScreen())),
   'TakeoffPart',
 );
+
+// EZD-3113: the page's live takeoff, its own chunk.
+const liveTakeoff = lazyModule(() => import('../../lazy/takeoff-screen/live-takeoff'));
+
+/** EZD-3113: starts the page's live takeoff on the first model change of the open session; stops it with the session. */
+function useLiveTakeoff(ctx: EditorFeatureContext): void {
+  const { ready, page } = ctx;
+  // The page makes a new `ready` each render; the session changes only when the editor opens again.
+  const session = ready?.session;
+  useEffect(() => {
+    if (!ready || !session || !page) return;
+    const { store } = session;
+    const first = store.getState().objects;
+    let live = true;
+    let off: (() => void) | null = null;
+    const offStore = store.subscribe(() => {
+      if (off !== null || store.getState().objects === first) return;
+      off = () => {};
+      void liveTakeoff.load().then(
+        (m) => {
+          if (live) off = m.startPageTakeoff(page, ready);
+        },
+        () => {
+          off = null;
+        },
+      );
+    });
+    return () => {
+      live = false;
+      offStore();
+      off?.();
+      // Opening the tab may have started it before any change.
+      liveTakeoff.peek()?.stopPageTakeoff(page, { session });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `ready` is new each render; its session is the key
+  }, [session, page]);
+}
 
 // The left panel's tab, as the versions feature holds it.
 type HeldTab = { readonly tab: string; readonly setTab: (tab: 'takeoff') => void };
@@ -54,4 +96,5 @@ export const feature: EditorFeature = {
   // Before the code check (CANVAS_END_ORDER.check 500), so the check pill and Help stay over the table.
   canvasItems: [{ order: 450, part: shown('table') }],
   inspectorOver: shown('inspector'),
+  usePage: (ctx) => useLiveTakeoff(ctx),
 };
