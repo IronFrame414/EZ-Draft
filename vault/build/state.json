@@ -1114,7 +1114,8 @@
     "EZD-2220",
     "EZD-3130",
     "EZD-3113",
-    "EZD-3104"
+    "EZD-3104",
+    "EZD-3038b"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7425,6 +7426,14 @@
       "ts": "2026-12-25T10:58:22Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-3038b",
+      "title": "Original layout: the step in the Plan and the status new work takes",
+      "commit": "67e7a44bc",
+      "ts": "2026-12-25T17:33:08Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -8632,8 +8641,48 @@
       "model": "claude-opus-5-5"
     }
   },
-  "running": {},
-  "advisories_checked_at": "2026-12-25T06:08:05Z",
+  "running": {
+    "EZD-2222": {
+      "lane": 1,
+      "title": "Fix: the 3D Walk forward and the door-in-wall click browser tests failed once on GitHub and passed on the rerun",
+      "started": "2026-12-25T16:03:44Z",
+      "develop": "acf352a50",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 41362,
+          "boot": "2026-12-24T09:33:47Z"
+        }
+      ]
+    },
+    "EZD-3105": {
+      "lane": 3,
+      "title": "Demo quantities",
+      "started": "2026-12-25T16:03:45Z",
+      "develop": "acf352a50",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 41366,
+          "boot": "2026-12-24T09:33:47Z"
+        }
+      ]
+    },
+    "EZD-3135b": {
+      "lane": 4,
+      "title": "Surface approval: client page list with Approve, and the approved state in the office",
+      "started": "2026-12-25T17:21:44Z",
+      "develop": "acf352a50",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 74178,
+          "boot": "2026-12-24T09:33:47Z"
+        }
+      ]
+    }
+  },
+  "advisories_checked_at": "2026-12-25T16:03:31Z",
   "hold": {},
   "perf_trend_at": "2026-12-25T06:08:08Z",
   "set_aside_history": [
