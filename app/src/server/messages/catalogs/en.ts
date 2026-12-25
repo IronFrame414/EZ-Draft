@@ -7768,6 +7768,20 @@ export const en = {
   // EZD-3102 (2.5D build spec "Finish and fixture quantities" Backsplash row).
   'office.takeoff.item.backsplash': 'Backsplash',
   'office.takeoff.item.cabinet': 'Cabinet',
+  // EZD-3104 (2.5D build spec "Cabinets: count by code, with where each sits"; "Devices and connections"; wording for
+  // Josh, vault/build/assumptions/EZD-3104.md).
+  'office.takeoff.cabinet_where.north': 'North wall',
+  'office.takeoff.cabinet_where.south': 'South wall',
+  'office.takeoff.cabinet_where.east': 'East wall',
+  'office.takeoff.cabinet_where.west': 'West wall',
+  'office.takeoff.cabinet_where.island': 'Island',
+  'office.takeoff.cabinet_where.peninsula': 'Peninsula',
+  'office.takeoff.cabinet_where.run': 'Free-standing run',
+  'office.takeoff.item.connection': 'Connection',
+  'office.takeoff.connection.water': 'Water supply',
+  'office.takeoff.connection.drain': 'Drain',
+  'office.takeoff.connection.gas': 'Gas',
+  'office.takeoff.connection.electric': 'Electric',
   'office.takeoff.item.fixture': 'Fixture',
   'office.takeoff.item.device': 'Device',
   'office.takeoff.item.wire': 'Wire (est.)',

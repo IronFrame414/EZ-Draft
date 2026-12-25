@@ -121,8 +121,8 @@ describe('EZD-3113 Takeoff view, current on every change', () => {
     expect(qty(html, 'Drywall and paint, net')).toBe('331.7');
     expect(qty(html, 'Countertop length')).toBe('15.5');
     expect(qty(html, 'Base trim')).toBe('25.3');
-    // The existing lines stay (cabinets by code, e.g. "Cabinet · B18").
-    expect(rowsOf(html).has('Cabinet · B18')).toBe(true);
+    // The existing lines stay (cabinets by code and where each sits, EZD-3104: "Cabinet · B18 · North wall").
+    expect(rowsOf(html).has('Cabinet · B18 · North wall')).toBe(true);
     stop();
   });
 

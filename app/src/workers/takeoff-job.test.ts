@@ -3,6 +3,7 @@
 // EZD-1611b: the job now returns the whole takeoff, so the fixture's three New cabinet boxes follow each room's
 // room-finish lines (worked by hand: B36 and SB36 in the kitchen run, V30 in the bath vanity run), and the settings
 // gain the countertop waste and the wire slack (09i "Slack 15%").
+// EZD-3104: a cabinet line's key also names where it sits: the kitchen's north wall (0x13), the bath's east wall (0x16).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -77,12 +78,12 @@ const expected = {
     ...of(0x31),
     ...counter(0x31, 'Kitchen', 6, 12, [0x41, 0x42]),
     splash(0x31, 'Kitchen', 0x13, 6.8, [0x42, 0x41]),
-    box(0x31, 'Kitchen', 'B36', 0x41),
-    box(0x31, 'Kitchen', 'SB36', 0x42),
+    box(0x31, 'Kitchen', `B36|north:${uid(0x13)}`, 0x41),
+    box(0x31, 'Kitchen', `SB36|north:${uid(0x13)}`, 0x42),
     ...of(0x32),
     ...counter(0x32, 'Bath', 2.5, 4.4, [0x44]),
     splash(0x32, 'Bath', 0x16, 3.8, [0x44]),
-    box(0x32, 'Bath', 'V30', 0x44),
+    box(0x32, 'Bath', `V30|east:${uid(0x16)}`, 0x44),
     ...of(0x33),
   ],
 };

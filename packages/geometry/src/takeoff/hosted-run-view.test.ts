@@ -248,7 +248,8 @@ describe('EZD-3012b countertops, takeoff and code checks read the run view', () 
       const lines = (hosted: boolean) =>
         countTakeoff(model(hosted), SETTINGS)
           .filter((l) => l.item === 'cabinet')
-          .map((l) => [l.roomName, l.key, l.qty, l.sourceIds]);
+          // EZD-3104: the key also names the host (takeoffCabinetKey); this test reads the code.
+          .map((l) => [l.roomName, l.key.split('|')[0], l.qty, l.sourceIds]);
       expect(lines(true)).toEqual([
         ['West', 'B18', 1, [id(11)]],
         ['East', 'B18', 1, [id(12)]],

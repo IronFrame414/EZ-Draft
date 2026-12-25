@@ -20,8 +20,41 @@ import type { MessageKey } from '../../server/messages/catalog';
 
 export type T = (key: MessageKey, params?: Readonly<Record<string, string | number>>) => string;
 
-/** "Floor tile", "Fixture · Sink", "Cabinet · B36", "ACT tile · 2x2"; EZD-2033: "Stair", "Tubular skylight". */
+// EZD-3104: where a cabinet line's boxes sit, as the takeoff keys it (`B18|north:<wall id>`, `B24|island:<run id>`;
+// @ezdraft/geometry takeoffCabinetKey). Read here, not imported, so the screen does not load the takeoff.
+const CABINET_WHERE: Readonly<Record<string, MessageKey>> = {
+  north: 'office.takeoff.cabinet_where.north',
+  south: 'office.takeoff.cabinet_where.south',
+  east: 'office.takeoff.cabinet_where.east',
+  west: 'office.takeoff.cabinet_where.west',
+  island: 'office.takeoff.cabinet_where.island',
+  peninsula: 'office.takeoff.cabinet_where.peninsula',
+  run: 'office.takeoff.cabinet_where.run',
+};
+
+/** A cabinet line key's code and where it sits (null for a key stored before EZD-3104, the code alone). */
+export function cabinetKeyParts(key: string): { code: string; where: MessageKey | null } {
+  const bar = key.lastIndexOf('|');
+  if (bar < 0) return { code: key, where: null };
+  const where = key.slice(bar + 1).split(':')[0] ?? '';
+  return { code: key.slice(0, bar), where: CABINET_WHERE[where] ?? null };
+}
+
+// EZD-3104: a connection line's key is its utility point's kind.
+const CONNECTION_KINDS: readonly string[] = ['water', 'drain', 'gas', 'electric'];
+
+/**
+ * "Floor tile", "Fixture · Sink", "Cabinet · B36", "ACT tile · 2x2"; EZD-2033: "Stair", "Tubular skylight"; EZD-3104:
+ * "Cabinet · B18 · North wall", "Connection · Water supply".
+ */
 export function lineLabel(line: TakeoffViewLine, t: T): string {
+  if (line.item === 'cabinet' && line.key !== null && line.key !== '') {
+    const { code, where } = cabinetKeyParts(line.key);
+    const own = `${t(itemKey(line.item))} · ${code}`;
+    return where === null ? own : `${own} · ${t(where)}`;
+  }
+  if (line.item === 'connection' && line.key !== null && CONNECTION_KINDS.includes(line.key))
+    return `${t(itemKey(line.item))} · ${t(`office.takeoff.connection.${line.key}` as MessageKey)}`;
   const k = keyLabel(line);
   const named = k === null ? null : 'key' in k ? t(k.key) : k.text;
   if (named !== null && KEY_ONLY_ITEMS.includes(line.item)) return named;

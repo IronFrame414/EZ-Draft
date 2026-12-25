@@ -263,12 +263,14 @@ describe('EZD-1611b countertop, cabinet, fixture, device and wire takeoff', () =
       countertopWaste: null,
       wireSlack: 15,
     };
+    // EZD-3104: a cabinet line's key names its host: the kitchen's boxes on its north wall (0x13, its room on the south
+    // face), the vanity on the bath's east wall (0x16).
     const box = (room: number, name: string, code: string, id: number): TakeoffCountLine => ({
       roomId: uid(room),
       roomName: name,
       trade: 'cabinets',
       item: 'cabinet',
-      key: code,
+      key: code === 'V30' ? `${code}|east:${uid(0x16)}` : `${code}|north:${uid(0x13)}`,
       unit: 'EA',
       qty: 1,
       waste: null,
