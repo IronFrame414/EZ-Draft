@@ -11,77 +11,14 @@
 // - The line's catalog item (from its source objects) and its cost, for members with See company costs only.
 import type { MessageKey } from '../../server/messages/catalog';
 
-export type TakeoffOrder = { readonly unit: string; readonly value: number | null };
+// EZD-3113: the line shape and its reading, in their own file with no message keys, so the page's live takeoff reads
+// them without this file's words.
+import { lineId, viewLineOf, viewLinesOf, type TakeoffOrder, type TakeoffViewLine } from './takeoff-view-lines';
 
-export type TakeoffViewLine = {
-  /** Room, trade, item and key: the same line in two takeoffs has the same id. */
-  readonly id: string;
-  readonly roomId: string | null;
-  readonly roomName: string | null;
-  readonly trade: string;
-  readonly item: string;
-  readonly key: string | null;
-  readonly unit: string;
-  readonly qty: number;
-  readonly waste: { readonly material: string; readonly pct: number | null } | null;
-  readonly total: number | null;
-  readonly order: TakeoffOrder | null;
-  readonly sourceIds: readonly string[];
-};
+export { lineId, viewLineOf, viewLinesOf, type TakeoffOrder, type TakeoffViewLine };
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
-const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
-const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-
-export const lineId = (l: {
-  roomId: string | null;
-  trade: string;
-  item: string;
-  key: string | null;
-}): string => `${l.roomId ?? '-'}|${l.trade}|${l.item}|${l.key ?? ''}`;
-
-/**
- * A line from the worker (`count`) or from a stored takeoff (`order`); null when it is not a takeoff line. The stored
- * line is the worker's line with `count` named `order` (EZD-1611c storedTakeoffLine).
- */
-export function viewLineOf(raw: unknown): TakeoffViewLine | null {
-  if (!isRecord(raw)) return null;
-  const trade = str(raw.trade);
-  const item = str(raw.item);
-  const qty = num(raw.qty);
-  if (trade === null || item === null || qty === null) return null;
-  const roomId = str(raw.roomId);
-  const key = str(raw.key);
-  const w = raw.waste;
-  const waste =
-    isRecord(w) && typeof w.material === 'string'
-      ? { material: w.material, pct: num(w.pct) }
-      : null;
-  const o = 'order' in raw ? raw.order : raw.count;
-  const order =
-    isRecord(o) && typeof o.unit === 'string' ? { unit: o.unit, value: num(o.value) } : null;
-  const sources = Array.isArray(raw.sourceIds)
-    ? raw.sourceIds.filter((s): s is string => typeof s === 'string')
-    : [];
-  return {
-    id: lineId({ roomId, trade, item, key }),
-    roomId,
-    roomName: str(raw.roomName),
-    trade,
-    item,
-    key,
-    unit: str(raw.unit) ?? '',
-    qty,
-    waste,
-    total: num(raw.total),
-    order,
-    sourceIds: sources,
-  };
-}
-
-export const viewLinesOf = (raw: readonly unknown[]): TakeoffViewLine[] =>
-  raw.map(viewLineOf).filter((l): l is TakeoffViewLine => l !== null);
 
 /** The trades in the table's order (09i formulas table, then 1611b and 1611c). */
 export const TAKEOFF_TRADES = [

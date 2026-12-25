@@ -2,9 +2,8 @@
 // snapshot is stored with every sent version"; S19 States; vault/build/assumptions/EZD-1613.md Settled "Source picker",
 // "Unit cost and Cost columns", "States"): what the Takeoff screen reads.
 // - Working copy: the takeoff worker (workers/takeoff.worker.ts, EZD-1611a) runs on the open model's objects with the
-//   effective Defaults, again after each model or Defaults change (a short wait first, so a drag is one run). Where no
-//   Worker exists (tests), the same function runs in the page. The job module loads when the screen first computes
-//   (its own chunk, named by the screen's code rather than the editor's first load, CLAUDE.md rule 11).
+//   effective Defaults. EZD-3113: on every change with no wait, for the page's life (live-takeoff.ts), so the screen
+//   is current when it opens; it replaces EZD-1613's run while the panel is open, 250 ms after a change.
 // - A sent version: its stored takeoff through /api/projects/[id]/takeoff?version=<id>.
 // - The newest stored takeoff, for "{n} lines differ from {label}".
 // - The sent versions for the source picker (the Versions list, EZD-122); they need a connection.
@@ -15,13 +14,13 @@
 // - EZD-3097: the working copy runs in the screen's scope (all work by default, or new work only), again when it
 //   changes; a sent version's stored takeoff is all work.
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import type { TakeoffScope } from '@ezdraft/geometry/takeoff';
-import { createWorkerPool, type WorkerPool } from '../../editor/workers/worker-pool';
 import type { FeatureReady } from '../../editor/features/types';
-import { sharedCatalogSpecs, tileBoxCoverage } from '../../lib/catalog/catalog-specs';
 import { fetchVersions, type VersionRow } from '../../lib/versions/versions';
 import { viewLinesOf, type TakeoffViewLine } from '../../lib/takeoff/takeoff-lines';
 import type { TakeoffUi, TakeoffUiState } from '../../lib/takeoff/takeoff-ui';
+import { ensureLiveTakeoff } from './live-takeoff';
+
+export { liveTakeoffInput } from './live-takeoff';
 
 export type TakeoffPartProps = {
   readonly ui: TakeoffUi;
@@ -33,103 +32,26 @@ export type TakeoffPartProps = {
   readonly canExport?: boolean;
 };
 
-export const RECOMPUTE_WAIT_MS = 250;
-
+/**
+ * The shared state as a part shows it. EZD-3113 (AC-EZD-3113-3 "no stale number shown first"): a part drawn while a
+ * run is in flight shows no lines until a run ends with an answer (a failed run shows none either), so a view opened after a change never shows the numbers from
+ * before it; once shown, a later change keeps the last answer with "Recomputing…" (EZD-1613 States).
+ */
 export function useTakeoffUi(ui: TakeoffUi): TakeoffUiState {
-  return useSyncExternalStore(ui.subscribe, ui.get, ui.get);
+  const s = useSyncExternalStore(ui.subscribe, ui.get, ui.get);
+  const [current, setCurrent] = useState(() => s.status !== 'computing');
+  if (!current && s.status === 'ready') setCurrent(true);
+  return current || s.status === 'ready' ? s : { ...s, lines: null, computedAt: null };
 }
 
-type TakeoffJob = typeof import('../../workers/takeoff-job');
-
-let pool: WorkerPool | null = null;
-/** Runs the takeoff: in the worker pool, or in the page itself where there is no Worker. */
-function runIn(job: TakeoffJob, input: unknown): Promise<unknown> {
-  if (typeof Worker === 'undefined') return Promise.resolve().then(() => job.runTakeoff(input));
-  pool ??= createWorkerPool({
-    size: 1,
-    create: () =>
-      new Worker(new URL('../../workers/takeoff.worker.ts', import.meta.url), { type: 'module' }),
-  });
-  return pool.run(job.TAKEOFF_JOB, input);
-}
-
-const storedObjects = (ready: FeatureReady) =>
-  [...ready.session.store.getState().objects].map(([id, v]) => ({
-    id,
-    type: v.type,
-    schema_version: v.schemaVersion,
-    data: v.data,
-  }));
-
-/** The takeoff job's input for the working copy: its objects, the effective Defaults and the screen's scope. */
-export function liveTakeoffInput(
-  job: Pick<TakeoffJob, 'takeoffSettingsFrom'>,
-  ready: FeatureReady,
-  scope: TakeoffScope,
-): unknown {
-  const { defaults } = ready.session;
-  return {
-    objects: storedObjects(ready),
-    settings: {
-      ...job.takeoffSettingsFrom((key) => defaults.get()[key]),
-      tileBoxSqFtByItem: tileBoxCoverage(sharedCatalogSpecs.get()),
-    },
-    scope,
-  };
-}
-
-/** The working copy's takeoff in `scope`, kept up to date while `on`. */
-function useLiveTakeoff(
-  ui: TakeoffUi,
-  ready: FeatureReady,
-  on: boolean,
-  scope: TakeoffScope,
-): void {
-  useEffect(() => {
-    if (!on) return;
-    const { store, defaults } = ready.session;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let run = 0;
-    let live = true;
-    const compute = () => {
-      timer = null;
-      const mine = ++run;
-      import('../../workers/takeoff-job')
-        .then((job) => runIn(job, liveTakeoffInput(job, ready, scope)))
-        .then(
-          (out) => {
-            if (!live || mine !== run || ui.get().source.kind !== 'live') return;
-            ui.update({
-              status: 'ready',
-              lines: viewLinesOf(Array.isArray(out) ? out : []),
-              computedAt: new Date().toISOString(),
-            });
-          },
-          () => {
-            if (live && mine === run && ui.get().source.kind === 'live')
-              ui.update({ status: 'failed' });
-          },
-        );
-    };
-    const later = () => {
-      if (timer !== null) clearTimeout(timer);
-      ui.update({ status: 'computing' });
-      timer = setTimeout(compute, RECOMPUTE_WAIT_MS);
-    };
-    ui.update({ status: 'computing' });
-    compute();
-    const offStore = store.subscribe(later);
-    const offDefaults = defaults.subscribe(later);
-    const offSpecs = sharedCatalogSpecs.subscribe(later);
-    void sharedCatalogSpecs.load();
-    return () => {
-      live = false;
-      if (timer !== null) clearTimeout(timer);
-      offStore();
-      offDefaults();
-      offSpecs();
-    };
-  }, [ui, ready, on, scope]);
+/**
+ * EZD-3113: the working copy's takeoff runs for the page's life (live-takeoff.ts), started on the first model change
+ * after the editor's first load; opening the screen starts it when no change has yet. Opening never resets the shown
+ * lines, so a view opened after a change shows that change's numbers.
+ */
+function useLiveTakeoff(ui: TakeoffUi, ready: FeatureReady): void {
+  const session = ready.session;
+  useEffect(() => ensureLiveTakeoff(ui, ready), [ui, session]); // eslint-disable-line react-hooks/exhaustive-deps -- a new `ready` each render; the session is what it reads
 }
 
 type StoredTakeoff = { versionId: string; computedAt: string; lines: unknown[] };
@@ -210,7 +132,7 @@ function useSnapshots(ui: TakeoffUi, projectId: string, label: (row: VersionRow)
 export function useTakeoffScreen(p: TakeoffPartProps, label: (row: VersionRow) => string): void {
   const state = useTakeoffUi(p.ui);
   const source = state.source;
-  useLiveTakeoff(p.ui, p.ready, source.kind === 'live', state.scope);
+  useLiveTakeoff(p.ui, p.ready);
   useVersionTakeoff(p.ui, p.projectId, source.kind === 'version' ? source.id : null);
   useSnapshots(p.ui, p.projectId, label);
 }
