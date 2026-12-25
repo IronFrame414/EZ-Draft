@@ -7700,6 +7700,9 @@ export const en = {
   'office.takeoff.trade.fixtures': 'Fixtures',
   'office.takeoff.trade.electrical': 'Electrical',
   'office.takeoff.trade.ceiling': 'Ceiling',
+  // EZD-3105 (2.5D build spec "Finish and fixture quantities" Demo row; wording for Josh,
+  // vault/build/assumptions/EZD-3105.md).
+  'office.takeoff.trade.demo': 'Demo',
   'office.takeoff.no_waste': {
     one: '{count} material has no waste factor.',
     other: '{count} materials have no waste factor.',
@@ -7808,6 +7811,16 @@ export const en = {
   'office.takeoff.item.act_cross_tee_2': 'Cross tees 2 ft',
   'office.takeoff.item.act_wall_angle': 'Wall angle',
   'office.takeoff.item.act_hanger_wire': 'Hanger wire',
+  // EZD-3105 (2.5D build spec "Demo: demo wall length and area, demo openings and items"; wording for Josh,
+  // vault/build/assumptions/EZD-3105.md).
+  'office.takeoff.item.demo_wall_length': 'Demo wall length',
+  'office.takeoff.item.demo_wall_area': 'Demo wall area',
+  'office.takeoff.item.demo_opening': 'Demo opening',
+  'office.takeoff.item.demo_item': 'Demo item',
+  'office.takeoff.opening.door': 'Door',
+  'office.takeoff.opening.window': 'Window',
+  'office.takeoff.opening.garage_door': 'Garage door',
+  'office.takeoff.opening.cased_opening': 'Cased opening',
   // EZD-2033 (Q-0912; wording for Josh, vault/build/assumptions/EZD-2033.md): the phase 57 objects' count lines, in
   // the words of their tools and inspectors.
   'office.takeoff.object.stair': 'Stair',

@@ -15,6 +15,7 @@ import {
   takeoff,
   TAKEOFF_SCOPES,
   type TakeoffAllSettings,
+  type TakeoffAnyLine,
   type TakeoffScope,
 } from './index';
 
@@ -182,6 +183,8 @@ describe('EZD-3097 takeoff scope', () => {
   // The base model has a New floor tile layout and a New window, so the room has lines in both scopes (floor tile,
   // paint, base trim, casing) that a counted door, cabinet or wall would change.
   const base = [...EXISTING_ROOM, floorTile, window_('new')];
+  // EZD-3105: the lines outside the Demo group (demo.ts).
+  const notDemoLines = (ls: readonly TakeoffAnyLine[]) => ls.filter((l) => l.trade !== 'demo');
   const extras: [string, (s: Status) => ModelObject[]][] = [
     ['wall', (s) => [partition(s)]],
     ['opening', (s) => [door(0x21, s)]],
@@ -193,7 +196,10 @@ describe('EZD-3097 takeoff scope', () => {
       it(`AC-EZD-3097-2: in the ${scope} scope a Demo ${name} adds nothing to any line`, () => {
         const without = takeoff(base, SETTINGS, { scope });
         expect(without.length).toBeGreaterThan(0);
-        expect(takeoff([...base, ...make('demo')], SETTINGS, { scope })).toEqual(without);
+        // EZD-3105: a Demo object now gives its own Demo line, and adds nothing to any other line.
+        const withDemo = takeoff([...base, ...make('demo')], SETTINGS, { scope });
+        expect(withDemo.some((l) => l.trade === 'demo')).toBe(true);
+        expect(notDemoLines(withDemo)).toEqual(without);
         // The same object, not Demo, is counted (Existing in all, New in both), so the check above has teeth.
         const live = scope === 'all' ? 'existing' : 'new';
         expect(takeoff([...base, ...make(live)], SETTINGS, { scope })).not.toEqual(without);
@@ -201,7 +207,7 @@ describe('EZD-3097 takeoff scope', () => {
     }
     it(`AC-EZD-3097-2: in the ${scope} scope a Demo wall, opening and cabinet together add nothing`, () => {
       const demo = extras.flatMap(([, make]) => make('demo'));
-      expect(takeoff([...base, ...demo], SETTINGS, { scope })).toEqual(
+      expect(notDemoLines(takeoff([...base, ...demo], SETTINGS, { scope }))).toEqual(
         takeoff(base, SETTINGS, { scope }),
       );
       expect(countTakeoff([...base, ...demo], SETTINGS, { scope })).toEqual(

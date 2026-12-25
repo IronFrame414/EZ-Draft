@@ -30,6 +30,7 @@ import { DEFAULT_WALL_HEIGHT_IN, wallFaceLines } from '../walls/wall';
 import { backsplashFaces } from './backsplash';
 export { BACKSPLASH_SET_HEIGHT_IN } from './backsplash';
 import { actTakeoff, type TakeoffActLine, type TakeoffActSettings } from './act';
+import { demoTakeoff, type TakeoffDemoLine } from './demo';
 import {
   roomFinishTakeoff,
   takeoffCounted,
@@ -297,6 +298,7 @@ type Device = Extract<ModelObject, { type: 'device' }>;
 type Panel = Extract<ModelObject, { type: 'panel' }>;
 type Circuit = Extract<ModelObject, { type: 'circuit' }>;
 type Piece = Extract<ModelObject, { type: 'countertop_piece' }>;
+type CabinetRun = Extract<ModelObject, { type: 'cabinet_run' }>;
 
 const SQ_IN_PER_SQ_FT = 144;
 const IN_PER_FT = 12;
@@ -419,12 +421,9 @@ type Stop = { point: Point; level: string; height: number | 'ceiling'; room?: Ro
 // EZD-3014b: how far off its face a wall-hosted device's room is looked for, inches.
 const DEVICE_FACE_NUDGE_IN = 0.5;
 
-export function countTakeoff(
-  objects: readonly ModelObject[],
-  settings: TakeoffCountSettings,
-  opts: TakeoffOptions = {},
-): TakeoffCountLine[] {
-  const counted = takeoffCounted(opts);
+// EZD-3105: the rooms a count line can go to and how a point or a device finds its room, shared by the count lines and
+// the demo lines (demo.ts). Rooms and walls not Demo.
+export function takeoffRoomFinder(objects: readonly ModelObject[]) {
   const rooms = objects.filter((o): o is Room => o.type === 'room' && notDemo(o));
   const walls = objects.filter((o): o is Wall => o.type === 'wall' && notDemo(o));
   const byId = new Map(objects.map((o) => [key(o.id), o]));
@@ -433,14 +432,6 @@ export function countTakeoff(
     rooms.find(
       (r) => key(r.data.level) === key(level) && pointInRing(p, r.data.geometry.boundary),
     ) ?? null;
-
-  type Acc = {
-    room: Room | null;
-    item: TakeoffCountItem;
-    key: string;
-    order: number;
-    line: TakeoffCountLine;
-  };
   // EZD-3014b: a wall-hosted device stands on its wall's face (devicePlanPoint), which is the edge of the room that
   // face bounds, and a point on a room's edge may test outside it; such a device is in the room a hair off that face
   // on its host side, as a cabinet tries each side of its run.
@@ -457,7 +448,56 @@ export function countTakeoff(
     const n = { x: -(end.y - start.y) / len, y: (end.x - start.x) / len };
     return roomAt({ x: p.x + n.x * by, y: p.y + n.y * by }, d.data.level);
   };
+  return { rooms, walls, byId, roomAt, deviceRoom };
+}
 
+// EZD-3105: each base- and upper-row member of every cabinet run at its place in the run view (cabinetRunRowPlaces),
+// with the two points just off its footprint's middle on each side of the run line (a cabinet is in the room holding
+// the first, else the second).
+export function cabinetRowPlaces(
+  objects: readonly ModelObject[],
+): {
+  run: CabinetRun;
+  member: ModelObject & { type: 'cabinet_box' | 'cabinet_filler' };
+  left: Point;
+  right: Point;
+}[] {
+  const out: ReturnType<typeof cabinetRowPlaces> = [];
+  const viewsOn = cabinetRunViewsByLevel(objects);
+  for (const run of objects) {
+    if (run.type !== 'cabinet_run') continue;
+    const { start, axis } = run.data.geometry;
+    const views = viewsOn(run.data.level);
+    for (const row of ['base', 'upper'] as const) {
+      for (const { member: m, x } of cabinetRunRowPlaces(run, row, objects, views)) {
+        if (m.type !== 'cabinet_box' && m.type !== 'cabinet_filler') continue;
+        const { width, depth } = m.data.attributes;
+        const s = x + width / 2;
+        const mid = { x: start.x + axis.x * s, y: start.y + axis.y * s };
+        const left = { x: mid.x - (axis.y * depth) / 2, y: mid.y + (axis.x * depth) / 2 };
+        const right = { x: mid.x + (axis.y * depth) / 2, y: mid.y - (axis.x * depth) / 2 };
+        out.push({ run, member: m, left, right });
+      }
+    }
+  }
+  return out;
+}
+
+export function countTakeoff(
+  objects: readonly ModelObject[],
+  settings: TakeoffCountSettings,
+  opts: TakeoffOptions = {},
+): TakeoffCountLine[] {
+  const counted = takeoffCounted(opts);
+  const { rooms, walls, byId, roomAt, deviceRoom } = takeoffRoomFinder(objects);
+
+  type Acc = {
+    room: Room | null;
+    item: TakeoffCountItem;
+    key: string;
+    order: number;
+    line: TakeoffCountLine;
+  };
   const accs = new Map<string, Acc>();
   const lineRoom = (r: Room | null) => ({
     roomId: r?.id ?? null,
@@ -575,34 +615,22 @@ export function countTakeoff(
       : onWall(run.data.geometry.hostWallId, undefined)) ??
     onRun(run)!;
   const hostOrder = new Map<string, number>();
-  const viewsOn = cabinetRunViewsByLevel(objects);
-  for (const run of objects) {
-    if (run.type !== 'cabinet_run') continue;
-    const { start, axis } = run.data.geometry;
-    const views = viewsOn(run.data.level);
-    for (const row of ['base', 'upper'] as const) {
-      for (const { member: m, x } of cabinetRunRowPlaces(run, row, objects, views)) {
-        const { width, depth } = m.data.attributes;
-        const s = x + width / 2;
-        if ((m.type !== 'cabinet_box' && m.type !== 'cabinet_filler') || !counted(m)) continue;
-        const mid = { x: start.x + axis.x * s, y: start.y + axis.y * s };
-        const left = { x: mid.x - (axis.y * depth) / 2, y: mid.y + (axis.x * depth) / 2 };
-        const right = { x: mid.x + (axis.y * depth) / 2, y: mid.y - (axis.x * depth) / 2 };
-        const code = m.data.attributes.code.trim();
-        const lvl = run.data.level;
-        const at = cabinetWhere(m.data.geometry?.host, run);
-        if (!hostOrder.has(key(at.id))) hostOrder.set(key(at.id), hostOrder.size);
-        countOne(
-          roomAt(left, lvl) ?? roomAt(right, lvl),
-          'cabinet',
-          takeoffCabinetKey(code, at.where, at.id),
-          takeoffCabinetKey(code.toUpperCase(), at.where, at.id),
-          hostOrder.get(key(at.id))!,
-          m.id,
-        );
-      }
-    }
+  for (const { run, member: m, left, right } of cabinetRowPlaces(objects)) {
+    if (!counted(m)) continue;
+    const code = m.data.attributes.code.trim();
+    const lvl = run.data.level;
+    const at = cabinetWhere(m.data.geometry?.host, run);
+    if (!hostOrder.has(key(at.id))) hostOrder.set(key(at.id), hostOrder.size);
+    countOne(
+      roomAt(left, lvl) ?? roomAt(right, lvl),
+      'cabinet',
+      takeoffCabinetKey(code, at.where, at.id),
+      takeoffCabinetKey(code.toUpperCase(), at.where, at.id),
+      hostOrder.get(key(at.id))!,
+      m.id,
+    );
   }
+  const viewsOn = cabinetRunViewsByLevel(objects);
 
   // EZD-3101 (2.5D build spec "Takeoff > Finish and fixture quantities": "Countertop: length of counter-bearing
   // cabinets; area includes the overhang"; "Cabinet heights" rule 6; vault/build/assumptions/EZD-3101.md): per room,
@@ -1025,7 +1053,8 @@ export function countTakeoff(
 
 // EZD-1611c: the ACT settings are optional; a missing one reads the formulas table's number.
 export type TakeoffAllSettings = TakeoffSettings & TakeoffCountSettings & TakeoffActSettings;
-export type TakeoffAnyLine = TakeoffLine | TakeoffCountLine | TakeoffActLine;
+// EZD-3105: and the Demo group (demo.ts).
+export type TakeoffAnyLine = TakeoffLine | TakeoffCountLine | TakeoffActLine | TakeoffDemoLine;
 
 // The whole takeoff: per room (model order, then "Not in a room"), the room-finish lines (EZD-1611a) and then these,
 // so every room keeps the formulas table's order. EZD-1611c: the ACT lines (09i's last rows) come last.
@@ -1038,8 +1067,10 @@ export function takeoff(
   const finishes = roomFinishTakeoff(objects, settings, opts);
   const counts = countTakeoff(objects, settings, opts);
   const act = actTakeoff(objects, settings, opts);
+  // EZD-3105: the Demo group, last in each room, the same in both scopes.
+  const demo = demoTakeoff(objects);
   const roomIds: (string | null)[] = [];
-  for (const l of [...finishes, ...counts, ...act])
+  for (const l of [...finishes, ...counts, ...act, ...demo])
     if (!roomIds.includes(l.roomId)) roomIds.push(l.roomId);
   const order = (id: string | null) =>
     id === null ? Infinity : objects.findIndex((o) => o.id === id);
@@ -1048,5 +1079,6 @@ export function takeoff(
     ...finishes.filter((l) => l.roomId === id),
     ...counts.filter((l) => l.roomId === id),
     ...act.filter((l) => l.roomId === id),
+    ...demo.filter((l) => l.roomId === id),
   ]);
 }

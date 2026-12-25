@@ -5,3 +5,5 @@ export * from './takeoff';
 export * from './counts';
 // EZD-1611c: the ACT ceiling lines.
 export * from './act';
+// EZD-3105: the Demo group of lines.
+export * from './demo';

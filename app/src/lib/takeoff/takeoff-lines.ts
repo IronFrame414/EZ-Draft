@@ -13,7 +13,13 @@ import type { MessageKey } from '../../server/messages/catalog';
 
 // EZD-3113: the line shape and its reading, in their own file with no message keys, so the page's live takeoff reads
 // them without this file's words.
-import { lineId, viewLineOf, viewLinesOf, type TakeoffOrder, type TakeoffViewLine } from './takeoff-view-lines';
+import {
+  lineId,
+  viewLineOf,
+  viewLinesOf,
+  type TakeoffOrder,
+  type TakeoffViewLine,
+} from './takeoff-view-lines';
 
 export { lineId, viewLineOf, viewLinesOf, type TakeoffOrder, type TakeoffViewLine };
 
@@ -33,6 +39,8 @@ export const TAKEOFF_TRADES = [
   'fixtures',
   'electrical',
   'ceiling',
+  // EZD-3105: the Demo group, last.
+  'demo',
 ] as const;
 
 export const tradeKey = (trade: string): MessageKey =>
@@ -59,6 +67,18 @@ export function keyLabel(
   if (line.item === 'code_object')
     return { key: `office.takeoff.object.${line.key}` as MessageKey };
   if (line.item === 'device') return { key: `office.fixtures.detail.${line.key}` as MessageKey };
+  // EZD-3105: a demo opening's key is its opening kind; a demo item's is `cabinet:<code>`, `fixture:<kind>` or
+  // `device:<kind>` (@ezdraft/geometry takeoffDemoItemKey), named as the cabinet, fixture and device lines are.
+  if (line.item === 'demo_opening')
+    return { key: `office.takeoff.opening.${line.key}` as MessageKey };
+  if (line.item === 'demo_item') {
+    const colon = line.key.indexOf(':');
+    const type = line.key.slice(0, colon);
+    const what = line.key.slice(colon + 1);
+    if (type === 'fixture') return keyLabel({ item: 'fixture', key: what });
+    if (type === 'device') return keyLabel({ item: 'device', key: what });
+    return { text: colon < 0 ? line.key : what };
+  }
   return { text: line.key };
 }
 
@@ -239,10 +259,12 @@ export function lineItemId(
   // EZD-3101: the countertop length and area lines list the cabinets under the counter, whose catalog items are not
   // the counter's, so no item (and no cost) is read from them.
   // EZD-3102: the backsplash line lists the same cabinets, so it takes no item or cost from them either.
+  // EZD-3105: a Demo line is work to take out, not an item to buy, so it reads no catalog item (and no cost).
   if (
     line.item === 'countertop_length' ||
     line.item === 'countertop_area' ||
-    line.item === 'backsplash'
+    line.item === 'backsplash' ||
+    line.item.startsWith('demo_')
   )
     return null;
   const field =
