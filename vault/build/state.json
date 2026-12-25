@@ -1116,7 +1116,8 @@
     "EZD-3113",
     "EZD-3104",
     "EZD-3038b",
-    "EZD-2222"
+    "EZD-2222",
+    "EZD-3039"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7443,6 +7444,14 @@
       "ts": "2026-12-25T18:39:50Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3039",
+      "title": "Plan drawing: wall cabinets dashed, tall cabinets and appliance spaces with an X",
+      "commit": "5da3c0200",
+      "ts": "2026-12-25T19:59:22Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -8661,6 +8670,10 @@
         {
           "pgid": 41366,
           "boot": "2026-12-24T09:33:47Z"
+        },
+        {
+          "pgid": 27400,
+          "boot": "2026-12-24T09:33:47Z"
         }
       ]
     },
@@ -8674,18 +8687,26 @@
         {
           "pgid": 74178,
           "boot": "2026-12-24T09:33:47Z"
+        },
+        {
+          "pgid": 32745,
+          "boot": "2026-12-24T09:33:47Z"
         }
       ]
     },
-    "EZD-3039": {
-      "lane": 2,
-      "title": "Plan drawing: wall cabinets dashed, tall cabinets and appliance spaces with an X",
-      "started": "2026-12-25T17:34:16Z",
-      "develop": "72a8861fd",
+    "EZD-3153": {
+      "lane": 1,
+      "title": "Confirmed layout becomes the model, then wall heights",
+      "started": "2026-12-25T18:39:58Z",
+      "develop": "255099d36",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 1689,
+          "pgid": 24867,
+          "boot": "2026-12-24T09:33:47Z"
+        },
+        {
+          "pgid": 93352,
           "boot": "2026-12-24T09:33:47Z"
         }
       ]
