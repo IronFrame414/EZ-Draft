@@ -1,8 +1,8 @@
 // EZD-3152 on the local stack (AC-EZD-3152-1, -3, -4; CLAUDE.md rule 4). A layout import (source kind layout, a plan
 // image read by the sketch read) holds the read's items; the reviewer's corrections are saved per item and read back
-// after a reload; nothing reaches the model before Confirm (EZD-3153): a finish of the layout answers unresolved and
-// writes no object; Cancel leaves the model as it was and marks the session cancelled. A member of company B cannot
-// read or change company A's layout session or its saved corrections. Items: the conflicting rectangle of EZD-3151
+// after a reload; nothing reaches the model while anything is unresolved (EZD-3153): a finish of the conflicting
+// layout answers unresolved and writes no object; Cancel leaves the model as it was and marks the session cancelled.
+// A member of company B cannot read or change company A's layout session or its saved corrections. Items: the conflicting rectangle of EZD-3151
 // (opposite sides written 10' and 9'), with its 8' side written.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { holdJobQueueShared } from '../../../test-harness/jobs/queue-lock';
@@ -172,12 +172,9 @@ describe('EZD-3152 layout import review', () => {
     });
   });
 
-  it('nothing reaches the model before Confirm: a finish of the layout answers unresolved and writes nothing', async () => {
+  // EZD-3153: Confirm now writes a resolved layout (finish-layout.db.test.ts); one with a conflict left writes nothing.
+  it('nothing reaches the model while the layout is unresolved: a finish answers unresolved and writes nothing', async () => {
     const job = await layoutJob();
-    await saveImportReview(db(sA), pA, job, {
-      mode: null,
-      changes: [{ item_id: 'w3', decision: null, fix: { lengthIn: 120, text: "10'" } }],
-    });
     const before = await snapshot();
     expect((await finishImport(db(sA), pA, job, a.appUserId)).status).toBe('unresolved');
     expect(await snapshot()).toEqual(before);

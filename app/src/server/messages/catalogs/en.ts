@@ -4993,6 +4993,16 @@ export const en = {
   'office.review.slope_side_west': 'west',
   'office.plan.imported':
     'Import finished: {walls} walls, {windows} windows, {doors} doors, {rooms} rooms added.',
+  // EZD-3153: the Wall heights step after a layout import's Confirm (vault/build/assumptions/EZD-3153.md wording).
+  'office.plan.wall_heights.title': 'Wall heights',
+  'office.plan.wall_heights.lead':
+    'Set one height for all the walls, or give any wall its own. You can change them later in the inspector.',
+  'office.plan.wall_heights.all': 'All walls',
+  'office.plan.wall_heights.set': 'Set',
+  'office.plan.wall_heights.walls': 'Walls',
+  'office.plan.wall_heights.wall': 'Wall {n}',
+  'office.plan.wall_heights.wall_input': 'Height of {wall}',
+  'office.plan.wall_heights.done': 'Done',
   // EZD-401: the read-only catalog picker (S09 Decision 1 categories; S04 "Line: [Supplier] Shaker").
   'office.catalog.categories': 'Categories',
   'office.catalog.category.cabinets': 'Cabinets',
