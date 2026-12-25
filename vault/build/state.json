@@ -1115,7 +1115,8 @@
     "EZD-3130",
     "EZD-3113",
     "EZD-3104",
-    "EZD-3038b"
+    "EZD-3038b",
+    "EZD-2222"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7434,6 +7435,14 @@
       "ts": "2026-12-25T17:33:08Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2222",
+      "title": "Fix: the 3D Walk forward and the door-in-wall click browser tests failed once on GitHub and passed on the rerun",
+      "commit": "aeffd035f",
+      "ts": "2026-12-25T18:39:50Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -8642,19 +8651,6 @@
     }
   },
   "running": {
-    "EZD-2222": {
-      "lane": 1,
-      "title": "Fix: the 3D Walk forward and the door-in-wall click browser tests failed once on GitHub and passed on the rerun",
-      "started": "2026-12-25T16:03:44Z",
-      "develop": "acf352a50",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 41362,
-          "boot": "2026-12-24T09:33:47Z"
-        }
-      ]
-    },
     "EZD-3105": {
       "lane": 3,
       "title": "Demo quantities",
@@ -8677,6 +8673,19 @@
       "groups": [
         {
           "pgid": 74178,
+          "boot": "2026-12-24T09:33:47Z"
+        }
+      ]
+    },
+    "EZD-3039": {
+      "lane": 2,
+      "title": "Plan drawing: wall cabinets dashed, tall cabinets and appliance spaces with an X",
+      "started": "2026-12-25T17:34:16Z",
+      "develop": "72a8861fd",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 1689,
           "boot": "2026-12-24T09:33:47Z"
         }
       ]
