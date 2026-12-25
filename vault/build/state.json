@@ -7419,7 +7419,7 @@
     }
   ],
   "set_aside": {},
-  "red_streak": 1,
+  "red_streak": 2,
   "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
@@ -8624,37 +8624,6 @@
     }
   },
   "running": {
-    "EZD-2222": {
-      "lane": 2,
-      "title": "Fix: the 3D Walk forward and the door-in-wall click browser tests failed once on GitHub and passed on the rerun",
-      "started": "2026-12-25T06:09:01Z",
-      "develop": "6302fcb8a",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 56989,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 43104,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 19518,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 97750,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 64397,
-          "boot": "2026-12-24T09:33:47Z"
-        }
-      ],
-      "counted": true,
-      "carry": false
-    },
     "EZD-3104": {
       "lane": 3,
       "title": "Counts: cabinets with location, devices and connections, plumbing fixtures",
