@@ -1122,7 +1122,8 @@
     "EZD-3040a",
     "EZD-3153",
     "EZD-3135b",
-    "EZD-3133"
+    "EZD-3133",
+    "EZD-3106"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7497,6 +7498,14 @@
       "ts": "2026-12-26T01:50:23Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3106",
+      "title": "Default waste factors and spacings in settings",
+      "commit": "c3ea2e089",
+      "ts": "2026-12-26T02:59:27Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -8719,15 +8728,19 @@
     }
   },
   "running": {
-    "EZD-3106": {
-      "lane": 3,
-      "title": "Default waste factors and spacings in settings",
-      "started": "2026-12-26T00:15:45Z",
-      "develop": "09055ebe9",
+    "EZD-3137": {
+      "lane": 1,
+      "title": "Render job bundle: glTF and a materials file",
+      "started": "2026-12-26T01:51:00Z",
+      "develop": "6cadc4346",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 70229,
+          "pgid": 89716,
+          "boot": "2026-12-24T09:33:47Z"
+        },
+        {
+          "pgid": 15604,
           "boot": "2026-12-24T09:33:47Z"
         }
       ]
