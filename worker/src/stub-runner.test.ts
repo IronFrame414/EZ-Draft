@@ -19,9 +19,7 @@ describe('EZD-1104b stub runner', () => {
     expect([...committed.subarray(0, 8)]).toEqual(PNG_SIGNATURE);
     const out = await createStubRunner().run({
       tier: 'photoreal',
-      guide: new Uint8Array([1, 2, 3]),
-      mask: null,
-      photo: null,
+      folder: '/nowhere/ezdraft-job-test',
       instruction: 'Pendants on',
       style: 'Golden',
     });

@@ -35,7 +35,16 @@ export type Claim = {
   leaseSeconds: number;
   guideUrl: string | null;
   maskUrl: string | null;
+  /** EZD-3139: a bundle render's signed downloads; null (or absent from an older app) on any other render. */
+  bundle?: ClaimBundle | null;
   upload: { path: string; url: string; token: string };
+};
+
+export type ClaimBundle = {
+  gltf: string | null;
+  materials: string | null;
+  scene: string | null;
+  images: Array<{ path: string; url: string }>;
 };
 
 async function errorOf(res: Response): Promise<WorkerHttpError> {
@@ -88,7 +97,7 @@ export function createWorkerClient(opts: { url: string; key?: string; fetch?: Fe
     async complete(jobId: string, runId: string): Promise<{ renderId: string }> {
       return (await post('/api/worker/complete', { jobId, runId })) as { renderId: string };
     },
-    /** A signed download (guide, mask); null when the link is absent. */
+    /** A signed download (guide, mask, a bundle file or image); null when the link is absent. */
     async download(url: string | null): Promise<Uint8Array | null> {
       if (url === null) return null;
       const res = await f(url);
