@@ -7492,7 +7492,7 @@
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -7688,7 +7688,8 @@
     "EZD-2220": 1,
     "EZD-3039": 1,
     "EZD-2222": 1,
-    "EZD-3106": 1
+    "EZD-3106": 1,
+    "EZD-3041": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -8700,26 +8701,15 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-3041": {
+      "ts": "2026-12-26T01:04:20Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-3041": {
-      "lane": 2,
-      "title": "Plumbing items on the Plan under the Plumbing layer",
-      "started": "2026-12-25T22:11:05Z",
-      "develop": "ef2b6c83d",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 85467,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 38506,
-          "boot": "2026-12-24T09:33:47Z"
-        }
-      ]
-    },
     "EZD-3133": {
       "lane": 1,
       "title": "3D shows selections at true scale from the shared materials data",
@@ -8729,6 +8719,24 @@
       "groups": [
         {
           "pgid": 32992,
+          "boot": "2026-12-24T09:33:47Z"
+        },
+        {
+          "pgid": 14831,
+          "boot": "2026-12-24T09:33:47Z"
+        }
+      ],
+      "merge_turn_taken": true
+    },
+    "EZD-3106": {
+      "lane": 3,
+      "title": "Default waste factors and spacings in settings",
+      "started": "2026-12-26T00:15:45Z",
+      "develop": "09055ebe9",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 70229,
           "boot": "2026-12-24T09:33:47Z"
         }
       ]
@@ -9154,5 +9162,24 @@
   ],
   "backups_checked_at": "2026-12-25T06:08:05Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-3133",
+    "since": "2026-12-26T01:05:03Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(build): EZD-3041 aside",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-3041",
+        "ts": "2026-12-26T01:05:08Z"
+      }
+    ],
+    "handed": true
+  }
 }
