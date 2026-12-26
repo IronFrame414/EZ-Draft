@@ -7,3 +7,12 @@ export { appOrigin, configPath, loadConfig, saveConfig, type WorkerConfig } from
 export { createWorkerLoop, HEARTBEAT_MS, WorkerJobError, type WorkerLoop } from './loop.ts';
 export { JOB_FILES, RENDER_TIERS, type RenderTier, type Runner, type RunInputs } from './runner.ts';
 export { createStubRunner } from './stub-runner.ts';
+export {
+  BLENDER_LOG_TAIL_CHARS,
+  BLENDER_OUTPUT,
+  BLENDER_SCRIPT,
+  BlenderRunError,
+  createBlenderRunner,
+  type BlenderFailure,
+  type BlenderRunnerOptions,
+} from './blender-runner.ts';
