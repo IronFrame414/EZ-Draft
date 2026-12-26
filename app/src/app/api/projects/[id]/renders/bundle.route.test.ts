@@ -52,6 +52,8 @@ vi.mock('../../../../../server/renders/renders', async (actual) => ({
   queueRender: vi.fn(),
   setRenderMask: vi.fn(),
   setRenderBundle: vi.fn(),
+  // EZD-3138: the queue step checks each bundle render's scene.json first (its own tests: scene.route.test.ts).
+  renderSceneValid: vi.fn(async () => true),
 }));
 
 import type { PermissionKey } from '../../../../../lib/permissions/catalog';
@@ -103,7 +105,7 @@ const signed = (path: string) => ({ bucket: 'renders', path, token: 'tok', url: 
 describe('EZD-3137 renders route: bundle render', () => {
   afterEach(() => vi.clearAllMocks());
 
-  it('start with bundle signs the two bundle files in the render\'s own folder', async () => {
+  it('start with bundle signs the three bundle files in the render\'s own folder', async () => {
     vi.mocked(requestRenders).mockResolvedValue({
       ok: true,
       renders: [{ ok: true, renderId: R1, jobId: null, renderNo: 4, modelVersionId: 'mv' }],
@@ -119,6 +121,7 @@ describe('EZD-3137 renders route: bundle render', () => {
         bundleUpload: {
           gltf: signed(`${TENANT}/${P}/${R1}/bundle/model.glb`),
           materials: signed(`${TENANT}/${P}/${R1}/bundle/materials.json`),
+          scene: signed(`${TENANT}/${P}/${R1}/bundle/scene.json`),
         },
       },
     ]);
@@ -150,7 +153,7 @@ describe('EZD-3137 renders route: bundle render', () => {
     const order: string[] = [];
     vi.mocked(setRenderBundle).mockImplementation(async (_c, id) => {
       order.push(`bundle:${id}`);
-      return { ok: true, renderId: id, gltf: 'g', materials: 'm' };
+      return { ok: true, renderId: id, gltf: 'g', materials: 'm', scene: 's' };
     });
     vi.mocked(queueRender).mockImplementation(async (_c, id) => {
       order.push(`queue:${id}`);

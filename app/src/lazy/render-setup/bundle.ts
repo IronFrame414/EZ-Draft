@@ -20,11 +20,18 @@
 //   so its keys are exactly the glTF's mesh names. Images stay storage paths in it; the glTF embeds no image and no
 //   texture (each mesh has a plain material named by its key, in the selection's color or a neutral gray).
 //
+// - scene.json (EZD-3138, lib/renders/scene.ts): the model's lights, the press's camera and its output size, in the
+//   glTF's frame.
+//
 // Loaded by import() from the Render press only (generate.ts), and it reaches the 3D scene and the exporter only by
 // import(), so none of it is in any page's first load (CLAUDE.md rule 11; AC-EZD-3137-4).
 import type { Objects } from '../../editor/model/patches';
 import type { MaterialSelection } from '../../lib/selections/kinds';
 import type { MaterialsFile, MaterialsFileEntry } from '../../lib/selections/materials-file';
+import type { SceneCameraInput, SceneFile, SceneOutput } from '../../lib/renders/scene';
+
+/** EZD-3138: what the press renders: its camera (a saved view's or the current one) and its output size in pixels. */
+export type RenderSceneAsk = { readonly camera: SceneCameraInput; readonly output: SceneOutput };
 
 export type RenderBundleFiles = {
   /** The binary glTF (model.glb). */
@@ -33,18 +40,25 @@ export type RenderBundleFiles = {
   readonly materials: Uint8Array;
   /** The materials file the bytes hold. */
   readonly file: MaterialsFile;
+  /** EZD-3138: scene.json's exact bytes. */
+  readonly scene: Uint8Array;
+  /** EZD-3138: the scene file the bytes hold. */
+  readonly sceneFile: SceneFile;
 };
 
-/** The bundle of `objects` with the project's `selections`. */
+/** The bundle of `objects` with the project's `selections`, seen as `scene` asks. */
 export async function buildRenderBundle(
   objects: Objects,
   selections: readonly MaterialSelection[],
+  scene: RenderSceneAsk,
 ): Promise<RenderBundleFiles> {
   // The materials file builder by import() too: only the lazy 3D chunk imports it statically (EZD-3133).
-  const [{ materialsFile, materialsFileJson, materialsFileKey }, { bundleGltf }] = await Promise.all([
-    import('../../lib/selections/materials-file'),
-    import('./bundle-gltf'),
-  ]);
+  const [{ materialsFile, materialsFileJson, materialsFileKey }, { bundleGltf }, { renderSceneFile, sceneFileJson }] =
+    await Promise.all([
+      import('../../lib/selections/materials-file'),
+      import('./bundle-gltf'),
+      import('../../lib/renders/scene'),
+    ]);
   const model = {
     objects: [...objects].map(([id, v]) => ({ id, type: v.type, data: v.data })),
   } as unknown as Parameters<typeof materialsFile>[0];
@@ -54,7 +68,15 @@ export async function buildRenderBundle(
     version: full.version,
     entries: full.entries.filter((e) => keys.has(materialsFileKey(e))),
   };
-  return { gltf, materials: new TextEncoder().encode(materialsFileJson(file)), file };
+  const sceneFile = renderSceneFile(model.objects as Parameters<typeof renderSceneFile>[0], scene.camera, scene.output);
+  const encode = (t: string) => new TextEncoder().encode(t);
+  return {
+    gltf,
+    materials: encode(materialsFileJson(file)),
+    file,
+    scene: encode(sceneFileJson(sceneFile)),
+    sceneFile,
+  };
 }
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
@@ -78,9 +100,10 @@ export async function readProjectSelections(
 export async function renderBundleFor(
   projectId: string,
   objects: Objects,
+  scene: RenderSceneAsk,
   fetchImpl: Fetch = (...a) => fetch(...a),
 ): Promise<RenderBundleFiles> {
-  return buildRenderBundle(objects, await readProjectSelections(projectId, fetchImpl));
+  return buildRenderBundle(objects, await readProjectSelections(projectId, fetchImpl), scene);
 }
 
 export type { MaterialsFileEntry };

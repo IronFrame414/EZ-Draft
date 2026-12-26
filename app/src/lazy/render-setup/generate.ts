@@ -30,6 +30,8 @@
 // with bundle: true, both files go up to its folder's bundle/ through the signed uploads the start answers (with its
 // guide image and mask as before), and the queue step (bundle: true) records them before it is queued. A site photo's
 // press is not a bundle render.
+// EZD-3138 (AC-EZD-3138-2): the bundle's third file, scene.json (the lights, the angle's camera and the output size),
+// goes up with the other two through the start's third signed upload, before the queue step.
 import type { RenderCredits } from '../../lib/render-settings/credits';
 import type { ValueStore } from '../../editor/shared/value-store';
 import { createListeners } from '../../editor/shared/value-store';
@@ -90,8 +92,12 @@ export type StartBody = {
   bundle?: boolean;
 };
 
-/** EZD-3137: a bundle's two files' bytes. */
-export type BundleBytes = { readonly gltf: Uint8Array; readonly materials: Uint8Array };
+/** EZD-3137: a bundle's files' bytes; EZD-3138: with scene.json. */
+export type BundleBytes = {
+  readonly gltf: Uint8Array;
+  readonly materials: Uint8Array;
+  readonly scene: Uint8Array;
+};
 
 /** EZD-3137: builds the press's bundle from the model as it is now. */
 export type BundleSource = () => Promise<BundleBytes>;
@@ -264,7 +270,7 @@ type Started = {
   renderNo: number;
   guideUpload?: SignedUpload;
   maskUpload?: SignedUpload;
-  bundleUpload?: { gltf: SignedUpload; materials: SignedUpload };
+  bundleUpload?: { gltf: SignedUpload; materials: SignedUpload; scene: SignedUpload };
 };
 
 // The tiers route's answer (tiers.ts readTiers reads the same; EZD-1104a also takes workerOffline from it, one request).
@@ -459,6 +465,11 @@ export function createGenerate(d: GenerateDeps): Generate {
               ...retry,
             });
             await uploadFile(r.bundleUpload.materials, new Blob([bundle.materials as BlobPart]), {
+              contentType: 'application/json',
+              fetchImpl,
+              ...retry,
+            });
+            await uploadFile(r.bundleUpload.scene, new Blob([bundle.scene as BlobPart]), {
               contentType: 'application/json',
               fetchImpl,
               ...retry,

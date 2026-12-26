@@ -32,6 +32,10 @@ const renders = (c: SupabaseClient) =>
   (c as unknown as SupabaseClient<Database>).storage.from('renders');
 const GLB = new Uint8Array([0x67, 0x6c, 0x54, 0x46, 2, 0, 0, 0]);
 const JSON_BYTES = new TextEncoder().encode('{"version":1,"entries":[]}');
+// EZD-3138: the third bundle file, a valid scene.json (lib/renders/scene-schema.ts) with no lights.
+const SCENE_BYTES = new TextEncoder().encode(
+  '{"version":1,"lights":[],"camera":{"position":[0,1.5,0],"target":[1,1.2,-1],"fov":50},"output":{"width":1920,"height":1440}}',
+);
 
 describe('EZD-3137 AC-EZD-3137-3 bundle uploads and downloads', () => {
   let release: (() => Promise<void>) | null = null;
@@ -103,6 +107,7 @@ describe('EZD-3137 AC-EZD-3137-3 bundle uploads and downloads', () => {
     const files = bundleFiles({ tenantId: t, projectId: p, renderId: r.renderId });
     await put(s, files.gltf, GLB, 'model/gltf-binary');
     await put(s, files.materials, JSON_BYTES, 'application/json');
+    await put(s, files.scene, SCENE_BYTES, 'application/json');
     return { ...r, files };
   }
 
@@ -113,6 +118,7 @@ describe('EZD-3137 AC-EZD-3137-3 bundle uploads and downloads', () => {
       renderId: r.renderId,
       gltf: r.files.gltf,
       materials: r.files.materials,
+      scene: r.files.scene,
     });
     // Their own company's member reads it through a signed link.
     const link = await renders(sReq.serverDb).createSignedUrl(r.files.gltf, 60);
@@ -121,7 +127,7 @@ describe('EZD-3137 AC-EZD-3137-3 bundle uploads and downloads', () => {
 
   it("rule 4: company A gets no upload or download link for company B's bundle folder", async () => {
     const theirs = await filled(sOther, tB, pB);
-    for (const p of [theirs.files.gltf, theirs.files.materials]) {
+    for (const p of [theirs.files.gltf, theirs.files.materials, theirs.files.scene]) {
       expect((await renders(sReq.serverDb).createSignedUploadUrl(p)).error, p).not.toBeNull();
       const down = await renders(sReq.serverDb).createSignedUrl(p, 60);
       expect(down.data?.signedUrl ?? null, p).toBeNull();
@@ -139,6 +145,7 @@ describe('EZD-3137 AC-EZD-3137-3 bundle uploads and downloads', () => {
     const ourFiles = bundleFiles({ tenantId: tA, projectId: pA, renderId: ours.renderId });
     expect((await renders(sOther.serverDb).createSignedUploadUrl(ourFiles.gltf)).error).not.toBeNull();
     expect((await renders(sOther.serverDb).createSignedUploadUrl(ourFiles.materials)).error).not.toBeNull();
+    expect((await renders(sOther.serverDb).createSignedUploadUrl(ourFiles.scene)).error).not.toBeNull();
   });
 
   it('a member without the permission to run renders is refused; so are a colleague, a plain upload and another name', async () => {
@@ -148,7 +155,7 @@ describe('EZD-3137 AC-EZD-3137-3 bundle uploads and downloads', () => {
     expect(
       await requestRenders(db(sViewer), { projectId: pA, tier: 'standard', inputs: {}, queue: false }, 1),
     ).toMatchObject({ ok: false, code: 'permission_denied' });
-    for (const p of [files.gltf, files.materials]) {
+    for (const p of [files.gltf, files.materials, files.scene]) {
       expect((await renders(sViewer.serverDb).createSignedUploadUrl(p)).error, p).not.toBeNull();
       expect((await renders(sColleague.serverDb).createSignedUploadUrl(p)).error, p).not.toBeNull();
       expect((await renders(sReq.browserDb).createSignedUploadUrl(p)).error, p).not.toBeNull();
@@ -156,7 +163,8 @@ describe('EZD-3137 AC-EZD-3137-3 bundle uploads and downloads', () => {
     expect(await setRenderBundle(db(sViewer), r.renderId)).toEqual({ ok: false, code: 'permission_denied' });
     expect(await setRenderBundle(db(sColleague), r.renderId)).toEqual({ ok: false, code: 'render_not_found' });
     const dir = `${tA}/${pA}/${r.renderId}/bundle`;
-    for (const name of ['model.gltf', 'scene.json', 'other/model.glb', 'model.glb.png']) {
+    // EZD-3138: scene.json is a bundle file now; other names stay refused.
+    for (const name of ['model.gltf', 'scene.jsn', 'other/model.glb', 'model.glb.png', 'other/scene.json']) {
       expect((await renders(sReq.serverDb).createSignedUploadUrl(`${dir}/${name}`)).error, name).not.toBeNull();
     }
     expect(

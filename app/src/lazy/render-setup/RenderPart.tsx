@@ -15,12 +15,15 @@
 // reads them; a save reads the Renders list again. The dev hooks switch lets the browser test set a test size.
 // EZD-3137: Generate's bundle source: the bundle builder (bundle.ts), loaded by import() only when a press runs, from the
 // page's model at the press and the project's selections.
+// EZD-3138: and the press's scene: the angle's camera (the chosen unsaved camera, or the saved view's) and the output
+// size (bundle-size.ts).
 import { useEffect, useMemo, useSyncExternalStore, type ReactElement } from 'react';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import type { ValueStore } from '../../editor/shared/value-store';
 import type { RailScreen } from '../../editor/tools/DrawingRail';
 import type { Scene3dOwn } from '../scene-3d';
 import { alignRoom } from './align-room';
+import { bundleOutputSize } from './bundle-size';
 import { deviceRenderFor, type DeviceScene } from './device-render';
 import { DeviceRenderLink, type DeviceRenderInputs } from './DeviceRenderLink';
 import { takeCameraRequest, type RenderSetupState } from './angle';
@@ -117,7 +120,18 @@ export function RenderPart({
     const objects = store?.getState().objects;
     if (objects === undefined) throw new Error('render_setup.no_model');
     const { renderBundleFor } = await import('./bundle');
-    return renderBundleFor(bundleProject, objects);
+    const angle = setup.get().angle;
+    const camera =
+      angle?.kind === 'camera'
+        ? angle.camera
+        : angle?.kind === 'view'
+          ? (data.get().views.list.find((v) => v.id === angle.cameraViewId) ?? null)
+          : null;
+    if (camera === null) throw new Error('render_setup.no_angle');
+    const s3 = own3d?.get('scene-3d') as Scene3dOwn | undefined;
+    const shown = s3?.scene?.camera as { aspect?: unknown } | undefined;
+    const aspect = typeof shown?.aspect === 'number' ? shown.aspect : 4 / 3;
+    return renderBundleFor(bundleProject, objects, { camera, output: bundleOutputSize(aspect) });
   });
   if (part === 'left') return <AnglePanel setup={setup} data={data} scene={scene} parts={parts} />;
   if (part === 'status')

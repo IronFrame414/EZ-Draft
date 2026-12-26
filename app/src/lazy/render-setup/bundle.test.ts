@@ -116,13 +116,29 @@ function kitchen() {
   return { objects, boxId: box.id, roomId: room.id, northId: north.id, demoId: demo.id };
 }
 
+// EZD-3138: the press's camera and size (scene.json; its own tests are lib/renders/scene.test.ts).
+const SCENE_ASK = {
+  camera: { position: [0, 0, 60] as const, target: [100, 100, 48] as const, fov: 50 },
+  output: { width: 1920, height: 1440 },
+};
+
 describe('EZD-3137 AC-EZD-3137-1 the bundle of the sample kitchen', async () => {
   const k = kitchen();
-  const bundle = await buildRenderBundle(k.objects, [COLOR, IMAGE]);
+  const bundle = await buildRenderBundle(k.objects, [COLOR, IMAGE], SCENE_ASK);
   const json = glbJson(bundle.gltf);
   const file = JSON.parse(new TextDecoder().decode(bundle.materials)) as MaterialsFile;
   const keys = file.entries.map(materialsFileKey);
   const meshNames = json.meshes.map((m) => m.name);
+
+  // EZD-3138: the third file. The sample kitchen's four recessed lights hang at its 96" ceiling (2.4384 m).
+  it('scene.json holds the four recessed lights at the ceiling, the camera in metres and the size asked for', () => {
+    const scene = JSON.parse(new TextDecoder().decode(bundle.scene)) as typeof bundle.sceneFile;
+    expect(scene).toEqual(bundle.sceneFile);
+    expect(scene.lights.map((l) => l.type)).toEqual(Array(4).fill('recessed_light'));
+    for (const l of scene.lights) expect(l.position[1]).toBeCloseTo(2.4384, 9);
+    expect(scene.camera.position[1]).toBeCloseTo(60 * 0.0254, 9);
+    expect(scene.output).toEqual({ width: 1920, height: 1440 });
+  });
 
   it('the glTF mesh names are exactly the keys of its materials file, one mesh per surface', () => {
     expect(keys).toHaveLength(65);
@@ -183,7 +199,7 @@ describe('EZD-3137 the press reads the project selections first', () => {
     expect(await readProjectSelections(PROJECT, ok)).toEqual([COLOR]);
     expect(ok).toHaveBeenCalledWith(`/api/projects/${PROJECT}/material-selections`, expect.anything());
     await expect(readProjectSelections(PROJECT, async () => new Response(null, { status: 500 }))).rejects.toThrow();
-    await expect(renderBundleFor(PROJECT, new Map(), async () => new Response(null, { status: 403 }))).rejects.toThrow();
+    await expect(renderBundleFor(PROJECT, new Map(), SCENE_ASK, async () => new Response(null, { status: 403 }))).rejects.toThrow();
   });
 });
 
@@ -192,12 +208,14 @@ describe('EZD-3137 the Render press of a bundle render', () => {
   const VIEW_ID = '11111111-1111-4111-8111-111111111111';
   const GLB_BYTES = new Uint8Array([0x67, 0x6c, 0x54, 0x46, 2, 0, 0, 0, 1, 2, 3]);
   const MAT_BYTES = new TextEncoder().encode('{"version":1,"entries":[]}');
+  const SCENE_BYTES = new TextEncoder().encode('{"version":1,"lights":[]}');
 
   async function press(angle: Angle, bundle: BundleSource | null) {
     const order: string[] = [];
     const calls: Record<string, unknown>[] = [];
     const gltfTus = createFakeTus();
     const materialsTus = createFakeTus();
+    const sceneTus = createFakeTus();
     const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.startsWith('https://storage.test/gltf')) {
@@ -207,6 +225,10 @@ describe('EZD-3137 the Render press of a bundle render', () => {
       if (url.startsWith('https://storage.test/materials')) {
         order.push('upload:materials');
         return materialsTus.fetchImpl(input, init);
+      }
+      if (url.startsWith('https://storage.test/scene')) {
+        order.push('upload:scene');
+        return sceneTus.fetchImpl(input, init);
       }
       if (init?.method === undefined || init.method === 'GET')
         return Response.json({ tiers: [{ tier: 'standard', hasModel: true, outputSize: '2k', costUsd: 0.06 }] });
@@ -229,6 +251,12 @@ describe('EZD-3137 the Render press of a bundle render', () => {
                           path: 't/p/r-1/bundle/materials.json',
                           token: 'b',
                           url: 'https://storage.test/materials',
+                        },
+                        scene: {
+                          bucket: 'renders',
+                          path: 't/p/r-1/bundle/scene.json',
+                          token: 'c',
+                          url: 'https://storage.test/scene',
                         },
                       },
                     }
@@ -262,11 +290,11 @@ describe('EZD-3137 the Render press of a bundle render', () => {
     g.setBundle(bundle);
     await g.loadTiers();
     await g.run();
-    return { g, order, calls, gltfTus, materialsTus };
+    return { g, order, calls, gltfTus, materialsTus, sceneTus };
   }
 
   it('builds the bundle once, uploads both files to the render folder, then queues it as a bundle render', async () => {
-    const source = vi.fn(async () => ({ gltf: GLB_BYTES, materials: MAT_BYTES }));
+    const source = vi.fn(async () => ({ gltf: GLB_BYTES, materials: MAT_BYTES, scene: SCENE_BYTES }));
     const r = await press({ kind: 'view', cameraViewId: VIEW_ID, name: 'Kitchen' }, source);
     expect(r.g.get().result).toEqual({ status: 'queued', renderNos: [1] });
     expect(source).toHaveBeenCalledTimes(1);
@@ -274,10 +302,12 @@ describe('EZD-3137 the Render press of a bundle render', () => {
     expect(r.calls[1]).toMatchObject({ step: 'queue', renderIds: ['r-1'], bundle: true });
     expect(r.gltfTus.stored()).toEqual(GLB_BYTES);
     expect(r.materialsTus.stored()).toEqual(MAT_BYTES);
+    expect(r.sceneTus.stored()).toEqual(SCENE_BYTES);
     // Both files are up before the queue step is sent.
     const queueAt = r.order.indexOf('queue');
     expect(r.order.lastIndexOf('upload:gltf')).toBeLessThan(queueAt);
     expect(r.order.lastIndexOf('upload:materials')).toBeLessThan(queueAt);
+    expect(r.order.lastIndexOf('upload:scene')).toBeLessThan(queueAt);
   });
 
   it('a bundle that cannot be built fails the press before anything is started', async () => {
@@ -289,7 +319,7 @@ describe('EZD-3137 the Render press of a bundle render', () => {
   });
 
   it('a site photo press and a press with no bundle source are not bundle renders', async () => {
-    const source = vi.fn(async () => ({ gltf: GLB_BYTES, materials: MAT_BYTES }));
+    const source = vi.fn(async () => ({ gltf: GLB_BYTES, materials: MAT_BYTES, scene: SCENE_BYTES }));
     const photo = await press(
       {
         kind: 'photo',

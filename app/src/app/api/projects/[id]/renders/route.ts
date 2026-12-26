@@ -27,6 +27,10 @@
 //   bundle: true also answers each render's bundleUpload { gltf, materials }, signed uploads for
 //   bundle/model.glb and bundle/materials.json in its own folder; queue with bundle: true records each render's bundle
 //   (public.set_render_bundle, refused 409 render_bundle_missing until both files are in) before it is queued.
+// EZD-3138 (AC-EZD-3138-3; 20261226120000_render_bundle_scene.sql): bundleUpload also signs bundle/scene.json (the
+//   lights, camera and output size, lib/renders/scene.ts), and set_render_bundle needs all three files. Before any
+//   render of the step is decided or queued, each one's scene.json is read and checked against its schema
+//   (lib/renders/scene-schema.ts); one missing or not valid refuses the step 400 render_scene_invalid, nothing queued.
 // - { step: 'redo', renderId, confirmExtra } → 202 { renders: [{ id, jobId, renderNo }] }: Redo, a new render with the
 //   source's input and settings (server/renders/regenerate.ts), free once after an extra render, else as any render.
 import { z } from 'zod';
@@ -49,6 +53,7 @@ import {
   queueRender,
   RENDER_TIERS,
   requestRenders,
+  renderSceneValid,
   setRenderBundle,
   setRenderMask,
   type RenderTier,
@@ -306,6 +311,15 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
     if (b.renderIds.some((r) => !rows.has(r))) {
       return fail(404, 'render_not_found', 'error.invalid_input');
     }
+    // EZD-3138: every render's scene.json is checked before any is decided or queued.
+    if (b.bundle === true) {
+      const valid = await Promise.all(
+        b.renderIds.map((renderId) =>
+          renderSceneValid(client, { tenantId: rows.get(renderId)!.tenantId, projectId: id, renderId }),
+        ),
+      );
+      if (valid.includes(false)) return fail(400, 'render_scene_invalid', 'error.invalid_input');
+    }
     // EZD-1714: what each render uses, decided before any is queued.
     const assigned = await assignRenderCredits(client, {
       renderIds: b.renderIds,
@@ -459,6 +473,7 @@ async function bundleUploads(
   return {
     gltf: await createSignedUpload(client, { bucket: 'renders', path: files.gltf }),
     materials: await createSignedUpload(client, { bucket: 'renders', path: files.materials }),
+    scene: await createSignedUpload(client, { bucket: 'renders', path: files.scene }),
   };
 }
 

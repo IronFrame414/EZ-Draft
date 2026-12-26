@@ -6,6 +6,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database, Json } from '../db/database.types';
 import { kickJobRunner } from '../jobs/kick';
+import { sceneFileValid } from '../../lib/renders/scene-schema';
+import { readObject } from '../storage/objects';
+import { bundleFiles, RENDERS_BUCKET } from './paths';
 
 type Client = SupabaseClient<Database>;
 
@@ -219,8 +222,9 @@ export async function setRenderMask(
 // EZD-3137 (20261225210000_render_bundle.sql): record on a pending, unqueued render the caller requested that it is a
 // bundle render and where its uploaded model.glb and materials.json are, before queueRender. Refused while either file
 // is missing, so a bundle render is never queued before both are uploaded.
+// EZD-3138 (20261226120000_render_bundle_scene.sql): and its scene.json, the third file; all three are needed.
 export type SetRenderBundleResult =
-  | { ok: true; renderId: string; gltf: string; materials: string }
+  | { ok: true; renderId: string; gltf: string; materials: string; scene: string }
   | {
       ok: false;
       code:
@@ -247,5 +251,20 @@ export async function setRenderBundle(
     renderId: String(row.render_id),
     gltf: String(row.gltf),
     materials: String(row.materials),
+    scene: String(row.scene),
   };
+}
+
+// EZD-3138 (ticket "The server checks scene.json against a schema before the job is queued"; AC-EZD-3138-3): whether
+// a bundle render's uploaded scene.json is there and valid (lib/renders/scene-schema.ts), read under the caller's
+// session (storage_renders_select: their own company's folder, a project in their scope).
+export async function renderSceneValid(
+  client: Client,
+  r: { tenantId: string; projectId: string; renderId: string },
+): Promise<boolean> {
+  const bytes = await readObject(client, {
+    bucket: RENDERS_BUCKET,
+    path: bundleFiles(r).scene,
+  });
+  return sceneFileValid(bytes);
 }
