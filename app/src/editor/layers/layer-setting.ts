@@ -326,3 +326,22 @@ export function createLayerSetting(phase: LayerPhase): LayerSetting {
     },
   };
 }
+
+// EZD-3041 (ticket "Plumbing fixtures are placed with the existing Fixtures tool on the Plan; choosing it turns the
+// Plumbing layer on"; AC-EZD-3041-3): each time the drawing's tool changes to Fixtures, the Plumbing layer's eye is
+// turned on. Only the change does it, so the eye can be turned off again while the tool stays chosen. Returns the
+// unsubscribe.
+type ToolUi = { getUi(): { tool: string | null }; subscribe(listener: () => void): () => void };
+export function plumbingOnWithFixturesTool(
+  drawing: ToolUi,
+  layers: Pick<LayerSetting, 'setPlumbingEye'>,
+): () => void {
+  let tool = drawing.getUi().tool;
+  if (tool === 'fixtures') layers.setPlumbingEye(true);
+  return drawing.subscribe(() => {
+    const next = drawing.getUi().tool;
+    if (next === tool) return;
+    tool = next;
+    if (next === 'fixtures') layers.setPlumbingEye(true);
+  });
+}
