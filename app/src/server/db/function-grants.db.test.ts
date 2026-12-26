@@ -39,6 +39,9 @@ const SIGNED_OUT_DEFINERS = [
   'client_sheet_object_readable',
   // EZD-2032: the signed-out client page's Plans tab (S18; Q-0911).
   'client_sheets',
+  // EZD-3135b: the storage policy check for a live client link's frozen surface images, and the page's surfaces.
+  'client_surface_image_readable',
+  'client_surfaces',
   'error_tunnel_take',
   'health',
   'record_error_alert',

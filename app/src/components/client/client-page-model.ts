@@ -677,3 +677,72 @@ export function compareColumns(
   const at = angle === null ? undefined : angles.get(angle);
   return { angle, columns: group.options.map((option) => ({ option, render: at?.get(option.optionId) ?? null })) };
 }
+
+// EZD-3135b (2.5D build spec "Selections and materials"; AC-EZD-3135b-1, AC-EZD-3135b-3; vault/build/assumptions/
+// EZD-3135b.md): one frozen surface of the send on the client page (GET /api/c/[token]/surfaces). `thumb` is a
+// short-lived signed link to the selection's image (null on a color, or an image that cannot be signed); `swatch` a
+// color's hex; `approvedAt` this send's approval of the surface, null while open. No price, cost or supplier field.
+export type ClientSurface = {
+  objectId: string;
+  slotKey: string;
+  room: string | null;
+  label: string;
+  name: string;
+  kind: string;
+  swatch: string | null;
+  thumb: string | null;
+  approvedAt: string | null;
+};
+
+export type ClientSurfacesResult =
+  | { status: 'active'; surfaces: ClientSurface[] }
+  | { status: 'expired'; company: string }
+  | { status: 'not_found' }
+  | { status: 'unavailable' };
+
+const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+
+/** The surfaces of an answer, field by field; an entry missing its ids, label or name is left out. */
+export function toClientSurfaces(raw: unknown): ClientSurface[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ClientSurface[] = [];
+  for (const r of raw as unknown[]) {
+    if (r === null || typeof r !== 'object') continue;
+    const s = r as Record<string, unknown>;
+    if (
+      typeof s.objectId !== 'string' ||
+      typeof s.slotKey !== 'string' ||
+      typeof s.label !== 'string' ||
+      typeof s.name !== 'string'
+    )
+      continue;
+    out.push({
+      objectId: s.objectId,
+      slotKey: s.slotKey,
+      room: strOrNull(s.room),
+      label: s.label,
+      name: s.name,
+      kind: typeof s.kind === 'string' ? s.kind : '',
+      swatch: strOrNull(s.swatch),
+      thumb: strOrNull(s.thumb),
+      approvedAt: strOrNull(s.approvedAt),
+    });
+  }
+  return out;
+}
+
+/** The surfaces by room, rooms in the order their first surface comes; surfaces with no room last, as one group. */
+export function surfacesByRoom(surfaces: readonly ClientSurface[]): { room: string | null; surfaces: ClientSurface[] }[] {
+  const groups = new Map<string | null, ClientSurface[]>();
+  for (const s of surfaces) {
+    const list = groups.get(s.room);
+    if (list) list.push(s);
+    else groups.set(s.room, [s]);
+  }
+  const named = [...groups].filter(([room]) => room !== null);
+  const none = groups.get(null);
+  return [
+    ...named.map(([room, list]) => ({ room, surfaces: list })),
+    ...(none ? [{ room: null, surfaces: none }] : []),
+  ];
+}

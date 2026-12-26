@@ -22,8 +22,11 @@
 // (materials/slab-placement.ts in the geometry package); each typed change is one undo step (placementChange).
 // EZD-3130: each of those three forms has a Read button on its product link (LinkReadField.tsx, link-read-client.ts);
 // a read's image is sent as the read's id on Save, and the server keeps its own copy of it.
+// EZD-3135b (AC-EZD-3135b-2): opening the section also reads the client's surface approvals of the project
+// (GET /api/projects/[id]/surface-approvals); a slot the client approved shows "Approved {date}" while it still holds
+// the approved selection, and nothing once its selection changed (slotApprovedAt). A failed read shows no approval.
 // Loaded with the inspector's lazy chunk (lazy/inspector-panel), never in the editor's first load.
-import { useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { LengthInput, type LengthOutcome } from '../../components/panel/LengthInput';
 import { saveToCatalog } from '../../components/selections/company-catalog';
 import { useT } from '../../lib/messages';
@@ -39,8 +42,10 @@ import type { Objects } from '../model/patches';
 import {
   objectSlots,
   placementChange,
+  slotApprovedAt,
   slotChange,
   type ObjectSlot,
+  type SlotApproval,
   type SlotPlace,
 } from '../materials/object-slots';
 import { colorFormOf, EMPTY_COLOR_FORM } from './color-form';
@@ -83,8 +88,18 @@ export function slotValueText(t: Tr, selection: MaterialSelection | null): strin
     : `${selection.name} · ${kindLabel(t, selection)}`;
 }
 
+/** EZD-3135b: an approval's date, as "Dec 24, 2026", in the viewer's time zone. */
+export function approvalDate(iso: string, timeZone?: string): string {
+  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone }).format(
+    new Date(iso),
+  );
+}
+
 export type MaterialSectionViewProps = {
   slots: readonly ObjectSlot[];
+  /** EZD-3135b: the object the slots belong to and the client's approvals of the project's slots. */
+  objectId?: string;
+  approvals?: readonly SlotApproval[];
   state: PickerState;
   canEdit: boolean;
   /** The slot open in the picker, its error, and the busy flag of a company choice or a save. */
@@ -141,6 +156,8 @@ export type MaterialSectionViewProps = {
 /** The section's markup for a picker state; no store and no fetch, so static markup renders it. */
 export function MaterialSectionView({
   slots,
+  objectId = '',
+  approvals = NO_APPROVALS,
   state,
   canEdit,
   error = null,
@@ -187,6 +204,7 @@ export function MaterialSectionView({
         {slots.map((slot) => {
           const label = slotLabel(t, slot.place);
           const selection = selectionOf(state, slot.selectionId);
+          const approvedAt = selection === null ? null : slotApprovedAt(approvals, objectId, slot);
           return (
             <li
               key={slot.key}
@@ -207,6 +225,11 @@ export function MaterialSectionView({
                   {slotValueText(t, selection)}
                 </span>
               </span>
+              {approvedAt !== null ? (
+                <span className={styles.approved} data-testid="inspector-material-approved">
+                  {t('office.inspector.selections.approved', { date: approvalDate(approvedAt) })}
+                </span>
+              ) : null}
               {canEdit ? (
                 <span className={styles.controls}>
                   <select
@@ -474,6 +497,29 @@ export type MaterialSectionProps = {
 };
 
 const browserFetch: Fetch = (input, init) => fetch(input, init);
+const NO_APPROVALS: readonly SlotApproval[] = [];
+
+/** EZD-3135b: the client's surface approvals of the project; none when the read fails. */
+export async function readSlotApprovals(fetcher: Fetch, projectId: string): Promise<SlotApproval[]> {
+  try {
+    const res = await fetcher(`/api/projects/${encodeURIComponent(projectId)}/surface-approvals`, {
+      cache: 'no-store',
+    });
+    if (res.status !== 200) return [];
+    const body = (await res.json()) as { approvals?: unknown } | null;
+    if (!Array.isArray(body?.approvals)) return [];
+    return (body.approvals as Record<string, unknown>[]).flatMap((a) =>
+      typeof a?.objectId === 'string' &&
+      typeof a.slotKey === 'string' &&
+      typeof a.selectionId === 'string' &&
+      typeof a.approvedAt === 'string'
+        ? [{ objectId: a.objectId, slotKey: a.slotKey, selectionId: a.selectionId, approvedAt: a.approvedAt }]
+        : [],
+    );
+  } catch {
+    return [];
+  }
+}
 
 /** The Material section of the object `id`; null when the object takes no selection. */
 export function MaterialSection({
@@ -498,6 +544,19 @@ export function MaterialSection({
   const [productForm, setProductForm] = useState<{ key: string; mode: 'new' | 'edit' } | null>(null);
   const [tileForm, setTileForm] = useState<{ key: string; mode: 'new' | 'edit' } | null>(null);
   const [slabForm, setSlabForm] = useState<{ key: string; mode: 'new' | 'edit' } | null>(null);
+  // EZD-3135b: read once each time the section opens; nothing is read while it is folded.
+  const [approvals, setApprovals] = useState<readonly SlotApproval[]>(NO_APPROVALS);
+  const opened = state.status !== 'closed';
+  useEffect(() => {
+    if (!opened) return;
+    let live = true;
+    void readSlotApprovals(fetcher, projectId).then((list) => {
+      if (live) setApprovals(list);
+    });
+    return () => {
+      live = false;
+    };
+  }, [opened, fetcher, projectId]);
   const slots = objectSlots(objects, id);
   if (slots.length === 0) return null;
 
@@ -622,6 +681,8 @@ export function MaterialSection({
   return (
     <MaterialSectionView
       slots={slots}
+      objectId={id}
+      approvals={approvals}
       state={state}
       canEdit={canEdit}
       error={error}

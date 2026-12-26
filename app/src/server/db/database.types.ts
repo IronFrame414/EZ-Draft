@@ -2993,6 +2993,12 @@ isOneToOne: false
 "client_sheets":
 { Args: { "p_token_hash": string }; Returns: Json
                            },
+"client_surface_image_readable":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
+"client_surfaces":
+{ Args: { "p_token_hash": string }; Returns: Json
+                           },
 "complete_project":
 { Args: { "p_project": string }; Returns: Json
                            },

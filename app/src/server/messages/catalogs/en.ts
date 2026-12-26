@@ -3972,6 +3972,8 @@ export const en = {
   'office.inspector.selections.kind.tile_plank': 'Tile or plank',
   'office.inspector.selections.kind.stone_slab': 'Stone or slab',
   'office.inspector.selections.neutral': 'Neutral (no selection)',
+  // EZD-3135b: a slot the client approved on a client send, while it still holds the approved selection.
+  'office.inspector.selections.approved': 'Approved {date}',
   'office.inspector.selections.choose': 'Choose a selection',
   'office.inspector.selections.picker_label': '{slot} selection',
   'office.inspector.selections.clear': 'Clear',
@@ -7328,6 +7330,16 @@ export const en = {
   'client.before_after': 'Before and after',
   'client.render_label': 'AI rendering · For illustration; drawings govern',
   'client.renders_failed': "Couldn't load the renderings.",
+  // EZD-3135b: the Surfaces card, the send's surfaces by room with Approve on each (assumptions EZD-3135b).
+  'client.surfaces': 'Surfaces',
+  'client.surfaces_note': 'Approve each one',
+  'client.surfaces_no_room': 'Other',
+  'client.surface_approve': 'Approve',
+  'client.surface_approve_label': 'Approve {label}: {name}',
+  'client.surface_approving': 'Approving…',
+  'client.surface_approved': 'Approved {date}',
+  'client.surface_approve_failed': "Couldn't approve. Try again.",
+  'client.surfaces_failed': "Couldn't load the surfaces.",
   // EZD-1204: client comments (S18 Comment, Comment list item; wording for Josh, assumptions EZD-1204).
   'client.comments.comment': 'Comment',
   'client.comments.mode': 'Tap the image to place a pin',

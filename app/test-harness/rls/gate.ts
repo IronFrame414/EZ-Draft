@@ -65,6 +65,9 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'freeze_send_surfaces', args: { p_sent_package: null, p_surfaces: null } },
   { fn: 'approve_surface', args: { p_token_hash: null, p_object: null, p_slot: null } },
   { fn: 'project_surface_approvals', args: { p_project: null } },
+  // EZD-3135b: the client page's frozen surfaces and the storage policy check for their images (anon only).
+  { fn: 'client_surfaces', args: { p_token_hash: null } },
+  { fn: 'client_surface_image_readable', args: { p_name: null } },
   // EZD-1204: the client's comments and replies (anon only).
   { fn: 'client_comments', args: { p_token_hash: null } },
   {

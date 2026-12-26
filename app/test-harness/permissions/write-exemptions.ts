@@ -79,6 +79,11 @@ export const WRITE_PERMISSION_EXEMPTIONS: ReadonlyArray<{ path: string; reason: 
       "the signed-out client's choice (no member session; the link is the key); anon may only run choose_selection, which checks the live link, the send's frozen offers and the approval lock (EZD-1208; S18b Choose)",
   },
   {
+    path: 'app/src/app/api/c/[token]/surfaces/route.ts',
+    reason:
+      "the signed-out client's Approve on one surface (no member session; the link is the key); anon may only run approve_surface, which checks the live link and that the surface is in the send's frozen list, and stores the frozen selection id, never one the caller sends (EZD-3135b; EZD-3135a)",
+  },
+  {
     path: 'app/src/app/api/c/[token]/verify-email/route.ts',
     reason:
       "the signed-out client's email check before signing (no member session; the link is the key); anon may only run verify_client_email, which checks the live link, compares with the project's customer email and counts wrong tries (EZD-1210; R24 #32; 03b rule 11)",

@@ -176,3 +176,21 @@ export function placementChange(
   const next = withSlotPlacement(data as { attributes: object }, key, placement);
   return { id: found.id, value: { ...found.value, data: next as Record<string, unknown> } };
 }
+
+/** EZD-3135b: one client approval of a slot (GET /api/projects/[id]/surface-approvals), naming the selection approved. */
+export type SlotApproval = { objectId: string; slotKey: string; selectionId: string; approvedAt: string };
+
+/**
+ * EZD-3135b (AC-EZD-3135b-2): when the slot was approved, the approval time, but only while the slot still holds the
+ * selection the client approved; a slot whose selection changed, or was cleared, since reads as not approved (null).
+ */
+export function slotApprovedAt(
+  approvals: readonly SlotApproval[],
+  objectId: string,
+  slot: Pick<ObjectSlot, 'key' | 'selectionId'>,
+): string | null {
+  if (slot.selectionId === null) return null;
+  const id = objectId.toLowerCase();
+  const a = approvals.find((x) => x.objectId.toLowerCase() === id && x.slotKey === slot.key);
+  return a !== undefined && a.selectionId.toLowerCase() === slot.selectionId.toLowerCase() ? a.approvedAt : null;
+}
