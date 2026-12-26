@@ -52,6 +52,8 @@ const SIGNED_OUT_DEFINERS = [
   'render_worker_claim',
   'render_worker_complete',
   'render_worker_exchange',
+  // EZD-3143: the worker reports a failed bundle claim (its key and claim checked inside).
+  'render_worker_fail',
   'render_worker_heartbeat',
   // EZD-1213: the signed-out answer of a render-only link (S08b Send image, Copy link).
   'resolve_render_link',

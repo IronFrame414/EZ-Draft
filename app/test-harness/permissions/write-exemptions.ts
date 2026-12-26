@@ -69,6 +69,11 @@ export const WRITE_PERMISSION_EXEMPTIONS: ReadonlyArray<{ path: string; reason: 
       'the local render worker program (no member session); trusted only by the key of the worker and the run id of its claim, checked by render_worker_complete (anon, security definer) (EZD-1104a; 13b R14, R18)',
   },
   {
+    path: 'app/src/app/api/worker/fail/route.ts',
+    reason:
+      'the local render worker program (no member session); trusted only by the key of the worker and the run id of its claim, checked by render_worker_fail (anon, security definer) (EZD-3143; 13b R14, R18)',
+  },
+  {
     path: 'app/src/app/api/billing/stripe-webhook/route.ts',
     reason:
       'Stripe webhook (no member session); trusted only by the Stripe-Signature over the raw body, writes only through billing_apply_subscription (service_role) (EZD-1711)',

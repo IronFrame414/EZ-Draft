@@ -23,6 +23,9 @@
 // optional instruction and the tier's price with See company costs) and Regenerate make a new version and open it;
 // Change settings opens the Render setup with this render's settings copied; Compare sets the previous render beside
 // this one. The presses' code (fix.ts) is loaded on the press.
+// EZD-3143 (2.5D build spec "Flow of one render" steps 3 to 6): a bundle render's status reads Queued, Rendering, Done
+// or Failed, and a failed one shows the message for its error code (lib/renders/bundle-status.ts).
+import { bundleShown, failureMessage } from '../../../../../../lib/renders/bundle-status';
 import { appNavigate } from '../../../../../../lib/nav/app-navigate';
 import {
   useCallback,
@@ -488,7 +491,11 @@ export function RenderViewScreen({
                 <div className={styles.placeholder} role="status" data-testid="render-view-state">
                   {view.status === 'failed' ? (
                     <>
-                      <span>{t('office.render_view.failed')}</span>
+                      <span data-testid="render-view-failed">
+                        {view.bundle
+                          ? t(`office.render_view.error.${failureMessage(view.errorText)}`)
+                          : t('office.render_view.failed')}
+                      </span>
                       {canEdit ? (
                         <button
                           type="button"
@@ -513,6 +520,8 @@ export function RenderViewScreen({
                         </span>
                       ) : null}
                     </>
+                  ) : view.bundle ? (
+                    <span>{t(`office.render_view.bundle.${view.status === 'pending' ? 'pending' : 'running'}`)}</span>
                   ) : (
                     <span>{t('office.render_view.running')}</span>
                   )}
@@ -832,7 +841,9 @@ export function RenderViewScreen({
                 {label.name ?? t('office.render_view.untitled', { n: view.renderNo })}
               </h1>
               <span className={styles.pill} data-tone={tone(status)} data-testid="render-status">
-                {t(`office.render_view.status.${status}` as MessageKey)}
+                {view.bundle && bundleShown(status) !== null
+                  ? t(`office.render_view.bundle.${bundleShown(status)!}`)
+                  : t(`office.render_view.status.${status}` as MessageKey)}
               </span>
             </div>
             {modelChanged ? (

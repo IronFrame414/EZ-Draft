@@ -7,6 +7,8 @@
 // scope). Opening signs only the 1600 px preview, never the full file; renderFullUrl signs the full file on its own
 // call. The cost is read only for a viewer with See company costs (13b R2: a money field never leaves the server
 // otherwise).
+// EZD-3143 (2.5D build spec "Flow of one render" steps 3 to 6): bundle is true on a bundle render (inputs renderKind
+// 'bundle'), which reads Queued, Rendering, Done or Failed with the message for its error code.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../db/database.types';
 import type { Objects } from '../../editor/model/patches';
@@ -73,6 +75,8 @@ export type RenderView = {
   previous?: { id: string; previewUrl: string } | null;
   /** EZD-1114 (S08b Data shown "Approval status (approved by, client-ready by)"): who moved it through each step. */
   approval?: RenderApproval;
+  /** EZD-3143: a bundle render (rendered by the worker in Blender; absent: no). */
+  bundle?: boolean;
 };
 
 /** The renders shown on the filmstrip. */
@@ -112,6 +116,7 @@ type RenderRow = {
   client_ready_at: string | null;
   approver: { name: string | null } | null;
   readier: { name: string | null } | null;
+  render_kind: string | null;
 };
 
 // EZD-1113: the previous render (previous_render_id) comes embedded, read under the same RLS.
@@ -120,7 +125,9 @@ const COLUMNS =
   'model_version_id, design_option_id, site_photo_id, created_at, created_by, preview_path, output_path, ' +
   'previous:previous_render_id(id, preview_path), ' +
   // EZD-1114: the two approval steps' people, read under the same RLS.
-  'approved_at, client_ready_at, approver:approved_by(name), readier:client_ready_by(name)';
+  'approved_at, client_ready_at, approver:approved_by(name), readier:client_ready_by(name), ' +
+  // EZD-3143: whether it is a bundle render.
+  'render_kind:inputs->>renderKind';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -302,6 +309,7 @@ export async function readRenderView(
   const previousUrl = previousPath === null ? null : (renderUrls.get(previousPath) ?? null);
   if (r.previous != null && previousUrl !== null) view.previous = { id: r.previous.id, previewUrl: previousUrl };
   if (o.canSeeCosts) view.costUsd = r.cost_usd == null ? null : Number(r.cost_usd);
+  if (r.render_kind === 'bundle') view.bundle = true;
   return view;
 }
 

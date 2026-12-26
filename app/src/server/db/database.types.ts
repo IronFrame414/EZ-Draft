@@ -3541,6 +3541,9 @@ isOneToOne: false
               "company": string,"worker_id": string
             }[]
                            },
+"render_worker_fail":
+{ Args: { "p_code": string,"p_job": string,"p_key_hash": string,"p_run": string }; Returns: string
+                           },
 "render_worker_heartbeat":
 { Args: { "p_gpu_label": string,"p_gpu_memory_gb": number,"p_job"?: string,"p_key_hash": string,"p_routable": boolean,"p_run"?: string,"p_runner": string,"p_tiers": (string)[],"p_worker_version": string }; Returns: {
               "lease_extended": boolean,"timeout_seconds": number

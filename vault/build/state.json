@@ -1132,7 +1132,8 @@
     "EZD-3138",
     "EZD-2223",
     "EZD-3139",
-    "EZD-3040b"
+    "EZD-3040b",
+    "EZD-3143"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7587,6 +7588,14 @@
       "ts": "2026-12-26T14:49:33Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3143",
+      "title": "Render statuses, one retry, then Failed with the error",
+      "commit": "52d7fffd4",
+      "ts": "2026-12-26T16:41:26Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -7788,7 +7797,8 @@
     "EZD-3039": 1,
     "EZD-2222": 1,
     "EZD-3106": 1,
-    "EZD-3041": 1
+    "EZD-3041": 1,
+    "EZD-3140": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -8806,37 +8816,55 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-3140": {
+      "ts": "2026-12-26T18:12:21Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-3140": {
-      "lane": 2,
-      "title": "Blender scene script: geometry, lights, camera, Cycles",
-      "started": "2026-12-26T14:18:50Z",
-      "develop": "54587e19c",
+    "EZD-3043": {
+      "lane": 1,
+      "title": "Elevation tab: one elevation per wall face, wall picker, previous and next",
+      "started": "2026-12-26T14:50:03Z",
+      "develop": "7ceb4176c",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 51033,
+          "pgid": 39299,
+          "boot": "2026-12-24T09:33:47Z"
+        },
+        {
+          "pgid": 36252,
+          "boot": "2026-12-24T09:33:47Z"
+        },
+        {
+          "pgid": 52754,
           "boot": "2026-12-24T09:33:47Z"
         }
       ]
     },
-    "EZD-3143": {
+    "EZD-3058": {
       "lane": 3,
-      "title": "Render statuses, one retry, then Failed with the error",
-      "started": "2026-12-26T14:19:34Z",
-      "develop": "54587e19c",
+      "title": "Island runs: click open floor to start or join one",
+      "started": "2026-12-26T16:42:00Z",
+      "develop": "52d7fffd4",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 51809,
+          "pgid": 23387,
+          "boot": "2026-12-24T09:33:47Z"
+        },
+        {
+          "pgid": 29549,
           "boot": "2026-12-24T09:33:47Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-26T10:52:41Z",
+  "advisories_checked_at": "2026-12-26T17:42:22Z",
   "hold": {},
   "perf_trend_at": "2026-12-26T06:48:51Z",
   "set_aside_history": [

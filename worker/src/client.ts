@@ -14,6 +14,9 @@ export class WorkerHttpError extends Error {
   }
 }
 
+/** EZD-3143: the codes the fail route takes (app/src/server/renders/worker.ts WORKER_FAIL_CODES). */
+export type WorkerFailCode = 'bundle_download_failed' | 'bundle_image_path_invalid' | 'runner_failed' | 'upload_failed';
+
 export type HeartbeatBody = {
   gpuLabel: string | null;
   gpuMemoryGb: number | null;
@@ -96,6 +99,13 @@ export function createWorkerClient(opts: { url: string; key?: string; fetch?: Fe
     },
     async complete(jobId: string, runId: string): Promise<{ renderId: string }> {
       return (await post('/api/worker/complete', { jobId, runId })) as { renderId: string };
+    },
+    /**
+     * EZD-3143: the claim of a bundle render failed with this code. 'queued' when the server puts it back for one more
+     * try, 'failed' when the render now reads Failed.
+     */
+    async fail(jobId: string, runId: string, code: WorkerFailCode): Promise<{ status: 'queued' | 'failed' }> {
+      return (await post('/api/worker/fail', { jobId, runId, code })) as { status: 'queued' | 'failed' };
     },
     /** A signed download (guide, mask, a bundle file or image); null when the link is absent. */
     async download(url: string | null): Promise<Uint8Array | null> {
