@@ -2,11 +2,12 @@
 // once a day (24 h), a warning above 95% of the 500,000-byte download.editor budget.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BUDGETS } from '../../perf/budgets.mjs';
+import { BUILD_HEAP_FLAG, BUILD_HEAP_MB, buildEnv, buildFailLine } from '../../lib/build-heap.mjs';
 import { PERF_TREND_ID, editorSize, perfDue, runPerfTrend, trendLines, warnLine } from '../perf-trend.mjs';
 
 const H = 3600000;
@@ -234,4 +235,101 @@ test('EZD-2218: an unreadable last history line names the write step', async () 
     assert.equal(r.ok, false);
     assert.match(h.logs[0], /^perf trend not recorded: the write step left a last history line that is not readable/);
   } finally { h.done(); }
+});
+
+// EZD-2223: the trend build gets the gate's build heap (8192 MB, scripts/check.mjs's build step, AC-EZD-2223-1), read
+// from one shared place; no other step gets it (AC-3); a failed build's log line names the cause (AC-4).
+
+const HEAP = '--max-old-space-size=8192';
+const SCRIPTS = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
+test('EZD-2223: the shared build heap is 8192 MB and is added after any NODE_OPTIONS already set', () => {
+  assert.equal(BUILD_HEAP_MB, 8192);
+  assert.equal(BUILD_HEAP_FLAG, HEAP);
+  assert.deepEqual(buildEnv({ A: '1' }), { A: '1', NODE_OPTIONS: HEAP });
+  assert.equal(buildEnv({ NODE_OPTIONS: '--import x' }).NODE_OPTIONS, `--import x ${HEAP}`);
+  const env = { NODE_OPTIONS: '--import x' };
+  buildEnv(env);
+  assert.equal(env.NODE_OPTIONS, '--import x', 'the lane env is not changed');
+});
+
+test('AC-EZD-2223-3: the trend run passes the heap limit to its build step and to no other step (stub runner)', async () => {
+  const h = harness();
+  h.opts.env = { EZD_LANE: '2', NODE_OPTIONS: '--import lane' };
+  try {
+    const r = await runPerfTrend(h.opts);
+    assert.equal(r.ok, true);
+    const by = Object.fromEntries(h.calls.filter((c) => c.name).map((c) => [c.name, c.env]));
+    assert.equal(by.build.NODE_OPTIONS, `--import lane ${HEAP}`);
+    assert.equal(by.build.EZD_LANE, '2');
+    assert.equal(by.install.NODE_OPTIONS, '--import lane');
+    assert.equal(by.perf.NODE_OPTIONS, '--import lane');
+  } finally { h.done(); }
+});
+
+test('EZD-2223: the gate and the trend read the heap from scripts/lib/build-heap.mjs; no copy of the number', () => {
+  const check = readFileSync(path.join(SCRIPTS, 'check.mjs'), 'utf8');
+  const trend = readFileSync(path.join(SCRIPTS, 'loop/perf-trend.mjs'), 'utf8');
+  assert.match(check, /from '\.\/lib\/build-heap\.mjs'/);
+  assert.match(check, /name === 'build' \? buildEnv\(env\) : env/);
+  assert.match(trend, /from '\.\.\/lib\/build-heap\.mjs'/);
+  for (const src of [check, trend]) assert.doesNotMatch(src, /max-old-space-size/);
+});
+
+const OOM = [
+  'app build$ next build',
+  'app build:    Creating an optimized production build ...',
+  'app build: <--- Last few GCs --->',
+  'app build: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory',
+  'app build: ----- Native stack trace -----',
+  'app build: Failed',
+  '/Users/x/app:',
+  ' ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  app@0.1.0 build: `next build`',
+  'Exit status 134',
+  ' ELIFECYCLE  Command failed with exit code 134.',
+].join('\n');
+
+test('AC-EZD-2223-4: the first failure line of a build is the out-of-memory line, not pnpm\'s exit line', () => {
+  assert.equal(buildFailLine(OOM), 'app build: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory');
+  assert.equal(buildFailLine('app build: Failed to compile.\n\x1b[31mType error: x\x1b[39m\n ELIFECYCLE  Command failed with exit code 1.'), 'app build: Failed to compile.');
+  assert.equal(buildFailLine(' ELIFECYCLE  Command failed with exit code 1.'), '');
+  assert.equal(buildFailLine(''), '');
+});
+
+test('AC-EZD-2223-4: a failed trend build logs its first failure line, then the tail', async () => {
+  const h = harness();
+  const oom = async (o) => (o.args.includes('build') ? { code: 1, out: OOM, timedOut: false } : { code: 0, out: '', timedOut: false });
+  try {
+    const r = await runPerfTrend({ ...h.opts, run: oom });
+    assert.equal(r.ok, false);
+    assert.match(h.logs[0], /^perf trend not recorded: build exited 1: app build: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory \| /);
+    assert.match(h.logs[0], /Command failed with exit code 134/);
+  } finally { h.done(); }
+});
+
+// AC-EZD-2223-2: no script under scripts/ other than check.mjs and loop/perf-trend.mjs runs the app build (pnpm run
+// build or next build), and both of those give it the shared heap. Comments and prompt text do not count as a run.
+test('AC-EZD-2223-2: only the gate and the trend run the app build under scripts/, and both give it the heap', () => {
+  const runners = [];
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) { if (e.name !== 'node_modules' && e.name !== '__tests__') walk(p); continue; }
+      if (!/\.(mjs|cjs|js|ts|sh)$/.test(e.name) || /\.test\./.test(e.name)) continue;
+      const code = readFileSync(p, 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|#)/.test(l)).join('\n');
+      if (/\[\s*'run',\s*'build'\s*\]|['"`](?:pnpm (?:run )?build|next build)\b/.test(code)) runners.push(path.relative(SCRIPTS, p));
+    }
+  };
+  walk(SCRIPTS);
+  assert.deepEqual(runners.sort(), ['check.mjs', path.join('loop', 'perf-trend.mjs')]);
+});
+
+// AC-EZD-2223-5: the fix is the heap only: the app build script stays `next build` (scripts/tooling pins it), the
+// type check inside the build stays on, and the heap env adds nothing but the heap flag.
+test('AC-EZD-2223-5: the app build script and its type check are unchanged; the env adds only the heap flag', () => {
+  const app = JSON.parse(readFileSync(path.join(SCRIPTS, '../app/package.json'), 'utf8'));
+  assert.equal(app.scripts.build, 'next build');
+  const cfg = readFileSync(path.join(SCRIPTS, '../app/next.config.ts'), 'utf8');
+  assert.doesNotMatch(cfg, /ignoreBuildErrors/);
+  assert.deepEqual(buildEnv({}), { NODE_OPTIONS: '--max-old-space-size=8192' });
 });
