@@ -8,6 +8,7 @@
 // the thumbnail of the scene's next frame, 320 px wide, encoded to WebP by the plan thumbnail's worker (EZD-224b).
 import { encodeThumbnail } from '../../editor/thumbnail/encode-client';
 import { catalogFinishes } from './finishes';
+import { projectSelections } from './selection-materials';
 import { loadScanMesh } from './scan-mesh';
 import { createSavedViews, readViewThumb, type SavedViews } from './saved-views';
 import { memoryGuardFor, type GuardedPlan } from './memory';
@@ -83,12 +84,15 @@ export function createScene3d(
   memory?: LighterSource | null,
   // EZD-3042: the session's shared model layer state (editor/layers/model-layer-state.ts).
   modelLayers?: ModelLayerState,
+  // EZD-3133: the project whose selections the scene draws with finishes on; without it none is drawn.
+  projectId?: string | null,
 ): Scene3d {
   return createScene({
     store: c.routed,
     phase: c.phase,
     floors: c.floors,
     finishes: catalogFinishes(),
+    selections: projectId == null ? null : projectSelections(projectId),
     scan: scanUrl == null ? null : () => loadScanMesh(scanUrl),
     memory: memory ?? null,
     ...(modelLayers === undefined ? {} : { modelLayers }),
@@ -181,6 +185,7 @@ export function attach(
           scanUrl,
           guard,
           modelLayersFor(c.plan),
+          projectId,
         );
   const views = scene === null ? null : createViews3d(scene, projectId);
   void views?.load();
