@@ -14,3 +14,5 @@ export * from './scope-match';
 export * from './stair-area';
 // EZD-648: the open sides of stairs, lofts and ramps and the drop under a guard.
 export * from './open-sides';
+// EZD-3137: the hosted facts (counter runs and their outlines), for the render bundle's counter tops.
+export { hostedFacts } from './hosted-facts';

@@ -3738,6 +3738,9 @@ isOneToOne: false
 "set_render_approval":
 { Args: { "p_action": string,"p_ip"?: unknown,"p_render": string }; Returns: Json
                            },
+"set_render_bundle":
+{ Args: { "p_render": string }; Returns: Json
+                           },
 "set_render_comment_resolved":
 { Args: { "p_comment": string,"p_resolved": boolean }; Returns: Json
                            },

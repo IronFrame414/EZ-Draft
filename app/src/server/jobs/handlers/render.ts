@@ -12,6 +12,10 @@
 //    the full output, a 1600 px preview and a 400 px thumbnail (JPEG, long edge, never enlarged) in the renders bucket
 //    at <tenant>/<project>/<render>/full.<ext>, 1600.jpg and 400.jpg, written with upsert; then running ->
 //    needs_review with the paths and the cost.
+// EZD-3137 (2.5D build spec "Flow of one render": the render worker builds a bundle render in Blender; audit decision
+// 3: the AI path stays off for it): a bundle render (inputs.renderKind 'bundle') is never sent to an AI provider. The
+// cloud has no Blender runner, so a bundle render this job reaches fails with render_bundle_no_runner before it starts,
+// uncharged (EZD-3139 hands it to the worker, EZD-3144 keeps it waiting for one).
 // One try (maxAttempts 1): a provider call costs money, so it is never repeated by the runner. Any failure fails the
 // job, and the job_render_failed trigger fails the render, uncharged; Retry queues a new job.
 import { z } from 'zod';
@@ -46,6 +50,15 @@ type RenderRow = {
   preview_path: string | null;
   thumb_path: string | null;
 };
+
+/** EZD-3137: whether a render's inputs mark it a bundle render (public.set_render_bundle). */
+export function isBundleRender(inputs: unknown): boolean {
+  return (
+    typeof inputs === 'object' &&
+    inputs !== null &&
+    (inputs as { renderKind?: unknown }).renderKind === 'bundle'
+  );
+}
 
 export const renderHandler: JobHandler<RenderPayload, never, RenderJobResult> = {
   kind: 'render',
@@ -88,6 +101,7 @@ export const renderHandler: JobHandler<RenderPayload, never, RenderJobResult> = 
     if (row.status !== 'pending' && row.status !== 'running') {
       throw new JobError('render_not_pending', { retry: false });
     }
+    if (isBundleRender(row.inputs)) throw new JobError('render_bundle_no_runner', { retry: false });
 
     if (row.status === 'pending') {
       const started = await db

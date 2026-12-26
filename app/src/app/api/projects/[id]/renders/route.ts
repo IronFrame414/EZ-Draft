@@ -23,6 +23,10 @@
 // - start and queue take confirmExtra: start refuses 403 render_trial, or 409 render_extra_confirm { extraUsd } when
 //   any of the renders would be extra and confirmExtra is not true (nothing is made); queue decides each render
 //   (public.render_credit_assign) before it is queued, with the same refusals.
+// EZD-3137 (2.5D build spec "Flow of one render" step 2; AC-EZD-3137-2; 20261225210000_render_bundle.sql): start with
+//   bundle: true also answers each render's bundleUpload { gltf, materials }, signed uploads for
+//   bundle/model.glb and bundle/materials.json in its own folder; queue with bundle: true records each render's bundle
+//   (public.set_render_bundle, refused 409 render_bundle_missing until both files are in) before it is queued.
 // - { step: 'redo', renderId, confirmExtra } → 202 { renders: [{ id, jobId, renderNo }] }: Redo, a new render with the
 //   source's input and settings (server/renders/regenerate.ts), free once after an extra render, else as any render.
 import { z } from 'zod';
@@ -39,12 +43,13 @@ import {
   type Permitted,
 } from '../../../../../server/permissions';
 import type { PermissionKey } from '../../../../../lib/permissions/catalog';
-import { renderFiles } from '../../../../../server/renders/paths';
+import { bundleFiles, renderFiles } from '../../../../../server/renders/paths';
 import {
   MAX_RENDER_COUNT,
   queueRender,
   RENDER_TIERS,
   requestRenders,
+  setRenderBundle,
   setRenderMask,
   type RenderTier,
 } from '../../../../../server/renders/renders';
@@ -117,12 +122,16 @@ const bodySchema = z.discriminatedUnion('step', [
     visibleObjectIds: z.array(z.uuid()).max(20000).optional(),
     // EZD-1714: the member confirmed "This render is extra: $N on your next bill" for this press.
     confirmExtra: z.boolean().optional(),
+    // EZD-3137: a bundle render (its glTF and materials file are uploaded to its folder's bundle/).
+    bundle: z.boolean().optional(),
   }),
   z.strictObject({
     step: z.literal('queue'),
     renderIds: z.array(z.uuid()).min(1).max(MAX_RENDER_COUNT),
     mask: z.boolean(),
     confirmExtra: z.boolean().optional(),
+    // EZD-3137: each render's bundle is recorded before it is queued.
+    bundle: z.boolean().optional(),
   }),
   z.strictObject({
     step: z.literal('quote'),
@@ -215,6 +224,10 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
       // A render has one source (render_one_source); a site photo's own guide is its display copy (the job falls back
       // to it), so a photo render uploads no guide.
       if (b.cameraViewId !== null && b.sitePhotoId !== null) return fail(400, 'invalid_input');
+      // EZD-3137: a bundle render is of the model; a site photo has no model to export.
+      if (b.bundle === true && b.sitePhotoId !== null) return fail(400, 'invalid_input');
+      // Only public.set_render_bundle writes the bundle keys (after both files are uploaded); the database refuses them too.
+      if ('renderKind' in b.inputs || 'bundle' in b.inputs) return fail(400, 'invalid_input');
       // EZD-1714: a trialing company cannot render; an extra needs the confirm (nothing is made without it).
       const quote = await quoteRenderCredits(client, { tier: b.tier, count: b.count });
       if (quote.mode === 'trial') return fail(403, 'render_trial', 'office.render_setup.trial');
@@ -272,6 +285,7 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
                 }),
               }
             : {}),
+          ...(b.bundle === true ? { bundleUpload: await bundleUploads(client, tenantId, id, r.renderId) } : {}),
         });
       }
       return Response.json({ renders }, { status: 201, headers });
@@ -303,6 +317,10 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
       if (b.mask) {
         const m = await setRenderMask(client, renderId);
         if (!m.ok) return queueRefusal(m.code);
+      }
+      if (b.bundle === true) {
+        const set = await setRenderBundle(client, renderId);
+        if (!set.ok) return queueRefusal(set.code);
       }
       const q = await queueRender(client, renderId);
       if (!q.ok) return queueRefusal(q.code);
@@ -430,11 +448,31 @@ async function renderRows(
   );
 }
 
+// EZD-3137: a bundle render's two signed uploads, in its own folder's bundle/.
+async function bundleUploads(
+  client: ReturnType<typeof createSessionClient>,
+  tenantId: string,
+  projectId: string,
+  renderId: string,
+) {
+  const files = bundleFiles({ tenantId, projectId, renderId });
+  return {
+    gltf: await createSignedUpload(client, { bucket: 'renders', path: files.gltf }),
+    materials: await createSignedUpload(client, { bucket: 'renders', path: files.materials }),
+  };
+}
+
 function queueRefusal(
-  code: 'permission_denied' | 'render_not_found' | 'render_already_queued' | 'render_mask_missing',
+  code:
+    | 'permission_denied'
+    | 'render_not_found'
+    | 'render_already_queued'
+    | 'render_mask_missing'
+    | 'render_bundle_missing',
 ): Response {
   if (code === 'permission_denied') return fail(403, 'permission_denied', 'error.not_authorized');
   if (code === 'render_already_queued') return fail(409, code, 'error.invalid_input');
   if (code === 'render_mask_missing') return fail(409, code, 'error.invalid_input');
+  if (code === 'render_bundle_missing') return fail(409, code, 'error.invalid_input');
   return fail(404, code, 'error.invalid_input');
 }

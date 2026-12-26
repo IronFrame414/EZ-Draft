@@ -215,3 +215,37 @@ export async function setRenderMask(
   const row = asRecord(data);
   return { ok: true, renderId: String(row.render_id), mask: String(row.mask) };
 }
+
+// EZD-3137 (20261225210000_render_bundle.sql): record on a pending, unqueued render the caller requested that it is a
+// bundle render and where its uploaded model.glb and materials.json are, before queueRender. Refused while either file
+// is missing, so a bundle render is never queued before both are uploaded.
+export type SetRenderBundleResult =
+  | { ok: true; renderId: string; gltf: string; materials: string }
+  | {
+      ok: false;
+      code:
+        'permission_denied' | 'render_not_found' | 'render_already_queued' | 'render_bundle_missing';
+    };
+
+export async function setRenderBundle(
+  client: Client,
+  renderId: string,
+): Promise<SetRenderBundleResult> {
+  const { data, error } = await client.rpc('set_render_bundle', { p_render: renderId });
+  if (error) {
+    if (error.code === '42501') return { ok: false, code: 'permission_denied' };
+    if (error.code === '22023') return { ok: false, code: 'render_already_queued' };
+    if (error.code === 'P0002' && error.message === 'render_bundle_missing')
+      return { ok: false, code: 'render_bundle_missing' };
+    if (error.code === 'P0002' || error.code === '22P02')
+      return { ok: false, code: 'render_not_found' };
+    throw error;
+  }
+  const row = asRecord(data);
+  return {
+    ok: true,
+    renderId: String(row.render_id),
+    gltf: String(row.gltf),
+    materials: String(row.materials),
+  };
+}

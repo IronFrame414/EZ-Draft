@@ -32,3 +32,12 @@ export function renderFiles(
     mask: `${dir}/mask.png`,
   };
 }
+
+// EZD-3137 (2.5D build spec "Rendering pipeline > Flow of one render" step 2: "the model exported as glTF, a materials
+// file (each slot's selection, image and real size)"): a bundle render's two files, in its own folder's bundle/.
+export type BundleFiles = { gltf: string; materials: string };
+
+export function bundleFiles(r: { tenantId: string; projectId: string; renderId: string }): BundleFiles {
+  const dir = `${r.tenantId}/${r.projectId}/${r.renderId}/bundle`;
+  return { gltf: `${dir}/model.glb`, materials: `${dir}/materials.json` };
+}
