@@ -1900,6 +1900,10 @@ export const en = {
   'office.dxf_limits.row.dxf_max_entities': 'Most DXF entities',
   'office.dxf_limits.error.dxf_max_mb': 'Enter a whole number from 1 to 50',
   'office.dxf_limits.error.dxf_max_entities': 'Enter a whole number from 1 to 1,000,000',
+  // EZD-3106: Settings > Defaults rows (wording listed in vault/build/assumptions/EZD-3106.md).
+  'office.takeoff_defaults.row.waste_tile_diagonal': 'Tile on a diagonal',
+  'office.takeoff_defaults.row.stud_spacing': 'Stud spacing',
+  'office.takeoff_defaults.error.stud_spacing': 'Pick 12", 16" or 24"',
   'office.settings.draft_restored': 'Your unsaved changes from last time are still here.',
   'office.company.subtitle':
     'Identity used on the title block, client pages, selections PDF and email.',
