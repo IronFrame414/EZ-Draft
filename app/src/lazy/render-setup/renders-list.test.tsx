@@ -307,3 +307,70 @@ describe('EZD-1111 Renders list row opens the Render view', () => {
     expect(out).toMatch(/<a[^>]*href="\/projects\/p1\/renders\/r9"[^>]*>Render 2 · Daylight<\/a>/);
   });
 });
+
+// EZD-3143 (2.5D build spec "Flow of one render" steps 3 to 6: statuses Queued, Rendering, Done; "A failure retries
+// once, then shows Failed with the error"; AC-EZD-3143-4 "The four words shown are exactly Queued, Rendering, Done and
+// Failed"). A bundle render's pill, and its failed row's line.
+describe('EZD-3143 a bundle render in the Renders list', () => {
+  const pills = (out: string) =>
+    [...out.matchAll(/data-testid="render-pill"[^>]*>([^<]*)</g)].map((m) => m[1]);
+
+  it('AC-EZD-3143-4 the pill reads exactly Queued, Rendering, Done and Failed', async () => {
+    const list = await loaded({
+      renders: [
+        row({ id: 'a', renderNo: 4, status: 'pending', progress: 0, bundle: true }),
+        row({ id: 'b', renderNo: 3, status: 'running', progress: 40, bundle: true }),
+        row({ id: 'c', renderNo: 2, status: 'needs_review', bundle: true }),
+        row({ id: 'd', renderNo: 1, status: 'failed', errorText: 'runner_failed', bundle: true }),
+      ],
+      nextRenderNo: 5,
+      retryTiers: [],
+    });
+    expect(pills(strip(list))).toEqual(['Queued', 'Rendering', 'Done', 'Failed']);
+  });
+
+  it('the approval flow after Done keeps its words', async () => {
+    const list = await loaded({
+      renders: [
+        row({ id: 'a', renderNo: 2, status: 'approved', bundle: true }),
+        row({ id: 'b', renderNo: 1, status: 'client_ready', bundle: true }),
+      ],
+      nextRenderNo: 3,
+      retryTiers: [],
+    });
+    expect(pills(strip(list))).toEqual(['Approved', 'Client-ready']);
+  });
+
+  it('AC-EZD-3143-1 a failed bundle row shows the message for its code; an unknown code a plain one', async () => {
+    const cases = [
+      ['runner_failed', 'Blender stopped before the image was finished.'],
+      ['bundle_download_failed', 'The render files couldn&#x27;t be downloaded.'],
+      ['bundle_image_path_invalid', 'A selection image couldn&#x27;t be used.'],
+      ['upload_failed', 'The finished image couldn&#x27;t be saved.'],
+      ['lease_expired', 'The render worker stopped responding.'],
+      ['handler_failed', 'The render didn&#x27;t finish.'],
+    ] as const;
+    for (const [code, message] of cases) {
+      const list = await loaded({
+        renders: [row({ status: 'failed', errorText: code, bundle: true })],
+        nextRenderNo: 2,
+        retryTiers: [],
+      });
+      const out = strip(list);
+      expect(out, code).toContain(message);
+      expect(out, code).not.toContain('Not charged');
+    }
+  });
+
+  it('an AI render keeps its pills with the tier time and progress', async () => {
+    const list = await loaded({
+      renders: [
+        row({ id: 'a', renderNo: 2, tier: 'photoreal', status: 'running', progress: 70 }),
+        row({ id: 'b', renderNo: 1, status: 'needs_review' }),
+      ],
+      nextRenderNo: 3,
+      retryTiers: [],
+    });
+    expect(pills(strip(list))).toEqual(['Rendering 70% · ~6 min', 'Needs review']);
+  });
+});

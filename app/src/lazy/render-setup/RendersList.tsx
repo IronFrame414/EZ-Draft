@@ -5,10 +5,13 @@
 // States "Render pending (queued / running): row shows progress and estimated time; editor stays usable", "Render
 // failed: row shows error and Retry", "Permission-denied: tiers and actions the user lacks are hidden"; Q-0771 "failed
 // row"; vault/build/assumptions/EZD-1110.md). EZD-1111: the row's name opens its Render view (08b).
+// EZD-3143 (2.5D build spec "Flow of one render" steps 3 to 6): a bundle render's pill reads Queued, Rendering, Done or
+// Failed (no tier time or progress), and a failed one's line is the message for its error code.
 import { useEffect, useSyncExternalStore, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import type { ValueStore } from '../../editor/shared/value-store';
 import { useT } from '../../lib/messages';
+import { bundleShown, failureMessage } from '../../lib/renders/bundle-status';
 import type { MessageKey } from '../../server/messages/catalog';
 import { shortDay, type RenderSetupState } from './angle';
 import type { Generate } from './generate';
@@ -62,6 +65,8 @@ export function RendersList({
   useEffect(() => () => list.stop(), [list]);
 
   const pill = (r: RenderListRow): string => {
+    const shown = r.bundle ? bundleShown(r.status) : null;
+    if (shown !== null) return t(`office.render_setup.renders.bundle.${shown}`);
     const time = t(TIER_TIME[r.tier]);
     if (r.status === 'pending') return t('office.render_setup.renders.status.pending', { time });
     if (r.status === 'running')
@@ -108,7 +113,9 @@ export function RendersList({
               </a>
               <span className={styles.renderMeta}>
                 {r.status === 'failed'
-                  ? t('office.render_setup.renders.failed_note')
+                  ? r.bundle
+                    ? t(`office.render_setup.renders.error.${failureMessage(r.errorText)}`)
+                    : t('office.render_setup.renders.failed_note')
                   : t('office.render_setup.renders.row_meta', {
                       tier: t(TIER_NAME[r.tier]),
                       date: shortDay(r.createdAt),

@@ -87,3 +87,15 @@ describe('EZD-1104b worker client', () => {
     expect(new Headers(put.init?.headers).has('authorization')).toBe(false);
   });
 });
+
+describe('EZD-3143 worker client: fail', () => {
+  it('reports a failed claim with its job, run and code, with the bearer key', async () => {
+    const s = stubFetch(() => Response.json({ status: 'queued' }));
+    const c = createWorkerClient({ url: ORIGIN, key: KEY, fetch: s.f });
+    expect(await c.fail('j', 'r', 'runner_failed')).toEqual({ status: 'queued' });
+    expect(s.seen[0]!.url).toBe(`${ORIGIN}/api/worker/fail`);
+    expect(s.seen[0]!.init?.method).toBe('POST');
+    expect(new Headers(s.seen[0]!.init?.headers).get('authorization')).toBe(`Bearer ${KEY}`);
+    expect(JSON.parse(String(s.seen[0]!.init?.body))).toEqual({ jobId: 'j', runId: 'r', code: 'runner_failed' });
+  });
+});

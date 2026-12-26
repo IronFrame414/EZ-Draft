@@ -377,3 +377,128 @@ describe('EZD-3139 worker loop: a bundle job', () => {
     t.loop.stop();
   });
 });
+
+describe('EZD-3143 worker loop: a failed bundle job is reported with its code', () => {
+  const bundle = { gltf: 'http://storage.test/model.glb', materials: 'http://storage.test/m.json', scene: 'http://storage.test/s.json', images: [] };
+  const bundleJob = (): Claim => ({ ...claimOf(1), guideUrl: null, maskUrl: null, bundle });
+
+  let root = '';
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), 'ezd-3143-loop-'));
+  });
+  afterEach(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  function failSetup(
+    job: Claim,
+    o: {
+      download?: (url: string | null) => Promise<Uint8Array | null>;
+      run?: Runner['run'];
+      upload?: () => Promise<void>;
+      fail?: () => Promise<{ status: 'queued' | 'failed' }>;
+    } = {},
+  ) {
+    const warnings: string[] = [];
+    const log: Logger = { info: () => {}, warn: (m: string) => warnings.push(m), error: () => {} };
+    const queue: Array<Claim | null> = [job, null];
+    const client = {
+      heartbeat: vi.fn(async () => ({ timeoutSeconds: 120, leaseExtended: false })),
+      claim: vi.fn(async () => queue.shift() ?? null),
+      complete: vi.fn(async () => ({ renderId: 'r' })),
+      download: vi.fn(o.download ?? (async (url: string | null) => (url === null ? null : new Uint8Array([1])))),
+      upload: vi.fn(o.upload ?? (async () => {})),
+      fail: vi.fn(o.fail ?? (async () => ({ status: 'queued' as const }))),
+    };
+    const stub = createStubRunner();
+    const runner: Runner = { ...stub, run: o.run ?? stub.run };
+    const loop = createWorkerLoop({ client, runner, version: '1.0.0', log, tmpRoot: root });
+    return { loop, client, warnings };
+  }
+
+  const ids = () => [claimOf(1).jobId, claimOf(1).runId] as const;
+
+  it('AC-EZD-3143-1 a failed download is reported as bundle_download_failed, and the loop claims again', async () => {
+    const t = failSetup(bundleJob(), {
+      download: async () => {
+        throw new WorkerHttpError(400, 'download_failed');
+      },
+    });
+    void t.loop.run();
+    await t.loop.idle();
+    expect(t.client.fail).toHaveBeenCalledWith(...ids(), 'bundle_download_failed');
+    expect(t.client.complete).not.toHaveBeenCalled();
+    expect(t.client.claim).toHaveBeenCalledTimes(2);
+    t.loop.stop();
+  });
+
+  it('AC-EZD-3143-1 a runner that throws is reported as runner_failed; a failed upload as upload_failed', async () => {
+    const a = failSetup(bundleJob(), {
+      run: async () => {
+        throw new Error('blender exited 1');
+      },
+    });
+    void a.loop.run();
+    await a.loop.idle();
+    expect(a.client.fail).toHaveBeenCalledWith(...ids(), 'runner_failed');
+    expect(a.client.upload).not.toHaveBeenCalled();
+    a.loop.stop();
+
+    const b = failSetup(bundleJob(), {
+      upload: async () => {
+        throw new WorkerHttpError(500, 'upload_failed');
+      },
+    });
+    void b.loop.run();
+    await b.loop.idle();
+    expect(b.client.fail).toHaveBeenCalledWith(...ids(), 'upload_failed');
+    expect(b.client.complete).not.toHaveBeenCalled();
+    b.loop.stop();
+  });
+
+  it('a lost claim (409) or a finished job is not reported; a report that does not go through is logged', async () => {
+    const lost = failSetup(bundleJob(), {
+      upload: async () => {
+        throw new WorkerHttpError(409, 'worker_claim_lost');
+      },
+    });
+    void lost.loop.run();
+    await lost.loop.idle();
+    expect(lost.client.fail).not.toHaveBeenCalled();
+    lost.loop.stop();
+
+    const ok = failSetup(bundleJob());
+    void ok.loop.run();
+    await ok.loop.idle();
+    expect(ok.client.complete).toHaveBeenCalledTimes(1);
+    expect(ok.client.fail).not.toHaveBeenCalled();
+    ok.loop.stop();
+
+    const down = failSetup(bundleJob(), {
+      run: async () => {
+        throw new Error('blender exited 1');
+      },
+      fail: async () => {
+        throw new WorkerHttpError(500, 'db_unavailable');
+      },
+    });
+    void down.loop.run();
+    await down.loop.idle();
+    expect(down.client.fail).toHaveBeenCalledTimes(1);
+    expect(down.warnings.some((m) => m.includes(claimOf(1).renderId))).toBe(true);
+    expect(down.client.claim).toHaveBeenCalledTimes(2);
+    down.loop.stop();
+  });
+
+  it('AC-EZD-3143-2 an AI render (no bundle) is never reported: its lease runs out as before', async () => {
+    const t = failSetup(claimOf(1), {
+      run: async () => {
+        throw new Error('runner failed');
+      },
+    });
+    void t.loop.run();
+    await t.loop.idle();
+    expect(t.client.fail).not.toHaveBeenCalled();
+    t.loop.stop();
+  });
+});

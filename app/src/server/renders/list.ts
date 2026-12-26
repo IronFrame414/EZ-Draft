@@ -6,6 +6,8 @@
 // the caller's company and project scope). No cost: the list carries no money field.
 // EZD-1714 (Q-0372 "after an extra render a Redo button (free once)"): freeRedo is true on a finished extra render
 // whose one free Redo is not taken yet (no render with it as redo_of made as the free redo).
+// EZD-3143 (2.5D build spec "Flow of one render" steps 3 to 6): bundle is true on a bundle render (inputs renderKind
+// 'bundle'), whose row reads Queued, Rendering, Done or Failed with the message for its error code.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../db/database.types';
 import { SIGNED_DOWNLOAD_SECONDS, StorageError } from '../storage/objects';
@@ -38,6 +40,8 @@ export type RenderListRow = {
   thumbUrl: string | null;
   /** EZD-1714: a finished extra render with its free Redo still open (absent: no). */
   freeRedo?: boolean;
+  /** EZD-3143: a bundle render (rendered by the worker in Blender; absent: no). */
+  bundle?: boolean;
 };
 
 export type RenderList = { renders: RenderListRow[]; nextRenderNo: number };
@@ -58,6 +62,7 @@ type Row = {
   job_id: string | null;
   thumb_path: string | null;
   credit_kind: string | null;
+  render_kind: string | null;
 };
 
 export async function listRenders(
@@ -69,7 +74,7 @@ export async function listRenders(
     .from('render')
     .select(
       'id, render_no, name, style, tier, status, model_changed, error_text, created_at, job_id, thumb_path, ' +
-        'credit_kind',
+        'credit_kind, render_kind:inputs->>renderKind',
     )
     .eq('project_id', projectId);
   if (angle.kind === 'view') q = q.eq('camera_view_id', angle.cameraViewId);
@@ -144,6 +149,7 @@ export async function listRenders(
           : null,
       thumbUrl: r.thumb_path === null ? null : (urls.get(r.thumb_path) ?? null),
       ...(extras.includes(r.id) && !taken.has(r.id) ? { freeRedo: true } : {}),
+      ...(r.render_kind === 'bundle' ? { bundle: true } : {}),
     })),
     nextRenderNo: (last.data?.render_no ?? 0) + 1,
   };

@@ -23,6 +23,12 @@ export const SAME_ORIGIN_EXCEPTIONS: readonly { path: string; reason: string }[]
     reason:
       'Local render worker (EZD-1104a): posted by the worker program, not a browser; reads no session and is trusted only by its own key or one-time token.',
   })),
+  // EZD-3143: the worker reports a failed bundle claim, trusted only by its own key and the claim's run id.
+  {
+    path: '/api/worker/fail',
+    reason:
+      'Local render worker (EZD-3143): posted by the worker program, not a browser; reads no session and is trusted only by its own key and its claim.',
+  },
 ];
 
 export const CROSS_ORIGIN_REFUSED = {

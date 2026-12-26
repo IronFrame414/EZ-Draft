@@ -7,13 +7,24 @@
 //   selection image at images/<its path> (another render's guide.png and mask.png), all downloaded before the runner
 //   starts; the runner gets the folder's path; the folder is deleted afterward, whatever happened. A failed download
 //   (or an image path that would land outside the folder) fails the job with a code (WorkerJobError): nothing is
-//   run, uploaded or completed, and the claim's lease runs out as for any other unfinished job.
+//   run, uploaded or completed.
+// - EZD-3143 (flow step 6 "A failure retries once, then shows Failed with the error"): a bundle job that fails on the
+//   worker is reported at once through the fail route with its code (the WorkerJobError's; runner_failed when the
+//   runner throws; upload_failed when the upload or completion fails). The server puts it back in the queue once, then
+//   fails it with the code. A report that does not go through is logged; the claim's lease then runs out, which the
+//   server counts as the same failure. Any other render's unfinished claim still runs out to the cloud.
 // - A revoked key (401) stops the loop; a lost claim (409) drops the job; anything else is logged and reported, and the
-//   loop carries on (an unfinished claim's lease runs out and the cloud runs the render).
+//   loop carries on.
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
-import { WorkerHttpError, type Claim, type HeartbeatBody, type WorkerClient } from './client.ts';
+import {
+  WorkerHttpError,
+  type Claim,
+  type HeartbeatBody,
+  type WorkerClient,
+  type WorkerFailCode,
+} from './client.ts';
 import type { Logger } from './logger.ts';
 import { JOB_FILES, type Runner } from './runner.ts';
 
@@ -44,7 +55,8 @@ export function imageFileIn(folder: string, path: string): string | null {
 export const HEARTBEAT_MS = 30_000;
 
 export type LoopDeps = {
-  client: Pick<WorkerClient, 'heartbeat' | 'claim' | 'complete' | 'download' | 'upload'>;
+  client: Pick<WorkerClient, 'heartbeat' | 'claim' | 'complete' | 'download' | 'upload'> &
+    Partial<Pick<WorkerClient, 'fail'>>;
   runner: Runner;
   version: string;
   log: Logger;
@@ -141,7 +153,32 @@ export function createWorkerLoop(deps: LoopDeps): WorkerLoop {
     await writeFile(f.file, bytes);
   };
 
+  // EZD-3143: a bundle job's failure, reported with its code; a refused key or a lost claim is not reported.
+  const reportFailure = async (job: Claim, e: unknown, stage: 'run' | 'upload') => {
+    if (!job.bundle || !deps.client.fail) return;
+    if (e instanceof WorkerHttpError && (e.status === 401 || e.status === 409)) return;
+    const code: WorkerFailCode =
+      e instanceof WorkerJobError ? e.code : stage === 'upload' ? 'upload_failed' : 'runner_failed';
+    try {
+      await deps.client.fail(job.jobId, job.runId, code);
+    } catch (x) {
+      deps.log.warn(`Reporting the failure of render ${job.renderId} failed: ${x instanceof Error ? x.message : 'unknown error'}`);
+    }
+  };
+
   const runJob = async (job: Claim) => {
+    let stage: 'run' | 'upload' = 'run';
+    try {
+      await runJobIn(job, () => {
+        stage = 'upload';
+      });
+    } catch (e) {
+      await reportFailure(job, e, stage);
+      throw e;
+    }
+  };
+
+  const runJobIn = async (job: Claim, uploading: () => void) => {
     deps.log.info(`Rendering ${job.tier} render ${job.renderId}.`);
     const folder = await mkdtemp(join(deps.tmpRoot ?? tmpdir(), JOB_FOLDER_PREFIX));
     try {
@@ -155,6 +192,7 @@ export function createWorkerLoop(deps: LoopDeps): WorkerLoop {
         instruction: job.instructions,
         style: job.style,
       });
+      uploading();
       await deps.client.upload(job.upload.url, result.bytes, result.contentType);
       await deps.client.complete(job.jobId, job.runId);
       deps.log.info(`Finished render ${job.renderId}.`);

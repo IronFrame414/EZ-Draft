@@ -17,6 +17,10 @@
 //   render's own company (media/<tenant>/<project>/selections/... or media/<tenant>/tenant/selections/...). The
 //   secret key reads that materials file, so a name outside those folders (another company's, another project's, a
 //   `..`) is never signed. The key, heartbeat, claim and completion protocol is unchanged.
+// - EZD-3143 (flow step 6 "A failure retries once, then shows Failed with the error"; AC-EZD-3143-1..3): a bundle
+//   render's job has two tries. The worker reports a failed claim with one of WORKER_FAIL_CODES through
+//   render_worker_fail (key and claim checked as for completion); a claim whose lease runs out counts as a failure with
+//   lease_expired. The first failure puts the render back in the queue, the second fails it with the code.
 import 'server-only';
 import { createHash, randomBytes } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -327,6 +331,36 @@ export async function completeWorkerJob(
   if (!finished) throw new WorkerError('worker_claim_lost');
   await secret.storage.from(RENDERS_BUCKET).remove([path]);
   return done;
+}
+
+/** The codes a worker may report for a failed bundle claim (render_worker_fail checks the same list). */
+export const WORKER_FAIL_CODES = [
+  'bundle_download_failed',
+  'bundle_image_path_invalid',
+  'runner_failed',
+  'upload_failed',
+] as const;
+
+export type WorkerFailCode = (typeof WORKER_FAIL_CODES)[number];
+
+/**
+ * The worker's claim of a bundle render failed: 'queued' when the one retry is left (the render reads Queued again),
+ * 'failed' when it was the second failure (the render reads Failed with this code). Nothing is charged either way.
+ */
+export async function failWorkerJob(
+  db: Client,
+  key: string,
+  claim: { jobId: string; runId: string; code: WorkerFailCode },
+): Promise<'queued' | 'failed'> {
+  const { data, error } = await db.rpc('render_worker_fail', {
+    p_key_hash: hashWorkerSecret(key),
+    p_job: claim.jobId,
+    p_run: claim.runId,
+    p_code: claim.code,
+  });
+  if (error) mapError(error);
+  if (data !== 'queued' && data !== 'failed') throw new Error('worker_db_failed');
+  return data;
 }
 
 // ---- Settings > Render models (members, settings_render_models) ----

@@ -354,6 +354,11 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
     fn: 'render_worker_complete',
     args: { p_key_hash: '0'.repeat(64), p_job: null, p_run: null },
   },
+  // EZD-3143: the worker reports a failed bundle claim (anon only).
+  {
+    fn: 'render_worker_fail',
+    args: { p_key_hash: '0'.repeat(64), p_job: null, p_run: null, p_code: 'runner_failed' },
+  },
   { fn: 'render_worker_connect', args: { p_token_hash: '0'.repeat(64) } },
   { fn: 'set_render_local_first', args: { p_on: true } },
   { fn: 'render_worker_summary', args: {} },

@@ -18,6 +18,8 @@
 // uncharged (EZD-3139 hands it to the worker, EZD-3144 keeps it waiting for one).
 // One try (maxAttempts 1): a provider call costs money, so it is never repeated by the runner. Any failure fails the
 // job, and the job_render_failed trigger fails the render, uncharged; Retry queues a new job.
+// EZD-3143: a bundle render's job has two tries (max_attempts 2, set in private.render_enqueue), counted by the
+// worker's claims and failures (render_worker_fail, 20261226150000_render_worker_retry.sql); an AI render keeps one.
 import { z } from 'zod';
 import { generateRenderImage } from '../../renders/generate';
 import { completeRender, type RenderDone } from '../../renders/complete';

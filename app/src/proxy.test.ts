@@ -578,6 +578,12 @@ describe('EZD-346 same-origin writes', () => {
         reason:
           'Local render worker (EZD-1104a): posted by the worker program, not a browser; reads no session and is trusted only by its own key or one-time token.',
       })),
+      // EZD-3143: the worker's failure report.
+      {
+        path: '/api/worker/fail',
+        reason:
+          'Local render worker (EZD-3143): posted by the worker program, not a browser; reads no session and is trusted only by its own key and its claim.',
+      },
     ]);
   });
 });

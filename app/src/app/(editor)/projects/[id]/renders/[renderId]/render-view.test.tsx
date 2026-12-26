@@ -415,3 +415,47 @@ describe('EZD-1117 Render view allowance left', () => {
     expect(out).not.toContain('Allowance left');
   });
 });
+
+// EZD-3143 (2.5D build spec "Flow of one render" steps 3 to 6: statuses Queued, Rendering, Done; "A failure retries
+// once, then shows Failed with the error"; AC-EZD-3143-4 "The four words shown are exactly Queued, Rendering, Done and
+// Failed"). A bundle render's status pill and its failed state.
+describe('EZD-3143 a bundle render in the Render view', () => {
+  const pill = (out: string) => /data-testid="render-status"[^>]*>([^<]*)</.exec(out)?.[1];
+
+  it('AC-EZD-3143-4 the status reads exactly Queued, Rendering, Done and Failed', () => {
+    const shown = (['pending', 'running', 'needs_review', 'failed'] as const).map((status) =>
+      pill(
+        screen(
+          view({
+            status,
+            bundle: true,
+            previewUrl: status === 'needs_review' ? PREVIEW : null,
+            errorText: status === 'failed' ? 'runner_failed' : null,
+          }),
+        ),
+      ),
+    );
+    expect(shown).toEqual(['Queued', 'Rendering', 'Done', 'Failed']);
+  });
+
+  it('the approval flow after Done keeps its words; an AI render keeps Needs review', () => {
+    expect(pill(screen(view({ status: 'approved', bundle: true })))).toBe('Approved');
+    expect(pill(screen(view({ status: 'needs_review' })))).toBe('Needs review');
+  });
+
+  it('AC-EZD-3143-1 a failed bundle render shows the message for its code, with Retry', () => {
+    const out = screen(view({ status: 'failed', bundle: true, previewUrl: null, errorText: 'lease_expired' }), {
+      canEdit: true,
+    });
+    expect(out).toContain('The render worker stopped responding.');
+    expect(out).not.toContain('Not charged');
+    expect(tag(out, 'render-view-retry')).toBeDefined();
+    const other = screen(view({ status: 'failed', bundle: true, previewUrl: null, errorText: 'something_else' }));
+    expect(other).toContain('The render didn&#x27;t finish.');
+  });
+
+  it('a queued bundle render says Queued in the image area', () => {
+    const out = screen(view({ status: 'pending', bundle: true, previewUrl: null }));
+    expect(out).toMatch(/data-testid="render-view-state"[^>]*><span>Queued</);
+  });
+});
