@@ -1121,7 +1121,8 @@
     "EZD-3105",
     "EZD-3040a",
     "EZD-3153",
-    "EZD-3135b"
+    "EZD-3135b",
+    "EZD-3133"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7488,11 +7489,19 @@
       "ts": "2026-12-26T00:00:02Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-3133",
+      "title": "3D shows selections at true scale from the shared materials data",
+      "commit": "d9c5cc9b6",
+      "ts": "2026-12-26T01:50:23Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8710,24 +8719,6 @@
     }
   },
   "running": {
-    "EZD-3133": {
-      "lane": 1,
-      "title": "3D shows selections at true scale from the shared materials data",
-      "started": "2026-12-26T00:00:10Z",
-      "develop": "d668653d9",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 32992,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 14831,
-          "boot": "2026-12-24T09:33:47Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
     "EZD-3106": {
       "lane": 3,
       "title": "Default waste factors and spacings in settings",
@@ -9162,24 +9153,5 @@
   ],
   "backups_checked_at": "2026-12-25T06:08:05Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-3133",
-    "since": "2026-12-26T01:05:03Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-3041 aside",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3041",
-        "ts": "2026-12-26T01:05:08Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
