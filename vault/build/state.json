@@ -1120,7 +1120,8 @@
     "EZD-3039",
     "EZD-3105",
     "EZD-3040a",
-    "EZD-3153"
+    "EZD-3153",
+    "EZD-3135b"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7479,11 +7480,19 @@
       "ts": "2026-12-25T22:56:58Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3135b",
+      "title": "Surface approval: client page list with Approve, and the approved state in the office",
+      "commit": "d668653d9",
+      "ts": "2026-12-26T00:00:02Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -7678,7 +7687,8 @@
     "EZD-3133": 2,
     "EZD-2220": 1,
     "EZD-3039": 1,
-    "EZD-2222": 1
+    "EZD-2222": 1,
+    "EZD-3106": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -8684,30 +8694,15 @@
       "reason": "check still red after 2 fix rounds",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-3106": {
+      "ts": "2026-12-26T00:14:21Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-3135b": {
-      "lane": 4,
-      "title": "Surface approval: client page list with Approve, and the approved state in the office",
-      "started": "2026-12-25T17:21:44Z",
-      "develop": "acf352a50",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 74178,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 32745,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 57333,
-          "boot": "2026-12-24T09:33:47Z"
-        }
-      ]
-    },
     "EZD-3106": {
       "lane": 3,
       "title": "Default waste factors and spacings in settings",
@@ -8722,8 +8717,19 @@
         {
           "pgid": 43454,
           "boot": "2026-12-24T09:33:47Z"
+        },
+        {
+          "pgid": 28707,
+          "boot": "2026-12-24T09:33:47Z"
+        },
+        {
+          "pgid": 68128,
+          "boot": "2026-12-24T09:33:47Z"
         }
-      ]
+      ],
+      "merge_turn_taken": true,
+      "counted": true,
+      "carry": false
     },
     "EZD-3041": {
       "lane": 2,
@@ -8734,6 +8740,23 @@
       "groups": [
         {
           "pgid": 85467,
+          "boot": "2026-12-24T09:33:47Z"
+        },
+        {
+          "pgid": 38506,
+          "boot": "2026-12-24T09:33:47Z"
+        }
+      ]
+    },
+    "EZD-3133": {
+      "lane": 1,
+      "title": "3D shows selections at true scale from the shared materials data",
+      "started": "2026-12-26T00:00:10Z",
+      "develop": "d668653d9",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 32992,
           "boot": "2026-12-24T09:33:47Z"
         }
       ]
@@ -9159,5 +9182,33 @@
   ],
   "backups_checked_at": "2026-12-25T06:08:05Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-3106",
+    "since": "2026-12-26T00:00:02Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(build): EZD-3135b merged",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-3135b",
+        "ts": "2026-12-26T00:00:07Z"
+      },
+      {
+        "msg": "docs(build): assumptions index after EZD-3135b",
+        "files": [
+          "vault/build/assumptions.md",
+          "vault/build/wording-for-josh.md"
+        ],
+        "owner": "EZD-3135b",
+        "ts": "2026-12-26T00:00:07Z"
+      }
+    ],
+    "handed": true
+  }
 }
