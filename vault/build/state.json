@@ -1133,7 +1133,8 @@
     "EZD-2223",
     "EZD-3139",
     "EZD-3040b",
-    "EZD-3143"
+    "EZD-3143",
+    "EZD-3043"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7596,6 +7597,14 @@
       "ts": "2026-12-26T16:41:26Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-3043",
+      "title": "Elevation tab: one elevation per wall face, wall picker, previous and next",
+      "commit": "9cc6971df",
+      "ts": "2026-12-26T20:22:35Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -8825,27 +8834,6 @@
     }
   },
   "running": {
-    "EZD-3043": {
-      "lane": 1,
-      "title": "Elevation tab: one elevation per wall face, wall picker, previous and next",
-      "started": "2026-12-26T14:50:03Z",
-      "develop": "7ceb4176c",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 39299,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 36252,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 52754,
-          "boot": "2026-12-24T09:33:47Z"
-        }
-      ]
-    },
     "EZD-3058": {
       "lane": 3,
       "title": "Island runs: click open floor to start or join one",
@@ -8859,6 +8847,23 @@
         },
         {
           "pgid": 29549,
+          "boot": "2026-12-24T09:33:47Z"
+        },
+        {
+          "pgid": 14918,
+          "boot": "2026-12-24T09:33:47Z"
+        }
+      ]
+    },
+    "EZD-3075a": {
+      "lane": 2,
+      "title": "New sheet numbers, titles and order in the sheet list",
+      "started": "2026-12-26T18:13:24Z",
+      "develop": "ca02f7e2d",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 60286,
           "boot": "2026-12-24T09:33:47Z"
         }
       ]
