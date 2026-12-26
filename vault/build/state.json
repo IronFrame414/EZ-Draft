@@ -1129,7 +1129,8 @@
     "EZD-3137",
     "EZD-3057",
     "EZD-3108",
-    "EZD-3138"
+    "EZD-3138",
+    "EZD-2223"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7560,11 +7561,19 @@
       "ts": "2026-12-26T10:52:41Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2223",
+      "title": "Fix: the build step runs out of memory outside the gate (daily page-size trend run)",
+      "commit": "35b71374c",
+      "ts": "2026-12-26T11:37:14Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8782,28 +8791,6 @@
     }
   },
   "running": {
-    "EZD-2223": {
-      "lane": 2,
-      "title": "Fix: the build step runs out of memory outside the gate (daily page-size trend run)",
-      "started": "2026-12-26T09:09:31Z",
-      "develop": "b852f2c29",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 15690,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 19736,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 91111,
-          "boot": "2026-12-24T09:33:47Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
     "EZD-3040b": {
       "lane": 3,
       "title": "Device tools on the Plan rail",
@@ -9251,32 +9238,5 @@
   ],
   "backups_checked_at": "2026-12-26T06:08:45Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-2223",
-    "since": "2026-12-26T10:52:41Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-3138 merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3138",
-        "ts": "2026-12-26T10:52:46Z"
-      },
-      {
-        "msg": "docs(build): assumptions index after EZD-3138",
-        "files": [
-          "vault/build/assumptions.md"
-        ],
-        "owner": "EZD-3138",
-        "ts": "2026-12-26T10:52:47Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
