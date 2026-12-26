@@ -4,11 +4,13 @@
 // checkout's perf-results/history.jsonl. The editor's download size (download.editor, gzip -6 of the page's
 // JavaScript by measureJsSize, the same measurement the gate's e2e size tests use) is logged, with a warning above 95%
 // of its budget. A red perf run is trend only: logged, never a red check or a set-aside ticket. Node built-ins only,
-// plus the budget table (scripts/perf/budgets.mjs); Playwright stays in the child process.
+// plus the budget table (scripts/perf/budgets.mjs) and the build heap (scripts/lib/build-heap.mjs, EZD-2223);
+// Playwright stays in the child process.
 import { existsSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { BUDGETS } from '../perf/budgets.mjs';
+import { buildEnv, buildFailLine } from '../lib/build-heap.mjs';
 import { release, slotsFrom, tryTake } from './heavy-lock.mjs';
 
 export const PERF_TREND_ID = 'PERF-TREND';
@@ -98,9 +100,15 @@ export async function runPerfTrend({ root, env, git, run, log, lockBase = HEAVY_
   const fail = (why) => { const line = `perf trend not recorded: ${why}`; log(line); return { ok: false, lines: [line] }; };
   const g = existsSync(wt) ? git(['checkout', '-q', '--detach', '--force', 'develop'], wt) : git(['worktree', 'add', '-q', '--detach', wt, 'develop'], root);
   if (!g.ok) return fail(`worktree of develop (${String(g.err || '').slice(0, 200)})`);
+  // EZD-2223: the build step gets the gate's build heap (scripts/lib/build-heap.mjs); every other step keeps `env`. A
+  // failed build's line leads with the first line that names the cause (the out-of-memory line, say), then the tail,
+  // which is mostly pnpm's exit lines.
   const step = async (name, cmd, args) => {
-    const r = await run({ cmd, args, cwd: wt, env, timeoutMs: STEP_TIMEOUT_MS });
-    return r.code === 0 ? null : `${name} ${r.timedOut ? 'timed out' : `exited ${r.code}`}: ${tail(r.out)}`;
+    const build = name === 'build';
+    const r = await run({ cmd, args, cwd: wt, env: build ? buildEnv(env) : env, timeoutMs: STEP_TIMEOUT_MS });
+    if (r.code === 0) return null;
+    const cause = build ? buildFailLine(r.out) : '';
+    return `${name} ${r.timedOut ? 'timed out' : `exited ${r.code}`}: ${cause ? `${cause} | ` : ''}${tail(r.out)}`.slice(0, 600);
   };
   const bad = await step('install', 'pnpm', ['install', '--frozen-lockfile']);
   if (bad) return fail(bad);

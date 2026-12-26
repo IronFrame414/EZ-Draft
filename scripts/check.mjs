@@ -20,6 +20,7 @@ import { partArg, selectPart } from './loop/check-steps.mjs';
 import { databaseFailureText, failureBlock, isDatabaseStage } from './loop/failure-lines.mjs';
 import { LANE_DOWN_PREFIX, LANE_RETRY_LINE, STACK_DOWN, laneDatabaseCause } from './e2e/lane-database.mjs';
 import { MODE_PREFIX } from './db/db-copy.mjs';
+import { buildEnv } from './lib/build-heap.mjs';
 
 const args = process.argv.slice(2);
 const fast = args.includes('--fast');
@@ -100,8 +101,9 @@ function run(name, cmd, argv) {
     // EZD-1965: each step runs in its own process group, so a stopped check can kill the step's whole tree.
     // 2026-12-26: `next build` type-checks the app in Node's default heap (about 4 GB on this Mac) and ran out of it on
     // develop (release 112's local gate, EZD-3106, EZD-3041). The build step gets the heap the typecheck script already
-    // uses (app/package.json: 8192 MB). Nothing else changes: same command, same pass rule.
-    const stepEnv = name === 'build' ? { ...env, NODE_OPTIONS: [env.NODE_OPTIONS, '--max-old-space-size=8192'].filter(Boolean).join(' ') } : env;
+    // uses (app/package.json: 8192 MB). Nothing else changes: same command, same pass rule. EZD-2223: the value lives
+    // in scripts/lib/build-heap.mjs, which the daily perf trend build reads too.
+    const stepEnv = name === 'build' ? buildEnv(env) : env;
     const p = spawn(cmd, argv, { cwd: dir, env: stepEnv, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
     if (p.pid) groups.add(p.pid);
     const onData = (d) => {

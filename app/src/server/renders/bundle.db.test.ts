@@ -46,6 +46,10 @@ const renders = (c: SupabaseClient) =>
   (c as unknown as SupabaseClient<Database>).storage.from('renders');
 const GLB = new Uint8Array([0x67, 0x6c, 0x54, 0x46, 2, 0, 0, 0]);
 const JSON_BYTES = new TextEncoder().encode('{"version":1,"entries":[]}');
+// EZD-3138: the third bundle file, a valid scene.json (lib/renders/scene-schema.ts) with no lights.
+const SCENE_BYTES = new TextEncoder().encode(
+  '{"version":1,"lights":[],"camera":{"position":[0,1.5,0],"target":[1,1.2,-1],"fov":50},"output":{"width":1920,"height":1440}}',
+);
 const INPUTS = { style: 'Golden', direct: { fromModel: true } };
 
 describe('EZD-3137 AC-EZD-3137-2 a bundle render', () => {
@@ -116,6 +120,7 @@ describe('EZD-3137 AC-EZD-3137-2 a bundle render', () => {
     expect(files).toEqual({
       gltf: `${tA}/${pA}/${r.renderId}/bundle/model.glb`,
       materials: `${tA}/${pA}/${r.renderId}/bundle/materials.json`,
+      scene: `${tA}/${pA}/${r.renderId}/bundle/scene.json`,
     });
     // Not yet uploaded: the bundle cannot be recorded, so nothing is queued.
     expect(await setRenderBundle(db(sA), r.renderId)).toEqual({ ok: false, code: 'render_bundle_missing' });
@@ -123,6 +128,10 @@ describe('EZD-3137 AC-EZD-3137-2 a bundle render', () => {
     expect(await setRenderBundle(db(sA), r.renderId)).toEqual({ ok: false, code: 'render_bundle_missing' });
     expect(await jobsOf(r.renderId)).toEqual([]);
     await put(files.materials, JSON_BYTES, 'application/json');
+    // EZD-3138: and the third file, scene.json.
+    expect(await setRenderBundle(db(sA), r.renderId)).toEqual({ ok: false, code: 'render_bundle_missing' });
+    expect(await jobsOf(r.renderId)).toEqual([]);
+    await put(files.scene, SCENE_BYTES, 'application/json');
 
     expect((await setRenderBundle(db(sA), r.renderId)).ok).toBe(true);
     const q = await queueRender(db(sA), r.renderId);
@@ -135,7 +144,7 @@ describe('EZD-3137 AC-EZD-3137-2 a bundle render', () => {
     expect(row.inputs).toEqual({
       ...INPUTS,
       renderKind: 'bundle',
-      bundle: { gltf: files.gltf, materials: files.materials },
+      bundle: { gltf: files.gltf, materials: files.materials, scene: files.scene },
     });
     const jobs = await jobsOf(r.renderId);
     expect(jobs).toHaveLength(1);
@@ -144,7 +153,7 @@ describe('EZD-3137 AC-EZD-3137-2 a bundle render', () => {
     // Both files were in storage before the job existed.
     const [order] = await harnessSql()<{ uploaded_first: boolean }[]>`
       select (select max(o.created_at) from storage.objects o
-              where o.bucket_id = 'renders' and o.name = any(${[files.gltf, files.materials]}::text[]))
+              where o.bucket_id = 'renders' and o.name = any(${[files.gltf, files.materials, files.scene]}::text[]))
              <= (select j.created_at from public.job j where j.id = ${q.jobId}::uuid) as uploaded_first`;
     expect(order!.uploaded_first).toBe(true);
     // Queued, the bundle is not recorded again.
@@ -156,6 +165,7 @@ describe('EZD-3137 AC-EZD-3137-2 a bundle render', () => {
     const files = bundleFiles({ tenantId: tA, projectId: pA, renderId: r.renderId });
     await put(files.gltf, GLB, 'model/gltf-binary');
     await put(files.materials, JSON_BYTES, 'application/json');
+    await put(files.scene, SCENE_BYTES, 'application/json');
     expect((await setRenderBundle(db(sA), r.renderId)).ok).toBe(true);
     const q = await queueRender(db(sA), r.renderId);
     if (!q.ok) throw new Error(q.code);
@@ -169,11 +179,12 @@ describe('EZD-3137 AC-EZD-3137-2 a bundle render', () => {
     expect(row).toEqual({ status: 'failed', cost_usd: null });
   });
 
-  it('Regenerate of a bundle render copies its two files into the new render folder and records them there', async () => {
+  it('Regenerate of a bundle render copies its three files into the new render folder and records them there', async () => {
     const r = await start();
     const files = bundleFiles({ tenantId: tA, projectId: pA, renderId: r.renderId });
     await put(files.gltf, GLB, 'model/gltf-binary');
     await put(files.materials, JSON_BYTES, 'application/json');
+    await put(files.scene, SCENE_BYTES, 'application/json');
     expect((await setRenderBundle(db(sA), r.renderId)).ok).toBe(true);
     const q = await queueRender(db(sA), r.renderId);
     if (!q.ok) throw new Error(q.code);
@@ -185,14 +196,15 @@ describe('EZD-3137 AC-EZD-3137-2 a bundle render', () => {
     const again = await regenerate(db(sA), { projectId: pA, sourceId: r.renderId });
     if (!again.ok) throw new Error(again.code);
     const copy = bundleFiles({ tenantId: tA, projectId: pA, renderId: again.renderId });
-    stored.push(copy.gltf, copy.materials);
+    stored.push(copy.gltf, copy.materials, copy.scene);
     expect((await renderRow(again.renderId)).inputs).toEqual({
       ...INPUTS,
       renderKind: 'bundle',
-      bundle: { gltf: copy.gltf, materials: copy.materials },
+      bundle: { gltf: copy.gltf, materials: copy.materials, scene: copy.scene },
     });
     expect(await readObject(db(sA), { bucket: 'renders', path: copy.gltf })).toEqual(GLB);
     expect(await readObject(db(sA), { bucket: 'renders', path: copy.materials })).toEqual(JSON_BYTES);
+    expect(await readObject(db(sA), { bucket: 'renders', path: copy.scene })).toEqual(SCENE_BYTES);
   });
 
   it('a render cannot be requested with the bundle keys in its inputs, so none skips the uploads or names another folder', async () => {

@@ -18,11 +18,14 @@
 // the source's own folder). Regenerate of a bundle render copies its model.glb and materials.json into the new render's
 // bundle/ and records them (set_render_bundle) before it is queued, so it is a bundle render again; Fix marked area
 // and Rerun with tweak start from the inputs without them (a Rerun's press builds a new bundle).
+// EZD-3138: the copy takes the source's scene.json too (lights, camera, output size), checked against its schema
+// (lib/renders/scene-schema.ts) before the copy is made; a source without a valid one cannot be regenerated.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import sharp from 'sharp';
 import type { Database, Json } from '../db/database.types';
 import type { SignedUpload } from '../../lib/storage/upload';
 import { createSignedUpload, readObject } from '../storage/objects';
+import { sceneFileValid } from '../../lib/renders/scene-schema';
 import { bundleFiles, renderFiles, RENDERS_BUCKET } from './paths';
 import {
   queueRender,
@@ -264,13 +267,15 @@ export async function regenerate(
   // Read before the new row is made, so a storage failure leaves no pending row behind.
   const srcBundle = bundleFiles({ tenantId: src.tenant_id, projectId: src.project_id, renderId: src.id });
   const bundle = isBundle(src);
-  const [guide, mask, gltf, materials] = await Promise.all([
+  const [guide, mask, gltf, materials, scene] = await Promise.all([
     readObject(client, { bucket: RENDERS_BUCKET, path: srcFiles.guide }),
     src.mask === null ? Promise.resolve(null) : readObject(client, { bucket: RENDERS_BUCKET, path: src.mask }),
     bundle ? readObject(client, { bucket: RENDERS_BUCKET, path: srcBundle.gltf }) : Promise.resolve(null),
     bundle ? readObject(client, { bucket: RENDERS_BUCKET, path: srcBundle.materials }) : Promise.resolve(null),
+    bundle ? readObject(client, { bucket: RENDERS_BUCKET, path: srcBundle.scene }) : Promise.resolve(null),
   ]);
-  if (bundle && (gltf === null || materials === null)) return { ok: false, code: 'render_not_finished' };
+  if (bundle && (gltf === null || materials === null || !sceneFileValid(scene)))
+    return { ok: false, code: 'render_not_finished' };
   const made = await newRender(client, src, src.instructions);
   if (!made.ok) return made;
   const files = renderFiles(
@@ -284,10 +289,11 @@ export async function regenerate(
     const m = await setRenderMask(client, made.renderId);
     if (!m.ok) return { ok: false, code: m.code };
   }
-  if (gltf !== null && materials !== null) {
+  if (gltf !== null && materials !== null && scene !== null) {
     const to = bundleFiles({ tenantId: src.tenant_id, projectId: src.project_id, renderId: made.renderId });
     await writeInput(client, to.gltf, gltf, 'model/gltf-binary');
     await writeInput(client, to.materials, materials, 'application/json');
+    await writeInput(client, to.scene, scene, 'application/json');
     const b = await setRenderBundle(client, made.renderId);
     if (!b.ok) return { ok: false, code: b.code === 'render_bundle_missing' ? 'render_not_finished' : b.code };
   }
