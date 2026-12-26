@@ -548,6 +548,8 @@ export function roomFinishTakeoff(
         o.data.attributes.kind === 'window' ||
         o.data.attributes.kind === 'cased_opening'),
   );
+  // EZD-3107: in the all scope, each room's drywall is its net wall area (below) plus its ceiling area.
+  const allScopeDry = new Map<Room, Acc>();
   for (const r of rooms) {
     if (!counted(r)) continue;
     const pieces = roomFacePieces(r, walls, wallOpenings);
@@ -578,6 +580,11 @@ export function roomFinishTakeoff(
         ...openIds,
       ]),
     );
+    addTo(allScopeDry, r, Math.max(0, grossSqIn - openSqIn) + ceilingSqIn(r), [
+      r.id,
+      ...wallIds,
+      ...openIds,
+    ]);
   }
 
   // Floor tile: the room floor less the footprint of base-row cabinet boxes and tubs, x (1 + tile waste + pattern).
@@ -660,10 +667,11 @@ export function roomFinishTakeoff(
     push(r, line(lineRoom(r), 'wall_tile', sf, tileWaste('straight'), boxes, [s.id]));
   }
 
-  // Drywall: each drywall face of a counted wall, its full length x height, in the wall's room; plus the ceiling of
-  // each counted room; x (1 + drywall waste) / sheet area.
-  const dry = new Map<Room | null, Acc>();
-  for (const w of walls) {
+  // Drywall, x (1 + drywall waste) / sheet area, rounded up to a whole sheet. EZD-3107: in the all scope, per room the
+  // net drywall and paint area (EZD-3099) plus the ceiling area (EZD-3103). In the new-work scope: each drywall face of
+  // a counted wall, its full length x height, in the wall's room; plus the outline of each counted room.
+  const dry = new Map<Room | null, Acc>(opts.scope === 'new' ? [] : allScopeDry);
+  for (const w of opts.scope === 'new' ? walls : []) {
     if (!counted(w)) continue;
     const layers = w.data.attributes.layers;
     const faces = [layers[0], layers[layers.length - 1]].filter(
@@ -674,7 +682,8 @@ export function roomFinishTakeoff(
         w.id,
       ]);
   }
-  for (const r of rooms) if (counted(r)) addTo(dry, r, outlineAreaSqIn(ring(r)), [r.id]);
+  if (opts.scope === 'new')
+    for (const r of rooms) if (counted(r)) addTo(dry, r, outlineAreaSqIn(ring(r)), [r.id]);
   const drywallWaste: Waste = { material: 'drywall', pct: settings.waste.drywall };
   const sheets: Count = { unit: 'sheets', per: settings.drywallSheetSqFt };
   for (const [r, acc] of dry) {

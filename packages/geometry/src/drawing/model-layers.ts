@@ -37,6 +37,23 @@ function deviceLayer(kind: unknown): ModelLayer {
   return 'electrical';
 }
 
+// EZD-3041 (spec "Layers" Plumbing row "fixtures, supplies and drains"; ticket "appliances such as the range stay off
+// it"; vault/build/assumptions/EZD-3041.md): the fixture kinds that are plumbing fixtures. The appliance kinds (range,
+// cooktop, hood, refrigerator, dishwasher, washer, dryer, microwave, wall oven) have no model layer, so they keep their
+// present rows.
+const PLUMBING_FIXTURE_KINDS: ReadonlySet<string> = new Set([
+  'toilet',
+  'lavatory',
+  'tub',
+  'shower_prefab',
+  'sink',
+  'disposal',
+  'water_heater',
+  'shower_head',
+  'shower_handle',
+  'floor_drain',
+]);
+
 // A base appliance is an appliance whose item has a counter over it (spec "Cabinet heights" 6), such as DW24. No
 // stored field says so yet, so an appliance_panel box carries a counter when its code names an under-counter
 // appliance: DW (dishwasher). Every other appliance space (RNG30, a refrigerator space) is a tall_cabinets space.
@@ -102,6 +119,11 @@ function layerByType(object: StoredObject, objects: readonly StoredObject[]): Mo
     case 'device':
       return deviceLayer(attributes.kind);
     case 'fixture':
+      if (typeof attributes.kind === 'string' && PLUMBING_FIXTURE_KINDS.has(attributes.kind))
+        return 'plumbing';
+      // EZD-3041: an appliance has no layer of its own, but a demo-status one is still on Demo.
+      return data.status === 'demo' ? 'demo' : null;
+    case 'tile_shower':
     case 'valve':
       return 'plumbing';
     case 'utility_point':

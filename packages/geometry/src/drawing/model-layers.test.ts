@@ -160,3 +160,54 @@ describe('EZD-3035 AC-EZD-3035-4: types the Layers table does not name', () => {
     expect(modelLayerOf(panel, [])).toBeNull();
   });
 });
+
+// EZD-3041 (spec "Layers" Plumbing row "fixtures, supplies and drains, and ice maker boxes"; ticket "sink, toilet,
+// tub, shower and the other plumbing kinds ... appliances such as the range stay off it"; AC-EZD-3041-2).
+describe('EZD-3041 plumbing fixtures and appliances', () => {
+  const fixture = (kind: string, status = 'new') =>
+    obj('fixture', {
+      geometry: { center: point, axis: { x: 1, y: 0 } },
+      status,
+      level: LEVEL,
+      attributes: { kind },
+    });
+  it('a sink, a toilet, a lavatory, a tub, a prefab shower and the other plumbing kinds are plumbing', () => {
+    for (const kind of [
+      'sink',
+      'toilet',
+      'lavatory',
+      'tub',
+      'shower_prefab',
+      'shower_head',
+      'shower_handle',
+      'floor_drain',
+      'water_heater',
+      'disposal',
+    ])
+      expect(modelLayerOf(fixture(kind), []), kind).toBe('plumbing');
+  });
+  it('AC-EZD-3041-2 a range, a microwave and the other appliances are not on the Plumbing layer', () => {
+    for (const kind of [
+      'range',
+      'microwave',
+      'cooktop',
+      'hood',
+      'refrigerator',
+      'dishwasher',
+      'washer',
+      'dryer',
+      'wall_oven',
+    ])
+      expect(modelLayerOf(fixture(kind), []), kind).toBeNull();
+  });
+  it('a custom tile shower is plumbing; a demo toilet is demo', () => {
+    const shower = obj('tile_shower', { geometry: {}, status: 'new', level: LEVEL, attributes: {} });
+    expect(modelLayerOf(shower, [])).toBe('plumbing');
+    expect(modelLayerOf(fixture('toilet', 'demo'), [])).toBe('demo');
+  });
+  it('a demo-status range and a demo-status microwave are still on Demo', () => {
+    expect(modelLayerOf(fixture('range', 'demo'), [])).toBe('demo');
+    expect(modelLayerOf(fixture('microwave', 'demo'), [])).toBe('demo');
+    expect(modelLayerOf(fixture('range', 'existing'), [])).toBeNull();
+  });
+});

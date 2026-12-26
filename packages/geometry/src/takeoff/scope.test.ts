@@ -202,7 +202,11 @@ describe('EZD-3097 takeoff scope', () => {
         expect(notDemoLines(withDemo)).toEqual(without);
         // The same object, not Demo, is counted (Existing in all, New in both), so the check above has teeth.
         const live = scope === 'all' ? 'existing' : 'new';
-        expect(takeoff([...base, ...make(live)], SETTINGS, { scope })).not.toEqual(without);
+        // EZD-3107: in the all scope drywall is each room's net wall area plus its ceiling, so an Existing partition
+        // the room's outline does not run along leaves every line as it was; the teeth for walls are in the new scope.
+        if (scope === 'all' && name === 'wall')
+          expect(takeoff([...base, ...make(live)], SETTINGS, { scope })).toEqual(without);
+        else expect(takeoff([...base, ...make(live)], SETTINGS, { scope })).not.toEqual(without);
       });
     }
     it(`AC-EZD-3097-2: in the ${scope} scope a Demo wall, opening and cabinet together add nothing`, () => {

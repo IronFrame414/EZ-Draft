@@ -20,7 +20,11 @@ import { createModelDerived, type ModelDerived } from '../derived/model-derived'
 import { createEditController, type EditController } from '../edit/edit-controller';
 import type { EditorSession } from '../editor-session';
 import { createFloorView, type FloorView } from '../floors/floors';
-import { createLayerSetting, type LayerSetting } from '../layers/layer-setting';
+import {
+  createLayerSetting,
+  plumbingOnWithFixturesTool,
+  type LayerSetting,
+} from '../layers/layer-setting';
 import { modelLayersFor } from '../layers/model-layer-state';
 import { createRoutedStore, type RoutedStore } from '../model/routed-store';
 import { openFloorId } from '../plan/batches';
@@ -188,6 +192,8 @@ export function createControllers({
     plan.setReferenceShown(layers.get().referenceEye),
   );
   drawing.attachSelection(selection);
+  // EZD-3041 (AC-EZD-3041-3): choosing the Fixtures tool turns the Plumbing layer on.
+  const unsubscribeFixturesTool = plumbingOnWithFixturesTool(drawing, layers);
   const edit = createEditController({
     store: routed,
     selection,
@@ -244,6 +250,7 @@ export function createControllers({
     versions.dispose();
     assistant?.dispose();
     drawing.attachSelection(null);
+    unsubscribeFixturesTool();
     edit.dispose();
     selection.dispose();
     unsubscribeScale();

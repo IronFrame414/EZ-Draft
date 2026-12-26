@@ -126,5 +126,12 @@ test.describe('EZD-729 Plumbing locations', () => {
     await id(page, 'layer-eye-plumbing').click();
     await afterFrame(page, before);
     await expect.poll(async () => (await patch(page, 521, 276, 14, 5)).equals(drainOn)).toBe(true);
+
+    // EZD-3041 (AC-EZD-3041-3): choosing the Fixtures tool with the Plumbing layer off turns the layer on.
+    await id(page, 'layer-eye-plumbing').click();
+    await expect(id(page, 'layer-eye-plumbing')).toHaveAttribute('data-on', 'false');
+    await page.keyboard.press('f');
+    await expect(id(page, 'fixtures-panel')).toHaveCount(1);
+    await expect(id(page, 'layer-eye-plumbing')).toHaveAttribute('data-on', 'true');
   });
 });

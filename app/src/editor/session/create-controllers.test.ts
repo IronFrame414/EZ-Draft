@@ -43,6 +43,8 @@ vi.mock('../layers/layer-setting', () => ({
       attachModelLayers: () => {},
     };
   },
+  // EZD-3041: choosing the Fixtures tool turns the Plumbing layer on.
+  plumbingOnWithFixturesTool: () => () => {},
 }));
 vi.mock('../derived/model-derived', () => ({
   createModelDerived: () => {
