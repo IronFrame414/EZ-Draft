@@ -7739,6 +7739,9 @@ export const en = {
   // EZD-3105 (2.5D build spec "Finish and fixture quantities" Demo row; wording for Josh,
   // vault/build/assumptions/EZD-3105.md).
   'office.takeoff.trade.demo': 'Demo',
+  // EZD-3108 (2.5D build spec "Building materials" Studs and Plates rows; wording for Josh,
+  // vault/build/assumptions/EZD-3108.md).
+  'office.takeoff.trade.framing': 'Framing',
   'office.takeoff.no_waste': {
     one: '{count} material has no waste factor.',
     other: '{count} materials have no waste factor.',
@@ -7857,6 +7860,9 @@ export const en = {
   'office.takeoff.opening.window': 'Window',
   'office.takeoff.opening.garage_door': 'Garage door',
   'office.takeoff.opening.cased_opening': 'Cased opening',
+  // EZD-3108 (2.5D build spec "Building materials": Studs, Plates; wording for Josh, vault/build/assumptions/EZD-3108.md).
+  'office.takeoff.item.studs': 'Studs',
+  'office.takeoff.item.plates': 'Plates',
   // EZD-2033 (Q-0912; wording for Josh, vault/build/assumptions/EZD-2033.md): the phase 57 objects' count lines, in
   // the words of their tools and inspectors.
   'office.takeoff.object.stair': 'Stair',

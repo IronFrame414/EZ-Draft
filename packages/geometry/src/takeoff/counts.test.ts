@@ -317,12 +317,30 @@ describe('EZD-1611b countertop, cabinet, fixture, device and wire takeoff', () =
       count: null,
       sourceIds: ids.map(uid),
     });
+    // EZD-3108: the stud and plate lines of the one New wall (0x12, 146.25,0 to 146.25,120: 120" along the Kitchen, no
+    // opening), worked by hand: 120 / 16 = 7.5, up to 8, + 1 = 9, + 2 x 2 free ends = 13 studs; plates 120 x 3 = 360"
+    // = 30.0 LF. After the Kitchen's count lines (there are no ACT lines).
+    const framing = [
+      { item: 'studs', unit: 'EA', qty: 13 },
+      { item: 'plates', unit: 'LF', qty: 30 },
+    ].map((l) => ({
+      roomId: uid(0x31),
+      roomName: 'Kitchen',
+      trade: 'framing',
+      key: '',
+      ...l,
+      waste: null,
+      total: l.qty,
+      count: null,
+      sourceIds: [uid(0x12)],
+    }));
     expect(takeoff(parse(kbModel.objects), all, { scope: 'new' })).toEqual([
       ...of(0x31),
       ...counter(0x31, 'Kitchen', 6, 12, [0x41, 0x42]),
       splash(0x31, 'Kitchen', 0x13, 6.8, [0x42, 0x41]),
       box(0x31, 'Kitchen', 'B36', 0x41),
       box(0x31, 'Kitchen', 'SB36', 0x42),
+      ...framing,
       ...of(0x32),
       ...counter(0x32, 'Bath', 2.5, 4.4, [0x44]),
       splash(0x32, 'Bath', 0x16, 3.8, [0x44]),
