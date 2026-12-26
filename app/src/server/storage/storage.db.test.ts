@@ -272,7 +272,10 @@ describe('EZD-132 file storage', () => {
     // EZD-3135b (20261225120000): thirty-two, storage_media_client_surface_select added: an anon select whose whole
     // check is the media bucket and client_surface_image_readable (the server's gate header and a frozen surface image
     // of a live client link of the path's own company).
-    expect(names).toHaveLength(32);
+    // EZD-3137 (20261225210000): thirty-three, storage_renders_bundle_insert added: a bundle render's model.glb and
+    // materials.json under renders/<tenant>/<project>/<render>/bundle/, through an upload the server signs for the
+    // render's requester while it is unqueued (the guide and mask rules).
+    expect(names).toHaveLength(33);
     for (const p of policies) {
       expect(['UPDATE', 'ALL'], p.policyname).not.toContain(p.cmd);
       const text = `${p.qual ?? ''} ${p.with_check ?? ''}`;
@@ -349,7 +352,8 @@ describe('EZD-132 file storage', () => {
         p.policyname === RENDERS_POLICY ||
         p.policyname === 'storage_renders_input_insert' ||
         p.policyname === 'storage_renders_device_insert' ||
-        p.policyname === 'storage_renders_labelled_insert';
+        p.policyname === 'storage_renders_labelled_insert' ||
+        p.policyname === 'storage_renders_bundle_insert';
       const closed = exportsPolicy
         ? ['renders', 'jobs']
         : rendersPolicy
@@ -366,6 +370,12 @@ describe('EZD-132 file storage', () => {
         expect(p.roles).toEqual(['authenticated']);
         expect(text).toContain("bucket_id = 'renders'");
         expect(text).toContain('render_device_upload_allowed(name)');
+      } else if (p.policyname === 'storage_renders_bundle_insert') {
+        // EZD-3137: a bundle render's model.glb and materials.json, server-signed only.
+        expect(p.cmd).toBe('INSERT');
+        expect(p.roles).toEqual(['authenticated']);
+        expect(text).toContain("bucket_id = 'renders'");
+        expect(text).toContain('render_bundle_upload_allowed(name)');
       } else if (p.policyname === 'storage_renders_labelled_insert') {
         // EZD-1213: a client-ready render's labelled image, written through the server only.
         expect(p.cmd).toBe('INSERT');

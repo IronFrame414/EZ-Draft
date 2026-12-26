@@ -24,6 +24,12 @@
 // time: the press stops at `confirm` and confirmExtra() runs it with confirmExtra on start and queue (the server refuses
 // an extra without it, 409 render_extra_confirm, which also lands here). A trialing company cannot render: `trial`.
 // After a press the credits are read again (the tiers answer carries them).
+// EZD-3137 (2.5D build spec "Flow of one render" step 2; AC-EZD-3137-2, -4; vault/build/assumptions/EZD-3137.md): with a
+// bundle source set (RenderPart: the bundle builder, bundle.ts, loaded by import() at the press), a model angle's press
+// is a bundle render: the bundle (model.glb and materials.json) is built once, before any start; each render is started
+// with bundle: true, both files go up to its folder's bundle/ through the signed uploads the start answers (with its
+// guide image and mask as before), and the queue step (bundle: true) records them before it is queued. A site photo's
+// press is not a bundle render.
 import type { RenderCredits } from '../../lib/render-settings/credits';
 import type { ValueStore } from '../../editor/shared/value-store';
 import { createListeners } from '../../editor/shared/value-store';
@@ -80,7 +86,15 @@ export type StartBody = {
   visibleObjectIds?: string[];
   /** EZD-1714: the member confirmed the extra charge of this press. */
   confirmExtra?: boolean;
+  /** EZD-3137: a bundle render; sent only for one. */
+  bundle?: boolean;
 };
+
+/** EZD-3137: a bundle's two files' bytes. */
+export type BundleBytes = { readonly gltf: Uint8Array; readonly materials: Uint8Array };
+
+/** EZD-3137: builds the press's bundle from the model as it is now. */
+export type BundleSource = () => Promise<BundleBytes>;
 
 type MaskInput = NonNullable<DirectionInputs['direct']['mask']>;
 
@@ -103,6 +117,8 @@ export type Generate = {
   setDesignOption(read: () => string | null): void;
   /** EZD-1115: where the press reads the objects the angle shows (the page's latest scene and model). */
   setVisibleIds(read: (s: RenderSetupState) => string[]): void;
+  /** EZD-3137: where a model angle's press gets its bundle; null for none (no bundle render). */
+  setBundle(source: BundleSource | null): void;
 };
 
 export type GenerateDeps = {
@@ -114,6 +130,8 @@ export type GenerateDeps = {
   fetchImpl?: typeof fetch;
   maskImage?: MaskImager;
   retryDelaysMs?: readonly number[];
+  /** EZD-3137: the bundle source; without it (and before setBundle) no press is a bundle render. */
+  bundle?: BundleSource | null;
 };
 
 /**
@@ -246,6 +264,7 @@ type Started = {
   renderNo: number;
   guideUpload?: SignedUpload;
   maskUpload?: SignedUpload;
+  bundleUpload?: { gltf: SignedUpload; materials: SignedUpload };
 };
 
 // The tiers route's answer (tiers.ts readTiers reads the same; EZD-1104a also takes workerOffline from it, one request).
@@ -304,6 +323,7 @@ export function createGenerate(d: GenerateDeps): Generate {
   const base = `/api/projects/${encodeURIComponent(d.projectId)}/renders`;
   let designOption = d.designOptionId ?? (() => null);
   let visibleIds: ((s: RenderSetupState) => string[]) | null = null;
+  let bundleSource: BundleSource | null = d.bundle ?? null;
 
   // The image the preview shows for a model angle (a saved view's thumbnail is read again for a live link).
   async function guideUrl(s: RenderSetupState): Promise<string | null> {
@@ -335,6 +355,9 @@ export function createGenerate(d: GenerateDeps): Generate {
     },
     setVisibleIds(read) {
       visibleIds = read;
+    },
+    setBundle(source) {
+      bundleSource = source;
     },
     pick(tier) {
       if (state.picked !== tier) set({ picked: tier });
@@ -386,6 +409,11 @@ export function createGenerate(d: GenerateDeps): Generate {
               visibleObjectIds: o.visibleObjectIds ?? seen(),
             }))
           : [{ designOptionId: designOption(), url: await guideUrl(s), visibleObjectIds: seen() }];
+      // EZD-3137: a model angle's bundle, built once before anything is started.
+      const bundle =
+        bundleSource !== null && (s.angle.kind === 'view' || s.angle.kind === 'camera')
+          ? await bundleSource()
+          : null;
       const ready: { body: StartBody; guide: Blob | null }[] = [];
       for (const r of runs) {
         const made = startBody(s, {
@@ -396,7 +424,8 @@ export function createGenerate(d: GenerateDeps): Generate {
           visibleObjectIds: r.visibleObjectIds,
         });
         if (made === null) throw new Error('render_setup.no_angle');
-        const body = confirmExtra ? { ...made, confirmExtra: true } : made;
+        const withBundle: StartBody = bundle === null ? made : { ...made, bundle: true };
+        const body = confirmExtra ? { ...withBundle, confirmExtra: true } : withBundle;
         ready.push({ body, guide: r.url === null ? null : await (await fetchImpl(r.url)).blob() });
       }
       const maskInput = directionInputs(s).direct.mask;
@@ -422,6 +451,19 @@ export function createGenerate(d: GenerateDeps): Generate {
               ...retry,
             });
           }
+          if (bundle !== null) {
+            if (!r.bundleUpload) throw new Error('render_setup.bundle_upload');
+            await uploadFile(r.bundleUpload.gltf, new Blob([bundle.gltf as BlobPart]), {
+              contentType: 'model/gltf-binary',
+              fetchImpl,
+              ...retry,
+            });
+            await uploadFile(r.bundleUpload.materials, new Blob([bundle.materials as BlobPart]), {
+              contentType: 'application/json',
+              fetchImpl,
+              ...retry,
+            });
+          }
         }
         started.push(renders);
       }
@@ -434,6 +476,7 @@ export function createGenerate(d: GenerateDeps): Generate {
             renderIds: renders.map((r) => r.id),
             mask: mask !== null,
             ...(confirmExtra ? { confirmExtra: true } : {}),
+            ...(bundle !== null ? { bundle: true } : {}),
           }),
         );
         if (!queueRes.ok) throw await refusal(queueRes);

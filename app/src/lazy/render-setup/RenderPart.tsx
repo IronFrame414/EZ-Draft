@@ -13,6 +13,8 @@
 // EZD-1105: the inspector's Render on this device, under the Photoreal card: the 3D scene's model and the angle's camera
 // (the chosen unsaved camera, or the saved view's), the option shown in 3D and the objects the angle shows, as Generate
 // reads them; a save reads the Renders list again. The dev hooks switch lets the browser test set a test size.
+// EZD-3137: Generate's bundle source: the bundle builder (bundle.ts), loaded by import() only when a press runs, from the
+// page's model at the press and the project's selections.
 import { useEffect, useMemo, useSyncExternalStore, type ReactElement } from 'react';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import type { ValueStore } from '../../editor/shared/value-store';
@@ -108,6 +110,14 @@ export function RenderPart({
       objects: store?.getState().objects ?? null,
       viewCamera: (id) => data.get().views.list.find((v) => v.id === id) ?? null,
     });
+  });
+  // EZD-3137: a model angle's press builds the bundle from the model at the press.
+  const bundleProject = ctx.projectId;
+  generate.setBundle(async () => {
+    const objects = store?.getState().objects;
+    if (objects === undefined) throw new Error('render_setup.no_model');
+    const { renderBundleFor } = await import('./bundle');
+    return renderBundleFor(bundleProject, objects);
   });
   if (part === 'left') return <AnglePanel setup={setup} data={data} scene={scene} parts={parts} />;
   if (part === 'status')

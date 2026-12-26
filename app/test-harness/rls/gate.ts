@@ -364,6 +364,8 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'queue_render', args: { p_render: null } },
   // EZD-1109: point an unqueued render at its uploaded mask, authenticated only.
   { fn: 'set_render_mask', args: { p_render: null } },
+  // EZD-3137: record an unqueued render's uploaded bundle (model.glb, materials.json), authenticated only.
+  { fn: 'set_render_bundle', args: { p_render: null } },
   // EZD-1105: Render on this device: make, complete-check and fail a device render, authenticated only.
   { fn: 'start_device_render', args: { p_project: null } },
   { fn: 'device_render_uploaded', args: { p_render: null } },

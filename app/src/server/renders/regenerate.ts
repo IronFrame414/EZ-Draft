@@ -14,15 +14,20 @@
 //   previousRenderId (renders/route.ts).
 // The guide image and mask are written through server-signed uploads (20261208100000_render_generate_uploads.sql), as
 // Generate's are; no new write path.
+// EZD-3137 (20261225210000_render_bundle.sql): a copy never takes the source's bundle keys (renderKind, bundle: paths in
+// the source's own folder). Regenerate of a bundle render copies its model.glb and materials.json into the new render's
+// bundle/ and records them (set_render_bundle) before it is queued, so it is a bundle render again; Fix marked area
+// and Rerun with tweak start from the inputs without them (a Rerun's press builds a new bundle).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import sharp from 'sharp';
 import type { Database, Json } from '../db/database.types';
 import type { SignedUpload } from '../../lib/storage/upload';
 import { createSignedUpload, readObject } from '../storage/objects';
-import { renderFiles, RENDERS_BUCKET } from './paths';
+import { bundleFiles, renderFiles, RENDERS_BUCKET } from './paths';
 import {
   queueRender,
   requestRender,
+  setRenderBundle,
   setRenderMask,
   type RenderStatus,
   type RenderTier,
@@ -122,23 +127,36 @@ async function writeInput(
   client: Client,
   path: string,
   bytes: Uint8Array,
+  contentType = 'image/png',
 ): Promise<void> {
   const signed = await createSignedUpload(client, { bucket: RENDERS_BUCKET, path });
   const { error } = await client.storage
     .from(RENDERS_BUCKET)
-    .uploadToSignedUrl(path, signed.token, bytes, { contentType: 'image/png', upsert: false });
+    .uploadToSignedUrl(path, signed.token, bytes, { contentType, upsert: false });
   if (error) throw error;
 }
+
+// EZD-3137: the source's inputs less its bundle keys.
+function ownInputs(src: SourceRow): Record<string, unknown> {
+  const all =
+    src.inputs !== null && typeof src.inputs === 'object' && !Array.isArray(src.inputs)
+      ? (src.inputs as Record<string, unknown>)
+      : {};
+  return Object.fromEntries(Object.entries(all).filter(([k]) => k !== 'renderKind' && k !== 'bundle'));
+}
+
+const isBundle = (src: SourceRow): boolean =>
+  src.inputs !== null &&
+  typeof src.inputs === 'object' &&
+  !Array.isArray(src.inputs) &&
+  (src.inputs as Record<string, unknown>).renderKind === 'bundle';
 
 async function newRender(
   client: Client,
   src: SourceRow,
   instructions: string | null,
 ): Promise<{ ok: true; renderId: string; renderNo: number } | { ok: false; code: Refusal }> {
-  const inputs =
-    src.inputs !== null && typeof src.inputs === 'object' && !Array.isArray(src.inputs)
-      ? (src.inputs as Record<string, unknown>)
-      : {};
+  const inputs = ownInputs(src);
   const made = await requestRender(client, {
     projectId: src.project_id,
     tier: src.tier,
@@ -244,10 +262,15 @@ export async function regenerate(
     'image/png',
   );
   // Read before the new row is made, so a storage failure leaves no pending row behind.
-  const [guide, mask] = await Promise.all([
+  const srcBundle = bundleFiles({ tenantId: src.tenant_id, projectId: src.project_id, renderId: src.id });
+  const bundle = isBundle(src);
+  const [guide, mask, gltf, materials] = await Promise.all([
     readObject(client, { bucket: RENDERS_BUCKET, path: srcFiles.guide }),
     src.mask === null ? Promise.resolve(null) : readObject(client, { bucket: RENDERS_BUCKET, path: src.mask }),
+    bundle ? readObject(client, { bucket: RENDERS_BUCKET, path: srcBundle.gltf }) : Promise.resolve(null),
+    bundle ? readObject(client, { bucket: RENDERS_BUCKET, path: srcBundle.materials }) : Promise.resolve(null),
   ]);
+  if (bundle && (gltf === null || materials === null)) return { ok: false, code: 'render_not_finished' };
   const made = await newRender(client, src, src.instructions);
   if (!made.ok) return made;
   const files = renderFiles(
@@ -260,6 +283,13 @@ export async function regenerate(
     await writeInput(client, files.mask, mask);
     const m = await setRenderMask(client, made.renderId);
     if (!m.ok) return { ok: false, code: m.code };
+  }
+  if (gltf !== null && materials !== null) {
+    const to = bundleFiles({ tenantId: src.tenant_id, projectId: src.project_id, renderId: made.renderId });
+    await writeInput(client, to.gltf, gltf, 'model/gltf-binary');
+    await writeInput(client, to.materials, materials, 'application/json');
+    const b = await setRenderBundle(client, made.renderId);
+    if (!b.ok) return { ok: false, code: b.code === 'render_bundle_missing' ? 'render_not_finished' : b.code };
   }
   if (o.beforeQueue !== undefined && !(await o.beforeQueue(made.renderId))) {
     return { ok: false, code: 'render_not_queued' };
@@ -302,10 +332,7 @@ export async function renderSettings(
   );
   const signed = await client.storage.from(RENDERS_BUCKET).createSignedUrls([files.guide], 900);
   const guideUrl = signed.error ? null : (signed.data?.[0]?.signedUrl ?? null);
-  const inputs =
-    src.inputs !== null && typeof src.inputs === 'object' && !Array.isArray(src.inputs)
-      ? (src.inputs as Record<string, unknown>)
-      : {};
+  const inputs = ownInputs(src);
   return {
     renderId: src.id,
     tier: src.tier,
