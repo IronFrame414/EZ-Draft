@@ -1124,7 +1124,8 @@
     "EZD-3135b",
     "EZD-3133",
     "EZD-3106",
-    "EZD-3107"
+    "EZD-3107",
+    "EZD-3041"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7515,11 +7516,19 @@
       "ts": "2026-12-26T04:56:40Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-3041",
+      "title": "Plumbing items on the Plan under the Plumbing layer",
+      "commit": "522c0929a",
+      "ts": "2026-12-26T05:41:34Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8758,24 +8767,6 @@
         }
       ]
     },
-    "EZD-3041": {
-      "lane": 2,
-      "title": "Plumbing items on the Plan under the Plumbing layer",
-      "started": "2026-12-26T03:00:04Z",
-      "develop": "951ce8682",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 56129,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 96734,
-          "boot": "2026-12-24T09:33:47Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
     "EZD-3108": {
       "lane": 3,
       "title": "Studs and plates for new walls",
@@ -9210,32 +9201,5 @@
   ],
   "backups_checked_at": "2026-12-25T06:08:05Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-3041",
-    "since": "2026-12-26T04:56:40Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-3107 merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3107",
-        "ts": "2026-12-26T04:56:46Z"
-      },
-      {
-        "msg": "docs(build): assumptions index after EZD-3107",
-        "files": [
-          "vault/build/assumptions.md"
-        ],
-        "owner": "EZD-3107",
-        "ts": "2026-12-26T04:56:46Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
