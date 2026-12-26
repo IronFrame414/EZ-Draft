@@ -1131,7 +1131,8 @@
     "EZD-3108",
     "EZD-3138",
     "EZD-2223",
-    "EZD-3139"
+    "EZD-3139",
+    "EZD-3040b"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7578,11 +7579,19 @@
       "ts": "2026-12-26T14:18:29Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3040b",
+      "title": "Device tools on the Plan rail",
+      "commit": "4d15ef64b",
+      "ts": "2026-12-26T14:49:33Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8800,28 +8809,6 @@
     }
   },
   "running": {
-    "EZD-3040b": {
-      "lane": 1,
-      "title": "Device tools on the Plan rail",
-      "started": "2026-12-26T11:37:22Z",
-      "develop": "e9ffad411",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 94662,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 25827,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 46740,
-          "boot": "2026-12-24T09:33:47Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
     "EZD-3140": {
       "lane": 2,
       "title": "Blender scene script: geometry, lights, camera, Cycles",
@@ -9269,32 +9256,5 @@
   ],
   "backups_checked_at": "2026-12-26T06:08:45Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-3040b",
-    "since": "2026-12-26T14:18:29Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-3139 merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3139",
-        "ts": "2026-12-26T14:18:33Z"
-      },
-      {
-        "msg": "docs(build): assumptions index after EZD-3139",
-        "files": [
-          "vault/build/assumptions.md"
-        ],
-        "owner": "EZD-3139",
-        "ts": "2026-12-26T14:18:34Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
