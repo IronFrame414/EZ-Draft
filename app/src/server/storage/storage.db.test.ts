@@ -269,7 +269,10 @@ describe('EZD-132 file storage', () => {
     // EZD-3131 (20261223120000): thirty-one, storage_media_selection_image_insert added: a selection's own image copy
     // under media/<tenant>/tenant/selections/<id>/ (Edit catalog) or media/<tenant>/<project>/selections/<id>/ (Edit
     // model, project in scope), written by the server only.
-    expect(names).toHaveLength(31);
+    // EZD-3135b (20261225120000): thirty-two, storage_media_client_surface_select added: an anon select whose whole
+    // check is the media bucket and client_surface_image_readable (the server's gate header and a frozen surface image
+    // of a live client link of the path's own company).
+    expect(names).toHaveLength(32);
     for (const p of policies) {
       expect(['UPDATE', 'ALL'], p.policyname).not.toContain(p.cmd);
       const text = `${p.qual ?? ''} ${p.with_check ?? ''}`;
@@ -283,6 +286,15 @@ describe('EZD-132 file storage', () => {
         for (const word of ['renders', 'exports', 'jobs', 'sources', 'media'].filter((w) => w !== galleryBucket)) {
           expect(text, p.policyname).not.toContain(word);
         }
+        continue;
+      }
+      if (p.policyname === 'storage_media_client_surface_select') {
+        expect(p.cmd).toBe('SELECT');
+        expect(p.roles).toEqual(['anon']);
+        expect(p.with_check).toBeNull();
+        expect(text).toContain("bucket_id = 'media'");
+        expect(text).toContain('client_surface_image_readable(name)');
+        for (const word of ['renders', 'exports', 'jobs', 'sources']) expect(text, p.policyname).not.toContain(word);
         continue;
       }
       if (p.policyname === 'storage_renders_link_select') {

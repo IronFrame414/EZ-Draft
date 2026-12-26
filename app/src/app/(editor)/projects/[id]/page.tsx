@@ -12,6 +12,7 @@ import { StateHost } from '../../../../components/states/StateHost';
 import { ProjectEditor } from '../../../../editor/ProjectEditor';
 import { ImportedNotice } from '../../../../editor/plan/ImportedNotice';
 import { parseImported } from '../../../../editor/plan/imported';
+import { WallHeightsEditor } from '../../../../editor/plan/WallHeightsEditor';
 import { MessagesProvider } from '../../../../lib/messages';
 import { requireSession } from '../../../../server/auth/session';
 import { createSessionClient } from '../../../../server/auth/supabase-server';
@@ -86,6 +87,8 @@ export default async function EditorPage({
   const bench = query?.benchmark === 'run' ? { benchmark: true } : {};
   // EZD-313 (S02 Decisions): `?imported=walls.windows.doors.rooms` shows the Finish import notice once.
   const imported = parseImported(query?.imported);
+  // EZD-3153: `?heights=1` (a layout import's Confirm) opens Plan with the Wall heights step.
+  const Editor = query?.heights === '1' ? WallHeightsEditor : ProjectEditor;
   // EZD-3155: `?tool=wall` (Trace by hand from a layout import) opens Plan with the Wall tool on.
   const firstTool = query?.tool === 'wall' ? { initialTool: 'wall' as const } : {};
   // EZD-1991 (Q-0813): `?view=sheets` opens the Sheets screen (Settings > Title block "Open Sheets").
@@ -127,7 +130,7 @@ export default async function EditorPage({
     <MessagesProvider language="en" messages={pageMessages('editor')}>
       <StateHost>
         {imported ? <ImportedNotice counts={imported} /> : null}
-        <ProjectEditor
+        <Editor
           projectId={id}
           railOrder={railOrder}
           {...(meshUrl === null ? {} : { meshUrl })}

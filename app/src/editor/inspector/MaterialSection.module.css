@@ -162,3 +162,10 @@
 .offsetBox {
   width: 96px;
 }
+
+/* EZD-3135b: a slot the client approved. */
+.approved {
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  color: var(--ez-ink);
+}

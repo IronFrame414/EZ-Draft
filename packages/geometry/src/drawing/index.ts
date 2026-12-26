@@ -22,6 +22,8 @@ export * from './detail-hatch';
 export * from './detail-annotations';
 // EZD-3035: the ten model layers Plan, Elevation and 3D share, and the layer of each object.
 export * from './model-layers';
+// EZD-3039: the hosted cabinets on the working plan (outlines, dashed wall cabinets, tall and appliance X).
+export * from './cabinet-plan';
 // EZD-3074: each plan sheet's visible and dark layers, and the filter that applies them to a drawing list.
 export * from './sheet-layers';
 // EZD-3084: stacked wall-hosted symbols on a sheet, spaced 10" apart with leaders from their true offsets.

@@ -62,7 +62,7 @@ import { createModelStore } from '../model/model-store';
 import type { Objects } from '../model/patches';
 import type { EditorTestHook } from '../ProjectEditor';
 import { editorRail } from '../selection/selection-controller';
-import { createPhaseSetting } from '../status/phase-setting';
+import { createOriginalLayoutSetting } from '../status/original-layout-setting';
 import { PlanStatusEnd, PlanStatusStart } from '../status/PlanStatus';
 import type { ScaleSetting, SnapSettingsStore } from '../status/view-settings';
 import { placeActGrid } from '../tools/act-grid-edits';
@@ -402,24 +402,29 @@ const handleStub = {
 };
 
 describe('EZD-1901 contract: status bar (section 2.6)', () => {
-  it('AC-EZD-1901-1 a plain plan has six status items: Floor, phase View, Scale, Snap, Cursor, Zoom', () => {
+  it('AC-EZD-1901-1 a plain plan has six status items: Floor, Original layout, Scale, Snap, Cursor, Zoom', () => {
     const store = createModelStore({
       objects: new Map([[F1, valueOf('floor', { name: 'Floor 1', order: 1 })]]),
     });
     const floors = createFloorView();
-    const phase = createPhaseSetting({ view: 'existing', canEdit: true, save: async () => true });
+    // EZD-3038b: the Original layout step takes the phase control's place.
+    const originalLayout = createOriginalLayoutSetting({
+      layout: { versionId: null, reopened: false },
+      canEdit: true,
+      post: async () => ({ ok: false, messageKey: null }),
+    });
     const html = wrap(
       <>
         <FloorSwitcher store={store} floors={floors} canEdit />
-        <PlanStatusStart scale={scaleStub} snap={snapStub} phase={phase} />
+        <PlanStatusStart scale={scaleStub} snap={snapStub} originalLayout={originalLayout} />
         <PlanStatusEnd handle={handleStub} />
       </>,
     );
-    phase.dispose();
+    originalLayout.dispose();
     expect(html.split('data-status-item').length - 1).toBe(6);
     for (const id of [
       'floor-control',
-      'status-phase',
+      'status-original-layout',
       'status-scale',
       'status-snap',
       'status-cursor',

@@ -10,7 +10,7 @@
     "build": "next build",
     "sw": "node src/lib/pwa/build-sw.mjs",
     "start": "next start",
-    "typecheck": "next typegen && tsc --noEmit",
+    "typecheck": "next typegen && NODE_OPTIONS=--max-old-space-size=8192 tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run --passWithNoTests",
     "test:e2e": "playwright test",

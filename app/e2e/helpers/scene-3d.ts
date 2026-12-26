@@ -28,6 +28,8 @@ export const SCENE_3D_LOAD_TIMEOUT_MS = 30_000;
 // The first frame of a scene that is shown, and a walk's first 12": the limits these waits had before.
 export const SCENE_3D_FRAME_TIMEOUT_MS = 5_000;
 export const SCENE_3D_WALK_TIMEOUT_MS = 5_000;
+// EZD-2222: a camera field reaching a value (eye height, pitch, mode): the expect limit these waits had (5 s).
+export const SCENE_3D_CAMERA_TIMEOUT_MS = 5_000;
 
 // Playwright's Page, read off the harness (only *.spec.ts files import @playwright/test: conventions C7).
 type Page = Parameters<typeof expectTouchTargets>[0];
@@ -73,5 +75,61 @@ export function walkedAhead(
     },
     over,
     limitMs: SCENE_3D_WALK_TIMEOUT_MS,
+  });
+}
+
+// EZD-2222 (AC-EZD-2222-2, -3): a camera field the test waits on, read in the page on the page's clock, for the same
+// reason as readScene3dOver (scene-3d-read.ts): on the GitHub runner a `camera()` read from the test answered 1.4 to
+// 1.7 s late (CI run 51586770516, scene-3d-walk.spec.ts AC-EZD-1003-1), so an `expect.poll` with the 5 s expect limit
+// took only two or three reads and gave up with an old one, though the camera had already got there.
+export type CameraField = 'z' | 'pitch' | 'eyeHeight' | 'mode';
+export type CameraWait = {
+  readonly field: CameraField;
+  // A number is met within half a unit of the `digits`-th decimal (as toBeCloseTo(value, digits) reads it).
+  readonly value: number | string;
+  readonly digits?: number;
+  readonly limitMs: number;
+};
+
+// The field's value once it is `value`, or the last value read when `limitMs` has passed. Self-contained: page.evaluate
+// sends this function's text.
+export function readCameraField(o: CameraWait): Promise<number | string | null> {
+  type Hook = { camera(): { position: number[]; pitch: number; eyeHeight: number; mode: string } };
+  const read = (): number | string | null => {
+    const hook = (globalThis as unknown as { __ezdraft3d?: Hook }).__ezdraft3d;
+    if (hook === undefined) return null;
+    const c = hook.camera();
+    if (o.field === 'z') return c.position[2]!;
+    if (o.field === 'pitch') return c.pitch;
+    if (o.field === 'eyeHeight') return c.eyeHeight;
+    return c.mode;
+  };
+  const met = (v: number | string | null): boolean =>
+    typeof v === 'number' && typeof o.value === 'number'
+      ? Math.abs(v - o.value) < 10 ** -(o.digits ?? 2) / 2
+      : v === o.value;
+  return new Promise((resolve) => {
+    const began = performance.now();
+    const step = (): void => {
+      const value = read();
+      if (met(value) || performance.now() - began >= o.limitMs) resolve(value);
+      else setTimeout(step, 50);
+    };
+    step();
+  });
+}
+
+// The camera's `field` once it reads `value` (or the last read after the expect limit, 5 s), for the spec to assert.
+export function cameraField(
+  page: Page,
+  field: CameraField,
+  value: number | string,
+  digits?: number,
+): Promise<number | string | null> {
+  return page.evaluate(readCameraField, {
+    field,
+    value,
+    ...(digits === undefined ? {} : { digits }),
+    limitMs: SCENE_3D_CAMERA_TIMEOUT_MS,
   });
 }

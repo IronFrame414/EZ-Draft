@@ -201,7 +201,7 @@ function roomEdges(room: Room, walls: readonly Wall[], openings: readonly Openin
 // EZD-3099: the part of a room outline edge that lies on one face of a non-demo wall, and the openings in that part.
 // EZD-3100: also the face it is on and the piece's span along that face line, in inches from the face line's start (as
 // a hosted cabinet's offset, walls/frame pointAtOffset).
-type FacePiece = {
+export type FacePiece = {
   wall: Wall;
   side: Side;
   length: number;
@@ -212,7 +212,8 @@ type FacePiece = {
 // For each outline edge and each wall on the room's level, the overlap of the edge with the wall face along it (both
 // face ends within ON_FACE_IN of the edge's line). An opening is in a piece when it is hosted on the wall and its
 // centre (on the wall's stored line, so within the wall's thickness of the face) falls inside the overlap.
-function roomFacePieces(
+// EZD-3105: also read by the demo lines (demo.ts).
+export function roomFacePieces(
   room: Room,
   walls: readonly Wall[],
   openings: readonly Opening[],

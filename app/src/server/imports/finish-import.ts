@@ -24,11 +24,18 @@
 // EZD-724 (13a #10 "dimensions still come from a scan or scaled PDF rather than typed or laser entry"): a wall read
 // off a scan (source kind scan) or a scaled PDF (pdf, supplier) carries lengthSource, unless its length was typed or
 // lasered in the review (its fix's `typed`). CAD (dxf) and field measure walls carry none.
+// EZD-3153 (2.5D build spec "Starting a model" item 2; decision "Spec Q3. Layout import"; AC-EZD-3153-1, -3, -4): a
+// layout import's Confirm is this finish. The server solves the saved layout again and refuses while anything is
+// unresolved; the walls (inside-face line, 4 1/2", the project's wall height), the openings on their walls at their
+// offsets and the rooms detected from the walls (finish-layout.ts) are written by finish_import in one save, with the
+// status new work takes (Existing until the original layout is set, EZD-3038). finish_import answers closed for a
+// finished session, so a second Confirm or a retry writes nothing (supabase/migrations/…_finish_import_layout.sql).
 import {
   autoRoughOpening,
   createWallData,
   CURRENT_SCHEMA_VERSION,
   DEFAULT_DOOR_SIZE,
+  DEFAULT_WALL_HEIGHT_IN,
   DEFAULT_WINDOW_SILL_IN,
   DEFAULT_WINDOW_SIZE,
   newRoomAttributes,
@@ -43,13 +50,19 @@ import {
   type WallObject,
 } from '@ezdraft/geometry';
 import { z } from 'zod';
+import { wallHeightOf } from '../../lib/defaults/wall-height';
+import type { LayoutReviewData } from '../../lib/imports/layout-review';
+import { effectiveDefaults } from '../../lib/defaults/values';
+import { originalLayoutNewStatus, originalLayoutOf } from '../../lib/plan/original-layout';
 import type { Decisions, ReviewItem } from '../../lib/imports/review';
 import { finishBlocked } from '../../lib/imports/review-conflicts';
 import { finishItems, type Fixes, type RoomFix, type WallFix } from '../../lib/imports/review-fix';
 import type { Json } from '../db/database.types';
 import { getT } from '../messages/get-t';
 import type { DbClient } from '../storage/objects';
+import { loadTenantDefaults, projectCopyOf } from '../defaults/defaults';
 import { cabinetImportObjects, type CabinetStored } from './finish-cabinets';
+import { layoutObjects } from './finish-layout';
 import { readImportReview } from './review';
 
 export type ImportedCounts = { walls: number; windows: number; doors: number; rooms: number };
@@ -304,13 +317,15 @@ async function readPlacement(
   firstRoomNumber: number;
   walls: WallObject[];
   firstRunNumber: number;
+  /** EZD-3153: the floor's walls, room lines and rooms, for detecting a layout's rooms. */
+  floorObjects: ModelObject[];
 } | null> {
   const rows = await client
     .from('model_object')
     .select('object_id, type, schema_version, data')
     .eq('project_id', projectId)
     .eq('deleted', false)
-    .in('type', ['floor', 'room', 'wall', 'cabinet_run']);
+    .in('type', ['floor', 'room', 'wall', 'cabinet_run', 'room_line']);
   if (rows.error) throw rows.error;
   const parsed: ModelObject[] = [];
   for (const r of rows.data) {
@@ -333,6 +348,11 @@ async function readPlacement(
     firstRoomNumber: nextRoomNumber(parsed),
     walls: parsed.flatMap((o) => (o.type === 'wall' && o.data.level.toLowerCase() === level ? [o] : [])),
     firstRunNumber: parsed.filter((o) => o.type === 'cabinet_run').length + 1,
+    floorObjects: parsed.filter(
+      (o) =>
+        (o.type === 'wall' || o.type === 'room' || o.type === 'room_line') &&
+        o.data.level.toLowerCase() === level,
+    ),
   };
 }
 
@@ -347,6 +367,12 @@ export async function finishImport(
   if (!review) return { status: 'not_found' };
   if (review.status === 'finished' || review.status === 'cancelled') return { status: 'closed' };
   if (review.status !== 'ready') return { status: 'not_ready' };
+  // EZD-3153: a layout is confirmed on its own; an import that also holds other items is not written as a layout
+  // (vault/build/assumptions/EZD-3153.md).
+  if (review.layout) {
+    if (review.items.length > 0) return { status: 'invalid' };
+    return finishLayout(client, projectId, jobId, review.layout, deps);
+  }
   const decisions: Decisions = review.decisions;
   if (finishBlocked(review.items, decisions, review.fixes, review.tolerance)) {
     return { status: 'unresolved' };
@@ -412,5 +438,89 @@ export async function finishImport(
     },
     imported: importedCounts(accepted),
     overridden: built.overridden,
+  };
+}
+
+/** The project's wall height (Defaults wall_height, else 96") and the status new work takes (EZD-3038). */
+async function readLayoutContext(
+  client: DbClient,
+  projectId: string,
+): Promise<{ wallHeight: number | null; status: 'existing' | 'new' } | null> {
+  const [project, company] = await Promise.all([
+    client
+      .from('project')
+      .select('settings, original_version_id, original_reopened')
+      .eq('id', projectId)
+      .maybeSingle(),
+    loadTenantDefaults(client),
+  ]);
+  if (project.error) throw project.error;
+  if (!project.data) return null;
+  const status = originalLayoutNewStatus(
+    originalLayoutOf({
+      versionId: project.data.original_version_id,
+      reopened: project.data.original_reopened,
+    }),
+  );
+  return {
+    wallHeight: wallHeightOf(effectiveDefaults(company, projectCopyOf(project.data.settings))),
+    status: status === 'new' ? 'new' : 'existing',
+  };
+}
+
+async function finishLayout(
+  client: DbClient,
+  projectId: string,
+  jobId: string,
+  layout: LayoutReviewData,
+  deps: { newId?: () => string },
+): Promise<FinishImportResult> {
+  const [placement, context] = await Promise.all([
+    readPlacement(client, projectId),
+    readLayoutContext(client, projectId),
+  ]);
+  if (!placement || !context) return { status: 'invalid' };
+  const built = layoutObjects(layout, {
+    level: placement.level,
+    status: context.status,
+    wallHeight: context.wallHeight ?? DEFAULT_WALL_HEIGHT_IN,
+    existing: placement.floorObjects,
+    newId: deps.newId ?? (() => crypto.randomUUID()),
+  });
+  if (built === 'unresolved') return { status: 'unresolved' };
+  if (built === null) return { status: 'invalid' };
+
+  const job = await client.from('job').select('payload').eq('id', jobId).maybeSingle();
+  if (job.error) throw job.error;
+  const payload = payloadSchema.safeParse(job.data?.payload);
+  const sourceFileIds = payload.success ? payload.data.sourceFileIds : [];
+
+  const { data, error } = await client.rpc('finish_import', {
+    p_project: projectId,
+    p_job: jobId,
+    p_objects: built.objects as unknown as Json,
+  });
+  if (error) throw closeRpcError(error);
+  const answer = data as { status?: unknown; tenant_id?: unknown; model_version_id?: unknown } | null;
+  const status = answer?.status;
+  if (status === 'closed' || status === 'locked' || status === 'unresolved') return { status };
+  if (status === 'not_ready') return { status: 'not_ready' };
+  if (
+    status !== 'finished' ||
+    typeof answer?.tenant_id !== 'string' ||
+    typeof answer.model_version_id !== 'string'
+  ) {
+    throw new Error('finish_import: unexpected answer');
+  }
+  return {
+    status: 'finished',
+    tenantId: answer.tenant_id,
+    modelVersionId: answer.model_version_id,
+    orderLines: 0,
+    objectIds: built.objects.map((o) => o.id),
+    sourceFileIds,
+    counts: built.counts,
+    imported: built.imported,
+    overridden: [],
   };
 }

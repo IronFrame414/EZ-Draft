@@ -29,7 +29,13 @@
 // room change places every dimension again.
 // EZD-2114 (AC-EZD-2114-1, -3): a duct run picks by its drawn outline (ductRunPickShape), so the register or equipment
 // at its end, being smaller, picks first; a hidden or locked Mechanical layer keeps it out, as for an hvac object.
+// EZD-3039 (AC-EZD-3039-4): a hosted cabinet (a run member with its own geometry) picks by its plan footprint
+// (geometry cabinetPlanFootprint); like an opening on its host wall it is re-placed when its host wall or run changes.
 import {
+  cabinetPlanFootprint,
+  cabinetPlanPickShape,
+  isCabinetRunMember,
+  type CabinetRunMember,
   dimensionLine,
   measureDimension,
   roomInsideBox,
@@ -320,6 +326,8 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
     | { id: string; type: 'switch_zone'; data: SwitchZoneData }
     | { id: string; type: 'act_grid'; data: ActGridData }
   >();
+  // EZD-3039: hosted cabinets, by lower-cased id.
+  let cabinets = new Map<string, CabinetRunMember>();
   let hostOf = new Map<string, string | null>();
   let byHost = new Map<string, Set<string>>();
   // EZD-3013: the last synced objects, read for a run-side device's run and its cabinets.
@@ -356,6 +364,7 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
     loose.delete(key);
     annotations.delete(key);
     rooms.delete(key);
+    cabinets.delete(key);
     dropOpening(key);
     if (
       object !== null &&
@@ -371,6 +380,10 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
         const h = object.data.geometry.host;
         if (h !== undefined && 'offset' in h) hostBy(key, (h.kind === 'wall' ? h.wallId : h.runId).toLowerCase());
       }
+    } else if (object !== null && isCabinetRunMember(object) && object.data.geometry !== undefined) {
+      cabinets.set(key, object);
+      const h = object.data.geometry.host;
+      hostBy(key, (h.kind === 'wall' ? h.wallId : h.runId).toLowerCase());
     } else if (object !== null && object.type === 'wall') {
       walls.set(key, object);
     } else if (object !== null && (object.type === 'opening' || object.type === 'blocking')) {
@@ -385,6 +398,20 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
     }
   };
 
+  // EZD-3039: what a cabinet's footprint reads: its host wall or run, read from the last synced objects whatever their
+  // layer, so a cabinet still picks while the Walls layer is off.
+  const cabinetHostObjects = (cabinet: CabinetRunMember): ModelObject[] => {
+    const h = cabinet.data.geometry?.host;
+    if (h === undefined) return [];
+    const want = (h.kind === 'wall' ? h.wallId : h.runId).toLowerCase();
+    for (const [id, v] of lastObjects) {
+      if (id.toLowerCase() !== want) continue;
+      const r = parseStoredObject({ id, type: v.type, schema_version: v.schemaVersion, data: v.data });
+      return r.ok ? [r.object] : [];
+    }
+    return [];
+  };
+
   const shapeOf = (
     key: string,
   ): { id: string; shape: PickShape; hosted: boolean; room?: boolean } | null => {
@@ -397,6 +424,11 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
     if (room !== undefined) {
       const shape = roomPickShape(room);
       return shape === null ? null : { id: room.id, shape, hosted: false, room: true };
+    }
+    const cabinet = cabinets.get(key);
+    if (cabinet !== undefined) {
+      const footprint = cabinetPlanFootprint(cabinet, cabinetHostObjects(cabinet));
+      return footprint === null ? null : { id: cabinet.id, shape: cabinetPlanPickShape(footprint), hosted: false };
     }
     const wall = walls.get(key);
     if (wall !== undefined) {
@@ -531,6 +563,7 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
         rooms = new Map();
         beams = new Map();
         annotations = new Map();
+        cabinets = new Map();
         hostOf = new Map();
         byHost = new Map();
         for (const id of objects.keys())
@@ -543,6 +576,7 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
           ...rooms.keys(),
           ...beams.keys(),
           ...annotations.keys(),
+          ...cabinets.keys(),
         ])
           if (place(key)) count += 1;
         return count;

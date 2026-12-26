@@ -14,7 +14,9 @@ export type Segment = { from: Point; to: Point };
 
 // EZD-3074: `pen: 'gray'` marks an item a sheet prints in the gray pen (SHEET_GRAY_INK), a visible layer that is not
 // dark (sheet-layers.ts). Absent, the item prints in the layer's own ink.
-type ItemBase = { layer: DrawingLayer; objectId: string; pen?: 'gray' };
+// EZD-3039: `dash: true` marks a line the working plan draws dashed in any layer (a wall cabinet's outline over the
+// base cabinets); absent, only the demo layer is dashed there.
+type ItemBase = { layer: DrawingLayer; objectId: string; pen?: 'gray'; dash?: true };
 export type DrawingItem =
   | (ItemBase & { kind: 'line'; role: LineWeightRole; from: Point; to: Point })
   | (ItemBase & {

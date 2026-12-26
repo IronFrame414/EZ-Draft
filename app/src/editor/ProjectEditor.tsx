@@ -53,7 +53,6 @@ import { SaveFailedBanner, SaveStateText } from './SaveStatus';
 import { OfflineStatusIcon } from './OfflineStatusIcon';
 import { createProjectCache } from '../lib/pwa/project-cache';
 import {
-  PhaseFailedBanner,
   PlanScaleFailedBanner,
   PlanStatusEnd,
 } from './status/PlanStatus';
@@ -161,6 +160,7 @@ export function ProjectEditor({
   const coarse = useCoarsePointer();
   const scale = state.kind === 'ready' ? state.scale : null;
   const phase = state.kind === 'ready' ? state.phase : null;
+  const originalLayout = state.kind === 'ready' ? state.originalLayout : null; // EZD-3038b: status of new work
   const layers = state.kind === 'ready' ? state.layers : null;
   const derived = state.kind === 'ready' ? state.derived : null;
   const floors = state.kind === 'ready' ? state.floors : null;
@@ -364,7 +364,6 @@ export function ProjectEditor({
                   {quiet || scale === null ? null : (
                     <PlanScaleFailedBanner scale={scale} sync={sync} />
                   )}
-                  {quiet || phase === null ? null : <PhaseFailedBanner phase={phase} sync={sync} />}
                 </>
               )
             : null,
@@ -505,7 +504,7 @@ export function ProjectEditor({
                 selection={selection}
                 canEdit={canEdit}
                 drawing={drawing}
-                newStatus={phase === null ? undefined : phase.newObjectStatus}
+                newStatus={originalLayout === null ? undefined : originalLayout.newObjectStatus}
                 floors={floors ?? undefined}
                 projectId={projectId}
                 {...featureProps(active, 'inspectorProps', featureCtx)}
@@ -575,9 +574,9 @@ export function ProjectEditor({
                       )
                     : null,
                 planStart:
-                  scale !== null && phase !== null
+                  scale !== null && originalLayout !== null
                     ? () => (
-                        <PlanStatusStartWithCounts scale={scale} snap={deviceSnapSettings} phase={phase} store={session?.store} floors={floors} />
+                        <PlanStatusStartWithCounts scale={scale} snap={deviceSnapSettings} originalLayout={originalLayout} store={session?.store} floors={floors} />
                       )
                     : null,
               })}

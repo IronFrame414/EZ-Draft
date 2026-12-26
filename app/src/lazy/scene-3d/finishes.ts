@@ -7,11 +7,10 @@
 import type { ItemDetail } from '../../lib/catalog/catalog';
 import type { Finish3d, FinishSource } from './scene';
 
-// "Tablet" (Q-0633): lib/device/device-layout.ts COARSE_POINTER_QUERY, repeated here so this lazy chunk keeps that
-// constant out of the editor's first download (11 Budgets); finishes.test.ts holds the two equal.
-export const FINISH_COARSE_QUERY = '(any-pointer: coarse)';
-// The longest side of a texture on a coarse-pointer device (Settled "Texture source").
-export const COARSE_TEXTURE_MAX_PX = 1024;
+// EZD-3133: the coarse-pointer texture size rule lives in texture-fit.ts, shared with the selection pictures.
+import { COARSE_TEXTURE_MAX_PX, FINISH_COARSE_QUERY, fitWithin } from './texture-fit';
+
+export { COARSE_TEXTURE_MAX_PX, FINISH_COARSE_QUERY, fitWithin };
 
 type Sized = { width: number; height: number };
 
@@ -41,17 +40,6 @@ function scaleOnCanvas(image: Sized, width: number, height: number): unknown {
   canvas.height = height;
   canvas.getContext('2d')!.drawImage(image as HTMLImageElement, 0, 0, width, height);
   return canvas;
-}
-
-/** The size an image is drawn at: unchanged, or its longest side brought down to `max`. */
-export function fitWithin(size: Sized, max: number): Sized {
-  const longest = Math.max(size.width, size.height);
-  if (!(longest > max)) return { width: size.width, height: size.height };
-  const k = max / longest;
-  return {
-    width: Math.max(1, Math.round(size.width * k)),
-    height: Math.max(1, Math.round(size.height * k)),
-  };
 }
 
 export function catalogFinishes(deps: FinishDeps = {}): FinishSource {

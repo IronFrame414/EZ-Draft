@@ -82,6 +82,14 @@
 // generators, pools and spas) are objects like the fixtures: one Group each, named by its id, from the massing of
 // geometry/scene3d/code-object-solids.ts, under the row layers.ts gives its kind. A glass block wall is drawn in a
 // translucent material. Floor drains and valves have no 3D.
+// EZD-3133 (2.5D build spec "Selections and materials": "The browser 3D view and the Blender render read the same
+// material data"; AC-EZD-3133-2, -3; vault/build/assumptions/EZD-3133.md): with finishes on, the surfaces that hold a
+// selection are drawn from the materials file (lib/selections/materials-file.ts) of the model and the project's
+// selections (`selections`), read when finishes turn on: a flat color, a picture repeated by its real size, a tile
+// pattern, a slab once at its placement (selection-materials.ts). Each wall face zone with a selection is a skin over
+// its pieces; the room floor and ceiling and an object's solid take theirs. A neutral entry keeps what the surface had
+// before (the generic material, or the old catalog finish of EZD-1001c and EZD-1007); a picture that fails to load
+// leaves the surface so, with no error.
 import {
   beamBoxes,
   boxTriangles,
@@ -96,6 +104,7 @@ import {
   wallTopProfile,
   type CeilingPrism3d,
   type CeilingSurface,
+  type ModelDocument,
   type ModelObject,
   type OpeningData,
   type StoredObject,
@@ -154,6 +163,22 @@ import { createSection, type Section } from './section';
 import { createMeasureTool3d, snapMeasurePoint, type MeasureTool3d, type Snap3d, type Xyz } from './measure';
 import { modelLayerOf, type ModelLayer } from '@ezdraft/geometry/drawing';
 import { createModelLayerState, type ModelLayerState } from '../../editor/layers/model-layer-state';
+import { materialsFile, materialsFileKey, type MaterialsFileEntry } from '../../lib/selections/materials-file';
+import type { MaterialSelection } from '../../lib/selections/kinds';
+import type { RealSize } from '../../lib/selections/image-repeat';
+import {
+  AREA_SKIN_IN,
+  BAND_SKIN_IN,
+  colorMaterial,
+  inchUv,
+  pictureMaterial,
+  zoneSize,
+  zoneSkinGeometry,
+  type FaceHole,
+  type PictureMaterial,
+  type SelectionSource,
+  type SelectionTexture,
+} from './selection-materials';
 import {
   FALLBACK_OF_KIND,
   LAYER_IDS,
@@ -492,6 +517,14 @@ function addUv(g: BufferGeometry): BufferGeometry {
   return g;
 }
 
+// EZD-3133: the size of a plan outline's box, which a floor's or ceiling's texture coordinates span (addUv).
+function boundsOf(points: readonly { x: number; y: number }[] | undefined): RealSize {
+  if (points === undefined || points.length === 0) return { width: 0, height: 0 };
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  return { width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
+}
+
 // EZD-1001c: a countertop slab, its outline and cutouts extruded from its underside to its top.
 function slabGeometry(slab: NonNullable<ObjectSolid['slab']>): BufferGeometry {
   const positions: number[] = [];
@@ -631,6 +664,9 @@ export function createScene3d(o: {
   // EZD-1001c: where catalog finishes come from (index.ts gives the catalog's; a test gives a stub). Without it
   // every object keeps the generic material.
   finishes?: FinishSource;
+  // EZD-3133: the project's selections and their pictures (index.ts gives the project's; a test gives a stub). Without
+  // it no surface is drawn from a selection.
+  selections?: SelectionSource | null;
   // EZD-1005: reads the project's scan mesh (scan-mesh.ts); without it there is no Scan mesh row.
   scan?: (() => Promise<Object3D>) | null;
   // EZD-1015: the session's lighter mode; without it the scene keeps its own.
@@ -925,6 +961,113 @@ export function createScene3d(o: {
     return null;
   };
 
+  // EZD-3133: the project's selection rows (null until read), each picture once by its selection and layout, and
+  // the material of each selection look (a color by its hex; a picture by its layout and the surface size it spans).
+  let selectionRows: readonly MaterialSelection[] | null = null;
+  let readingRows = false;
+  const askedFor = new Set<string>();
+  const pictures = new Map<string, SelectionTexture | 'loading' | null>();
+  const selectionLooks = new Map<string, MeshLambertMaterial | null>();
+  const readRows = () => {
+    if (o.selections == null || readingRows || disposed) return;
+    readingRows = true;
+    o.selections.read().then(
+      (rows) => {
+        readingRows = false;
+        if (disposed) return;
+        selectionRows = rows ?? selectionRows ?? [];
+        sync();
+      },
+      () => {
+        readingRows = false;
+        selectionRows = selectionRows ?? [];
+      },
+    );
+  };
+  // The file's entries by key while finishes are on; empty otherwise (nothing is read with finishes off).
+  const fileEntries = (objects: Objects): Map<string, MaterialsFileEntry> => {
+    const out = new Map<string, MaterialsFileEntry>();
+    if (!finishesOn || o.selections == null) return out;
+    if (selectionRows === null) {
+      readRows();
+      return out;
+    }
+    let entries: MaterialsFileEntry[] = [];
+    try {
+      const model = {
+        objects: [...objects].map(([id, v]) => ({ id, type: v.type, data: v.data })),
+      } as unknown as ModelDocument;
+      entries = materialsFile(model, selectionRows).entries;
+    } catch {
+      // A model the slot code cannot read draws no selection; the rest of the scene still draws.
+      entries = [];
+    }
+    // A slot naming a selection made since the rows were read: read them again, once per id.
+    const known = new Set(selectionRows.map((r) => r.id.toLowerCase()));
+    for (const v of objects.values()) {
+      const text = JSON.stringify((v.data as { attributes?: unknown }).attributes ?? null);
+      for (const n of text.matchAll(/"selectionId":"([0-9a-fA-F-]{36})"/g)) {
+        const sid = n[1]!.toLowerCase();
+        if (!known.has(sid) && !askedFor.has(sid)) {
+          askedFor.add(sid);
+          readRows();
+        }
+      }
+    }
+    for (const e of entries) out.set(materialsFileKey(e), e);
+    return out;
+  };
+  // The material a file entry is drawn in on a surface whose texture coordinates span `surface` inches (1 x 1: in
+  // inches); null for a neutral entry, a picture not in yet, one that failed, or any picture while lighter.
+  const selectionLook = (e: MaterialsFileEntry | undefined, surface: RealSize): MeshLambertMaterial | null => {
+    if (e === undefined || e.material === 'neutral' || e.selectionId === null) return null;
+    const m = e.material;
+    if (m.type === 'color') {
+      const key = `color|${m.hex.toLowerCase()}`;
+      let made = selectionLooks.get(key);
+      if (made === undefined) {
+        made = colorMaterial(m.hex);
+        addSurface(made);
+        selectionLooks.set(key, made);
+      }
+      return made;
+    }
+    if (lighter) return null;
+    const pkey = `${e.selectionId.toLowerCase()}|${JSON.stringify(m)}`;
+    const pic = pictures.get(pkey);
+    if (pic === undefined) {
+      pictures.set(pkey, 'loading');
+      const settle = (t: SelectionTexture | null) => {
+        if (disposed) return;
+        pictures.set(pkey, t);
+        if (t !== null) sync();
+      };
+      o.selections!.texture(e.selectionId, m as PictureMaterial).then(settle, () => settle(null));
+      return null;
+    }
+    if (pic === 'loading' || pic === null) return null;
+    const key = `${pkey}|${surface.width}|${surface.height}`;
+    let made = selectionLooks.get(key);
+    if (made === undefined) {
+      try {
+        made = pictureMaterial(m as PictureMaterial, pic, surface);
+      } catch {
+        // A picture the renderer cannot take leaves the surface neutral.
+        made = null;
+      }
+      if (made !== null) addSurface(made);
+      selectionLooks.set(key, made);
+    }
+    return made;
+  };
+  const objectSlotOf: Partial<Record<string, readonly string[]>> = {
+    // A cabinet's solid is one box: it wears its fronts, else its box (assumptions EZD-3133).
+    cabinet_box: ['fronts', 'box'],
+    countertop_piece: ['counter'],
+    fixture: ['body'],
+    device: ['body'],
+  };
+
   // EZD-1005: the material as drawn under a row: the material itself for the row that first draws it, else that
   // row's own copy of it (same colour and texture, from the warm-up material).
   // EZD-1007: a room's floor is under no type row (`layer` null): it draws its own copy of a finish material, so no
@@ -963,12 +1106,16 @@ export function createScene3d(o: {
     layer: LayerId,
     floor: string | null,
     rebuilt: string[],
+    // EZD-3133: the object's selection material (null while its picture is out or when it failed), which takes the
+    // place of its finish; undefined when it holds no selection.
+    picked?: MeshLambertMaterial | null,
   ) => {
     // EZD-3042 (11 rule 6, perf row buffers-rebuilt-per-edit): a door's leaf or window's pane is built in its own frame
     // and placed at its corner, so moving its host wall moves the group and rebuilds no buffer.
     const { solid, at } = framed(placed);
-    const worn = finishOf(solid.finish)?.material ?? null;
+    const worn = picked !== undefined ? picked : (finishOf(solid.finish)?.material ?? null);
     const material = materialFor(layer, floor, worn ?? kindMaterial[solid.kind]);
+    const uvOf = picked == null ? addUv : inchUv;
     // Only an object with glass draws the glass, so only its row owns or copies it.
     // EZD-663: a pool's water plane is drawn in the glass too.
     const glass =
@@ -989,7 +1136,7 @@ export function createScene3d(o: {
     group.position.x = at.x;
     group.position.y = at.y;
     const add = (geometry: BufferGeometry, m: MeshLambertMaterial) => {
-      group.add(new Mesh(addUv(geometry), m));
+      group.add(new Mesh(m === material ? uvOf(geometry) : addUv(geometry), m));
       built += 1;
     };
     if (solid.boxes.length > 0) add(finish(boxTriangles(solid.boxes), null), material);
@@ -1230,6 +1377,19 @@ export function createScene3d(o: {
       return modelLayerOf({ id, type: v.type, schema_version: v.schemaVersion, data: v.data }, runs);
     };
     const rowOf = (id: string, own: LayerId) => layerOf(modelOf(id), own, objects.get(id)?.data.status);
+    // EZD-3133: the materials file of this model, by entry key, while finishes are on.
+    const file = fileEntries(objects);
+    const entryOf = (id: string, slot: string) => file.get(materialsFileKey({ objectId: id, slot, partId: null }));
+    // A surface whose entry holds a selection is drawn from it alone: until its picture is in, or when it fails, the
+    // surface is neutral, never the old catalog finish (that is read only where the slot is empty, as surfaceSlots).
+    const held = (e: MaterialsFileEntry | undefined): e is MaterialsFileEntry =>
+      e !== undefined && e.material !== 'neutral';
+    const zonesOf = new Map<string, MaterialsFileEntry[]>();
+    for (const e of file.values())
+      if (e.zone !== null && e.material !== 'neutral') {
+        const k = e.objectId.toLowerCase();
+        zonesOf.set(k, [...(zonesOf.get(k) ?? []), e]);
+      }
 
     const wallIds = new Set<string>();
     const roomIds = new Set<string>();
@@ -1343,8 +1503,16 @@ export function createScene3d(o: {
         const m = finishOf(itemId)?.material ?? null;
         return m === null ? null : materialFor(wallLayer, wallFloor, m);
       };
-      const leftWorn = faceWorn(faces.left);
-      const rightWorn = faceWorn(faces.right);
+      // EZD-3133: the face zones drawn from a selection, each in its own material; a face with any takes no old skin.
+      const zoneLooks: { entry: MaterialsFileEntry; material: MeshLambertMaterial }[] = [];
+      for (const e of zonesOf.get(id.toLowerCase()) ?? []) {
+        const m = selectionLook(e, zoneSize(e.zone!));
+        if (m !== null) zoneLooks.push({ entry: e, material: materialFor(wallLayer, wallFloor, m) });
+      }
+      const zoned = (face: 'left' | 'right') =>
+        (zonesOf.get(id.toLowerCase()) ?? []).some((e) => e.zone!.face === face);
+      const leftWorn = zoned('left') ? null : faceWorn(faces.left);
+      const rightWorn = zoned('right') ? null : faceWorn(faces.right);
       let built3d: WallSolid | null = null;
       const openings = (hosted.get(id) ?? []).sort((a, b) => (a.id < b.id ? -1 : 1));
       let top: ReturnType<typeof wallTopProfile> = null;
@@ -1368,6 +1536,8 @@ export function createScene3d(o: {
           leftWorn,
           rightWorn,
           JSON.stringify([wallTiles, wallRuns.map((r) => (r.data as { geometry?: unknown }).geometry)]),
+          JSON.stringify(zoneLooks.map((z) => z.entry)),
+          ...zoneLooks.map((z) => z.material),
         ],
         () => {
           const solid = wallSolid(
@@ -1407,6 +1577,34 @@ export function createScene3d(o: {
             mesh.add(skin);
             built += 1;
           }
+          // EZD-3133: each zone's skin over its pieces, the openings cut out (placed as wallSolid places them).
+          if (zoneLooks.length > 0) {
+            const start = (wall.data as unknown as WallData).geometry.start;
+            const holes: FaceHole[] = openings.map((x) => {
+              const d = (x.value as { data: OpeningData }).data;
+              const at =
+                (d.geometry.center.x - start.x) * solid.along.x + (d.geometry.center.y - start.y) * solid.along.y;
+              const lo = at - d.attributes.width / 2;
+              return {
+                lo,
+                hi: lo + d.attributes.width,
+                bottom: d.attributes.sillHeight,
+                top: d.attributes.sillHeight + d.attributes.height,
+              };
+            });
+            for (const { entry, material } of zoneLooks) {
+              const zone = entry.zone!;
+              const g = zoneSkinGeometry(solid, zone, holes, zone.kind === 'band' ? BAND_SKIN_IN : AREA_SKIN_IN);
+              if (g === null) continue;
+              const skin = new Mesh(g, material);
+              skin.name = `${id}:${entry.slot}`;
+              skin.userData.face = zone.face;
+              skin.userData.zone = entry.slot;
+              skin.visible = finishesShown();
+              mesh.add(skin);
+              built += 1;
+            }
+          }
           if (wallTiles.length > 0)
             addTileLines(mesh, wallTiles, [
               { id, type: 'wall', data: wall.data } as unknown as ModelObject,
@@ -1437,7 +1635,11 @@ export function createScene3d(o: {
       // Floors are under no row: the finish is drawn in the floors' own copy of its material, never the one a
       // row owns (a wall face with the same item makes the base the Walls row's, with that row's opacity).
       // EZD-1022: under the floor's row only.
-      const floorBase = finishOf(roomFinish(id).floor)?.material ?? null;
+      // EZD-3133: the floor's selection, laid across the floor's box, before the old catalog finish.
+      const floorEntry = entryOf(id, 'floor');
+      const floorBase = held(floorEntry)
+        ? selectionLook(floorEntry, boundsOf((room.data as { geometry?: { boundary?: Point[] } }).geometry?.boundary))
+        : (finishOf(roomFinish(id).floor)?.material ?? null);
       const floorWorn = floorBase === null ? null : materialFor(null, roomFloor, floorBase);
       const floorDrawn = floorWorn ?? materialFor(null, roomFloor, floorMaterial);
       const roomTiles = tilesOnRoom.get(id.toLowerCase()) ?? [];
@@ -1493,7 +1695,10 @@ export function createScene3d(o: {
       );
       if (c !== null) roomCeilings.set(roomFloor, [...(roomCeilings.get(roomFloor) ?? []), c]);
       const ceilingLayer = layerOf(null, 'ceiling', objects.get(id)!.data.status);
-      const ceilingWorn = finishOf(roomFinish(id).ceiling)?.material ?? null;
+      const ceilingEntry = entryOf(id, 'ceiling');
+      const ceilingWorn = held(ceilingEntry)
+        ? selectionLook(ceilingEntry, boundsOf(c?.boundary))
+        : (finishOf(roomFinish(id).ceiling)?.material ?? null);
       const ceilingDrawn = materialFor(ceilingLayer, roomFloor, ceilingWorn ?? ceilingMaterial);
       put(
         ceilings,
@@ -1600,7 +1805,10 @@ export function createScene3d(o: {
         const v = objects.get(id)!;
         if (!shown(v.type, v.data)) continue;
         thingIds.add(id);
-        putThing(id, solid, rowOf(id, FALLBACK_OF_KIND[solid.kind]), floor, rebuilt);
+        // EZD-3133: the object's selection, in inches on every face.
+        const chosen = (objectSlotOf[v.type] ?? []).map((slot) => entryOf(id, slot)).find(held);
+        const picked = chosen === undefined ? undefined : selectionLook(chosen, { width: 1, height: 1 });
+        putThing(id, solid, rowOf(id, FALLBACK_OF_KIND[solid.kind]), floor, rebuilt, picked);
       }
       // EZD-3042 (AC-EZD-3042-2): an ordinary door's leaf or window's pane, under Doors and windows (Demo when it is
       // marked demo).
@@ -1658,7 +1866,9 @@ export function createScene3d(o: {
     const textured = (m: unknown) => m != null && (m as MeshLambertMaterial).map != null;
     if (surface === 'left' || surface === 'right') {
       const mesh = walls.get(id)?.mesh;
-      const skin = mesh?.children.find((c) => c.userData.face === surface) as Mesh | undefined;
+      const skin = mesh?.children.find(
+        (c) => c.userData.face === surface && c.userData.zone === undefined,
+      ) as Mesh | undefined;
       return skin !== undefined && skin.visible && textured(skin.material);
     }
     const mesh = (surface === 'floor' ? floors : ceilings).get(id)?.mesh;
@@ -1823,6 +2033,12 @@ export function createScene3d(o: {
       released.push(f.material);
       finishes.set(id, { material: null, height: f.height, dropped: true });
     }
+    // EZD-3133: the selection pictures' materials too; colors stay.
+    for (const [key, m] of [...selectionLooks]) {
+      if (key.startsWith('color|')) continue;
+      selectionLooks.delete(key);
+      if (m !== null) released.push(m);
+    }
     sync();
     for (const m of released) {
       for (const copy of copies.get(m)?.values() ?? []) {
@@ -1848,6 +2064,8 @@ export function createScene3d(o: {
   // Off: the released textures are asked for again; the scan row stays off until turned on.
   const leaveLighter = () => {
     for (const [id, f] of finishes) if (f !== 'loading' && f.dropped === true) askFinish(id);
+    // EZD-3133: the selection pictures are laid again from the images already in.
+    if (finishesOn) sync();
   };
   const applyLighter = (on: boolean) => {
     if (on === lighter || disposed) return;
@@ -1983,6 +2201,12 @@ export function createScene3d(o: {
       setFinishes(on) {
         if (on === finishesOn) return;
         finishesOn = on;
+        // EZD-3133: each turn on reads the project's selections again and draws them once they are in.
+        if (on && o.selections != null) {
+          askedFor.clear();
+          readRows();
+          sync();
+        }
         applyLook();
         for (const l of [...modeListeners]) l();
       },
@@ -2150,6 +2374,14 @@ export function createScene3d(o: {
         f.material.dispose();
       }
       finishes.clear();
+      // EZD-3133: the selection materials and their textures.
+      for (const m of selectionLooks.values()) {
+        if (m === null) continue;
+        (surfaces.get(m)?.map ?? m.map)?.dispose();
+        m.dispose();
+      }
+      selectionLooks.clear();
+      pictures.clear();
       for (const id of [...walls.keys()]) drop(walls, id);
       for (const id of [...floors.keys()]) drop(floors, id);
       for (const map of [ceilings, ceilingParts, beams])

@@ -245,6 +245,9 @@ const CLIENT_ROUTES = [
   'POST app/src/app/api/c/[token]/verify-email/route.ts',
   'POST app/src/app/api/c/[token]/approve/route.ts',
   'GET app/src/app/api/c/[token]/selections-pdf/route.ts',
+  // EZD-3135b: the client page's Surfaces card, its read and its Approve.
+  'GET app/src/app/api/c/[token]/surfaces/route.ts',
+  'POST app/src/app/api/c/[token]/surfaces/route.ts',
 ];
 const FIELD_PACK_ROUTES = [
   'GET app/src/app/api/projects/[id]/field-pack/route.ts',
@@ -585,6 +588,28 @@ describe('EZD-1705 client link and field pack money sweep @security', () => {
         { token: t },
       ),
     );
+    // EZD-3135b: the Surfaces card, with one frozen surface naming the priced tile, read and approved.
+    const surfaceObject = randomUUID();
+    await harnessSql()`
+      update public.sent_package set shared = shared || jsonb_build_object('surfaces', ${harnessSql().json([
+        { objectId: surfaceObject, slotKey: 'floor', room: 'Kitchen', label: 'Floor', selectionId: tile,
+          name: 'Sweep Porcelain', kind: 'tile_plank', swatch: null, thumbPath: null },
+      ] as never)}::jsonb) where id = ${s1.id}::uuid`;
+    const surfaces = await record('GET surfaces', await get('/surfaces'));
+    expect(JSON.stringify(surfaces.body)).toContain('Sweep Porcelain');
+    const surfaceRoute = await import('../../app/api/c/[token]/surfaces/route');
+    await record(
+      'POST surfaces',
+      await call(
+        surfaceRoute.POST,
+        new Request(`${BASE}/api/c/${t}/surfaces`, {
+          method: 'POST',
+          headers: { ...JSON_HEADERS, 'x-forwarded-for': ip() },
+          body: JSON.stringify({ objectId: surfaceObject, slotKey: 'floor' }),
+        }),
+        { token: t },
+      ),
+    );
     const chosen = await chooseAll(t, s1.shared);
     for (const [i, res] of chosen.entries()) {
       const r = await record(`POST selections ${i}`, res);
@@ -662,6 +687,8 @@ describe('EZD-1705 client link and field pack money sweep @security', () => {
       'POST comments': 201,
       'GET selections-pdf (preparing)': 200,
       'GET selections-pdf': 200,
+      'GET surfaces': 200,
+      'POST surfaces': 200,
     });
     expect(problems).toEqual([]);
   }, 300000);

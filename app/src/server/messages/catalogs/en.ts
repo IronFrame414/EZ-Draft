@@ -1826,6 +1826,23 @@ export const en = {
   'office.phase.new_work': 'New work',
   'office.phase.new_work_group': 'What new work is drawn as',
   'office.phase.new': 'New',
+  // EZD-3038b: the Original layout step in the Plan's status bar (wording in vault/build/assumptions/EZD-3038b.md).
+  'office.original_layout.label': 'Original layout',
+  'office.original_layout.not_set': 'Not set',
+  'office.original_layout.set_state': 'Set',
+  'office.original_layout.reopened': 'Reopened',
+  'office.original_layout.saving': 'Saving…',
+  'office.original_layout.set': 'Set original layout',
+  'office.original_layout.reopen': 'Reopen',
+  'office.original_layout.set_title': 'Set the original layout?',
+  'office.original_layout.set_message':
+    'The plan as it is now is saved as the Original layout. After this, what you draw is new work and deleting an existing item marks it demo.',
+  'office.original_layout.reopen_title': 'Reopen the original layout?',
+  'office.original_layout.reopen_message':
+    'While it is reopened, what you draw is existing again. Set it again when the corrections are done; the earlier Original layout is kept in Versions.',
+  'office.original_layout.failed': "Couldn't save the original layout. Try again.",
+  'office.original_layout.unsaved':
+    "Your latest changes aren't saved yet, so the original layout wasn't set. Try again once they save.",
   'office.settings.title': 'Settings',
   'office.settings.back': 'Projects',
   'office.settings.nav_label': 'Company settings',
@@ -3955,6 +3972,8 @@ export const en = {
   'office.inspector.selections.kind.tile_plank': 'Tile or plank',
   'office.inspector.selections.kind.stone_slab': 'Stone or slab',
   'office.inspector.selections.neutral': 'Neutral (no selection)',
+  // EZD-3135b: a slot the client approved on a client send, while it still holds the approved selection.
+  'office.inspector.selections.approved': 'Approved {date}',
   'office.inspector.selections.choose': 'Choose a selection',
   'office.inspector.selections.picker_label': '{slot} selection',
   'office.inspector.selections.clear': 'Clear',
@@ -4976,6 +4995,16 @@ export const en = {
   'office.review.slope_side_west': 'west',
   'office.plan.imported':
     'Import finished: {walls} walls, {windows} windows, {doors} doors, {rooms} rooms added.',
+  // EZD-3153: the Wall heights step after a layout import's Confirm (vault/build/assumptions/EZD-3153.md wording).
+  'office.plan.wall_heights.title': 'Wall heights',
+  'office.plan.wall_heights.lead':
+    'Set one height for all the walls, or give any wall its own. You can change them later in the inspector.',
+  'office.plan.wall_heights.all': 'All walls',
+  'office.plan.wall_heights.set': 'Set',
+  'office.plan.wall_heights.walls': 'Walls',
+  'office.plan.wall_heights.wall': 'Wall {n}',
+  'office.plan.wall_heights.wall_input': 'Height of {wall}',
+  'office.plan.wall_heights.done': 'Done',
   // EZD-401: the read-only catalog picker (S09 Decision 1 categories; S04 "Line: [Supplier] Shaker").
   'office.catalog.categories': 'Categories',
   'office.catalog.category.cabinets': 'Cabinets',
@@ -7301,6 +7330,16 @@ export const en = {
   'client.before_after': 'Before and after',
   'client.render_label': 'AI rendering · For illustration; drawings govern',
   'client.renders_failed': "Couldn't load the renderings.",
+  // EZD-3135b: the Surfaces card, the send's surfaces by room with Approve on each (assumptions EZD-3135b).
+  'client.surfaces': 'Surfaces',
+  'client.surfaces_note': 'Approve each one',
+  'client.surfaces_no_room': 'Other',
+  'client.surface_approve': 'Approve',
+  'client.surface_approve_label': 'Approve {label}: {name}',
+  'client.surface_approving': 'Approving…',
+  'client.surface_approved': 'Approved {date}',
+  'client.surface_approve_failed': "Couldn't approve. Try again.",
+  'client.surfaces_failed': "Couldn't load the surfaces.",
   // EZD-1204: client comments (S18 Comment, Comment list item; wording for Josh, assumptions EZD-1204).
   'client.comments.comment': 'Comment',
   'client.comments.mode': 'Tap the image to place a pin',
@@ -7683,6 +7722,9 @@ export const en = {
   'office.takeoff.trade.fixtures': 'Fixtures',
   'office.takeoff.trade.electrical': 'Electrical',
   'office.takeoff.trade.ceiling': 'Ceiling',
+  // EZD-3105 (2.5D build spec "Finish and fixture quantities" Demo row; wording for Josh,
+  // vault/build/assumptions/EZD-3105.md).
+  'office.takeoff.trade.demo': 'Demo',
   'office.takeoff.no_waste': {
     one: '{count} material has no waste factor.',
     other: '{count} materials have no waste factor.',
@@ -7791,6 +7833,16 @@ export const en = {
   'office.takeoff.item.act_cross_tee_2': 'Cross tees 2 ft',
   'office.takeoff.item.act_wall_angle': 'Wall angle',
   'office.takeoff.item.act_hanger_wire': 'Hanger wire',
+  // EZD-3105 (2.5D build spec "Demo: demo wall length and area, demo openings and items"; wording for Josh,
+  // vault/build/assumptions/EZD-3105.md).
+  'office.takeoff.item.demo_wall_length': 'Demo wall length',
+  'office.takeoff.item.demo_wall_area': 'Demo wall area',
+  'office.takeoff.item.demo_opening': 'Demo opening',
+  'office.takeoff.item.demo_item': 'Demo item',
+  'office.takeoff.opening.door': 'Door',
+  'office.takeoff.opening.window': 'Window',
+  'office.takeoff.opening.garage_door': 'Garage door',
+  'office.takeoff.opening.cased_opening': 'Cased opening',
   // EZD-2033 (Q-0912; wording for Josh, vault/build/assumptions/EZD-2033.md): the phase 57 objects' count lines, in
   // the words of their tools and inspectors.
   'office.takeoff.object.stair': 'Stair',

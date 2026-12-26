@@ -520,6 +520,8 @@ describe('EZD-213b inspector input', () => {
       'selections.kind.tile_plank': 'Tile or plank',
       'selections.kind.stone_slab': 'Stone or slab',
       'selections.neutral': 'Neutral (no selection)',
+      // EZD-3135b: a slot the client approved.
+      'selections.approved': 'Approved {date}',
       'selections.choose': 'Choose a selection',
       'selections.picker_label': '{slot} selection',
       'selections.clear': 'Clear',

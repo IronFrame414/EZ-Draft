@@ -1114,7 +1114,15 @@
     "EZD-2220",
     "EZD-3130",
     "EZD-3113",
-    "EZD-3104"
+    "EZD-3104",
+    "EZD-3038b",
+    "EZD-2222",
+    "EZD-3039",
+    "EZD-3105",
+    "EZD-3040a",
+    "EZD-3153",
+    "EZD-3135b",
+    "EZD-3133"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7425,6 +7433,70 @@
       "ts": "2026-12-25T10:58:22Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-3038b",
+      "title": "Original layout: the step in the Plan and the status new work takes",
+      "commit": "67e7a44bc",
+      "ts": "2026-12-25T17:33:08Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2222",
+      "title": "Fix: the 3D Walk forward and the door-in-wall click browser tests failed once on GitHub and passed on the rerun",
+      "commit": "aeffd035f",
+      "ts": "2026-12-25T18:39:50Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3039",
+      "title": "Plan drawing: wall cabinets dashed, tall cabinets and appliance spaces with an X",
+      "commit": "5da3c0200",
+      "ts": "2026-12-25T19:59:22Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-3105",
+      "title": "Demo quantities",
+      "commit": "cd17dd945",
+      "ts": "2026-12-25T21:04:35Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-3040a",
+      "title": "Devices draw on the Plan under the Electrical and Lighting layers",
+      "commit": "ef2b6c83d",
+      "ts": "2026-12-25T22:10:20Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-3153",
+      "title": "Confirmed layout becomes the model, then wall heights",
+      "commit": "e4027b2d6",
+      "ts": "2026-12-25T22:56:58Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3135b",
+      "title": "Surface approval: client page list with Approve, and the approved state in the office",
+      "commit": "d668653d9",
+      "ts": "2026-12-26T00:00:02Z",
+      "kind": "ticket",
+      "lane": 4
+    },
+    {
+      "id": "EZD-3133",
+      "title": "3D shows selections at true scale from the shared materials data",
+      "commit": "d9c5cc9b6",
+      "ts": "2026-12-26T01:50:23Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -7624,7 +7696,9 @@
     "EZD-3133": 2,
     "EZD-2220": 1,
     "EZD-3039": 1,
-    "EZD-2222": 1
+    "EZD-2222": 1,
+    "EZD-3106": 1,
+    "EZD-3041": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -8630,10 +8704,36 @@
       "reason": "check still red after 2 fix rounds",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-3106": {
+      "ts": "2026-12-26T00:14:21Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
+    },
+    "EZD-3041": {
+      "ts": "2026-12-26T01:04:20Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
-  "running": {},
-  "advisories_checked_at": "2026-12-25T06:08:05Z",
+  "running": {
+    "EZD-3106": {
+      "lane": 3,
+      "title": "Default waste factors and spacings in settings",
+      "started": "2026-12-26T00:15:45Z",
+      "develop": "09055ebe9",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 70229,
+          "boot": "2026-12-24T09:33:47Z"
+        }
+      ]
+    }
+  },
+  "advisories_checked_at": "2026-12-25T22:10:20Z",
   "hold": {},
   "perf_trend_at": "2026-12-25T06:08:08Z",
   "set_aside_history": [

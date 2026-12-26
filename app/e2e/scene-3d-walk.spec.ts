@@ -5,6 +5,8 @@
 // (POST /api/benchmark/project, EZD-237) in its own company, opened by a member with View projects, Edit model and
 // System status. The camera is read through the 3D dev hook. AC-1 runs on the desktop project with a real keyboard;
 // AC-2 on the Surface project (Chromium with touch, a coarse pointer) with real touch input through CDP.
+// AC-EZD-2222-5: this file and selection.spec.ts are the 10-runs-in-a-row proof of EZD-2222's fix (run times in its
+// commit message).
 import type { CDPSession, Page } from '@playwright/test';
 import {
   cleanup,
@@ -17,7 +19,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { appOriginHeaders } from '../test-harness/e2e/same-origin';
-import { open3dTab, walkedAhead } from './helpers/scene-3d';
+import { cameraField, open3dTab, walkedAhead } from './helpers/scene-3d';
 import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type Xyz = [number, number, number];
@@ -130,16 +132,17 @@ test.describe('EZD-1003 Walk and Look up', () => {
     // A new eye height in the status bar moves the walk camera to it, for this session.
     await tid(page, 'scene-3d-eye-height').fill(`5'`);
     await tid(page, 'scene-3d-eye-height').press('Enter');
-    await expect.poll(async () => (await camera(page)).position[2]).toBeCloseTo(60, 6);
+    // AC-EZD-2222-3: this file's other camera polls read in the page too (cameraField), same limits and matchers
+    // (AC-EZD-2222-4).
+    expect(await cameraField(page, 'z', 60, 6)).toBeCloseTo(60, 6);
     await tid(page, 'scene-3d-eye-height').blur();
     // The up arrow walks forward too, at the new height.
     const atFive = await camera(page);
     await page.keyboard.down('ArrowUp');
-    await expect
-      .poll(async () => alongHeading(atFive, await camera(page), atFive.heading).ahead, {
-        timeout: 5_000,
-      })
-      .toBeGreaterThan(6);
+    // EZD-2222 (AC-EZD-2222-1, AC-EZD-2222-2): read in the page on its clock (helpers/scene-3d.ts), as the W walk above:
+    // on the GitHub runner each `camera()` read from the test answered 1.5 s late, so a poll from the test gave up
+    // holding an old read. AC-EZD-2222-4: the same 5 s limit and the same > 6" assertion, no retry.
+    expect(await walkedAhead(page, atFive, 6)).toBeGreaterThan(6);
     await page.keyboard.up('ArrowUp');
     expect((await camera(page)).position[2]).toBeCloseTo(60, 6);
 
@@ -147,13 +150,13 @@ test.describe('EZD-1003 Walk and Look up', () => {
     await tid(page, 'scene-3d-surface').hover();
     const before = await camera(page);
     await page.keyboard.press('u');
-    await expect.poll(async () => (await camera(page)).pitch).toBeCloseTo(Math.PI / 2, 6);
+    expect(await cameraField(page, 'pitch', Math.PI / 2, 6)).toBeCloseTo(Math.PI / 2, 6);
     const up = await camera(page);
     expect(up.position).toEqual(before.position);
     expect(up.heading).toBeCloseTo(before.heading, 6);
     // Orbit leaves Walk.
     await tid(page, 'scene-3d-orbit').click();
-    await expect.poll(async () => (await camera(page)).mode).toBe('orbit');
+    expect(await cameraField(page, 'mode', 'orbit')).toBe('orbit');
     // Outside Walk, W does not walk.
     const orbiting = await camera(page);
     await tid(page, 'scene-3d-surface').hover();
@@ -170,7 +173,8 @@ test.describe('EZD-1003 Walk and Look up', () => {
     // A company that set the eye height to 5'-0".
     await open3d(page, signInAs, 60);
     await tid(page, 'scene-3d-walk').click();
-    await expect.poll(async () => (await camera(page)).eyeHeight).toBe(60);
+    // AC-EZD-2222-3: the eye-height poll reads in the page, same matcher (AC-EZD-2222-4).
+    expect(await cameraField(page, 'eyeHeight', 60, 6)).toBe(60);
     const start = await camera(page);
     expect(start.position[2]).toBeCloseTo(60, 6);
     await tid(page, 'scene-3d-surface').hover();

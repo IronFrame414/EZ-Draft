@@ -89,6 +89,15 @@ const DELETE_TYPES: ReadonlySet<string> = new Set([
   'duct_run', // EZD-2114 (AC-EZD-2114-2): its equipment and register stay
 ]);
 
+// EZD-3038b: a stored object's status, and the same object marked demo.
+const statusOf = (objects: Objects, id: string): unknown =>
+  objects.get(id)?.data.status;
+
+function demoChange(objects: Objects, id: string): Change {
+  const v = objects.get(id)!;
+  return { id, value: { ...v, data: { ...v.data, status: 'demo' } } };
+}
+
 // EZD-216 (Q-0685 (a)): an auto dimension is never deleted by Delete.
 const isAutoDimension = (v: ObjectValue): boolean =>
   v.type === 'dimension' &&
@@ -174,6 +183,8 @@ export function deleteChanges(
   ids: readonly string[],
   newId: () => string,
   // EZD-214: rooms the delete makes take the phase view's status.
+  // EZD-3038b: the status new work takes; 'new' (the original layout is set) also means an existing target is not
+  // removed but marked demo.
   roomStatus: ObjectStatus = 'existing',
 ): Change[] {
   const targets = itemsOf(objects, level, ids, DELETE_TYPES)
@@ -186,7 +197,14 @@ export function deleteChanges(
     (id) => !targets.some((t) => t.toLowerCase() === id.toLowerCase()),
   );
   targets.push(...created);
-  const gone = new Set(targets.map((id) => id.toLowerCase()));
+  // EZD-3038b (decision row 2, Josh 2026-12-19; AC-EZD-3038b-1): once the original layout is set, deleting an existing
+  // object marks it demo; it stays in the model (its room, hosted items and host are unchanged) and new or demo
+  // objects are removed as before. While it is not set or reopened, every target is removed.
+  const demo = roomStatus === 'new' ? targets.filter((id) => statusOf(objects, id) === 'existing') : [];
+  const demoed = new Set(demo.map((id) => id.toLowerCase()));
+  const removed = targets.filter((id) => !demoed.has(id.toLowerCase()));
+  if (removed.length === 0) return demo.map((id) => demoChange(objects, id));
+  const gone = new Set(removed.map((id) => id.toLowerCase()));
   const before = toModelObjects(objects, level);
   const next = before.filter((o) => !(o.type === 'wall' && gone.has(o.id.toLowerCase())));
   const rooms = roomChanges(reconcileRooms(next, level, newId, roomStatus));
@@ -208,7 +226,8 @@ export function deleteChanges(
     fixtures: wallFixturesOn(objects, level).filter((o) => !gone.has(o.id.toLowerCase())),
   });
   return [
-    ...targets.map((id): Change => ({ id, value: null })),
+    ...demo.map((id) => demoChange(objects, id)),
+    ...removed.map((id): Change => ({ id, value: null })),
     ...rooms,
     ...host.map(openingChange),
     ...blocks.map(blockingChange),

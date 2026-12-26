@@ -136,8 +136,7 @@ test.describe('EZD-1602 Place from catalog', () => {
     await expectEditorReady(page);
     await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
     await seedRun(page);
-    // The new object's status follows the status-bar toggle.
-    await page.locator('[data-testid="status-phase"] [data-value="existing"]').click();
+    // The new object's status: existing, as the project's original layout is not set (EZD-3038b).
 
     await railTool(page, 'catalog').click();
     await tid(page, 'catalog-drawer-category-plumbing_fixtures').click();

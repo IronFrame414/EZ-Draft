@@ -210,3 +210,14 @@
     display: none;
   }
 }
+
+/* EZD-3038b: the Original layout step's Set and Reopen buttons read as actions (accent text); a failure shows beside
+   them in the danger colour. */
+.action {
+  color: var(--ez-cobalt-text);
+  margin: 0;
+}
+
+.error {
+  color: var(--ez-red-text);
+}

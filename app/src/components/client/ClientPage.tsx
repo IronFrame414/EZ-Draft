@@ -25,6 +25,8 @@
 // it is disabled offline.
 // EZD-2100 (AC-EZD-2100-1, AC-EZD-2100-3): the Plans tab and the choice step are not on the first screen, so their
 // code is downloaded when they are first opened (client-parts.ts), with Loading… and Try again (LazyPart).
+// EZD-3135b (2.5D build spec "Selections and materials"; AC-EZD-3135b-1): the Surfaces card under the Selections
+// card: the send's surfaces by room with Approve on each (SurfaceApprovals, which reads its own list).
 import { useCallback, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { useMenuDismiss } from '../../a11y/use-menu-dismiss';
 import { Icon } from '../icon/Icon';
@@ -41,6 +43,7 @@ import { OptionCards, useOptionChoices } from './OptionCards';
 import { RenderGallery } from './RenderGallery';
 import { SelectionsCard } from './SelectionsCard';
 import { SignatureCard, signaturePng, useSignatureState } from './SignatureCard';
+import { SurfaceApprovals } from './SurfaceApprovals';
 import {
   canApprove,
   expiringBanner,
@@ -377,6 +380,7 @@ function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
               onOpen={(i) => setSteps([i])}
             />
           ) : null}
+          {tab === 'design' ? <SurfaceApprovals token={token} online={online} /> : null}
           {tab === 'design' && approval !== null ? (
             <ApprovedCard approval={approval} confirmation={confirmed} token={token} />
           ) : null}

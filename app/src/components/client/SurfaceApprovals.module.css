@@ -1,0 +1,143 @@
+/* EZD-3135b: the Surfaces card at phone size, in the Selections card's style (Selections.module.css). */
+.card {
+  margin-top: 12px;
+  padding: 12px 14px 4px;
+  background: var(--ez-surface);
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-10);
+}
+
+.cardHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ez-border);
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: var(--ez-text-14);
+  font-weight: 600;
+}
+
+.cardNote {
+  margin: 0;
+  font-size: var(--ez-text-11);
+  color: var(--ez-slate-500);
+}
+
+.room + .room {
+  border-top: 1px solid var(--ez-border);
+}
+
+.roomName {
+  margin: 8px 0 0;
+  font-size: var(--ez-text-11);
+  font-weight: 600;
+  color: var(--ez-slate-500);
+  text-transform: uppercase;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--ez-touch-target);
+  padding: 6px 0;
+}
+
+.rows > .row + .row {
+  border-top: 1px solid var(--ez-border);
+}
+
+.swatch,
+.thumb {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  object-fit: cover;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--ez-text-11);
+  color: var(--ez-slate-500);
+}
+
+.name {
+  font-size: var(--ez-text-14);
+  color: var(--ez-ink);
+}
+
+.approve {
+  min-height: var(--ez-touch-target);
+  padding: 0 14px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: var(--ez-cobalt-text);
+  font: inherit;
+  font-size: var(--ez-text-14);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.approve:disabled {
+  color: var(--ez-slate-500);
+  cursor: default;
+}
+
+.approved {
+  font-size: var(--ez-text-14);
+  font-weight: 600;
+  color: var(--ez-ink);
+}
+
+.error {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--ez-text-11);
+  color: var(--ez-red-text);
+}
+
+.failed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 0;
+}
+
+.failedText {
+  margin: 0;
+  font-size: var(--ez-text-14);
+  color: var(--ez-slate-700);
+}
+
+.retry {
+  min-height: var(--ez-touch-target);
+  padding: 0 14px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  font-size: var(--ez-text-14);
+  cursor: pointer;
+}

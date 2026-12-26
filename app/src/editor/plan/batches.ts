@@ -15,6 +15,9 @@
 // vault/build/assumptions/EZD-3037a.md): every phase is drawn at once, each in its own token. Demo has no fill and
 // every demo line is cut into dashes: the sheets' hidden dash (SHEET_HIDDEN_DASH_IN, 3/32" dash and 1/16" gap on
 // paper, which the demo plan's removed lines use) at the quarter-inch plan scale, so 4 1/2" dash and 3" gap.
+// EZD-3039 (spec "Generated views > Working plan": "Wall cabinets draw dashed over base cabinets. Tall cabinets and
+// appliance spaces draw with an X."; vault/build/assumptions/EZD-3039.md): the hosted cabinets join the list
+// (geometry cabinetPlanItems), and a `dash` line is cut into the same dashes as demo.
 import {
   type AnnotationScale,
   PLUMBING_LOCATION_TYPE,
@@ -29,6 +32,7 @@ import {
   type ModelObject,
   type Point,
   cornerConflictMarkerItems,
+  cabinetPlanItems,
 } from '@ezdraft/geometry';
 import { ShapeUtils, Vector2 } from 'three';
 import { objectShownBy, type PhaseFilter } from '../../lib/plan/phase-view';
@@ -141,8 +145,12 @@ export function planDrawingList(
       ? pinItems(o as PinObject)
       : [],
   );
+  // EZD-3039 (AC-EZD-3039-1 to -4): the shown hosted cabinets, under their model layers (a hidden layer's cabinets
+  // are not in `shown`), each in its phase colour; wall cabinets last so their dashes show over the base cabinets. Their
+  // walls and runs are read from the whole model, so a hidden Walls layer leaves them drawn.
+  const cabinets = cabinetPlanItems(shown, level, parsed);
   // EZD-3021 (AC-EZD-3021-3): the corner conflict flags of the shown cabinets, on the working plan only.
-  const extra = [...plumbing, ...pins, ...cornerConflictMarkerItems(shown, level)];
+  const extra = [...cabinets, ...plumbing, ...pins, ...cornerConflictMarkerItems(shown, level)];
   return extra.length === 0 ? list : { ...list, items: [...list.items, ...extra] };
 }
 
@@ -194,7 +202,8 @@ export function buildPlanBatches(list: DrawingList | null): PlanBatch[] {
   };
 
   for (const item of list.items) {
-    const segment = item.layer === 'demo' ? dashed : solid;
+    // EZD-3039: a line marked `dash` (a wall cabinet's outline) is dashed in any layer, with the demo dash.
+    const segment = item.layer === 'demo' || item.dash === true ? dashed : solid;
     if (item.kind === 'line') {
       segment(target(item.layer, 'segments', item.role), item.from, item.to);
     } else if (item.kind === 'arc') {

@@ -83,7 +83,7 @@ test.describe('EZD-1901 editor feature contract', () => {
     await expect(page.locator('[data-status-item]')).toHaveCount(7);
     for (const id of [
       'floor-control',
-      'status-phase',
+      'status-original-layout', // EZD-3038b: in the phase control's place
       'status-scale',
       'status-snap',
       'status-cursor',

@@ -32,7 +32,8 @@ export function catalogDropTarget(ctx: EditorFeatureContext): CatalogDropTarget 
       getPixelsPerInch: () => c().plan.handle.getPixelsPerInch(),
     },
     chosenFloor: () => chosenFloor(floors),
-    newStatus: () => c().phase.newObjectStatus(),
+    // EZD-3038b: the Original layout step sets the status of a placed item.
+    newStatus: () => c().originalLayout.newObjectStatus(),
     newId: newObjectId,
     select: (ids) => c().selection.select(ids),
     onMessage: ready.onMessage,

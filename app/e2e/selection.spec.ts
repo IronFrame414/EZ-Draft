@@ -3,10 +3,13 @@
 // @ipad (ipad-landscape, WebKit). Every test makes its own company (never tenant 1) with fixture S (P1 "bravo"
 // starts with the floor "Floor 1") and its own member. The canvas is read and driven through the `__ezdraftPlan`,
 // `__ezdraftEditor` and `__ezdraftSelection` test hooks. No import.meta or __dirname (lesson L-017).
+// AC-EZD-2222-5: this file and scene-3d-walk.spec.ts are the 10-runs-in-a-row proof of EZD-2222's fix (run times in
+// its commit message).
 import {
   CURRENT_SCHEMA_VERSION,
   createOpeningData,
   createWallData,
+  objectNumber,
   type Point,
 } from '@ezdraft/geometry';
 import type { Locator, Page } from '@playwright/test';
@@ -153,6 +156,27 @@ async function addSel(page: Page): Promise<{ w1: string; w2: string; d1: string 
     (c) => (window as unknown as Window2).__ezdraftEditor.edit(c),
     [make(w1, 'wall', m1.data), make(w2, 'wall', m2.data), make(d1, 'opening', door)],
   );
+  // EZD-2222 (AC-EZD-2222-1, AC-EZD-2222-2, AC-EZD-2222-3 for every test that adds SEL): the save's answer puts the
+  // server's numbers (W1, W2, D1) in the open model (editor-session.ts onSaved,
+  // model-store.ts applySavedNumbers), and any model change starts the click cycle over (selection-controller.ts
+  // store.subscribe, `cycle = null`). On the GitHub runner (CI run 51586770516) the save went out 2.2 s after the edit
+  // and answered between B1's first and second click, so the second click took the door again. The tests start once
+  // the three have their numbers, so no answer lands among their clicks. AC-EZD-2222-4: a wait on the real state, the
+  // 15 s the file gives a save; no click or assertion changed.
+  await expect
+    .poll(
+      async () => {
+        const objects = await page.evaluate(() =>
+          (window as unknown as Window2).__ezdraftEditor.objects(),
+        );
+        return [w1, w2, d1].map((i) => {
+          const o = objects.find((x) => x.id.toLowerCase() === i.toLowerCase());
+          return o === undefined ? null : objectNumber(o);
+        });
+      },
+      { timeout: 15_000 },
+    )
+    .toEqual([expect.any(Number), expect.any(Number), expect.any(Number)]);
   return { w1, w2, d1 };
 }
 

@@ -217,9 +217,12 @@ const CANCEL_REQUEST: ConfirmRequest = {
 
 type Imported = ImportedCounts;
 
-/** The Plan address Finish import opens: the project, with the counts imported for the notice. */
-export const planAfterFinish = (projectId: string, c: Imported): string =>
-  `/projects/${projectId}?imported=${importedQuery(c)}`;
+/**
+ * The Plan address Finish import opens: the project, with the counts imported for the notice. EZD-3153: a layout
+ * import's Confirm adds `heights=1`, so Plan opens with the Wall heights step.
+ */
+export const planAfterFinish = (projectId: string, c: Imported, layout = false): string =>
+  `/projects/${projectId}?imported=${importedQuery(c)}${layout ? '&heights=1' : ''}`;
 
 async function refusalOf(
   res: Response,
@@ -379,7 +382,7 @@ export function ImportReview({
       navigate(
         body.modelVersionId === null
           ? `/projects/${projectId}/supplier`
-          : planAfterFinish(projectId, body.imported),
+          : planAfterFinish(projectId, body.imported, review?.layout !== undefined),
       );
     } catch {
       setCloseError('office.review.close_failed');

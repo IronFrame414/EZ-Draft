@@ -5,6 +5,7 @@
 // from the handle's listeners, never React state; a click on Zoom swaps in a typed-zoom field.
 // EZD-214 (S03 Controls — status bar "View"; board S03Plan footer; 05 Q-0664 "Views and permissions"; Q-0670 (b)):
 // the View control before Scale, for every viewer, and its own "Changes not saved" banner.
+// EZD-3038b: the Original layout step takes that place; the View control and its banner are gone.
 import {
   useEffect,
   useId,
@@ -27,8 +28,13 @@ import touch from '../../styles/touch.module.css';
 import type { PlanCanvasHandle } from '../plan/controller';
 import { parseZoomPercent } from '../plan/view';
 import styles from './PlanStatus.module.css';
-import type { PhaseSetting } from './phase-setting';
-import { PHASE_VIEWS, type PhaseView } from '../../lib/plan/phase-view';
+import { useConfirm } from '../../components/states/ConfirmProvider';
+import type { OriginalLayoutAction } from '../../lib/plan/original-layout';
+import {
+  ORIGINAL_ACTION_LABEL,
+  confirmOriginalLayout,
+  type OriginalLayoutSetting,
+} from './original-layout-setting';
 import {
   PLAN_SCALE_LABELS,
   SNAP_INCREMENTS_IN,
@@ -148,43 +154,58 @@ export function StatusPopover({
   );
 }
 
-// EZD-3037a (AC-EZD-3037a-2; vault/build/assumptions/EZD-3037a.md): the stored view now only sets what new work is
-// drawn as, so the control is labelled for that: Existing, or New (the stored 'proposed').
-const PHASE_LABELS: Readonly<Record<PhaseView, MessageKey>> = {
-  existing: 'office.phase.existing',
-  proposed: 'office.phase.new',
+// EZD-3038b (decision row 2, Josh 2026-12-19; AC-EZD-3038b-2; wording in vault/build/assumptions/EZD-3038b.md): the
+// Original layout step, where EZD-3037 left the new-work control. Before it is set, and while it is reopened, a button
+// sets it (after a confirm); once set, the item reads Set with a Reopen button. A view-only user sees the state only.
+const ORIGINAL_STATE: Readonly<Record<'none' | 'set' | 'reopened', MessageKey>> = {
+  none: 'office.original_layout.not_set',
+  set: 'office.original_layout.set_state',
+  reopened: 'office.original_layout.reopened',
 };
 
-const segmentClass = `${styles.segmentButton} ${touch.hitArea}`;
+const actionClass = `${styles.trigger} ${styles.action} ${touch.hitArea}`;
 
-export function PhaseViewControl(props: { phase: PhaseSetting }): ReactElement {
+export function OriginalLayoutControl(props: { originalLayout: OriginalLayoutSetting }): ReactElement {
   const t = useT();
-  const { phase } = props;
-  const state = useSyncExternalStore(phase.subscribe, phase.get, phase.get);
+  const confirm = useConfirm();
+  const { originalLayout } = props;
+  const view = useSyncExternalStore(
+    originalLayout.subscribe,
+    originalLayout.get,
+    originalLayout.get,
+  );
+  const { layout } = view;
+  const state = layout.versionId === null ? 'none' : layout.reopened ? 'reopened' : 'set';
+  const action: OriginalLayoutAction = state === 'set' ? 'reopen' : 'set';
   return (
-    <div className={styles.item} data-status-item="">
+    <div
+      className={styles.item}
+      data-status-item=""
+      data-testid="status-original-layout"
+      data-state={state}
+    >
       <span className={styles.label} data-status-label="">
-        {t('office.phase.new_work')}
+        {t('office.original_layout.label')}
       </span>
-      <div
-        className={styles.segment}
-        role="group"
-        aria-label={t('office.phase.new_work_group')}
-        data-testid="status-phase"
-      >
-        {PHASE_VIEWS.map((v) => (
-          <button
-            key={v}
-            type="button"
-            className={segmentClass}
-            aria-pressed={state.view === v}
-            data-value={v}
-            onClick={() => phase.setView(v)}
-          >
-            {t(PHASE_LABELS[v])}
-          </button>
-        ))}
-      </div>
+      <span className={styles.value} data-status-value="" data-testid="status-original-layout-state">
+        {view.busy ? t('office.original_layout.saving') : t(ORIGINAL_STATE[state])}
+      </span>
+      {view.canEdit ? (
+        <button
+          type="button"
+          className={actionClass}
+          data-testid={`status-original-layout-${action}`}
+          disabled={view.busy}
+          onClick={() => void confirmOriginalLayout(originalLayout, confirm, action)}
+        >
+          {t(ORIGINAL_ACTION_LABEL[action])}
+        </button>
+      ) : null}
+      {view.error !== null ? (
+        <span className={styles.error} role="alert" data-testid="status-original-layout-error">
+          {t(view.error)}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -192,7 +213,7 @@ export function PhaseViewControl(props: { phase: PhaseSetting }): ReactElement {
 export function PlanStatusStart(props: {
   scale: ScaleSetting;
   snap: SnapSettingsStore;
-  phase?: PhaseSetting;
+  originalLayout?: OriginalLayoutSetting;
 }): ReactElement {
   const t = useT();
   const { scale: scaleSetting, snap } = props;
@@ -202,7 +223,7 @@ export function PlanStatusStart(props: {
   const held = useSyncExternalStore(snap.subscribe, snap.held, snap.held);
   return (
     <>
-      {props.phase ? <PhaseViewControl phase={props.phase} /> : null}
+      {props.originalLayout ? <OriginalLayoutControl originalLayout={props.originalLayout} /> : null}
       <StatusPopover
         testId="status-scale"
         label="office.status.scale"
@@ -396,24 +417,6 @@ export function PlanScaleFailedBanner(props: {
   return (
     <div data-testid="scale-save-failed-banner">
       <InlineError message="office.editor.save_failed" onRetry={() => props.scale.retry()} />
-    </div>
-  );
-}
-
-export function PhaseFailedBanner(props: {
-  phase: PhaseSetting;
-  sync: OutboxSync;
-}): ReactElement | null {
-  const failed = useSyncExternalStore(
-    props.phase.subscribe,
-    props.phase.failed,
-    props.phase.failed,
-  );
-  const status = useStore(props.sync, (s) => s.status);
-  if (!failed || status === 'error') return null;
-  return (
-    <div data-testid="phase-save-failed-banner">
-      <InlineError message="office.editor.save_failed" onRetry={() => props.phase.retry()} />
     </div>
   );
 }

@@ -98,7 +98,11 @@ function run(name, cmd, argv) {
     // EZD-2206: db:up's `Lane database:` line (restored from the saved copy, or a full reset, with its seconds).
     let dbMode = null;
     // EZD-1965: each step runs in its own process group, so a stopped check can kill the step's whole tree.
-    const p = spawn(cmd, argv, { cwd: dir, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+    // 2026-12-26: `next build` type-checks the app in Node's default heap (about 4 GB on this Mac) and ran out of it on
+    // develop (release 112's local gate, EZD-3106, EZD-3041). The build step gets the heap the typecheck script already
+    // uses (app/package.json: 8192 MB). Nothing else changes: same command, same pass rule.
+    const stepEnv = name === 'build' ? { ...env, NODE_OPTIONS: [env.NODE_OPTIONS, '--max-old-space-size=8192'].filter(Boolean).join(' ') } : env;
+    const p = spawn(cmd, argv, { cwd: dir, env: stepEnv, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
     if (p.pid) groups.add(p.pid);
     const onData = (d) => {
       log.write(d);

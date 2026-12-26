@@ -4,23 +4,23 @@
 // the control for what new work is drawn as"). Expected values from the ticket, the spec and the wording recorded in
 // vault/build/assumptions/EZD-3037a.md (label "New work", group "What new work is drawn as", buttons Existing and New),
 // never from the code. Rendered in the real office catalog, English; the real phase, layer and drawing stores.
-import { DEFAULT_SNAP_SETTINGS, type ObjectStatus, type Point } from '@ezdraft/geometry';
+import { DEFAULT_SNAP_SETTINGS, type ObjectStatus } from '@ezdraft/geometry';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { MessagesProvider } from '../../lib/messages';
-import { objectShownBy, type PhaseSource } from '../../lib/plan/phase-view';
+import { objectShownBy } from '../../lib/plan/phase-view';
 import { catalogFor } from '../../server/messages/catalog';
-import { attr, elements, textOf } from '../../../test-harness/projects-markup';
+import { attr, elements } from '../../../test-harness/projects-markup';
 import { createLayerSetting } from '../layers/layer-setting';
 import { LeftPanel, roomFieldsModule } from '../layers/LeftPanel';
 import { createModelLayerState } from '../layers/model-layer-state';
 import { createModelStore } from '../model/model-store';
-import type { PlanPointerEvent, PlanPointerReceiver } from '../plan/input';
-import { createDrawingController, type DrawingHandle } from '../tools/drawing-controller';
-import { baseObjects, idSeq, wallsOf, WHEN, WHO } from '../tools/test-utils/fixtures';
+import { baseObjects } from '../tools/test-utils/fixtures';
 import { PlanStatusStart } from './PlanStatus';
 import { createPhaseSetting, type PhaseSetting } from './phase-setting';
+import { createOriginalLayoutSetting } from './original-layout-setting';
+import { ConfirmProvider } from '../../components/states/ConfirmProvider';
 import type { ScaleSetting, SnapSettingsStore } from './view-settings';
 
 const render = (ui: ReactElement) =>
@@ -66,16 +66,20 @@ describe('EZD-3037b no view switch, no Phase eyes; the new-work control stays', 
     await roomFieldsModule.load();
   });
 
-  it('the status bar has one phase control, for what new work is drawn as: Existing and New, no View or Proposed', () => {
-    const html = render(<PlanStatusStart scale={scaleStub} snap={snapStub} phase={phaseOf('existing')} />);
-    const groups = elements(html, 'status-phase');
-    expect(groups).toHaveLength(1);
-    expect(attr(groups[0]!.attrs, 'aria-label')).toBe('What new work is drawn as');
-    const buttons = [...groups[0]!.inner.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) =>
-      textOf(m[1]!),
+  // EZD-3038b: the Original layout step replaces the new-work control (original-layout-control.test.tsx covers it).
+  it('the status bar has no View or phase control; the Original layout step is in its place', () => {
+    const originalLayout = createOriginalLayoutSetting({
+      layout: { versionId: null, reopened: false },
+      canEdit: true,
+      post: vi.fn(),
+    });
+    const html = render(
+      <ConfirmProvider>
+        <PlanStatusStart scale={scaleStub} snap={snapStub} originalLayout={originalLayout} />
+      </ConfirmProvider>,
     );
-    expect(buttons).toEqual(['Existing', 'New']);
-    expect(html).toContain('New work');
+    expect(elements(html, 'status-phase')).toHaveLength(0);
+    expect(elements(html, 'status-original-layout')).toHaveLength(1);
     expect(html).not.toContain('Proposed');
     expect(html).not.toContain('Phase view');
     expect(html).not.toMatch(/>View</);
@@ -115,73 +119,5 @@ describe('EZD-3037b no view switch, no Phase eyes; the new-work control stays', 
         expect(row.inner, status).not.toContain('visibility');
       }
     }
-  });
-
-  it('the new-work control sets the next drawn wall: Existing, then New, then Existing again', () => {
-    const phase = phaseOf('existing');
-    const { store, layers } = layersOver(phase);
-    const PPI = 8 / 3;
-    const toScreen = (p: Point): Point => ({ x: p.x * PPI, y: -p.y * PPI });
-    let receiver: PlanPointerReceiver | null = null;
-    const handle: DrawingHandle = {
-      getCursor: () => null,
-      getPixelsPerInch: () => PPI,
-      modelToScreen: toScreen,
-      onCameraChange: () => () => {},
-      setPointerReceiver: (r) => void (receiver = r),
-      setHoverMode: () => {},
-      getHoveredWallId: () => null,
-      wallAt: () => null,
-    };
-    // As create-controllers.ts wires the drawing tools: the layer filter, and the status the new-work control sets.
-    const source: PhaseSource = {
-      version: () => layers.version(),
-      shown: (s) => layers.shown(s),
-      shownObject: (type, s, kind, id) => objectShownBy(layers, type, s, kind, id),
-      subscribe: (l) => layers.subscribe(l),
-      newObjectStatus: () => phase.newObjectStatus(),
-    };
-    const controller = createDrawingController({
-      handle,
-      store,
-      viewer: { appUserId: WHO, canEdit: true },
-      onMessage: () => {},
-      newId: idSeq(100),
-      now: () => WHEN,
-      phase: source,
-    });
-    const ev = (kind: PlanPointerEvent['kind'], x: number, y: number): PlanPointerEvent => ({
-      kind,
-      model: { x, y },
-      screen: toScreen({ x, y }),
-      pointerType: 'mouse',
-      shiftKey: false,
-      altKey: false,
-      ctrlKey: false,
-      metaKey: false,
-    });
-    const click = (x: number, y: number) => {
-      receiver!(ev('down', x, y));
-      receiver!(ev('up', x, y));
-    };
-    const esc = { key: 'Escape', ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, defaultPrevented: false, target: null };
-    const drawAt = (y: number) => {
-      controller.selectTool('wall');
-      click(0, y);
-      click(120, y);
-      controller.keyDown(esc);
-      controller.keyDown(esc);
-    };
-
-    drawAt(0);
-    phase.setView('proposed');
-    drawAt(60);
-    phase.setView('existing');
-    drawAt(120);
-    const statuses = wallsOf(store.getState().objects)
-      .sort((a, b) => a.data.geometry.start.y - b.data.geometry.start.y)
-      .map((w) => w.data.status);
-    expect(statuses).toEqual(['existing', 'new', 'existing']);
-    controller.dispose();
   });
 });

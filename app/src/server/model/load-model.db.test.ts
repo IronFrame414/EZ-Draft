@@ -135,6 +135,8 @@ describe('EZD-120b loadModel', () => {
       clientName: 'Ann Lee',
       planScale: 0.5,
       phaseDefault: 'existing',
+      // EZD-3038b: a new project's Original layout is not set.
+      originalLayout: { versionId: null, reopened: false },
     });
     expect(load?.viewer).toEqual({
       appUserId: editor.appUserId,

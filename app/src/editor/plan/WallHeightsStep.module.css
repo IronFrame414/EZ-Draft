@@ -1,0 +1,117 @@
+/* EZD-3153: the Wall heights step over the plan after a layout import's Confirm (WallHeightsStep.tsx). Styles as the
+   layout review's rows and buttons (LayoutReview.module.css). */
+
+.panel {
+  position: fixed;
+  top: 72px;
+  right: 16px;
+  z-index: 40;
+  box-sizing: border-box;
+  width: 320px;
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  padding: 16px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-12);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  box-shadow: var(--ez-shadow-popover);
+}
+
+.title {
+  margin: 0 0 4px;
+  font-size: var(--ez-text-16);
+  font-weight: 600;
+}
+
+.lead {
+  margin: 0 0 12px;
+  color: var(--ez-slate-700);
+  font-size: var(--ez-text-13);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px 0;
+  font-size: var(--ez-text-13);
+}
+
+.label {
+  flex: 1 1 auto;
+  font-size: var(--ez-text-14);
+}
+
+.allLabel {
+  flex: 1 1 auto;
+  font-size: var(--ez-text-14);
+  font-weight: 600;
+}
+
+.list {
+  margin: 8px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--ez-border);
+  list-style: none;
+}
+
+.input {
+  box-sizing: border-box;
+  width: 96px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--ez-slate-300);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  font: inherit;
+  font-family: var(--ez-font-mono);
+  font-size: var(--ez-text-13);
+}
+
+.button {
+  box-sizing: border-box;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--ez-slate-300);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  font: inherit;
+  font-size: var(--ez-text-13);
+  cursor: pointer;
+}
+
+.primary {
+  border-color: var(--ez-cobalt);
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+  font-weight: 600;
+}
+
+.refused {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--ez-red-text);
+  font-size: var(--ez-text-12);
+}
+
+.foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+/* 44 px minimum on touch (11 Non-functional requirements), as LayoutReview.module.css. */
+@media (any-pointer: coarse) {
+  .input,
+  .button {
+    min-height: var(--ez-touch-target);
+  }
+
+  .button {
+    min-width: var(--ez-touch-target);
+  }
+}
