@@ -41,7 +41,9 @@ export type DrawingToolId =
   | 'electrical'
   | 'duct'
   // EZD-811: the Detail callout tool (X), armed from the rail's Detail button on the Plan tab.
-  | 'detail-callout';
+  | 'detail-callout'
+  // EZD-3057: the Plan's Cabinet tool (C): pick a standard configuration, click near a wall.
+  | 'cabinet';
 export type TypedDrawingToolId = Exclude<
   DrawingToolId,
   | 'fixtures'
@@ -54,6 +56,7 @@ export type TypedDrawingToolId = Exclude<
   | 'countertops'
   | 'electrical'
   | 'detail-callout'
+  | 'cabinet'
 >;
 
 export const WIDTH_FIELD: TypedLengthField = {
@@ -157,6 +160,15 @@ export const DRAWING_TOOLS: Readonly<Record<TypedDrawingToolId, TypedTool>> = {
   duct: DUCT_TOOL,
 };
 
+// EZD-3057: the Plan's Cabinet tool. Its key is C; the Cabinets screen (below) moved to Y.
+export const CABINET_RAIL_TOOL: RailTool = {
+  kind: 'tool',
+  id: 'cabinet',
+  icon: 'view_week',
+  label: 'office.tool.cabinet',
+  shortcut: 'C',
+};
+
 export const DRAWING_RAIL_TOOLS: readonly RailTool[] = [
   MOVE_RAIL_TOOL,
   { kind: 'tool', id: 'wall', icon: 'view_column_2', label: 'office.tool.wall', shortcut: 'W' },
@@ -188,6 +200,10 @@ export const DRAWING_RAIL_TOOLS: readonly RailTool[] = [
     label: 'office.tool.revision_cloud',
     shortcut: 'Q',
   },
+  // EZD-3057 (2.5D build spec "Tools by view" Plan "Cabinet"; vault/build/assumptions/EZD-3057.md): in the rail's end
+  // group with Cased opening and Garage door, so the full rail keeps its order (DrawingRail.tsx atEnd); the 3D and
+  // Render rails leave it out.
+  CABINET_RAIL_TOOL,
   // EZD-3062 (vault/build/assumptions/EZD-3062.md): before Garage door, so Garage door stays last and the rail on
   // board S03Plan keeps its order; the door and window tool places it.
   {
@@ -218,7 +234,8 @@ export const CABINETS_RAIL_TOOL: RailTool = {
   id: 'cabinets',
   icon: 'kitchen',
   label: 'office.tool.cabinets',
-  shortcut: 'C',
+  // EZD-3057: C is the Plan's Cabinet tool now; the screen's key is Y (vault/build/assumptions/EZD-3057.md).
+  shortcut: 'Y',
 };
 
 // EZD-412 (S04b Entry points "Countertops (K) tool on the rail"; S04b Permissions "View projects: view pieces"; S15d

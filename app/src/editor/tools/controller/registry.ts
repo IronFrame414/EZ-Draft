@@ -14,6 +14,7 @@ import { detailCalloutDriver } from './detail-callout';
 import { ductDriver } from './duct';
 import { measureDriver } from './measure';
 import { electricalDriver, screenToolDriver } from './view-tools';
+import { cabinetDriver } from './cabinet';
 
 export const DRIVERS: ToolDrivers = {
   wall: wallDriver,
@@ -35,6 +36,8 @@ export const DRIVERS: ToolDrivers = {
   cabinets: screenToolDriver(),
   countertops: screenToolDriver(),
   electrical: electricalDriver,
+  // EZD-3057: the Plan's Cabinet tool.
+  cabinet: cabinetDriver,
 };
 
 // The driver of a tool id, for its flags.

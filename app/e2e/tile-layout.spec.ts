@@ -121,7 +121,7 @@ test.describe('EZD-733 Tile layout', () => {
     await seedRun(page);
     await expect(page.getByTestId('save-state')).toHaveText('Saved just now', { timeout: 15_000 });
 
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await expect(page.getByTestId('cabinet-run-name')).toHaveText('Back wall run');
     await page.getByTestId('cabinet-tile-add').click();
     await expect(page.getByTestId('cabinet-tile')).toBeVisible();

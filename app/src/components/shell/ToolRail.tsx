@@ -31,6 +31,8 @@ import moreStyles from './RailMore.module.css';
 // ToolRail.module.css: .group gap, .separator height and margins.
 const GAP_PX = 2;
 const SEPARATOR_PX = 13;
+// EZD-3057: the least space kept between the More tools flyout and the window's top and bottom edges.
+const FLYOUT_MARGIN_PX = 8;
 export const MORE_TOOLS_ID = 'more-tools';
 
 export function ToolRail({
@@ -136,6 +138,18 @@ export function ToolRail({
   const shownTop = fit === null ? top : top.slice(0, fit);
   const moreTools = fit === null ? [] : top.slice(fit).filter((e): e is RailTool => e.kind === 'tool');
   const moreShown = moreOpen && moreTools.length > 0;
+  // EZD-3057: the flyout opens upward from More tools; when it holds more tools than fit above the button (iPad
+  // landscape, 13 tools), it moves down just enough to keep its top on screen, never past the window's bottom.
+  const flyoutRef = useRef<HTMLDivElement>(null);
+  const moreCount = moreTools.length;
+  useLayoutEffect(() => {
+    const el = flyoutRef.current;
+    if (!moreShown || el === null) return;
+    el.style.bottom = '';
+    const r = el.getBoundingClientRect();
+    const shift = Math.min(FLYOUT_MARGIN_PX - r.top, window.innerHeight - FLYOUT_MARGIN_PX - r.bottom);
+    if (r.top < FLYOUT_MARGIN_PX && shift > 0) el.style.bottom = `${-shift}px`;
+  }, [moreShown, moreCount]);
   useEffect(() => {
     if (!moreShown) return;
     const away = (e: Event) => {
@@ -269,6 +283,7 @@ export function ToolRail({
         </button>
         {moreShown ? (
           <div
+            ref={flyoutRef}
             className={moreStyles.flyout}
             data-rail-more=""
             role="group"

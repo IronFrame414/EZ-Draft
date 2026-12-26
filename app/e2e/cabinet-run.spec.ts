@@ -187,7 +187,7 @@ test.describe('EZD-404 Plan strip and elevation', () => {
     const ids = await seedRun(page);
     await saved(page);
 
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await expect(tool(page, 'cabinets')).toHaveAttribute('aria-pressed', 'true');
     await expect(id(page, 'cabinet-run-name')).toHaveText('Back wall run');
     await expect(id(page, 'cabinet-run-counts')).toHaveText('5 boxes · 1 filler');
@@ -247,7 +247,7 @@ test.describe('EZD-404 Plan strip and elevation', () => {
 
     await clickPlan(page, 60, 0);
     await expect.poll(() => planSelection(page)).toHaveLength(1);
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await expect(id(page, 'cabinet-run-name')).toHaveText('Back wall run');
     await expect.poll(() => planSelection(page)).toEqual([]);
     await page.keyboard.press('Delete');
@@ -315,7 +315,7 @@ test.describe('EZD-405 Box editing on canvas', () => {
     await openReady(page, project.P1);
     const ids = await seedRun(page);
     await saved(page);
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await expect(id(page, 'cabinet-run-name')).toHaveText('Back wall run');
 
     const b15 = await box(page, ids.B15, 'elevation').boundingBox();
@@ -355,7 +355,7 @@ test.describe('EZD-405 Box editing on canvas', () => {
     await openReady(page, project.P1);
     const ids = await seedRun(page);
     await saved(page);
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await expect(id(page, 'cabinet-run-name')).toHaveText('Back wall run');
 
     // The 21" chain text: type 24 and Enter; B21 becomes B24.
@@ -459,7 +459,7 @@ test.describe('EZD-410 Cabinet flags and states', () => {
     await saved(page);
 
     // On its wall: no flag, no box flagged.
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await expect(id(page, 'cabinet-run-name')).toHaveText('Back wall run');
     await expect(id(page, 'cabinet-run-not-on-wall')).toHaveCount(0);
     await expect(page.locator('[data-flagged="true"]')).toHaveCount(0);
@@ -481,7 +481,7 @@ test.describe('EZD-410 Cabinet flags and states', () => {
     await saved(page);
 
     await page.keyboard.press('Escape');
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await expect(id(page, 'cabinet-run-name')).toHaveText('Back wall run');
     const flag = id(page, 'cabinet-run-not-on-wall');
     await expect(flag).toHaveText('Not on a wall');
@@ -542,7 +542,7 @@ test.describe('EZD-406 Box inspector', () => {
     const ids = await seedRun(page);
     await saved(page);
 
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await box(page, ids.SB36, 'elevation').click();
     await expect(id(page, 'box-inspector-title')).toHaveText('SB36 · Sink base');
     await expect(id(page, 'box-inspector-position')).toHaveText('Box 3 of 5 in back wall run');
@@ -586,7 +586,7 @@ test.describe('EZD-406 Box inspector', () => {
     const ids = await seedRun(page);
     await saved(page);
 
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await box(page, ids.SB36, 'elevation').click();
     await id(page, 'box-inspector-swap').click();
     await id(page, 'box-inspector-swap-list')
@@ -631,7 +631,7 @@ test.describe('EZD-409 Cabinet schedule', () => {
     const ids = await seedRun(page);
     await saved(page);
 
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     // A second B15: Duplicate from the box's context menu.
     await box(page, ids.B15!, 'elevation').click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Duplicate' }).click();
@@ -686,7 +686,7 @@ test.describe('EZD-409 Cabinet schedule', () => {
     const ids = await seedRun(page);
     await saved(page);
 
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await box(page, ids.SB36!, 'elevation').click();
     await id(page, 'box-inspector-schedule').click();
     await expect(id(page, 'cabinet-schedule-row')).toHaveCount(8);
@@ -715,7 +715,7 @@ test.describe('EZD-407 Fit chip', () => {
     const ids = await seedRun(page);
     await saved(page);
 
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     const chip = id(page, 'cabinet-fit-chip');
     await expect(chip).toHaveAttribute('data-fit', 'fits');
     await expect(chip).toHaveText('Run 117" fits wall 117 1/2" · 1/2" scribe');
@@ -812,7 +812,7 @@ test.describe('EZD-408 Auto-fill run', () => {
     await seedEmptyRun(page);
     await saved(page);
 
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     const fill = id(page, 'cabinet-auto-fill');
     await expect(fill).toBeEnabled();
 
@@ -869,7 +869,7 @@ test.describe('EZD-403 Cabinet library panel', () => {
     await openReady(page, project.P1);
     const ids = await seedRun(page);
     await saved(page);
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await expect(id(page, 'cabinet-run-name')).toHaveText('Back wall run');
 
     // The library takes the left panel: Boxes tab, search, the Generic line, rows.
@@ -970,7 +970,7 @@ test.describe('EZD-2178 Cabinet saved groups', () => {
     await openReady(page, project.P1);
     const ids = await seedRun(page);
     await saved(page);
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await expect(id(page, 'cabinet-run-name')).toHaveText('Back wall run');
 
     // Before any save the Saved tab is empty.

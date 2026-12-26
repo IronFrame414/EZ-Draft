@@ -5232,6 +5232,16 @@ export const en = {
   // EZD-3020: cabinet placement refusals (vault/build/assumptions/EZD-3020.md, wording for Josh to confirm).
   'office.cabinets.placement.no_room': 'No gap on this wall is wide enough for this cabinet',
   'office.cabinets.placement.no_wall': 'That wall is no longer in the drawing',
+  // EZD-3057: the Plan's Cabinet tool and its picker (vault/build/assumptions/EZD-3057.md, wording for Josh to confirm).
+  'office.tool.cabinet': 'Cabinet',
+  'office.cabinet_tool.title': 'Cabinet',
+  'office.cabinet_tool.hint': 'Pick a cabinet, then click near a wall',
+  'office.cabinet_tool.loading': 'Loading cabinets…',
+  'office.cabinet_tool.failed': 'Cabinets did not load. Try again.',
+  'office.cabinet_tool.retry': 'Try again',
+  'office.cabinet_tool.empty': 'No standard cabinets in the catalog',
+  'office.cabinet_tool.not_near': 'Click within a cabinet depth of a wall',
+  'office.cabinet_tool.pick_first': 'Pick a cabinet first',
   'office.cabinets.menu': 'Box actions',
   'office.cabinets.duplicate': 'Duplicate',
   'office.cabinets.delete': 'Delete',
@@ -7729,6 +7739,9 @@ export const en = {
   // EZD-3105 (2.5D build spec "Finish and fixture quantities" Demo row; wording for Josh,
   // vault/build/assumptions/EZD-3105.md).
   'office.takeoff.trade.demo': 'Demo',
+  // EZD-3108 (2.5D build spec "Building materials" Studs and Plates rows; wording for Josh,
+  // vault/build/assumptions/EZD-3108.md).
+  'office.takeoff.trade.framing': 'Framing',
   'office.takeoff.no_waste': {
     one: '{count} material has no waste factor.',
     other: '{count} materials have no waste factor.',
@@ -7847,6 +7860,9 @@ export const en = {
   'office.takeoff.opening.window': 'Window',
   'office.takeoff.opening.garage_door': 'Garage door',
   'office.takeoff.opening.cased_opening': 'Cased opening',
+  // EZD-3108 (2.5D build spec "Building materials": Studs, Plates; wording for Josh, vault/build/assumptions/EZD-3108.md).
+  'office.takeoff.item.studs': 'Studs',
+  'office.takeoff.item.plates': 'Plates',
   // EZD-2033 (Q-0912; wording for Josh, vault/build/assumptions/EZD-2033.md): the phase 57 objects' count lines, in
   // the words of their tools and inspectors.
   'office.takeoff.object.stair': 'Stair',

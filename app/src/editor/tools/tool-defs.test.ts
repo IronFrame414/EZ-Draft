@@ -141,6 +141,8 @@ describe('EZD-210a tool definitions', () => {
         shortcut: 'Q',
       },
       // EZD-3062: before Garage door; its key comes from the key map, as Garage door's.
+      // EZD-3057: the Plan's Cabinet tool, first of the rail's end group.
+      { kind: 'tool', id: 'cabinet', icon: 'view_week', label: 'office.tool.cabinet', shortcut: 'C' },
       { kind: 'tool', id: 'cased-opening', icon: 'crop_square', label: 'office.tool.cased_opening' },
       // EZD-650: last of the drawing tools, with no key.
       { kind: 'tool', id: 'garage-door', icon: 'home_work', label: 'office.tool.garage_door' },

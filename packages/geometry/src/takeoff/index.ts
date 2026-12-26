@@ -7,3 +7,5 @@ export * from './counts';
 export * from './act';
 // EZD-3105: the Demo group of lines.
 export * from './demo';
+// EZD-3108: the stud and plate lines for New walls.
+export * from './building-materials';

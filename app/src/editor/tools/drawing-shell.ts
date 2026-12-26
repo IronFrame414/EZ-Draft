@@ -51,6 +51,7 @@ const sameUi = (a: DrawingUi, b: DrawingUi) =>
   a.utilities === b.utilities &&
   (a.dimensionMode ?? null) === (b.dimensionMode ?? null) &&
   (a.textBox ?? null) === (b.textBox ?? null) &&
+  (a.cabinetChoice ?? null) === (b.cabinetChoice ?? null) &&
   sameBoxes(a.boxes, b.boxes);
 
 // A copy of a key event's fields: a DOM KeyboardEvent keeps them on its prototype, so a spread would lose them.
@@ -301,6 +302,8 @@ export function createDrawingShell(deps: DrawingDeps, opts: ShellOptions): Drawi
       if (engine !== null) engine.cancelEntry();
     },
     setFixtureChoice: (choice) => later((e) => e.setFixtureChoice(choice)),
+    // EZD-3057: the Cabinet tool's picker choice waits for the engine, as the Fixtures choice does.
+    setCabinetChoice: (choice) => later((e) => e.setCabinetChoice(choice)),
     dismissUtilities() {
       if (engine !== null) engine.dismissUtilities();
     },

@@ -31,6 +31,7 @@ import { backsplashFaces } from './backsplash';
 export { BACKSPLASH_SET_HEIGHT_IN } from './backsplash';
 import { actTakeoff, type TakeoffActLine, type TakeoffActSettings } from './act';
 import { demoTakeoff, type TakeoffDemoLine } from './demo';
+import { framingTakeoff, type TakeoffFramingLine } from './building-materials';
 import {
   roomFinishTakeoff,
   takeoffCounted,
@@ -1054,7 +1055,13 @@ export function countTakeoff(
 // EZD-1611c: the ACT settings are optional; a missing one reads the formulas table's number.
 export type TakeoffAllSettings = TakeoffSettings & TakeoffCountSettings & TakeoffActSettings;
 // EZD-3105: and the Demo group (demo.ts).
-export type TakeoffAnyLine = TakeoffLine | TakeoffCountLine | TakeoffActLine | TakeoffDemoLine;
+// EZD-3108: and the stud and plate lines (building-materials.ts).
+export type TakeoffAnyLine =
+  | TakeoffLine
+  | TakeoffCountLine
+  | TakeoffActLine
+  | TakeoffFramingLine
+  | TakeoffDemoLine;
 
 // The whole takeoff: per room (model order, then "Not in a room"), the room-finish lines (EZD-1611a) and then these,
 // so every room keeps the formulas table's order. EZD-1611c: the ACT lines (09i's last rows) come last.
@@ -1067,10 +1074,12 @@ export function takeoff(
   const finishes = roomFinishTakeoff(objects, settings, opts);
   const counts = countTakeoff(objects, settings, opts);
   const act = actTakeoff(objects, settings, opts);
+  // EZD-3108: the stud and plate lines, from New walls in both scopes, after the ACT lines.
+  const framing = framingTakeoff(objects, settings);
   // EZD-3105: the Demo group, last in each room, the same in both scopes.
   const demo = demoTakeoff(objects);
   const roomIds: (string | null)[] = [];
-  for (const l of [...finishes, ...counts, ...act, ...demo])
+  for (const l of [...finishes, ...counts, ...act, ...framing, ...demo])
     if (!roomIds.includes(l.roomId)) roomIds.push(l.roomId);
   const order = (id: string | null) =>
     id === null ? Infinity : objects.findIndex((o) => o.id === id);
@@ -1079,6 +1088,7 @@ export function takeoff(
     ...finishes.filter((l) => l.roomId === id),
     ...counts.filter((l) => l.roomId === id),
     ...act.filter((l) => l.roomId === id),
+    ...framing.filter((l) => l.roomId === id),
     ...demo.filter((l) => l.roomId === id),
   ]);
 }

@@ -52,6 +52,7 @@ describe('EZD-222 rail keys', () => {
       ['text', 'T'],
       ['sketch', 'S'],
       ['revision-cloud', 'Q'],
+      ['cabinet', 'C'], // EZD-3057: the Plan's Cabinet tool, first of the rail's end group
       ['cased-opening', 'Shift+O'], // EZD-3062 (vault/build/assumptions/EZD-3062.md)
       ['garage-door', 'Shift+D'], // EZD-1708: every rail tool has a default key (EZD-650 gave it none)
     ]);
@@ -98,7 +99,10 @@ describe('EZD-222 Help', () => {
     // EZD-1708: 49 + Assistant, Garage door and Keynote. EZD-2146: + Viewport, Title block, Symbol key.
     // EZD-3062: + Cased opening.
     expect(rows).toContainEqual(['cased-opening', 'Cased opening', 'Shift+O']);
-    expect(rows).toHaveLength(56);
+    // EZD-3057: + the Plan's Cabinet tool (C); the Cabinets screen moved to Y.
+    expect(rows).toContainEqual(['cabinet', 'Cabinet', 'C']);
+    expect(rows).toContainEqual(['cabinets', 'Cabinets', 'Y']);
+    expect(rows).toHaveLength(57);
   });
 });
 
@@ -106,7 +110,9 @@ describe('EZD-222 Help', () => {
 // the keys written out here; Q-0038 per-user order). The rail the editor shows an editor, with the Ceiling tool.
 describe('EZD-230 full rail', () => {
   const SPEC_KEYS: Record<string, string> = {
-    select: 'V', move: 'M', wall: 'W', 'room-rect': 'R', door: 'D', window: 'N', cabinets: 'C', countertops: 'K',
+    select: 'V', move: 'M', wall: 'W', 'room-rect': 'R', door: 'D', window: 'N', cabinets: 'Y', countertops: 'K',
+    // EZD-3057: C is the Plan's Cabinet tool; the Cabinets screen moved to Y.
+    cabinet: 'C',
     fixtures: 'F', electrical: 'E', ceiling: 'G', catalog: 'P', dimension: 'L', text: 'T', sketch: 'S',
     'detail-callout': 'X', 'revision-cloud': 'Q', reference: 'Shift+R', markup: 'Shift+M',
     'supplier-markup': 'Shift+S', measure: 'Shift+L', check: 'Shift+C', help: '?',

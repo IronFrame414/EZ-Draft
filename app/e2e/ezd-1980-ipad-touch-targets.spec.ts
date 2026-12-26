@@ -285,7 +285,7 @@ test.describe('EZD-1980 touch targets of at least 44 px on iPad', () => {
     { tag: ['@ipad'] },
     async ({ page, signInAs }) => {
       await editorWithRoom(page, signInAs);
-      await page.keyboard.press('c');
+      await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
       // EZD-2029 (Q-0909): on a touch screen the left panel starts folded; its control opens it.
       await tid(page, 'left-panel-toggle').click();
       await expect(tid(page, 'cabinet-library')).toBeVisible();

@@ -57,6 +57,7 @@ import { closeBox } from './controller/text-box';
 import { cancelText, commitText, openTextEdit } from './controller/text';
 import { setDimensionMode } from './controller/dimension';
 import { dismissUtilities, setFixtureChoice } from './controller/fixtures';
+import { setCabinetChoice } from './controller/cabinet';
 import {
   attachSelection,
   cancelEntry,
@@ -124,6 +125,7 @@ export function createDrawingController(deps: DrawingDeps): DrawingController {
       next.utilities !== ui.utilities ||
       next.dimensionMode !== ui.dimensionMode ||
       next.textBox !== ui.textBox ||
+      (next.cabinetChoice ?? null) !== (ui.cabinetChoice ?? null) ||
       !sameBoxes(next.boxes, ui.boxes);
     if (!changed) return;
     if (sameBoxes(next.boxes, ui.boxes)) next = { ...next, boxes: ui.boxes };
@@ -385,7 +387,9 @@ export function createDrawingController(deps: DrawingDeps): DrawingController {
       command === 'dimension' ||
       command === 'text' ||
       command === 'sketch' ||
-      command === 'revision-cloud'
+      command === 'revision-cloud' ||
+      // EZD-3057: the Cabinet tool's key (C).
+      command === 'cabinet'
     ) {
       selectTool(command);
       return true;
@@ -460,6 +464,7 @@ export function createDrawingController(deps: DrawingDeps): DrawingController {
     startChipEntry: (side) => startChipEntry(c, side),
     cancelEntry: () => cancelEntry(c),
     setFixtureChoice: (choice) => setFixtureChoice(c, choice),
+    setCabinetChoice: (choice) => setCabinetChoice(c, choice),
     dismissUtilities: () => dismissUtilities(c),
     setDimensionMode: (mode) => setDimensionMode(c, mode),
     openTextEdit: (id, initial) => openTextEdit(c, id, initial),

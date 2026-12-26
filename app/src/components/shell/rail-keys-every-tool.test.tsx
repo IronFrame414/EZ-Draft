@@ -47,7 +47,9 @@ const PLAN_KEYS: Record<string, string> = {
   'room-rect': 'R',
   door: 'D',
   window: 'N',
-  cabinets: 'C',
+  // EZD-3057: C is the Plan's Cabinet tool; the Cabinets screen moved to Y.
+  cabinet: 'C',
+  cabinets: 'Y',
   countertops: 'K',
   fixtures: 'F',
   electrical: 'E',

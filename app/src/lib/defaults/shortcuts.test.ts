@@ -37,7 +37,9 @@ describe('EZD-222 default key map', () => {
       'room-rect': 'R',
       door: 'D',
       window: 'N',
-      cabinets: 'C',
+      // EZD-3057 (AC-EZD-3057-4 "runs from the C key"): C is the Plan's Cabinet tool; the Cabinets screen moved to Y.
+      cabinet: 'C',
+      cabinets: 'Y',
       countertops: 'K',
       fixtures: 'F',
       electrical: 'E',
@@ -222,7 +224,9 @@ describe('EZD-230 default key map', () => {
     'room-rect': 'R',
     door: 'D',
     window: 'N',
-    cabinets: 'C',
+    // EZD-3057: C is the Plan's Cabinet tool; the Cabinets screen moved to Y.
+    cabinet: 'C',
+    cabinets: 'Y',
     countertops: 'K',
     fixtures: 'F',
     electrical: 'E',

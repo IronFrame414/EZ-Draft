@@ -462,7 +462,7 @@ test.describe('EZD-2003 touch targets of at least 44 px on iPad', () => {
     await openReady(page, project.P1);
     const ids = await seedRun(page);
     await saved(page);
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await expect(tid(page, 'cabinet-run-name')).toHaveText('Back wall run');
     return ids;
   };
@@ -583,7 +583,7 @@ test.describe('EZD-2003 touch targets of at least 44 px on iPad', () => {
       await openReady(page, project.P1);
       const ids = await seedRun(page);
       await saved(page);
-      await page.keyboard.press('c');
+      await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
       await expect(tid(page, 'cabinet-run-name')).toHaveText('Back wall run');
       const narrow = async (id: string) => {
         await tid(page, id).evaluate((root) => {
@@ -639,7 +639,7 @@ test.describe('EZD-2003 touch targets of at least 44 px on iPad', () => {
       await openReady(page, project.P1);
       await seedRun(page, true);
       await saved(page);
-      await page.keyboard.press('c');
+      await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
       await tid(page, 'cabinet-auto-fill').click();
       await expect(tid(page, 'cabinet-auto-fill-confirm')).toBeVisible();
       expect(
@@ -736,7 +736,7 @@ test.describe('EZD-2003 touch targets of at least 44 px on iPad', () => {
     await seedIsland(page);
     await saved(page);
 
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await expect(tid(page, 'cabinet-run-name')).toHaveText('Back wall run');
     const screen = await tid(page, 'cabinet-run').boundingBox();
     const header = await tid(page, 'cabinet-run-header').boundingBox();

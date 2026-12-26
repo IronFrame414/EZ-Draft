@@ -169,7 +169,8 @@ export function DrawingRail({
   // EZD-650 (vault/build/assumptions/EZD-650.md): Garage door is the last tool, so the rail of board S03Plan keeps its
   // order and the button sits under More tools when the rail is full.
   // EZD-3062: Cased opening goes to the end with it, just before it.
-  const atEnd = (id: string) => id === 'cased-opening' || id === 'garage-door';
+  // EZD-3057: the Cabinet tool joins them, first of the three (vault/build/assumptions/EZD-3057.md).
+  const atEnd = (id: string) => id === 'cabinet' || id === 'cased-opening' || id === 'garage-door';
   const garage = rail.tools.filter((t) => atEnd(t.id));
   const floorTools = [
     ...rail.tools.filter((t) => !atEnd(t.id)),

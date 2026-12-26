@@ -16,7 +16,10 @@ export const DEFAULT_KEYS = {
   'room-rect': 'R',
   door: 'D',
   window: 'N',
-  cabinets: 'C',
+  // EZD-3057 (ticket record "the C key opens it"; AC-EZD-3057-4 "runs from the C key"): C is the Plan's Cabinet tool;
+  // the Cabinets screen moved to Y, a letter no command used (vault/build/assumptions/EZD-3057.md).
+  cabinet: 'C',
+  cabinets: 'Y',
   countertops: 'K',
   fixtures: 'F',
   electrical: 'E',

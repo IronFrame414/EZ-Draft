@@ -145,7 +145,7 @@ test.describe('EZD-2155 start a cabinet run on an empty wall', () => {
     const wallId = await seedWall(page);
     await saved(page);
 
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await expect(tool(page, 'cabinets')).toHaveAttribute('aria-pressed', 'true');
     await expect(id(page, 'cabinet-run-empty')).toHaveText('Drag boxes or Auto-fill run');
     const row = page.getByTestId('cabinet-library-row').first();
@@ -193,7 +193,7 @@ test.describe('EZD-2155 start a cabinet run on an empty wall', () => {
     // AC-EZD-2155-5: still there after reload.
     await page.reload();
     await openReady(page, project.P1);
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await expect(id(page, 'cabinet-run-name')).toHaveText('Run 1');
     await expect(id(page, 'cabinet-run-counts')).toHaveText('1 box · 0 fillers');
     expect(await chainWidths(page)).toEqual([24]);
@@ -210,7 +210,7 @@ test.describe('EZD-2155 start a cabinet run on an empty wall', () => {
     const wallId = await seedWall(page);
     await saved(page);
 
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await expect(id(page, 'cabinet-run-empty')).toHaveText('Drag boxes or Auto-fill run');
     const fill = id(page, 'cabinet-auto-fill');
     await expect(fill).toBeEnabled();

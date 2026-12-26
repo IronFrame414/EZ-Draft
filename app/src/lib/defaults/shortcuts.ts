@@ -108,6 +108,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   cmd('room-rect', 'office.tool.room_rect', PLAN_3D),
   cmd('door', 'office.tool.door', PLAN_3D),
   cmd('window', 'office.tool.window', PLAN_3D),
+  // EZD-3057: the Plan's Cabinet tool, on Plan only (2.5D build spec "Tools by view").
+  cmd('cabinet', 'office.tool.cabinet', PLAN),
   cmd('cabinets', 'office.tool.cabinets', PLAN_3D),
   cmd('countertops', 'office.tool.countertops', PLAN_3D),
   cmd('fixtures', 'office.tool.fixtures', PLAN_3D),

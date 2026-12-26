@@ -39,6 +39,8 @@ export const TAKEOFF_TRADES = [
   'fixtures',
   'electrical',
   'ceiling',
+  // EZD-3108: the stud and plate lines for New walls.
+  'framing',
   // EZD-3105: the Demo group, last.
   'demo',
 ] as const;
@@ -260,11 +262,14 @@ export function lineItemId(
   // the counter's, so no item (and no cost) is read from them.
   // EZD-3102: the backsplash line lists the same cabinets, so it takes no item or cost from them either.
   // EZD-3105: a Demo line is work to take out, not an item to buy, so it reads no catalog item (and no cost).
+  // EZD-3108: the stud and plate lines list the walls they are framed for, whose catalog items are not the lumber's.
   if (
     line.item === 'countertop_length' ||
     line.item === 'countertop_area' ||
     line.item === 'backsplash' ||
-    line.item.startsWith('demo_')
+    line.item.startsWith('demo_') ||
+    line.item === 'studs' ||
+    line.item === 'plates'
   )
     return null;
   const field =

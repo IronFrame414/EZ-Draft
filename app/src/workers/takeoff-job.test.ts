@@ -72,6 +72,23 @@ const splash = (room: number, roomName: string, wall: number, sf: number, ids: n
   count: null,
   sourceIds: ids.map(uid),
 });
+// EZD-3108: the stud and plate lines of the one New wall (0x12, 146.25,0 to 146.25,120: 120" along the Kitchen, no
+// opening), worked by hand: 120 / 16 = 7.5, up to 8, + 1 = 9, + 2 x 2 free ends = 13 studs; plates 120 x 3 = 360" =
+// 30.0 LF.
+const framing = [
+  { item: 'studs', unit: 'EA', qty: 13 },
+  { item: 'plates', unit: 'LF', qty: 30 },
+].map((l) => ({
+  roomId: uid(0x31),
+  roomName: 'Kitchen',
+  trade: 'framing',
+  key: '',
+  ...l,
+  waste: null,
+  total: l.qty,
+  count: null,
+  sourceIds: [uid(0x12)],
+}));
 const expected = {
   settings: { ...kb.settings, countertopWaste: null, wireSlack: 15 },
   lines: [
@@ -80,6 +97,7 @@ const expected = {
     splash(0x31, 'Kitchen', 0x13, 6.8, [0x42, 0x41]),
     box(0x31, 'Kitchen', `B36|north:${uid(0x13)}`, 0x41),
     box(0x31, 'Kitchen', `SB36|north:${uid(0x13)}`, 0x42),
+    ...framing,
     ...of(0x32),
     ...counter(0x32, 'Bath', 2.5, 4.4, [0x44]),
     splash(0x32, 'Bath', 0x16, 3.8, [0x44]),

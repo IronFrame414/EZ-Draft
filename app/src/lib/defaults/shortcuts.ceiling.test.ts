@@ -62,8 +62,9 @@ describe('EZD-516 ceiling tool keys', () => {
     expect(ceilingToolForKey(DEFAULT_BINDINGS, ev('w'))).toBeNull();
   });
 
-  it('the floor plan still reads its own tools: C is Cabinets, and B is no command there', () => {
-    expect(commandForKey(DEFAULT_BINDINGS, ev('c'))).toBe('cabinets');
+  // EZD-3057: C is the Plan's Cabinet tool now (the Cabinets screen moved to Y).
+  it('the floor plan still reads its own tools: C is Cabinet, and B is no command there', () => {
+    expect(commandForKey(DEFAULT_BINDINGS, ev('c'))).toBe('cabinet');
     expect(commandForKey(DEFAULT_BINDINGS, ev('d'))).toBe('door');
     expect(commandForKey(DEFAULT_BINDINGS, ev('b'))).toBeNull();
   });
