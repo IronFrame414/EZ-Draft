@@ -82,7 +82,8 @@ const key = (k: string, shiftKey = false): ToolKeyEvent => ({
 describe('EZD-3062 Cased opening tool', () => {
   it('is a rail tool before Garage door, with the door typed bar, its key Shift+O, driving the opening reducer with kind cased_opening', () => {
     const ids = DRAWING_RAIL_TOOLS.map((t) => t.id);
-    expect(ids.slice(-2)).toEqual(['cased-opening', 'garage-door']);
+    // EZD-3040b: the Plan's Devices tool follows them, last.
+    expect(ids.slice(-3)).toEqual(['cased-opening', 'garage-door', 'devices']);
     expect(DRAWING_RAIL_TOOLS.find((t) => t.id === 'cased-opening')).toEqual({
       kind: 'tool',
       id: 'cased-opening',

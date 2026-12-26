@@ -9,8 +9,13 @@
 // EZD-630: the Panel item arms the Panel tool (panel-tool.ts).
 // EZD-668: while the inspector's Serves Choose is open for a disconnect (serves-pick.ts), the next plan click goes to
 // the Serves pick (serves-pick-tool.ts) ahead of any armed item; it is offered only while these tools are here and not paused.
+// EZD-3040b (ticket "Picking a device tool turns its layer on if it was off"; AC-EZD-3040b-2): arming a device item, or
+// choosing another kind while it is armed, turns that kind's model layer (Electrical or Lighting, geometry
+// modelLayerOf) on; only the change does it, so the eye can be turned off again while the item stays armed. With
+// `placingOnly` (the Plan's Devices tool) the toolbar shows the device placing items only.
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactElement } from 'react';
-import type { Point } from '@ezdraft/geometry';
+import { CURRENT_SCHEMA_VERSION, type Point } from '@ezdraft/geometry';
+import { modelLayerOf, type ModelLayer } from '@ezdraft/geometry/drawing';
 import { circuitToolReceiver } from './circuit-tool';
 import { circuitView } from './circuit-view';
 import { servesPickReceiver } from './serves-pick-tool';
@@ -21,8 +26,15 @@ import { panelToolReceiver } from './panel-tool';
 import { servesPick } from './serves-pick';
 import { switchLegToolReceiver } from './switch-leg-tool';
 import type { ReceiverSlot } from './receiver-slot';
-import { CIRCUIT_TOOL, PANEL_TOOL, SWITCH_LEG_TOOL } from './toolbar-items';
-import { createElectricalToolbar } from './toolbar-state';
+import {
+  chosenKind,
+  CIRCUIT_TOOL,
+  PANEL_TOOL,
+  SWITCH_LEG_TOOL,
+  TOOLBAR_KINDS,
+  type DeviceToolbarItem,
+} from './toolbar-items';
+import { createElectricalToolbar, type ElectricalToolbar } from './toolbar-state';
 
 export type ToolBase = Omit<ToolbarReceiverDeps, 'toolbar'>;
 
@@ -36,10 +48,69 @@ export type DeviceToolsProps = {
   selection: Parameters<typeof deviceMenuAt>[1];
   // EZD-3022: the open project's Defaults, whose mounting heights a placed device stores.
   defaults?: { get(): Readonly<Record<string, unknown>> } | null;
+  // EZD-3040b: the session's model layers, whose Electrical or Lighting eye arming a device item turns on.
+  layers?: LayerEyes | null;
+  // EZD-3040b: the Plan's Devices tool: only the device placing items (no Panel, Switch leg or Circuit).
+  placingOnly?: boolean;
 };
 
-export function DeviceTools({ slot, paused, handle, selection, defaults }: DeviceToolsProps): ReactElement {
+/** EZD-3040b: the session's layer setting, whose model layers (read at each arming) hold the eyes. */
+export type LayerEyes = {
+  modelLayers(): { set(id: ModelLayer, patch: { visible: boolean }): void };
+};
+
+/** EZD-3040b: the model layer a device of the kind is drawn on (Electrical or Lighting), as the Plan reads it. */
+export function deviceKindLayer(kind: string): ModelLayer | null {
+  return modelLayerOf(
+    {
+      id: 'device',
+      type: 'device',
+      schema_version: CURRENT_SCHEMA_VERSION,
+      data: { attributes: { kind } },
+    },
+    [],
+  );
+}
+
+/**
+ * EZD-3040b: turns on the layer of the armed device item's kind each time the armed item or its kind changes. Returns
+ * the unsubscribe.
+ */
+export function layerOnWithArmedDevice(
+  toolbar: Pick<ElectricalToolbar, 'get' | 'subscribe'>,
+  layers: LayerEyes,
+): () => void {
+  const armedKind = (): string | null => {
+    const s = toolbar.get();
+    const item = s.armed;
+    if (item === null || !Object.hasOwn(TOOLBAR_KINDS, item)) return null;
+    return chosenKind(s.kinds, item as DeviceToolbarItem);
+  };
+  let last = armedKind();
+  return toolbar.subscribe(() => {
+    const next = armedKind();
+    if (next === last) return;
+    last = next;
+    const layer = next === null ? null : deviceKindLayer(next);
+    if (layer !== null) layers.modelLayers().set(layer, { visible: true });
+  });
+}
+
+export function DeviceTools({
+  slot,
+  paused,
+  handle,
+  selection,
+  defaults,
+  layers,
+  placingOnly = false,
+}: DeviceToolsProps): ReactElement {
   const [toolbar] = useState(createElectricalToolbar);
+  // EZD-3040b: arming a device item turns its layer on.
+  useEffect(
+    () => (layers ? layerOnWithArmedDevice(toolbar, layers) : undefined),
+    [toolbar, layers],
+  );
   // EZD-604: 'circuit' is the Circuit tool; any other armed item places devices.
   const readArmed = () => {
     const a = toolbar.get().armed;
@@ -129,7 +200,7 @@ export function DeviceTools({ slot, paused, handle, selection, defaults }: Devic
 
   return (
     <>
-      <DeviceToolbar toolbar={toolbar} paused={paused} />
+      <DeviceToolbar toolbar={toolbar} paused={paused} placingOnly={placingOnly} />
       {menu !== null && !paused && base !== null ? (
         <DeviceMenu request={menu} store={base.store} onClose={close} onMessage={base.onMessage} />
       ) : null}

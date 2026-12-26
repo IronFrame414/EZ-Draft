@@ -169,6 +169,7 @@ describe('EZD-3057 Cabinet tool on the Plan', () => {
       'cabinet',
       'cased-opening',
       'garage-door',
+      'devices', // EZD-3040b: the Plan's Devices tool, last of the end group
       'measure',
     ]);
     expect(editorRail({ ...base, canEdit: false })?.tools.map((t) => t.id)).not.toContain('cabinet');

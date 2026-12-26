@@ -387,7 +387,7 @@ test.describe('EZD-2004 keyboard and screen-reader fixes', () => {
     const { ids: project, user } = await editor(EDITOR);
     await signInAs(user.email);
     await openReady(page, project.P1);
-    await page.keyboard.press('e');
+    await page.keyboard.press('Shift+J'); // EZD-3040b: Electrical mode's key (E is the Plan's Devices tool)
     await tid(page, 'electrical-new-circuit').click();
     const row = page.locator('[data-testid="circuit-row"][aria-pressed="true"]');
     await expect(row).toContainText('Circuit');

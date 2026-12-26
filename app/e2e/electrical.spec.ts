@@ -173,7 +173,7 @@ test.describe('EZD-601 electrical mode and left panel', () => {
     await openReady(page, ids.P1);
 
     // Empty model: the Circuits tab says how to start; the totals are zero (S06 States Empty).
-    await page.keyboard.press('e');
+    await page.keyboard.press('Shift+J'); // EZD-3040b: Electrical mode's key (E is the Plan's Devices tool)
     await expect(tool(page, 'electrical')).toHaveAttribute('aria-pressed', 'true');
     await expect(tid(page, 'electrical-tab-circuits')).toHaveAttribute('aria-selected', 'true');
     await expect(tid(page, 'electrical-tab-devices')).toHaveText('Devices');
@@ -272,7 +272,7 @@ test.describe('EZD-602 device toolbar', () => {
     const { ids, user } = await fixtureS(EDITOR);
     await signInAs(user.email);
     await openReady(page, ids.P1);
-    await page.keyboard.press('e');
+    await page.keyboard.press('Shift+J'); // EZD-3040b: Electrical mode's key (E is the Plan's Devices tool)
     await seed(page);
     // Fit the plan to the two rooms, so every spot below is on the canvas.
     await page.evaluate(() => (window as unknown as Hook).__ezdraftPlan.handle.fit());
@@ -406,7 +406,7 @@ test.describe('EZD-603 device height notes', () => {
     const { ids, user } = await fixtureS(EDITOR);
     await signInAs(user.email);
     await openReady(page, ids.P1);
-    await page.keyboard.press('e');
+    await page.keyboard.press('Shift+J'); // EZD-3040b: Electrical mode's key (E is the Plan's Devices tool)
     await seed(page);
     const notes = () =>
       page.evaluate(() =>
@@ -475,7 +475,7 @@ test.describe('EZD-604 circuits', () => {
     const { ids, user } = await fixtureS(EDITOR);
     await signInAs(user.email);
     await openReady(page, ids.P1);
-    await page.keyboard.press('e');
+    await page.keyboard.press('Shift+J'); // EZD-3040b: Electrical mode's key (E is the Plan's Devices tool)
     await seed(page);
     await page.evaluate(() => (window as unknown as Hook).__ezdraftPlan.handle.fit());
     // A receptacle already on circuit 24 (the seeded detectors are new, hidden while the View is on Existing).
@@ -607,7 +607,7 @@ test.describe('EZD-606 Existing panel dialog', () => {
     const { ids, user } = await fixtureS(EDITOR);
     await signInAs(user.email);
     await openReady(page, ids.P1);
-    await page.keyboard.press('e');
+    await page.keyboard.press('Shift+J'); // EZD-3040b: Electrical mode's key (E is the Plan's Devices tool)
     await tid(page, 'electrical-tab-panel').click();
     await tid(page, 'electrical-existing-panel').click();
     await expect(tid(page, 'existing-panel-dialog')).toBeVisible();
@@ -708,7 +708,7 @@ test.describe('EZD-609 panel schedule', () => {
     const { ids, user } = await fixtureS(EDITOR);
     await signInAs(user.email);
     await openReady(page, ids.P1);
-    await page.keyboard.press('e');
+    await page.keyboard.press('Shift+J'); // EZD-3040b: Electrical mode's key (E is the Plan's Devices tool)
     await seed(page);
     await tid(page, 'electrical-tab-panel').click();
 
@@ -815,7 +815,7 @@ test.describe('EZD-610 Selected circuit and voltage drop', () => {
     await harnessSql()`update public.tenant set defaults = defaults || '{"voltage_drop_warning": 3}'::jsonb where id = ${tenant}::uuid`;
     await signInAs(user.email);
     await openReady(page, ids.P1);
-    await page.keyboard.press('e');
+    await page.keyboard.press('Shift+J'); // EZD-3040b: Electrical mode's key (E is the Plan's Devices tool)
     await seed(page);
 
     await page.locator('[data-testid="circuit-row"]', { hasText: 'Small appl. 2' }).click();
@@ -887,7 +887,7 @@ test.describe('EZD-608 load calc inspector', () => {
     await harnessSql()`update public.tenant set defaults = defaults || '{"load_warning_threshold": 75}'::jsonb where id = ${tenant}::uuid`;
     await signInAs(user.email);
     await openReady(page, ids.P1);
-    await page.keyboard.press('e');
+    await page.keyboard.press('Shift+J'); // EZD-3040b: Electrical mode's key (E is the Plan's Devices tool)
     await seed(page);
     await setPanel(page, {
       loadCalc: {
@@ -972,7 +972,7 @@ test.describe('EZD-668 disconnect', () => {
     const { ids, user } = await fixtureS(EDITOR);
     await signInAs(user.email);
     await openReady(page, ids.P1);
-    await page.keyboard.press('e');
+    await page.keyboard.press('Shift+J'); // EZD-3040b: Electrical mode's key (E is the Plan's Devices tool)
     await seed(page);
     // A 30 in. condenser outside the Kitchen's bottom edge (EZD-731 starting size).
     await page.evaluate(
@@ -1054,7 +1054,7 @@ test.describe('EZD-668 disconnect', () => {
 
     // With no toolbar item armed (a reload disarms it): select the disconnect, it names the condenser; Clear, then
     // Choose and click the condenser again.
-    await page.keyboard.press('e');
+    await page.keyboard.press('Shift+J'); // EZD-3040b: Electrical mode's key (E is the Plan's Devices tool)
     await expect(tid(page, 'device-tool-disconnect')).toHaveAttribute('aria-pressed', 'false');
     await tid(page, 'electrical-tab-devices').click();
     await page.locator(`[data-testid="device-row"][data-device-id="${ds!.id}"]`).click();
@@ -1094,7 +1094,7 @@ test.describe('EZD-671 EV charger', () => {
     const { ids, user } = await fixtureS(EDITOR);
     await signInAs(user.email);
     await openReady(page, ids.P1);
-    await page.keyboard.press('e');
+    await page.keyboard.press('Shift+J'); // EZD-3040b: Electrical mode's key (E is the Plan's Devices tool)
     await seed(page);
     await page.evaluate(() => (window as unknown as Hook).__ezdraftPlan.handle.fit());
 
@@ -1158,7 +1158,7 @@ test.describe('EZD-671 EV charger', () => {
     await expect.poll(evText).toEqual(['EV']);
 
     // Selected again, the inspector shows every value; Hard-wired hides the receptacle fields.
-    await page.keyboard.press('e');
+    await page.keyboard.press('Shift+J'); // EZD-3040b: Electrical mode's key (E is the Plan's Devices tool)
     await tid(page, 'electrical-tab-devices').click();
     await page.locator(`[data-testid="device-row"][data-device-id="${ev!.id}"]`).click();
     await expect(tid(page, 'inspector-title')).toHaveText('EV charger');

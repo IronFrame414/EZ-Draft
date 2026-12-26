@@ -22,7 +22,11 @@ export const DEFAULT_KEYS = {
   cabinets: 'Y',
   countertops: 'K',
   fixtures: 'F',
-  electrical: 'E',
+  // EZD-3040b (ticket "E opens the electrical device tools on the Plan"; AC-EZD-3040b-1): E is the Plan's Devices
+  // tool; Electrical mode moved to Shift+J, a key no command used (Shift+E is the 3D place on a face key;
+  // vault/build/assumptions/EZD-3040b.md).
+  devices: 'E',
+  electrical: 'Shift+J',
   ceiling: 'G',
   catalog: 'P',
   dimension: 'L',

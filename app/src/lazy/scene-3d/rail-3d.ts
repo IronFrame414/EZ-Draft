@@ -24,7 +24,7 @@ import { PLACE_ON_FACE_KEY, PLACE_ON_FACE_TOOL_ID, type PlaceTool3d } from './pl
 
 // 04 Tool rail "Shown on": Text and Revision cloud are Plan and Sheets, Sketch is Plan, EZD-3057's Cabinet is Plan (2.5D build spec "Tools by view"); Detail and Reference (Plan)
 // are left out by the rail itself on a screen.
-const NOT_ON_3D = new Set(['text', 'sketch', 'revision-cloud', 'cabinet']);
+const NOT_ON_3D = new Set(['text', 'sketch', 'revision-cloud', 'cabinet', 'devices']);
 
 /** 04 Tool rail "Shown on": the tools shown on Plan and 3D, or on every editor tab. */
 export const RAIL_3D_TOOLS: readonly string[] = [

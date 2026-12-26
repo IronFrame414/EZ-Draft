@@ -49,6 +49,7 @@ const ALL_TOOLS: Record<DrawingToolId, true> = {
   electrical: true,
   duct: true,
   cabinet: true, // EZD-3057: the Plan's Cabinet tool joins DrawingToolId
+  devices: true, // EZD-3040b: the Plan's Devices tool joins DrawingToolId
 };
 
 describe('EZD-1919 drawing controller split (AC-EZD-1919-1)', () => {

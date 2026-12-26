@@ -13,7 +13,7 @@ import { cloudDriver } from './cloud';
 import { detailCalloutDriver } from './detail-callout';
 import { ductDriver } from './duct';
 import { measureDriver } from './measure';
-import { electricalDriver, screenToolDriver } from './view-tools';
+import { devicesDriver, electricalDriver, screenToolDriver } from './view-tools';
 import { cabinetDriver } from './cabinet';
 
 export const DRIVERS: ToolDrivers = {
@@ -38,6 +38,8 @@ export const DRIVERS: ToolDrivers = {
   electrical: electricalDriver,
   // EZD-3057: the Plan's Cabinet tool.
   cabinet: cabinetDriver,
+  // EZD-3040b: the Plan's Devices tool.
+  devices: devicesDriver,
 };
 
 // The driver of a tool id, for its flags.

@@ -52,10 +52,11 @@ function setup(canEdit: boolean) {
 }
 
 describe('EZD-601 electrical mode', () => {
-  it('E turns it on for an editor and a view-only user; Esc leaves it', () => {
+  // EZD-3040b (vault/build/assumptions/EZD-3040b.md): E is the Plan's Devices tool; Electrical mode's key is Shift+J.
+  it('Shift+J turns it on for an editor and a view-only user; Esc leaves it', () => {
     for (const canEdit of [true, false]) {
       const { controller } = setup(canEdit);
-      expect(controller.keyDown(key('e'))).toBe(true);
+      expect(controller.keyDown(key('J', { shiftKey: true }))).toBe(true);
       expect(controller.getUi().tool).toBe('electrical');
       expect(controller.keyDown(key('Escape'))).toBe(true);
       expect(controller.getUi().tool).toBeNull();
@@ -91,10 +92,13 @@ describe('EZD-601 electrical mode', () => {
     expect(viewer?.tools.map((t) => t.id)).toContain('electrical');
   });
 
-  it('the editor entry maps E to Electrical without Edit model; on the ceiling E is a floor key', () => {
-    expect(toolForKey(key('e'), false)).toBe('electrical');
-    expect(toolForKey(key('E'), true)).toBe('electrical');
-    expect(toolForKey(key('e', { metaKey: true }), true)).toBeNull();
-    expect(isFloorToolKey(key('e'))).toBe(true);
+  // EZD-3040b: Shift+J now; E is the Devices tool, an Edit model tool.
+  it('the editor entry maps Shift+J to Electrical without Edit model; on the ceiling it is a floor key', () => {
+    expect(toolForKey(key('J', { shiftKey: true }), false)).toBe('electrical');
+    expect(toolForKey(key('J', { shiftKey: true }), true)).toBe('electrical');
+    expect(toolForKey(key('J', { shiftKey: true, metaKey: true }), true)).toBeNull();
+    expect(isFloorToolKey(key('J', { shiftKey: true }))).toBe(true);
+    expect(toolForKey(key('e'), true)).toBe('devices');
+    expect(toolForKey(key('e'), false)).toBeNull();
   });
 });

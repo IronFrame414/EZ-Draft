@@ -170,7 +170,9 @@ export function DrawingRail({
   // order and the button sits under More tools when the rail is full.
   // EZD-3062: Cased opening goes to the end with it, just before it.
   // EZD-3057: the Cabinet tool joins them, first of the three (vault/build/assumptions/EZD-3057.md).
-  const atEnd = (id: string) => id === 'cabinet' || id === 'cased-opening' || id === 'garage-door';
+  // EZD-3040b: and the Devices tool, last of all (vault/build/assumptions/EZD-3040b.md).
+  const atEnd = (id: string) =>
+    id === 'cabinet' || id === 'cased-opening' || id === 'garage-door' || id === 'devices';
   const garage = rail.tools.filter((t) => atEnd(t.id));
   const floorTools = [
     ...rail.tools.filter((t) => !atEnd(t.id)),

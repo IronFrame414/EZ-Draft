@@ -45,6 +45,7 @@ describe('EZD-222 Keyboard shortcuts table', () => {
       'cabinets',
       'countertops',
       'fixtures',
+      'devices', // EZD-3040b: the Plan's Devices tool, before Electrical
       'electrical',
       'ceiling',
       'catalog',
@@ -110,7 +111,8 @@ describe('EZD-222 Keyboard shortcuts table', () => {
     // Board S15dDefaults: subtitle with the command count, the view filter, the note.
     // EZD-1003: 45 + the four walk keys. EZD-2146: + Viewport, Title block, Symbol key. EZD-3062: + Cased opening.
     // EZD-3057: + the Plan's Cabinet tool.
-    expect(html).toContain('Click a key, then press the new one · 57 commands');
+    // EZD-3040b: 58 with the Plan's Devices tool.
+    expect(html).toContain('Click a key, then press the new one · 58 commands');
     const filter = [...html.matchAll(/data-testid="shortcuts-filter-([a-z0-9]+)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]]);
     expect(filter).toEqual([
       ['all', 'All'],

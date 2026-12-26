@@ -122,7 +122,7 @@ async function openSheet(page: Page, sheet: string) {
 async function pressPanelSheet(page: Page, label: string) {
   await tab(page, 'Plan').click();
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
-  await page.keyboard.press('e');
+  await page.keyboard.press('Shift+J');
   await id(page, 'electrical-tab-panel').click();
   const button = id(page, 'electrical-panel-sheet');
   await expect(button).toHaveText(label);

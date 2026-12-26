@@ -11,6 +11,10 @@
 //   place shows the main panel's load calc, except while one object is selected, when the selection inspector shows
 //   it (EZD-603's height note toggle "Inspector, on a selected device"). A circuit chosen selects its devices, so with
 //   two or more the load calc stays. Recomputed in the browser while on screen.
+// EZD-3040b (2.5D build spec "Tools by view"; audit reversal 5 "modes become layers"; decision row 2 "keep all of
+// them"; AC-EZD-3040b-1, -2): also on while the Plan's Devices tool is, with the device toolbar's placing items only.
+// The left panel's electrical tabs, the load calc and the electrical status items stay Electrical mode's, so the
+// Devices tool places devices without entering the mode. Arming an item turns its Electrical or Lighting layer on.
 import type { ReactNode } from 'react';
 import { Skeleton, SkeletonGroup } from '../../components/states/Skeleton';
 import { useT } from '../../lib/messages';
@@ -69,8 +73,11 @@ function useElectricalPage(ctx: EditorFeatureContext): ElectricalOwn {
   return { floor, oneSelected };
 }
 
+// EZD-3040b: Electrical mode, as opposed to the Plan's Devices tool.
+const mode = (ctx: EditorFeatureContext): boolean => ctx.tool === 'electrical';
+
 const on = (ctx: EditorFeatureContext): boolean =>
-  ctx.tool === 'electrical' &&
+  (ctx.tool === 'electrical' || ctx.tool === 'devices') &&
   ctx.ready !== undefined &&
   (ctx.own?.get('electrical') as ElectricalOwn | undefined)?.floor === true;
 
@@ -79,8 +86,13 @@ function deviceTools(ctx: EditorFeatureContext): ReactNode {
   const ready = ctx.ready;
   const slot = ctx.page?.deviceSlot;
   if (ready === undefined || slot === undefined || !ready.canEditModel) return null;
+  const placingOnly = !mode(ctx);
   return (
     <LazyDeviceTools
+      // EZD-3040b: a new toolbar on each switch between the mode and the Devices tool, so no mode item stays armed.
+      key={placingOnly ? 'devices' : 'electrical'}
+      placingOnly={placingOnly}
+      layers={ready.controllers.layers}
       slot={slot}
       paused={!ctx.mayEdit}
       handle={ready.controllers.plan.handle}
@@ -99,7 +111,7 @@ export const feature: EditorFeature = {
   leftPanelProps: (ctx) => {
     const ready = ctx.ready;
     const slot = ctx.page?.deviceSlot;
-    if (ready === undefined || slot === undefined) return {};
+    if (ready === undefined || slot === undefined || !mode(ctx)) return {};
     const { selection, plan, layers } = ready.controllers;
     return {
       electrical: (
@@ -125,7 +137,7 @@ export const feature: EditorFeature = {
   // EZD-608: the load calc, unless one object is selected.
   inspector: (ctx) => {
     const ready = ctx.ready;
-    if (ready === undefined) return null;
+    if (ready === undefined || !mode(ctx)) return null;
     if ((ctx.own?.get('electrical') as ElectricalOwn | undefined)?.oneSelected === true) return null;
     const slot = ctx.page?.deviceSlot;
     return (
@@ -139,7 +151,7 @@ export const feature: EditorFeature = {
     );
   },
   statusStart: (ctx) =>
-    ctx.ready === undefined ? null : (
+    ctx.ready === undefined || !mode(ctx) ? null : (
       // EZD-2118: the defaults carry the project's code edition.
       <LazyElectricalStatus store={ctx.ready.session.store} projectDefaults={ctx.defaults} />
     ),

@@ -32,6 +32,7 @@ const FLOOR_RAIL = [
   'cased-opening', // EZD-3062: before Garage door
   'garage-door', // EZD-650: the last tool
   'reference', // EZD-922a: on every plan (S11 States "Empty")
+  'devices', // EZD-3040b: the Plan's device tools, last on the rail
 ];
 // Section 2.6 dev hooks and their members.
 const HOOKS: Record<string, string[]> = {
@@ -71,8 +72,8 @@ test.describe('EZD-1901 editor feature contract', () => {
       .evaluateAll((els) => els.map((e) => e.getAttribute('data-rail-tool') ?? ''));
     await page.keyboard.press('Escape');
     // EZD-650: and the Garage door tool, the last tool; EZD-922a: and Reference; EZD-3062: and the Cased opening tool;
-    // EZD-3057: and the Cabinet tool.
-    expect(more).toHaveLength(6);
+    // EZD-3057: and the Cabinet tool; EZD-3040b: and the Devices tool.
+    expect(more).toHaveLength(7);
     const top = [...shownTop.filter((t) => t !== 'more-tools'), ...more];
     expect([...top].sort()).toEqual([...FLOOR_RAIL].sort());
     await expect(rail(page, 'bottom')).toHaveCount(2);

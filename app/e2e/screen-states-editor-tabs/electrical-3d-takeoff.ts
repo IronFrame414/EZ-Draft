@@ -116,7 +116,7 @@ async function circuit(page: Page, panelId: string, space: number, name: string)
 }
 
 async function electrical(page: Page) {
-  await page.keyboard.press('e');
+  await page.keyboard.press('Shift+J');
   await expect(tool(page, 'electrical')).toHaveAttribute('aria-pressed', 'true');
   await expect(tid(page, 'electrical-panel')).toBeVisible();
 }
@@ -193,7 +193,7 @@ const s06: Case[] = [
       // Electrical's code held: the circuit list shows skeleton rows (built by EZD-1709b, Q-0790) and the load calc
       // says "Calculating" (assumptions EZD-608 "When Calculating shows").
       const releaseCode = await hold(page, '**/_next/static/chunks/**');
-      await page.keyboard.press('e');
+      await page.keyboard.press('Shift+J');
       await expect(tid(page, 'load-calc-calculating')).toHaveText('Calculating');
       await expect(tid(page, 'electrical-panel-loading').locator('[data-skeleton]')).toHaveCount(4);
       releaseCode();

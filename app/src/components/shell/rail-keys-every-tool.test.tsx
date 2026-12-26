@@ -52,7 +52,9 @@ const PLAN_KEYS: Record<string, string> = {
   cabinets: 'Y',
   countertops: 'K',
   fixtures: 'F',
-  electrical: 'E',
+  // EZD-3040b (vault/build/assumptions/EZD-3040b.md): E is the Plan's Devices tool; Electrical moved to Shift+J.
+  devices: 'E',
+  electrical: 'Shift+J',
   ceiling: 'G',
   catalog: 'P',
   dimension: 'L',

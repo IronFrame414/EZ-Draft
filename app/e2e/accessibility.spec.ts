@@ -425,7 +425,7 @@ test.describe('EZD-1708 accessibility pass', () => {
       test.setTimeout(120_000);
       const { ids } = await ownerCompany(signInAs);
       await openEditor(page, ids.P1);
-      await page.keyboard.press('e');
+      await page.keyboard.press('Shift+J'); // EZD-3040b: Electrical mode's key (E is the Plan's Devices tool)
       await expect(railTool(page, 'electrical')).toHaveAttribute('aria-pressed', 'true');
       await expect(tid(page, 'electrical-panel')).toBeVisible();
       await expectAllNamed(page, 'Electrical');

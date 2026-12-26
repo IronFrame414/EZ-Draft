@@ -41,6 +41,8 @@ const EDIT_TOOLS: ReadonlySet<string> = new Set([
   'revision-cloud',
   // EZD-3057: the Plan's Cabinet tool (C).
   'cabinet',
+  // EZD-3040b: the Plan's Devices tool (E).
+  'devices',
 ]);
 // EZD-231 Measure, EZD-404 Cabinets, EZD-412 Countertops and EZD-601 Electrical work without Edit model.
 const VIEW_TOOLS: ReadonlySet<string> = new Set([
