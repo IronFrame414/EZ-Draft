@@ -37036,6 +37036,29 @@
     "AC-EZD-2222-5"
    ],
    "acs_source": "overwatch 2026-12-24 (scene-3d-walk.spec.ts:90 and selection.spec.ts:286 failed once in manual CI run 51586770516)"
+  },
+  {
+   "id": "EZD-2223",
+   "phase": 10,
+   "title": "Fix: the build step runs out of memory outside the gate (daily page-size trend run)",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-26. On 2026-12-26 the next build type check ran out of Node's default heap (about 4 GB on the Mac) on develop: release 112's local gate on 0be4a780c, EZD-3106 and EZD-3041 failed at stage build with \"JavaScript heap out of memory\". Commit b97c24ae3 gave the gate's build step 8192 MB (scripts/check.mjs), the value the app typecheck script already uses. The daily page-size trend run builds outside the gate and still failed: loop log 2026-12-26T07:50:06Z \"perf trend not recorded: build exited 1\", after holding lane 1 for an hour.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2223-1",
+    "AC-EZD-2223-2",
+    "AC-EZD-2223-3",
+    "AC-EZD-2223-4",
+    "AC-EZD-2223-5"
+   ],
+   "acs_source": "overwatch 2026-12-26 (perf trend build exited 1 after the heap fix in scripts/check.mjs)"
   }
  ],
  "recut_applied": "2026-10-20"
