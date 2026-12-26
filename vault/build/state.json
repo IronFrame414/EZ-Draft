@@ -1128,7 +1128,8 @@
     "EZD-3041",
     "EZD-3137",
     "EZD-3057",
-    "EZD-3108"
+    "EZD-3108",
+    "EZD-3138"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7551,11 +7552,19 @@
       "ts": "2026-12-26T09:45:04Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-3138",
+      "title": "Render job bundle: lights from fixtures, camera and output size",
+      "commit": "2c17e4793",
+      "ts": "2026-12-26T10:52:41Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8773,19 +8782,6 @@
     }
   },
   "running": {
-    "EZD-3138": {
-      "lane": 1,
-      "title": "Render job bundle: lights from fixtures, camera and output size",
-      "started": "2026-12-26T07:50:06Z",
-      "develop": "d41a27384",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 95354,
-          "boot": "2026-12-24T09:33:47Z"
-        }
-      ]
-    },
     "EZD-2223": {
       "lane": 2,
       "title": "Fix: the build step runs out of memory outside the gate (daily page-size trend run)",
@@ -8800,11 +8796,42 @@
         {
           "pgid": 19736,
           "boot": "2026-12-24T09:33:47Z"
+        },
+        {
+          "pgid": 91111,
+          "boot": "2026-12-24T09:33:47Z"
+        }
+      ],
+      "merge_turn_taken": true
+    },
+    "EZD-3040b": {
+      "lane": 3,
+      "title": "Device tools on the Plan rail",
+      "started": "2026-12-26T09:45:12Z",
+      "develop": "cffde21fc",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 93821,
+          "boot": "2026-12-24T09:33:47Z"
+        }
+      ]
+    },
+    "EZD-3139": {
+      "lane": 1,
+      "title": "Worker takes a bundle job",
+      "started": "2026-12-26T10:53:19Z",
+      "develop": "2c17e4793",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 10716,
+          "boot": "2026-12-24T09:33:47Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-26T04:11:15Z",
+  "advisories_checked_at": "2026-12-26T10:52:41Z",
   "hold": {},
   "perf_trend_at": "2026-12-26T06:48:51Z",
   "set_aside_history": [
@@ -9224,5 +9251,32 @@
   ],
   "backups_checked_at": "2026-12-26T06:08:45Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-2223",
+    "since": "2026-12-26T10:52:41Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(build): EZD-3138 merged",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-3138",
+        "ts": "2026-12-26T10:52:46Z"
+      },
+      {
+        "msg": "docs(build): assumptions index after EZD-3138",
+        "files": [
+          "vault/build/assumptions.md"
+        ],
+        "owner": "EZD-3138",
+        "ts": "2026-12-26T10:52:47Z"
+      }
+    ],
+    "handed": true
+  }
 }
