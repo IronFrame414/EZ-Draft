@@ -37059,6 +37059,29 @@
     "AC-EZD-2223-5"
    ],
    "acs_source": "overwatch 2026-12-26 (perf trend build exited 1 after the heap fix in scripts/check.mjs)"
+  },
+  {
+   "id": "EZD-2224",
+   "phase": 10,
+   "title": "Fix: the CPU-load helpers of the load tests keep running when their test run is cut off",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-26. At 17:37Z twelve node -e for(;;){} programs were started inside a ticket check and left running with no parent (process group 88408, pids 9655-9666) after EZD-3140's merge turn ended at its 60 min limit at 17:42Z. Load went to 40-65 with a peak of 126, EZD-3140 lost try 1 (\"check red after merging newer develop\", browser tests failing on the phone project) and EZD-3058 went red. They were gone by 18:20Z. The three load tests stop their helpers only in their own finally block (hog.kill()), which does not run when the test process is killed. The same pattern fits the overload of 2026-12-25 09:50Z (load 280).",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2224-1",
+    "AC-EZD-2224-2",
+    "AC-EZD-2224-3",
+    "AC-EZD-2224-4",
+    "AC-EZD-2224-5"
+   ],
+   "acs_source": "overwatch 2026-12-26 (orphaned load-test helpers, load 126)"
   }
  ],
  "recut_applied": "2026-10-20"
