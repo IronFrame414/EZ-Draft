@@ -42,6 +42,8 @@ export const SETTINGS = [
   'office.sheet_keys.',
   'office.sheet_presets.',
   'office.system_status.',
+  // EZD-3106: the Diagonal tile waste and Stud spacing rows of Settings > Defaults.
+  'office.takeoff_defaults.',
   'office.title_block.',
   'office.users.',
 ] as const;

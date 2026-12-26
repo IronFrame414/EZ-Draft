@@ -179,7 +179,8 @@ describe('EZD-130 project settings route', () => {
     // the project's copy wins; a key it lacks reads the company value; Not set is null
     expect(read.defaults.waste_tile).toBe(10);
     expect(read.defaults.overhang_standard).toBe(1.5);
-    expect(read.defaults.waste_lvp).toBeNull();
+    // EZD-3106: plank waste now defaults to 10%, so trim waste is the key Not set here.
+    expect(read.defaults.waste_trim).toBeNull();
     expect(Object.keys(read.defaults)).not.toContain('pattern_straight');
     // AC-5: no code edition or submittal profile in the read
     expect(Object.keys(read.project).sort()).toEqual([
@@ -219,8 +220,9 @@ describe('EZD-130 project settings route', () => {
     expect(read.defaults.waste_tile).toBe(10);
     expect(read.company).toEqual({
       waste_tile: 12,
-      waste_lvp: null,
-      waste_drywall: null,
+      // EZD-3106: the drywall and plank waste defaults (12%, 10%).
+      waste_lvp: 10,
+      waste_drywall: 12,
       waste_paint: null,
       waste_trim: null,
       waste_countertop: null,
@@ -292,11 +294,12 @@ describe('EZD-130 project settings route', () => {
     expect(r.res.status).toBe(200);
     expect((r.json as ProjectSettings).defaults.waste_tile).toBe(15);
     // the keys changed: tile waste, and the copies the save stored for keys the project lacked (09o row 3);
-    // never the unchanged standard overhang or a key Not set at the company (vinyl plank waste)
+    // never the unchanged standard overhang or a key Not set at the company (EZD-3106: trim waste; plank waste now
+    // has a 10% default)
     const keys = (emitMock.mock.calls[0][1] as { keys: string[] }).keys;
     expect(keys).toContain('waste_tile');
     expect(keys).not.toContain('overhang_standard');
-    expect(keys).not.toContain('waste_lvp');
+    expect(keys).not.toContain('waste_trim');
     expect(await settings(bare)).toEqual({});
     const company = (await harnessSql()`select defaults from public.tenant where id = ${tenant}::uuid`)[0];
     expect(company.defaults).toEqual({ waste_tile: 12, seating_support_limit: 12 });
@@ -313,7 +316,9 @@ describe('EZD-130 project settings route', () => {
     const copy = ((await settings(bare)) as { defaults: Record<string, number> }).defaults;
     expect(copy.waste_tile).toBe(12);
     expect(copy.overhang_standard).toBe(1.5);
-    expect(copy).not.toHaveProperty('waste_lvp');
+    // EZD-3106: plank waste's 10% default is copied; trim waste, Not set, is not.
+    expect(copy.waste_lvp).toBe(10);
+    expect(copy).not.toHaveProperty('waste_trim');
     expect(copy).not.toHaveProperty('pattern_straight');
     expect(holderId).not.toBe('');
   });

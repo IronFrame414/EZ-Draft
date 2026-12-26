@@ -8,6 +8,7 @@
 // takeoff_snapshot job reads its settings through takeoffSettingsFrom too, so a sent version's takeoff uses the same
 // numbers the panel shows.
 // EZD-3102: and the backsplash height.
+// EZD-3106: and the plank (LVP) waste, the diagonal floor tile waste and the stud spacing.
 // EZD-3097: the input may name a scope, `all` (every object that is not Demo, the default) or `new` (New objects
 // only); anything else reads as all.
 import { parseStoredObject, type ModelObject, type StoredObject } from '@ezdraft/geometry';
@@ -18,7 +19,12 @@ import {
   type TakeoffAnyLine,
   type TakeoffScope,
 } from '@ezdraft/geometry/takeoff';
-import { DRYWALL_SHEET_SQ_FT } from '../lib/defaults/registry';
+import {
+  DRYWALL_SHEET_SQ_FT,
+  STUD_SPACING_DEFAULT_IN,
+  STUD_SPACING_KEY,
+  WASTE_TILE_DIAGONAL_KEY,
+} from '../lib/defaults/registry';
 
 export const TAKEOFF_JOB = 'takeoff';
 
@@ -58,6 +64,9 @@ export function takeoffSettingsFrom(read: (key: string) => unknown): TakeoffAllS
     })(),
     paintCoats: positive('paint_coats', 2),
     paintSqFtPerGallon: positive('paint_coverage', 350),
+    plankWaste: num(read('waste_lvp')),
+    tileDiagonalWaste: num(read(WASTE_TILE_DIAGONAL_KEY)),
+    studSpacingIn: positive(STUD_SPACING_KEY, STUD_SPACING_DEFAULT_IN),
     countertopWaste: num(read('waste_countertop')),
     // 09i Wire "Slack 15%"; 0 is a usable slack.
     wireSlack: (() => {
@@ -92,7 +101,8 @@ export function tileBoxSqFtByItemOf(v: unknown): Record<string, number> {
   return out;
 }
 
-function readSettings(v: unknown): TakeoffAllSettings {
+// EZD-3106: exported so a test can check that every setting sent with a job reaches the takeoff.
+export function readSettings(v: unknown): TakeoffAllSettings {
   if (!isRecord(v) || !isRecord(v.waste) || !isRecord(v.pattern)) throw new Error('takeoff_input');
   const waste = v.waste;
   const pattern = v.pattern;
@@ -115,6 +125,9 @@ function readDefaults(
     if (key === 'act_main_spacing') return v.actMainSpacingIn;
     if (key === 'hanger_wire_spacing') return v.hangerSpacingIn;
     if (key === 'act_min_border') return v.actMinBorder;
+    if (key === 'waste_lvp') return v.plankWaste;
+    if (key === WASTE_TILE_DIAGONAL_KEY) return v.tileDiagonalWaste;
+    if (key === STUD_SPACING_KEY) return v.studSpacingIn;
     if (key.startsWith('waste_')) return waste[key.slice('waste_'.length)];
     if (key.startsWith('pattern_')) return pattern[key.slice('pattern_'.length)];
     if (key === 'drywall_sheet') {

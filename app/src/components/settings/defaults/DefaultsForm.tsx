@@ -13,6 +13,8 @@ import {
   DEFAULT_COLUMNS,
   GROUP_LABEL,
   RENDER_WORKER_TIMEOUT_KEY,
+  STUD_SPACING_KEY,
+  TAKEOFF_DEFAULT_KEYS,
   type DefaultGroup,
   type DefaultRow,
 } from '../../../lib/defaults/registry';
@@ -84,11 +86,17 @@ const workerWords = (r: DefaultRow, part: 'row' | 'hint' | 'error'): MessageKey 
   r.key === RENDER_WORKER_TIMEOUT_KEY
     ? (`office.render_models.defaults.timeout_${part}` as MessageKey)
     : null;
-const labelKey = (r: DefaultRow): MessageKey =>
-  companyWords(r, 'row') ?? dxfWords(r, 'row') ?? workerWords(r, 'row') ?? r.label;
+// EZD-3106: the Diagonal tile waste and Stud spacing rows' own words (office.takeoff_defaults.row.<key>; the stud
+// spacing's refusal office.takeoff_defaults.error.stud_spacing, which names its three choices), sent by Settings only.
+const takeoffWords = (r: DefaultRow, part: 'row' | 'error'): MessageKey | null =>
+  TAKEOFF_DEFAULT_KEYS.includes(r.key) && (part === 'row' || r.key === STUD_SPACING_KEY)
+    ? (`office.takeoff_defaults.${part}.${r.key}` as MessageKey)
+    : null;
+export const labelKey = (r: DefaultRow): MessageKey =>
+  companyWords(r, 'row') ?? dxfWords(r, 'row') ?? workerWords(r, 'row') ?? takeoffWords(r, 'row') ?? r.label;
 // A refusal on a DXF limits row reads its own bounds; any other row shows the refusal as sent.
-const errorKey = (r: DefaultRow, sent: MessageKey): MessageKey =>
-  dxfWords(r, 'error') ?? workerWords(r, 'error') ?? sent;
+export const errorKey = (r: DefaultRow, sent: MessageKey): MessageKey =>
+  dxfWords(r, 'error') ?? workerWords(r, 'error') ?? takeoffWords(r, 'error') ?? sent;
 const hintKey = (r: DefaultRow): MessageKey | undefined =>
   companyWords(r, 'hint') ?? workerWords(r, 'hint') ?? r.hint;
 const groupLabelKey = (g: DefaultGroup): MessageKey =>

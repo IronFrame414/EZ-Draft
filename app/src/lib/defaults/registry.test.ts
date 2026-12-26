@@ -293,6 +293,9 @@ describe('EZD-116 copy at creation (AC-EZD-116-7; 09o Copy at creation)', () => 
   it('copies the per-project keys with a value; pattern adjustment and unset keys are left out', () => {
     expect(projectDefaultsCopy({ waste_tile: 10, pattern_straight: 5 })).toEqual({
       waste_tile: 10,
+      // EZD-3106 (2.5D build spec "Takeoff > Building materials": drywall 12%, plank 10%).
+      waste_drywall: 12,
+      waste_lvp: 10,
       overhang_standard: 1.5,
       overhang_seating_counter: 12,
       overhang_seating_bar: 10,
@@ -447,8 +450,9 @@ describe('EZD-1611a takeoff Defaults rows', () => {
       expect(STORABLE_KEYS, k).toContain(k);
       expect(PER_PROJECT_KEYS, k).not.toContain(k);
     }
-    // The waste factors stay owner-entered (S15d Decision 6).
-    expect(effectiveValue('waste_drywall', {})).toBeNull();
+    // The waste factors stay owner-entered (S15d Decision 6), except drywall and plank, which EZD-3106 sets (2.5D
+    // build spec "Takeoff > Building materials").
+    expect(effectiveValue('waste_drywall', {})).toBe(12);
     expect(effectiveValue('waste_trim', {})).toBeNull();
   });
 

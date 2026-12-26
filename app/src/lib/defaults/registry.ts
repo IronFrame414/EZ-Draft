@@ -130,6 +130,17 @@ export const COMPANY_SPARE_SPACES_DEFAULT = 2;
 // EZD-2034: a company rule's switch key, company_rule_c01 for C-01.
 export const companyRuleKey = (id: string): string => `company_rule_${id.toLowerCase().replace(/-/g, '')}`;
 
+// EZD-3106 (2.5D build spec "Takeoff > Building materials"): the waste defaults the spec gives (drywall 12%, plank
+// 10%, diagonal floor tile 15%) and the stud spacing (16", one of 12", 16" and 24" on center).
+const WASTE_DEFAULTS: Partial<Record<string, number>> = { drywall: 12, lvp: 10 };
+export const WASTE_TILE_DIAGONAL_KEY = 'waste_tile_diagonal';
+export const WASTE_TILE_DIAGONAL_DEFAULT = 15;
+export const STUD_SPACING_KEY = 'stud_spacing';
+export const STUD_SPACING_DEFAULT_IN = 16;
+export const STUD_SPACING_CHOICES_IN = [12, 16, 24] as const;
+// EZD-3106: the rows whose words are office.takeoff_defaults.row.<key>, sent by Settings only (DefaultsForm.tsx).
+export const TAKEOFF_DEFAULT_KEYS: readonly string[] = [WASTE_TILE_DIAGONAL_KEY, STUD_SPACING_KEY];
+
 // EZD-1104a: the local render worker's timeout (minutes).
 export const RENDER_WORKER_TIMEOUT_KEY = 'render_worker_timeout';
 export const RENDER_WORKER_TIMEOUT_DEFAULT_MIN = 2;
@@ -225,6 +236,19 @@ export const DEFAULTS_REGISTRY: readonly DefaultRow[] = [
     type: 'choice',
     choices: ['2x4', '2x6'],
     default: '2x4',
+  }),
+  // EZD-3106 (2.5D build spec "Takeoff > Building materials": "Studs: new walls: length ÷ 16" + 1"; "Waste factors
+  // and spacings are editable defaults in settings"; vault/build/assumptions/EZD-3106.md): the stud spacing on center,
+  // one of 12", 16" and 24", default 16"; company only. Its words are office.takeoff_defaults.* (see
+  // waste_tile_diagonal); the label is a stand-in.
+  row({
+    key: STUD_SPACING_KEY,
+    group: 'walls',
+    label: L('wall_stud'),
+    type: 'length_choice',
+    unit: 'in',
+    lengths: STUD_SPACING_CHOICES_IN,
+    default: STUD_SPACING_DEFAULT_IN,
   }),
   row({
     key: 'wall_drywall_each_side',
@@ -564,7 +588,9 @@ export const DEFAULTS_REGISTRY: readonly DefaultRow[] = [
     choices: DETAIL_SCALES,
     default: DETAIL_SCALES,
   }),
-  // Waste factors (copied per project; pattern adjustment is not, Q-0697 03)
+  // Waste factors (copied per project; pattern adjustment is not, Q-0697 03). EZD-3106 (2.5D build spec "Takeoff >
+  // Building materials": "Waste factors and spacings are editable defaults in settings"; drywall "plus waste (default
+  // 12%)", flooring "default 10% plank"): drywall starts at 12 and plank (LVP) at 10; the others stay not entered.
   ...(['tile', 'lvp', 'drywall', 'paint', 'trim', 'countertop'] as const).map((m) =>
     row({
       key: `waste_${m}`,
@@ -572,10 +598,22 @@ export const DEFAULTS_REGISTRY: readonly DefaultRow[] = [
       label: L(`waste_${m}`),
       type: 'percent',
       unit: '%',
-      default: null,
+      default: WASTE_DEFAULTS[m] ?? null,
       perProject: true,
     }),
   ),
+  // EZD-3106 (flooring "default ... 15% tile on a diagonal"; vault/build/assumptions/EZD-3106.md): the waste of floor
+  // tile laid on a diagonal, company only like the pattern adjustments. Its words are office.takeoff_defaults.*, shown
+  // by Settings > Defaults only (DefaultsForm.tsx labelKey), so office.defaults.*, which the project pages also send,
+  // gains nothing (CLAUDE.md rule 11; perf row inline-messages:projects-settings). The label is a stand-in.
+  row({
+    key: WASTE_TILE_DIAGONAL_KEY,
+    group: 'waste',
+    label: L('pattern_diagonal'),
+    type: 'percent',
+    unit: '%',
+    default: WASTE_TILE_DIAGONAL_DEFAULT,
+  }),
   ...(['straight', 'diagonal', 'herringbone'] as const).map((p) =>
     row({
       key: `pattern_${p}`,

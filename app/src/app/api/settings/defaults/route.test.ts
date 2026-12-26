@@ -244,6 +244,9 @@ describe('EZD-116 /api/settings/defaults', () => {
     )[0].settings as { defaults: Record<string, number> };
     expect(s1.defaults).toEqual({
       waste_tile: 10,
+      // EZD-3106: the drywall and plank waste defaults (12%, 10%) are copied too.
+      waste_drywall: 12,
+      waste_lvp: 10,
       overhang_standard: 1.5,
       overhang_seating_counter: 12,
       overhang_seating_bar: 10,
@@ -285,11 +288,12 @@ describe('EZD-116 /api/settings/defaults', () => {
     const model = (await m.json()) as { defaults: Record<string, unknown> };
     expect(model.defaults).toEqual(d1.json.defaults);
 
-    // a key unset at creation reads the company value live (Q-0697 03)
+    // a key unset at creation reads the company value live (Q-0697 03); EZD-3106: waste_paint, as plank waste now has
+    // a default and is copied
     state.store = new Map(ownerCookies);
-    expect((await patch({ changes: { waste_lvp: 8 } })).res.status).toBe(200);
+    expect((await patch({ changes: { waste_paint: 8 } })).res.status).toBe(200);
     state.store = new Map(ownerCookies);
-    expect((await projectDefaults(p1)).json.defaults.waste_lvp).toBe(8);
+    expect((await projectDefaults(p1)).json.defaults.waste_paint).toBe(8);
 
     // a project out of reach is not found
     state.store = new Map(ownerCookies);
@@ -341,5 +345,62 @@ describe('EZD-116 /api/settings/defaults', () => {
     expect([eff.seating_support_limit, eff.countertop_bracket_spacing, eff.countertop_seat_width]).toEqual([
       10, 24, 24,
     ]);
+  });
+  // EZD-3106 (AC-EZD-3106-1, AC-EZD-3106-2, AC-EZD-3106-3; 2.5D build spec "Takeoff > Building materials"): the six takeoff defaults read their
+  // spec values when nothing is entered; each saves through the database's key list and reads back; a value outside
+  // its range is refused with its message; tile, paint, trim and countertop waste stay not entered.
+  it('EZD-3106: the waste factors and spacings read their defaults, save, refuse out of range and read back', async () => {
+    const six = ['waste_drywall', 'waste_lvp', 'waste_tile_diagonal', 'stud_spacing', 'paint_coats', 'paint_coverage'];
+    const tenant2 = await createTenant();
+    const owner2 = await createMember({ tenantId: tenant2, scope: 'all' });
+    await setPermissions(tenant2, owner2.membershipId, ['settings_defaults', 'view_projects']);
+    const owner2Cookies = await cookiesFor(owner2.email);
+    state.store = new Map(owner2Cookies);
+    const fresh = ((await get()).json as { effective: Record<string, unknown> }).effective;
+    expect(six.map((k) => fresh[k])).toEqual([12, 10, 15, 16, 2, 350]);
+    expect(['waste_tile', 'waste_paint', 'waste_trim', 'waste_countertop'].map((k) => fresh[k])).toEqual([
+      null,
+      null,
+      null,
+      null,
+    ]);
+
+    const refused: [Record<string, unknown>, string, string][] = [
+      [{ waste_drywall: 101 }, 'waste_drywall', 'office.defaults.error.percent'],
+      [{ waste_lvp: -1 }, 'waste_lvp', 'office.defaults.error.percent'],
+      [{ waste_tile_diagonal: 100.5 }, 'waste_tile_diagonal', 'office.defaults.error.percent'],
+      [{ stud_spacing: 15 }, 'stud_spacing', 'office.defaults.error.choice'],
+      [{ paint_coats: 6 }, 'paint_coats', 'office.defaults.error.paint_coats'],
+      [{ paint_coverage: 99 }, 'paint_coverage', 'office.defaults.error.paint_coverage'],
+    ];
+    for (const [changes, key, messageKey] of refused) {
+      state.store = new Map(owner2Cookies);
+      const r = await patch({ changes });
+      expect(r.res.status, key).toBe(400);
+      expect((r.json as { error: { fields: Record<string, string> } }).error.fields).toEqual({
+        [key]: messageKey,
+      });
+    }
+    expect(
+      (await harnessSql()`select defaults from public.tenant where id = ${tenant2}::uuid`)[0].defaults,
+    ).toEqual({});
+
+    state.store = new Map(owner2Cookies);
+    const saved = {
+      waste_drywall: 0,
+      waste_lvp: 8,
+      waste_tile_diagonal: 20,
+      stud_spacing: 24,
+      paint_coats: 3,
+      paint_coverage: 400,
+    };
+    expect((await patch({ changes: saved })).res.status).toBe(200);
+    expect(
+      (await harnessSql()`select defaults from public.tenant where id = ${tenant2}::uuid`)[0].defaults,
+    ).toEqual(saved);
+    state.store = new Map(owner2Cookies);
+    const eff = ((await get()).json as { effective: Record<string, unknown> }).effective;
+    expect(six.map((k) => eff[k])).toEqual([0, 8, 20, 24, 3, 400]);
+    expect(eff.waste_tile).toBeNull();
   });
 });

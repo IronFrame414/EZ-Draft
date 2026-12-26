@@ -43,6 +43,13 @@ export type TakeoffSettings = {
   // Defaults "Paint coats" and "Paint coverage" (2 coats; 350 SF per gallon).
   paintCoats: number;
   paintSqFtPerGallon: number;
+  // EZD-3106 (2.5D build spec "Takeoff > Building materials": "Waste factors and spacings are editable defaults in
+  // settings"): Defaults "LVP" waste (plank flooring, default 10%) and "Tile on a diagonal" (floor tile laid on a
+  // diagonal, default 15%), null when not entered, and the stud spacing on center in inches (default 16). Read by the
+  // building material lines (EZD-3108 studs, EZD-3110 flooring material); left out, they read as not entered and 16".
+  plankWaste?: number | null;
+  tileDiagonalWaste?: number | null;
+  studSpacingIn?: number;
 };
 
 export const TAKEOFF_ITEMS = [

@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { serveJobs, type JobReply, type JobScope } from './serve-jobs';
-import { TAKEOFF_JOB, runTakeoff, takeoffSettingsFrom } from './takeoff-job';
+import { TAKEOFF_JOB, readSettings, runTakeoff, takeoffSettingsFrom } from './takeoff-job';
 import { effectiveValue } from '../lib/defaults/values';
 
 const fixtures = path.join(
@@ -106,12 +106,17 @@ describe('EZD-1611a takeoff job', () => {
     // A company that has entered only tile waste, the straight pattern and a 4 x 12 sheet.
     const stored = { waste_tile: 10, pattern_straight: 0, drywall_sheet: '4x12' };
     expect(takeoffSettingsFrom((k) => effectiveValue(k, stored))).toEqual({
-      waste: { tile: 10, drywall: null, paint: null, trim: null },
+      // EZD-3106: drywall waste defaults to 12% (2.5D build spec "Takeoff > Building materials").
+      waste: { tile: 10, drywall: 12, paint: null, trim: null },
       pattern: { straight: 0, diagonal: null, herringbone: null },
       tileBoxSqFt: 10,
       drywallSheetSqFt: 48,
       paintCoats: 2,
       paintSqFtPerGallon: 350,
+      // EZD-3106: plank 10%, tile on a diagonal 15%, studs at 16".
+      plankWaste: 10,
+      tileDiagonalWaste: 15,
+      studSpacingIn: 16,
       countertopWaste: null,
       wireSlack: 15,
       // EZD-3102: the backsplash set height, 18" (84" wall cabinet top - 30" box - 36" counter top).
@@ -213,5 +218,68 @@ describe('EZD-2179 takeoff job coverage per box', () => {
     const zero = { ...expected.settings, tileBoxSqFtByItem: { [TILE]: 0 } };
     expect(kitchenFloor(runTakeoff({ objects: withFloorFinish, settings: zero }))).toBe(12);
     expect(kitchenFloor(runTakeoff({ objects: withFloorFinish, settings: expected.settings }))).toBe(12);
+  });
+});
+
+// EZD-3106 (AC-EZD-3106-1, AC-EZD-3106-2; 2.5D build spec "Takeoff > Building materials": drywall waste 12%, plank 10%, tile on a
+// diagonal 15%, studs at 16", 2 coats, 350 SF per gallon): the six Defaults reach the takeoff, changed or not.
+describe('EZD-3106 waste factors and spacings reach the takeoff', () => {
+  const changed = {
+    waste_drywall: 0,
+    waste_lvp: 8,
+    waste_tile_diagonal: 20,
+    stud_spacing: 24,
+    paint_coats: 3,
+    paint_coverage: 400,
+    waste_paint: 0,
+  };
+
+  it('a company that entered nothing reads the spec values', () => {
+    expect(takeoffSettingsFrom((k) => effectiveValue(k, {}))).toMatchObject({
+      waste: { drywall: 12 },
+      plankWaste: 10,
+      tileDiagonalWaste: 15,
+      studSpacingIn: 16,
+      paintCoats: 2,
+      paintSqFtPerGallon: 350,
+    });
+  });
+
+  it('a changed value is read as entered and survives the trip to the worker', () => {
+    const settings = takeoffSettingsFrom((k) => effectiveValue(k, changed));
+    expect(settings).toMatchObject({
+      waste: { drywall: 0, paint: 0 },
+      plankWaste: 8,
+      tileDiagonalWaste: 20,
+      studSpacingIn: 24,
+      paintCoats: 3,
+      paintSqFtPerGallon: 400,
+    });
+    expect(readSettings(JSON.parse(JSON.stringify(settings)))).toEqual({ ...settings, tileBoxSqFtByItem: {} });
+  });
+
+  it('the drywall and paint lines use the changed waste, coats and coverage', () => {
+    type L = { item: string; qty: number; waste: { pct: number | null } | null; total: number | null };
+    type C = { count: { unit: string; value: number | null } | null };
+    const run = (stored: Record<string, unknown>) =>
+      runTakeoff({
+        objects: model.objects,
+        settings: takeoffSettingsFrom((k) => effectiveValue(k, stored)),
+        scope: 'new',
+      }) as (L & C)[];
+    const byDefault = run({}).filter((l) => l.item === 'drywall');
+    expect(byDefault.length).toBeGreaterThan(0);
+    for (const l of byDefault) expect(l.waste?.pct).toBe(12);
+    const lines = run(changed);
+    const drywall = lines.filter((l) => l.item === 'drywall');
+    expect(drywall.length).toBe(byDefault.length);
+    for (const l of drywall) {
+      expect(l.waste?.pct).toBe(0);
+      expect(l.total).toBe(l.qty);
+    }
+    // Paint gallons = SF x coats / coverage (paint waste 0), rounded up to whole gallons.
+    const paint = lines.filter((l) => l.item === 'paint_walls');
+    expect(paint.length).toBeGreaterThan(0);
+    for (const l of paint) expect(l.count?.value).toBe(Math.ceil((l.qty * 3) / 400));
   });
 });
