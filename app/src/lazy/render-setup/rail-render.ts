@@ -16,8 +16,8 @@ import {
 } from '../../editor/tools/tool-defs';
 
 // 04 Tool rail "Shown on": the 3D tab's list (lazy/scene-3d/rail-3d.ts RAIL_3D_TOOLS; a test holds them equal): Text
-// and Revision cloud are Plan and Sheets, Sketch is Plan; Detail and Reference are left out by the rail on a screen.
-const NOT_ON_SCREEN = new Set(['text', 'sketch', 'revision-cloud']);
+// and Revision cloud are Plan and Sheets, Sketch is Plan, EZD-3057's Cabinet is Plan (2.5D build spec "Tools by view"); Detail and Reference are left out by the rail on a screen.
+const NOT_ON_SCREEN = new Set(['text', 'sketch', 'revision-cloud', 'cabinet']);
 
 export const RAIL_RENDER_TOOLS: readonly string[] = [
   SELECT_RAIL_TOOL,

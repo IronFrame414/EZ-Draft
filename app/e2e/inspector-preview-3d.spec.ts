@@ -180,7 +180,7 @@ test.describe('EZD-1017 Inspector 3D preview', () => {
     const run = await seedRun(page);
     await expect(id(page, 'save-state')).toHaveText('Saved just now', { timeout: 15_000 });
 
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await box(page, run.SB36).click();
     await expect(id(page, 'box-inspector-title')).toHaveText('SB36 · Sink base');
     const preview = id(page, 'inspector-preview-3d');

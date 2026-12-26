@@ -28,6 +28,7 @@ const FLOOR_RAIL = [
   'ceiling',
   'detail-callout', // EZD-801
   'catalog', // EZD-1616
+  'cabinet', // EZD-3057: the Plan's Cabinet tool, first of the end group
   'cased-opening', // EZD-3062: before Garage door
   'garage-door', // EZD-650: the last tool
   'reference', // EZD-922a: on every plan (S11 States "Empty")
@@ -69,8 +70,9 @@ test.describe('EZD-1901 editor feature contract', () => {
       .locator('[data-rail-more] [data-rail-tool]')
       .evaluateAll((els) => els.map((e) => e.getAttribute('data-rail-tool') ?? ''));
     await page.keyboard.press('Escape');
-    // EZD-650: and the Garage door tool, the last tool; EZD-922a: and Reference; EZD-3062: and the Cased opening tool.
-    expect(more).toHaveLength(5);
+    // EZD-650: and the Garage door tool, the last tool; EZD-922a: and Reference; EZD-3062: and the Cased opening tool;
+    // EZD-3057: and the Cabinet tool.
+    expect(more).toHaveLength(6);
     const top = [...shownTop.filter((t) => t !== 'more-tools'), ...more];
     expect([...top].sort()).toEqual([...FLOOR_RAIL].sort());
     await expect(rail(page, 'bottom')).toHaveCount(2);

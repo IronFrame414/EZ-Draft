@@ -266,7 +266,7 @@ test.describe('EZD-2004 keyboard and screen-reader fixes', () => {
     await signInAs(user.email);
     await openReady(page, project.P1);
     const ids = await seedRun(page);
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await expect(tid(page, 'cabinet-run-name')).toHaveText('Back wall run');
 
     // A20: Enter on a library row adds its box at the end of the base row.
@@ -326,7 +326,7 @@ test.describe('EZD-2004 keyboard and screen-reader fixes', () => {
     await signInAs(user.email);
     await openReady(page, project.P1);
     const ids = await seedRun(page);
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await expect(tid(page, 'cabinet-run-name')).toHaveText('Back wall run');
 
     const target = elevationBox(page, ids.SB36);

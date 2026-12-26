@@ -94,6 +94,7 @@ const ORDER = [
   'revision-cloud',
   'measure',
   'ceiling',
+  'cabinet', // EZD-3057: the Plan's Cabinet tool, first of the end group
   'cased-opening', // EZD-3062: the Cased opening tool, just before Garage door
   'garage-door', // EZD-650: the Garage door tool is the last tool
 ];
@@ -125,7 +126,9 @@ describe('EZD-1918 AC-EZD-1918-1 the rail keeps its tool order and states', () =
     expect(ids.indexOf('wall')).toBeLessThan(ids.indexOf('move'));
     // EZD-650: Ceiling ends the editor's tools; the Garage door tool follows every tool.
     // EZD-3062: the Cased opening tool sits between them.
-    expect(ids.at(-3)).toBe('ceiling');
+    // EZD-3057: and the Cabinet tool first of the end group.
+    expect(ids.at(-4)).toBe('ceiling');
+    expect(ids.at(-3)).toBe('cabinet');
     expect(ids.at(-2)).toBe('cased-opening');
     expect(ids.at(-1)).toBe('garage-door');
   });
@@ -259,6 +262,7 @@ describe('EZD-1918 AC-EZD-1918-2 the layer draws the parts where the pieces were
       'text',
       'revision-cloud',
       'electrical',
+      'cabinet', // EZD-3057: no typed bar of its own, as Fixtures
     ] as const) {
       expect(typed({ ...IDLE, tool }), tool).toBe(false);
       expect(typed({ ...IDLE, tool, entry }), tool).toBe(true);

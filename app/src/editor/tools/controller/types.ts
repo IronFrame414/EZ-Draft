@@ -30,6 +30,7 @@ import type {
   SelectionFrame,
   SnapMarker,
 } from '../index';
+import type { CabinetChoice } from '../../cabinets/cabinet-tool';
 import type { DimensionMode } from '../dimension-tool';
 import type { SketchSave } from '../sketch-save';
 
@@ -85,6 +86,8 @@ export type DrawingUi = {
   // EZD-216: the Dimension tool's Linear / Angular switch while it is on, and the in-place text box when open.
   readonly dimensionMode?: DimensionMode | null;
   readonly textBox?: TextBoxUi | null;
+  // EZD-3057: the catalog item id the Cabinet tool's picker chose while it is on; null or absent with none.
+  readonly cabinetChoice?: string | null;
 };
 
 // EZD-216 (Q-0683 (a); Q-0687 (b)): the in-place box, at a model point. A note's box takes several lines; a
@@ -172,6 +175,8 @@ export type DrawingController = {
   startChipEntry(side: ChipSide): void;
   cancelEntry(): void;
   setFixtureChoice(choice: FixtureChoice): void;
+  // EZD-3057: the Cabinet tool's picked standard configuration (null: none).
+  setCabinetChoice(choice: CabinetChoice | null): void;
   dismissUtilities(): void;
   // EZD-216: the Linear / Angular switch; the box on a dimension or note (false when there is none to edit); the
   // box's commit (false when the text is refused and the box stays open) and cancel.

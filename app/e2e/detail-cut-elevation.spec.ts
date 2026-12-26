@@ -186,7 +186,7 @@ test.describe('EZD-2035 Cut a section detail from an elevation', () => {
 
     // C opens the cabinet run screen; X arms the section line on its elevation (the Detail button shows pressed and
     // the cabinet screen stays).
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await expect(id(page, 'cabinet-run-name')).toHaveText('Sink wall run');
     await page.keyboard.press('x');
     await expect(id(page, 'cabinet-section-hint')).toBeVisible();
@@ -243,7 +243,7 @@ test.describe('EZD-2035 Cut a section detail from an elevation', () => {
 
     // Back on the elevation the callout reads its detail's number; a click on its bubble opens the detail.
     await openReady(page, ids.P1);
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await expect(id(page, 'cabinet-section-callout')).toHaveAttribute('data-label', '1');
     await id(page, 'cabinet-section-bubble').click();
     await expect(page).toHaveURL(new RegExp(`/projects/${ids.P1}/details/${detail!.object_id}$`));
@@ -254,7 +254,7 @@ test.describe('EZD-2035 Cut a section detail from an elevation', () => {
     await setPermissions(tenant, viewer.membershipId, ['view_projects'] as never);
     await signInAs(viewer.email);
     await openReady(page, ids.P1);
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await expect(id(page, 'cabinet-section-callout')).toHaveAttribute('data-label', '1');
     await page.keyboard.press('x');
     await expect(id(page, 'cabinet-section-catch')).toBeVisible();

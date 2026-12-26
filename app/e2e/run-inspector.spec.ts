@@ -133,7 +133,7 @@ test.describe('EZD-419 Plan inspector: run selection', () => {
     const ids = await seedIsland(page);
     await saved(page);
 
-    await page.keyboard.press('c');
+    await page.keyboard.press('y'); // EZD-3057: Cabinets screen (C is Cabinet)
     await expect(id(page, 'cabinet-run-name')).toHaveText('Island run');
     await id(page, 'cabinet-run-name').click();
     await expect(id(page, 'cabinet-run-name')).toHaveAttribute('aria-pressed', 'true');

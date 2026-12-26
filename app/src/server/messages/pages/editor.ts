@@ -27,6 +27,9 @@ export const EDITOR = [
   'field.device.',
   'office.assistant.title',
   'office.catalog.category.',
+  // EZD-3057: the Plan's Cabinet tool, its picker and EZD-3020's placement refusals, which it shows as toasts.
+  'office.cabinet_tool.',
+  'office.cabinets.placement.',
   'office.ceiling.act.',
   'office.ceiling.auto.',
   'office.ceiling.change',

@@ -42,13 +42,14 @@ function setup(canEdit: boolean) {
 }
 
 describe('EZD-404 Cabinets tool', () => {
-  it('is the C tool with the kitchen icon, labelled Cabinets', () => {
+  // EZD-3057: C is the Plan's Cabinet tool now; the Cabinets screen's key is Y.
+  it('is the Y tool with the kitchen icon, labelled Cabinets', () => {
     expect(CABINETS_RAIL_TOOL).toEqual({
       kind: 'tool',
       id: 'cabinets',
       icon: 'kitchen',
       label: 'office.tool.cabinets',
-      shortcut: 'C',
+      shortcut: 'Y',
     });
     expect((catalogFor('office', 'en') as Record<string, unknown>)['office.tool.cabinets']).toBe('Cabinets');
   });
@@ -73,9 +74,9 @@ describe('EZD-404 Cabinets tool', () => {
   });
 
   for (const canEdit of [true, false]) {
-    it(`C turns it on and Esc turns it off (${canEdit ? 'Edit model' : 'View projects only'})`, () => {
+    it(`Y turns it on and Esc turns it off (${canEdit ? 'Edit model' : 'View projects only'})`, () => {
       const c = setup(canEdit);
-      expect(c.keyDown(key('c'))).toBe(true);
+      expect(c.keyDown(key('y'))).toBe(true);
       expect(c.getUi().tool).toBe('cabinets');
       expect(c.keyDown(key('Escape'))).toBe(true);
       expect(c.getUi().tool).toBeNull();

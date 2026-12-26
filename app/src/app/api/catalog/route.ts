@@ -9,6 +9,9 @@
 // EZD-1602 (vault/build/assumptions/EZD-1602.md Settled "Pointers owed to EZD-1602"): `?view=specs` is the plan's read
 // of the items' install specs, 200 `{ specs: { [itemId]: { cutout?, volts?, amps?, boxCoverage? } } }`; no money
 // (EZD-2179: boxCoverage, a tile item's SF per box, read by the takeoff).
+// EZD-3057: `?view=cabinets` is the Plan Cabinet tool's picker read, 200 `{ cabinets: [{ id, name, subcategory, model, width,
+// depth, height, installSpecs: { group, counter } }] }`: the company library's live standard cabinet configurations; no
+// money.
 // EZD-1606 (S09 Decision 5; AC-EZD-1606-1 "An item saved with the box off appears only in this project"): the plain
 // list holds the company library and, with `?project=<id>`, that project's own items; never another project's.
 // (EZD-1607: an item deleted from the catalog stays in the plain list as `deleted: true`, so objects already using it
@@ -30,6 +33,7 @@ import {
   loadCatalogSpecs,
   loadDrawerCatalog,
 } from '../../../server/catalog/catalog';
+import { listStandardCabinets } from '../../../server/catalog/standard-cabinet-list';
 import { viewDataFields } from '../../../server/catalog/view-data';
 import { utilityDataFields } from '../../../server/catalog/utility-data';
 import { createsDataFields } from '../../../server/catalog/creates-takeoff';
@@ -51,6 +55,11 @@ export async function GET(request?: Request): Promise<Response> {
     if (view === 'specs') {
       const specs = await loadCatalogSpecs(createSessionClient());
       return Response.json({ specs }, { status: 200, headers });
+    }
+    // EZD-3057: the Plan Cabinet tool's picker, the standard cabinet configurations with the box each places.
+    if (view === 'cabinets') {
+      const cabinets = await listStandardCabinets(createSessionClient());
+      return Response.json({ cabinets }, { status: 200, headers });
     }
     if (view === 'drawer') {
       const drawer = await loadDrawerCatalog(createSessionClient(), {
