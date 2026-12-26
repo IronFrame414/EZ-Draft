@@ -266,7 +266,8 @@ function onMovePointer(c: DrawingCore, event: PlanPointerEvent, state: MoveToolS
 export function startDrag(c: DrawingCore, ids: readonly string[], press: Point): void {
   // EZD-602: electrical mode leaves the plan's presses to selection, so its drags move as under Select.
   if (c.disposed || !c.enabled || c.level === null || ids.length === 0) return;
-  if (c.tool !== null && c.tool.id !== 'electrical') return;
+  // EZD-3040b: and so does the Plan's Devices tool.
+  if (c.tool !== null && c.tool.id !== 'electrical' && c.tool.id !== 'devices') return;
   const base = moveSnap(c, press, null, []);
   c.drag = startMoveDrag(moveModels(c), ids, base);
   c.emitFrame();

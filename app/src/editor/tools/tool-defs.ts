@@ -43,7 +43,9 @@ export type DrawingToolId =
   // EZD-811: the Detail callout tool (X), armed from the rail's Detail button on the Plan tab.
   | 'detail-callout'
   // EZD-3057: the Plan's Cabinet tool (C): pick a standard configuration, click near a wall.
-  | 'cabinet';
+  | 'cabinet'
+  // EZD-3040b: the Plan's Devices tool (E): the device toolbar's placing items, without Electrical mode.
+  | 'devices';
 export type TypedDrawingToolId = Exclude<
   DrawingToolId,
   | 'fixtures'
@@ -57,6 +59,7 @@ export type TypedDrawingToolId = Exclude<
   | 'electrical'
   | 'detail-callout'
   | 'cabinet'
+  | 'devices'
 >;
 
 export const WIDTH_FIELD: TypedLengthField = {
@@ -169,6 +172,16 @@ export const CABINET_RAIL_TOOL: RailTool = {
   shortcut: 'C',
 };
 
+// EZD-3040b (ticket "E opens the electrical device tools on the Plan"; AC-EZD-3040b-1): the Plan's Devices tool. Its
+// key is E; Electrical mode (below) moved to Shift+J (vault/build/assumptions/EZD-3040b.md).
+export const DEVICES_RAIL_TOOL: RailTool = {
+  kind: 'tool',
+  id: 'devices',
+  icon: 'radio_button_checked',
+  label: 'office.tool.devices',
+  shortcut: 'E',
+};
+
 export const DRAWING_RAIL_TOOLS: readonly RailTool[] = [
   MOVE_RAIL_TOOL,
   { kind: 'tool', id: 'wall', icon: 'view_column_2', label: 'office.tool.wall', shortcut: 'W' },
@@ -215,6 +228,10 @@ export const DRAWING_RAIL_TOOLS: readonly RailTool[] = [
   // EZD-650 (vault/build/assumptions/EZD-650.md): last of the drawing tools, with no key, so the rail on board S03Plan
   // keeps its order; the door and window tool places it.
   { kind: 'tool', id: 'garage-door', icon: 'home_work', label: 'office.tool.garage_door' },
+  // EZD-3040b (2.5D build spec "Tools by view"; audit reversal 5 "modes become layers"; vault/build/assumptions/
+  // EZD-3040b.md): the device placing tools on the Plan, without Electrical mode. Last, after Garage door, so the rail
+  // on board S03Plan keeps its order; Plan only (the 3D and Render rails leave it out).
+  DEVICES_RAIL_TOOL,
 ];
 
 // EZD-231 (04 Tool rail Measure; S06 Measure "Allowed in view only"): on every viewer's rail, after the drawing tools.
@@ -258,7 +275,8 @@ export const ELECTRICAL_RAIL_TOOL: RailTool = {
   id: 'electrical',
   icon: 'bolt',
   label: 'office.tool.electrical',
-  shortcut: 'E',
+  // EZD-3040b: E is the Plan's Devices tool now; Electrical mode's key is Shift+J (assumptions/EZD-3040b.md).
+  shortcut: 'Shift+J',
 };
 
 /** The tools that need no Edit model and stay on in view only (S06 States "selecting, panning, zooming, measuring"). */

@@ -7,7 +7,9 @@ import type { ToolDriver } from './driver';
 export type ViewTool =
   | { id: 'cabinets'; state: null }
   | { id: 'countertops'; state: null }
-  | { id: 'electrical'; state: null };
+  | { id: 'electrical'; state: null }
+  // EZD-3040b: the Plan's Devices tool, an Edit model tool that, like Electrical, leaves the plan's presses to selection.
+  | { id: 'devices'; state: null };
 
 const off = (c: DrawingCore) => c.selectTool(null);
 
@@ -23,6 +25,16 @@ export const screenToolDriver = <T extends ViewTool>(): ToolDriver<T> => ({
 // EZD-601: electrical mode leaves the plan's presses to selection (S06 "Canvas click on device: Selects device").
 export const electricalDriver: ToolDriver<Extract<ViewTool, { id: 'electrical' }>> = {
   viewOnly: true,
+  leavesPresses: true,
+  hoverSelect: true,
+  init: () => null,
+  escape: off,
+};
+
+// EZD-3040b (ticket "Placing on the Plan uses the existing click behaviour"): the Plan's Devices tool. The device
+// toolbar's armed item takes the plan's clicks through the tool route (features/electrical.tsx); with none armed a
+// press selects, as in Electrical mode. Unlike Electrical it needs Edit model, so it is paused, not kept, in view only.
+export const devicesDriver: ToolDriver<Extract<ViewTool, { id: 'devices' }>> = {
   leavesPresses: true,
   hoverSelect: true,
   init: () => null,

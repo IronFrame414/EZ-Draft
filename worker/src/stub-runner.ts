@@ -1,5 +1,6 @@
 // EZD-1104b (Settled "Loop"): the stub runner returns the committed small PNG and reports runner `stub`, all three
-// tiers and no GPU. The server never routes production renders to a stub runner (EZD-1104a).
+// tiers and no GPU. The server never routes production renders to a stub runner (EZD-1104a). EZD-3139: it takes a
+// job folder and reads nothing from it.
 import { readFile } from 'node:fs/promises';
 import { RENDER_TIERS, type Runner } from './runner.ts';
 

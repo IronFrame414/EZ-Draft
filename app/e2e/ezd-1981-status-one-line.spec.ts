@@ -136,7 +136,7 @@ test.describe('EZD-1981 status bar cells stay on one line @desktop @ipad', () =>
     ).toBe(true);
 
     // Electrical: Layer "Power + lighting", Code "NEC 2023 · FBC 9th ed.".
-    await page.keyboard.press('e');
+    await page.keyboard.press('Shift+J'); // EZD-3040b: Electrical mode's key (E is the Plan's Devices tool)
     await expect(id(page, 'status-electrical-layer')).toHaveText('Power + lighting');
     await expect(id(page, 'status-electrical-code')).toHaveText('NEC 2023 · FBC 9th ed.');
     await expectOneLine(page, 'Electrical');

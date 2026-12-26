@@ -96,7 +96,8 @@ const ORDER = [
   'ceiling',
   'cabinet', // EZD-3057: the Plan's Cabinet tool, first of the end group
   'cased-opening', // EZD-3062: the Cased opening tool, just before Garage door
-  'garage-door', // EZD-650: the Garage door tool is the last tool
+  'garage-door', // EZD-650: the Garage door tool
+  'devices', // EZD-3040b: the Plan's Devices tool is the last tool
 ];
 const ready = { editor: 'ready', canvasFailed: false, controllerEnabled: true } as const;
 
@@ -127,10 +128,12 @@ describe('EZD-1918 AC-EZD-1918-1 the rail keeps its tool order and states', () =
     // EZD-650: Ceiling ends the editor's tools; the Garage door tool follows every tool.
     // EZD-3062: the Cased opening tool sits between them.
     // EZD-3057: and the Cabinet tool first of the end group.
-    expect(ids.at(-4)).toBe('ceiling');
-    expect(ids.at(-3)).toBe('cabinet');
-    expect(ids.at(-2)).toBe('cased-opening');
-    expect(ids.at(-1)).toBe('garage-door');
+    // EZD-3040b: and the Devices tool last of all.
+    expect(ids.at(-5)).toBe('ceiling');
+    expect(ids.at(-4)).toBe('cabinet');
+    expect(ids.at(-3)).toBe('cased-opening');
+    expect(ids.at(-2)).toBe('garage-door');
+    expect(ids.at(-1)).toBe('devices');
   });
 
   it('loading: every tool disabled', () => {

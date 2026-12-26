@@ -413,7 +413,8 @@ describe('EZD-208a selection controller', () => {
       'revision-cloud', // EZD-232
       'cabinet', // EZD-3057: the Plan's Cabinet tool, first of the end group
       'cased-opening', // EZD-3062: before Garage door
-      'garage-door', // EZD-650: last of the drawing tools
+      'garage-door', // EZD-650
+      'devices', // EZD-3040b: the Plan's Devices tool, last of the drawing tools
       'measure',
     ]);
     expect(edit?.disabled).toBe(false);

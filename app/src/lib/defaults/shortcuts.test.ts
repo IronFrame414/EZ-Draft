@@ -42,7 +42,9 @@ describe('EZD-222 default key map', () => {
       cabinets: 'Y',
       countertops: 'K',
       fixtures: 'F',
-      electrical: 'E',
+      // EZD-3040b (vault/build/assumptions/EZD-3040b.md): E is the Plan's Devices tool; Electrical moved to Shift+J.
+      devices: 'E',
+      electrical: 'Shift+J',
       // EZD-230: the rest of the 04 rail table and S15d default map.
       ceiling: 'G',
       catalog: 'P',
@@ -229,7 +231,9 @@ describe('EZD-230 default key map', () => {
     cabinets: 'Y',
     countertops: 'K',
     fixtures: 'F',
-    electrical: 'E',
+    // EZD-3040b: E is the Plan's Devices tool; Electrical moved to Shift+J.
+    devices: 'E',
+    electrical: 'Shift+J',
     ceiling: 'G',
     catalog: 'P',
     dimension: 'L',

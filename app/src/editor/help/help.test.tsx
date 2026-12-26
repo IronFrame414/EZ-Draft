@@ -55,6 +55,7 @@ describe('EZD-222 rail keys', () => {
       ['cabinet', 'C'], // EZD-3057: the Plan's Cabinet tool, first of the rail's end group
       ['cased-opening', 'Shift+O'], // EZD-3062 (vault/build/assumptions/EZD-3062.md)
       ['garage-door', 'Shift+D'], // EZD-1708: every rail tool has a default key (EZD-650 gave it none)
+      ['devices', 'E'], // EZD-3040b: the Plan's Devices tool, last (vault/build/assumptions/EZD-3040b.md)
     ]);
   });
 });
@@ -102,7 +103,10 @@ describe('EZD-222 Help', () => {
     // EZD-3057: + the Plan's Cabinet tool (C); the Cabinets screen moved to Y.
     expect(rows).toContainEqual(['cabinet', 'Cabinet', 'C']);
     expect(rows).toContainEqual(['cabinets', 'Cabinets', 'Y']);
-    expect(rows).toHaveLength(57);
+    // EZD-3040b: + the Plan's Devices tool (E); Electrical moved to Shift+J.
+    expect(rows).toContainEqual(['devices', 'Devices', 'E']);
+    expect(rows).toContainEqual(['electrical', 'Electrical', 'Shift+J']);
+    expect(rows).toHaveLength(58);
   });
 });
 
@@ -113,7 +117,9 @@ describe('EZD-230 full rail', () => {
     select: 'V', move: 'M', wall: 'W', 'room-rect': 'R', door: 'D', window: 'N', cabinets: 'Y', countertops: 'K',
     // EZD-3057: C is the Plan's Cabinet tool; the Cabinets screen moved to Y.
     cabinet: 'C',
-    fixtures: 'F', electrical: 'E', ceiling: 'G', catalog: 'P', dimension: 'L', text: 'T', sketch: 'S',
+    // EZD-3040b: E is the Plan's Devices tool; Electrical moved to Shift+J.
+    devices: 'E',
+    fixtures: 'F', electrical: 'Shift+J', ceiling: 'G', catalog: 'P', dimension: 'L', text: 'T', sketch: 'S',
     'detail-callout': 'X', 'revision-cloud': 'Q', reference: 'Shift+R', markup: 'Shift+M',
     'supplier-markup': 'Shift+S', measure: 'Shift+L', check: 'Shift+C', help: '?',
   };

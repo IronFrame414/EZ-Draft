@@ -2,8 +2,8 @@
 // them equal).
 export const WORKER_VERSION = '1.0.0';
 
-export { createWorkerClient, WorkerHttpError, type Claim, type WorkerClient } from './client.ts';
+export { createWorkerClient, WorkerHttpError, type Claim, type ClaimBundle, type WorkerClient } from './client.ts';
 export { appOrigin, configPath, loadConfig, saveConfig, type WorkerConfig } from './config.ts';
-export { createWorkerLoop, HEARTBEAT_MS, type WorkerLoop } from './loop.ts';
-export { RENDER_TIERS, type RenderTier, type Runner, type RunInputs } from './runner.ts';
+export { createWorkerLoop, HEARTBEAT_MS, WorkerJobError, type WorkerLoop } from './loop.ts';
+export { JOB_FILES, RENDER_TIERS, type RenderTier, type Runner, type RunInputs } from './runner.ts';
 export { createStubRunner } from './stub-runner.ts';

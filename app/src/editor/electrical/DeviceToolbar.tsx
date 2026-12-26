@@ -15,6 +15,9 @@
 // Switch leg; while it is armed a click on a wall puts a panel there (panel-tool.ts).
 // EZD-671 (phase-58 EZD-671): the EV charger item, after Fan and before Disconnect; it places an EV charger.
 // EZD-668 (phase-58 EZD-668): the Disconnect item, the last device item, so beside Panel; it places a disconnect.
+// EZD-3040b (ticket "the device placing tools ... are chosen from the Plan's rail and tool options without entering a
+// mode"): with `placingOnly` (the Plan's Devices tool) only the device items show; Panel, Switch leg and Circuit stay
+// in Electrical mode.
 import { useSyncExternalStore, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import type { IconName } from '../../components/icon/icon-names.generated';
@@ -37,6 +40,8 @@ import styles from './DeviceToolbar.module.css';
 export type DeviceToolbarProps = {
   toolbar: ElectricalToolbar;
   paused: boolean;
+  // EZD-3040b: only the device placing items.
+  placingOnly?: boolean;
 };
 
 const ICON: Readonly<Record<DeviceToolbarItem, IconName>> = {
@@ -64,7 +69,11 @@ export const PROTECTION_CHOICES: readonly { value: ToolbarProtection; key: Messa
   { value: 'dual', key: 'office.electrical.protection.dual' },
 ];
 
-export function DeviceToolbar({ toolbar, paused }: DeviceToolbarProps): ReactElement {
+export function DeviceToolbar({
+  toolbar,
+  paused,
+  placingOnly = false,
+}: DeviceToolbarProps): ReactElement {
   const t = useT();
   const s = useSyncExternalStore(toolbar.subscribe, toolbar.get, toolbar.get);
   // EZD-604: the Circuit tool needs a circuit chosen in the left panel; without one it is disabled.
@@ -95,40 +104,44 @@ export function DeviceToolbar({ toolbar, paused }: DeviceToolbarProps): ReactEle
               <span>{t(itemKey(item))}</span>
             </button>
           ))}
-          <button
-            type="button"
-            className={`${styles.item} ${touch.hitArea}`}
-            data-testid="device-tool-panel"
-            aria-pressed={panelArmed}
-            disabled={paused}
-            onClick={() => toolbar.press(PANEL_TOOL)}
-          >
-            <Icon name="dashboard" size={16} />
-            <span>{t('office.electrical.tool.panel')}</span>
-          </button>
-          <button
-            type="button"
-            className={`${styles.item} ${touch.hitArea}`}
-            data-testid="device-tool-switch-leg"
-            aria-pressed={legArmed}
-            disabled={paused}
-            onClick={() => toolbar.press(SWITCH_LEG_TOOL)}
-          >
-            <Icon name="draw" size={16} />
-            <span>{t('office.electrical.tool.switch_leg')}</span>
-          </button>
-          <button
-            type="button"
-            className={`${styles.item} ${touch.hitArea}`}
-            data-testid="device-tool-circuit"
-            aria-pressed={circuitArmed}
-            disabled={paused || view.circuit === null}
-            title={view.circuit === null ? t('office.electrical.tool.circuit_pick') : undefined}
-            onClick={() => toolbar.press(CIRCUIT_TOOL)}
-          >
-            <Icon name="bolt" size={16} />
-            <span>{t('office.electrical.tool.circuit')}</span>
-          </button>
+          {placingOnly ? null : (
+            <>
+              <button
+                type="button"
+                className={`${styles.item} ${touch.hitArea}`}
+                data-testid="device-tool-panel"
+                aria-pressed={panelArmed}
+                disabled={paused}
+                onClick={() => toolbar.press(PANEL_TOOL)}
+              >
+                <Icon name="dashboard" size={16} />
+                <span>{t('office.electrical.tool.panel')}</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.item} ${touch.hitArea}`}
+                data-testid="device-tool-switch-leg"
+                aria-pressed={legArmed}
+                disabled={paused}
+                onClick={() => toolbar.press(SWITCH_LEG_TOOL)}
+              >
+                <Icon name="draw" size={16} />
+                <span>{t('office.electrical.tool.switch_leg')}</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.item} ${touch.hitArea}`}
+                data-testid="device-tool-circuit"
+                aria-pressed={circuitArmed}
+                disabled={paused || view.circuit === null}
+                title={view.circuit === null ? t('office.electrical.tool.circuit_pick') : undefined}
+                onClick={() => toolbar.press(CIRCUIT_TOOL)}
+              >
+                <Icon name="bolt" size={16} />
+                <span>{t('office.electrical.tool.circuit')}</span>
+              </button>
+            </>
+          )}
         </div>
         {panelArmed ? (
           <span className={styles.note} data-testid="device-toolbar-panel-hint">

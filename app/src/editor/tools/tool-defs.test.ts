@@ -146,6 +146,14 @@ describe('EZD-210a tool definitions', () => {
       { kind: 'tool', id: 'cased-opening', icon: 'crop_square', label: 'office.tool.cased_opening' },
       // EZD-650: last of the drawing tools, with no key.
       { kind: 'tool', id: 'garage-door', icon: 'home_work', label: 'office.tool.garage_door' },
+      // EZD-3040b: the Plan's Devices tool, last (vault/build/assumptions/EZD-3040b.md).
+      {
+        kind: 'tool',
+        id: 'devices',
+        icon: 'radio_button_checked',
+        label: 'office.tool.devices',
+        shortcut: 'E',
+      },
     ]);
     expect(GARAGE_DOOR_TOOL).toEqual({ ...WINDOW_TOOL, id: 'garage-door', icon: 'home_work' });
     const names: readonly string[] = ICON_NAMES;
@@ -216,13 +224,14 @@ describe('EZD-211a opening tool definitions', () => {
 // EZD-601 (S06 Controls "Electrical tool (E) | Standard rail | Enters electrical mode. | Pressed state. Shortcut E";
 // S06 Permissions "View plan, circuits ...: View projects"; board S06Electrical rail bolt).
 describe('EZD-601 Electrical rail tool', () => {
-  it('is the Electrical tool with shortcut E, a bolt icon and the "Electrical" label', () => {
+  // EZD-3040b (vault/build/assumptions/EZD-3040b.md): E is the Plan's Devices tool; Electrical's key is Shift+J.
+  it('is the Electrical tool with shortcut Shift+J, a bolt icon and the "Electrical" label', () => {
     expect(ELECTRICAL_RAIL_TOOL).toEqual({
       kind: 'tool',
       id: 'electrical',
       icon: 'bolt',
       label: 'office.tool.electrical',
-      shortcut: 'E',
+      shortcut: 'Shift+J',
     });
     expect(ICON_NAMES).toContain('bolt');
     expect(catalogFor('office', 'en')['office.tool.electrical']).toBe('Electrical');

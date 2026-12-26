@@ -389,7 +389,9 @@ export function createDrawingController(deps: DrawingDeps): DrawingController {
       command === 'sketch' ||
       command === 'revision-cloud' ||
       // EZD-3057: the Cabinet tool's key (C).
-      command === 'cabinet'
+      command === 'cabinet' ||
+      // EZD-3040b: the Devices tool's key (E).
+      command === 'devices'
     ) {
       selectTool(command);
       return true;

@@ -10,6 +10,13 @@
 //   result (worker-<run>.png, new per claim, so a worker whose claim was retaken cannot touch the cloud's files),
 //   and the completion (EZD-1101 completeRender: 1600 px and 400 px copies, needs review; then job_complete).
 //   docs/architecture.md records the exception.
+// - EZD-3139 (2.5D build spec "Rendering pipeline > Flow of one render" step 4, "Render worker"; AC-EZD-3139-1..4):
+//   a bundle render's claim carries, in place of the guide and mask, signed downloads of its three bundle files
+//   (bundle/model.glb, materials.json, scene.json, paths built from the claimed row's own ids, never from the inputs)
+//   and one per distinct image the materials file names, each only when it is a selection image of the claimed
+//   render's own company (media/<tenant>/<project>/selections/... or media/<tenant>/tenant/selections/...). The
+//   secret key reads that materials file, so a name outside those folders (another company's, another project's, a
+//   `..`) is never signed. The key, heartbeat, claim and completion protocol is unchanged.
 import 'server-only';
 import { createHash, randomBytes } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -19,7 +26,7 @@ import type { Database } from '../db/database.types';
 import { createJobsDbClient } from '../jobs/db';
 import { createJobQueue } from '../jobs/queue';
 import { completeRender, type RenderDone } from './complete';
-import { RENDERS_BUCKET, renderFiles } from './paths';
+import { bundleFiles, RENDERS_BUCKET, renderFiles } from './paths';
 
 type Client = SupabaseClient<Database>;
 
@@ -139,17 +146,100 @@ export type WorkerClaim = {
   instructions: string | null;
   inputs: unknown;
   leaseSeconds: number;
-  /** Signed downloads of the render's guide image and mask, when they exist. */
+  /** Signed downloads of the render's guide image and mask, when they exist (null on a bundle render). */
   guideUrl: string | null;
   maskUrl: string | null;
+  /** A bundle render's signed downloads (EZD-3139); null on any other render. A file that cannot be signed is null. */
+  bundle: WorkerBundle | null;
   /** The one upload of the result: a PNG at this signed URL (PUT, Storage's signed-upload form). */
   upload: { path: string; url: string; token: string };
 };
 
+export type WorkerBundle = {
+  gltf: string | null;
+  materials: string | null;
+  scene: string | null;
+  /** One per distinct selection image the materials file names: its stored media path and a signed download. */
+  images: Array<{ path: string; url: string }>;
+};
+
 const uploadName = (runId: string) => `worker-${runId}.png`;
 
+/** How long a claim's signed downloads last, in seconds. */
+export const WORKER_LINK_SECONDS = 900;
+
+const MEDIA_BUCKET = 'media';
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const SAFE_REST = /^[A-Za-z0-9_-][A-Za-z0-9._-]*(\/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$/;
+
+/**
+ * Whether `path` is a selection image of the claimed render's company: under its project's or its company's
+ * selections folder (company-selections.ts), plain segments only (no `..`, no leading slash, no backslash).
+ */
+export function claimImageAllowed(path: string, tenantId: string, projectId: string): boolean {
+  if (typeof path !== 'string' || path.length > 1024 || path.includes('..')) return false;
+  const m = new RegExp(`^(${UUID})/(${UUID}|tenant)/selections/(${UUID})/(.+)$`).exec(path);
+  if (!m) return false;
+  if (m[1] !== tenantId.toLowerCase()) return false;
+  if (m[2] !== 'tenant' && m[2] !== projectId.toLowerCase()) return false;
+  return SAFE_REST.test(m[4]!);
+}
+
+/** The distinct image paths a materials file names (image, tile and slab entries), in file order. */
+export function materialsImagePaths(text: string): string[] {
+  let file: unknown;
+  try {
+    file = JSON.parse(text);
+  } catch {
+    return [];
+  }
+  const entries = (file as { entries?: unknown } | null)?.entries;
+  if (!Array.isArray(entries)) return [];
+  const out = new Set<string>();
+  for (const e of entries) {
+    const m = (e as { material?: unknown } | null)?.material;
+    if (m === null || typeof m !== 'object') continue;
+    const { type, imagePath } = m as { type?: unknown; imagePath?: unknown };
+    if ((type === 'image' || type === 'tile' || type === 'slab') && typeof imagePath === 'string') {
+      out.add(imagePath);
+    }
+  }
+  return [...out];
+}
+
+function isBundleRender(inputs: unknown): boolean {
+  return (
+    inputs !== null && typeof inputs === 'object' && (inputs as { renderKind?: unknown }).renderKind === 'bundle'
+  );
+}
+
+async function claimBundle(
+  secret: Client,
+  r: { tenantId: string; projectId: string; renderId: string },
+): Promise<WorkerBundle> {
+  const files = bundleFiles(r);
+  const [gltf, materials, scene, text] = await Promise.all([
+    signedOrNull(secret, files.gltf),
+    signedOrNull(secret, files.materials),
+    signedOrNull(secret, files.scene),
+    secret.storage
+      .from(RENDERS_BUCKET)
+      .download(files.materials)
+      .then(async (d) => (d.error || !d.data ? null : await d.data.text())),
+  ]);
+  // An unreadable materials file signs no images; the worker still downloads materials.json itself.
+  const paths = text === null ? [] : materialsImagePaths(text).filter((p) => claimImageAllowed(p, r.tenantId, r.projectId));
+  const images = await Promise.all(
+    paths.map(async (path) => {
+      const { data, error } = await secret.storage.from(MEDIA_BUCKET).createSignedUrl(path, WORKER_LINK_SECONDS);
+      return error || !data ? null : { path, url: data.signedUrl };
+    }),
+  );
+  return { gltf, materials, scene, images: images.filter((i) => i !== null) };
+}
+
 async function signedOrNull(secret: Client, path: string): Promise<string | null> {
-  const { data, error } = await secret.storage.from(RENDERS_BUCKET).createSignedUrl(path, 900);
+  const { data, error } = await secret.storage.from(RENDERS_BUCKET).createSignedUrl(path, WORKER_LINK_SECONDS);
   return error || !data ? null : data.signedUrl;
 }
 
@@ -172,9 +262,12 @@ export async function claimWorkerJob(
   );
   const dir = `${row.tenant_id}/${row.project_id}/${row.render_id}`;
   const path = `${dir}/${uploadName(row.run_id)}`;
-  const [guideUrl, maskUrl, upload] = await Promise.all([
-    signedOrNull(secret, files.guide),
-    row.mask ? signedOrNull(secret, row.mask) : Promise.resolve(null),
+  const ref = { tenantId: row.tenant_id, projectId: row.project_id, renderId: row.render_id };
+  const isBundle = isBundleRender(row.inputs);
+  const [guideUrl, maskUrl, bundle, upload] = await Promise.all([
+    isBundle ? Promise.resolve(null) : signedOrNull(secret, files.guide),
+    !isBundle && row.mask ? signedOrNull(secret, row.mask) : Promise.resolve(null),
+    isBundle ? claimBundle(secret, ref) : Promise.resolve(null),
     secret.storage.from(RENDERS_BUCKET).createSignedUploadUrl(path),
   ]);
   if (upload.error || !upload.data) throw new Error('storage_unavailable');
@@ -190,6 +283,7 @@ export async function claimWorkerJob(
     leaseSeconds: row.lease_seconds,
     guideUrl,
     maskUrl,
+    bundle,
     upload: { path, url: upload.data.signedUrl, token: upload.data.token },
   };
 }

@@ -5,6 +5,8 @@
 // downloads of its guide image and mask, and the one signed upload of the result. The claim is leased for the
 // Defaults render_worker_timeout; heartbeats with jobId and runId extend it; when it expires the cloud runner
 // retakes the job. 401 for a missing or revoked key.
+// EZD-3139: a bundle render's claim carries `bundle` (signed downloads of model.glb, materials.json, scene.json and
+// each selection image of its own company the materials file names) in place of the guide and mask.
 import {
   claimWorkerJob,
   workerDbClient,
