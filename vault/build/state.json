@@ -1123,7 +1123,8 @@
     "EZD-3153",
     "EZD-3135b",
     "EZD-3133",
-    "EZD-3106"
+    "EZD-3106",
+    "EZD-3107"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7506,11 +7507,19 @@
       "ts": "2026-12-26T02:59:27Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-3107",
+      "title": "Drywall sheets",
+      "commit": "265ad557f",
+      "ts": "2026-12-26T04:56:40Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8742,11 +8751,46 @@
         {
           "pgid": 15604,
           "boot": "2026-12-24T09:33:47Z"
+        },
+        {
+          "pgid": 12033,
+          "boot": "2026-12-24T09:33:47Z"
+        }
+      ]
+    },
+    "EZD-3041": {
+      "lane": 2,
+      "title": "Plumbing items on the Plan under the Plumbing layer",
+      "started": "2026-12-26T03:00:04Z",
+      "develop": "951ce8682",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 56129,
+          "boot": "2026-12-24T09:33:47Z"
+        },
+        {
+          "pgid": 96734,
+          "boot": "2026-12-24T09:33:47Z"
+        }
+      ],
+      "merge_turn_taken": true
+    },
+    "EZD-3108": {
+      "lane": 3,
+      "title": "Studs and plates for new walls",
+      "started": "2026-12-26T04:56:48Z",
+      "develop": "265ad557f",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 13524,
+          "boot": "2026-12-24T09:33:47Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-25T22:10:20Z",
+  "advisories_checked_at": "2026-12-26T04:11:15Z",
   "hold": {},
   "perf_trend_at": "2026-12-25T06:08:08Z",
   "set_aside_history": [
@@ -9166,5 +9210,32 @@
   ],
   "backups_checked_at": "2026-12-25T06:08:05Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-3041",
+    "since": "2026-12-26T04:56:40Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(build): EZD-3107 merged",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-3107",
+        "ts": "2026-12-26T04:56:46Z"
+      },
+      {
+        "msg": "docs(build): assumptions index after EZD-3107",
+        "files": [
+          "vault/build/assumptions.md"
+        ],
+        "owner": "EZD-3107",
+        "ts": "2026-12-26T04:56:46Z"
+      }
+    ],
+    "handed": true
+  }
 }
