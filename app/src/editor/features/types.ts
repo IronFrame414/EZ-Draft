@@ -49,8 +49,8 @@ export type FeatureProps = {
   readonly canExport?: boolean;
   readonly canUploadReferences?: boolean;
   readonly canSeeCosts?: boolean;
-  // EZD-1991: Sheets; EZD-1111: Render (the Render view's New render opens Render setup).
-  readonly initialView?: 'sheets' | 'render';
+  // EZD-1991: Sheets; EZD-1111: Render (the Render view's New render opens Render setup); EZD-3043: Elevation.
+  readonly initialView?: 'sheets' | 'render' | 'elevation';
   // EZD-3155 (AC-EZD-3155-1): `?tool=wall`, Trace by hand from a layout import: the Wall tool is on once the plan opens.
   readonly initialTool?: 'wall';
   // EZD-1105: the page's dev hooks switch (off in production); Render on this device's test size reads it.
@@ -91,7 +91,7 @@ export type EditorFeatureContext = {
   readonly toolsPaused?: boolean;
 };
 
-/** EZD-1913c: a feature whose screen covers the plan when its header tab is chosen (3D, Sheets). */
+/** EZD-1913c: a feature whose screen covers the plan when its header tab is chosen (3D, Sheets, EZD-3043 Elevation). */
 export type FeatureScreen = {
   /** The header tab. The tabs list Plan, then each feature's `view` in feature order. */
   readonly view: EditorView;

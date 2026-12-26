@@ -63,6 +63,10 @@ export const SCREEN_MESSAGES = {
     'office.render_models.tier_hint.',
   ],
   // EZD-721: the header Export menu's entries and what a press says, loaded on the first press of Export.
+  // EZD-3043: the Elevation screen's wall picker, Previous and Next, and its empty state.
+  'elevation-view': [
+    'office.elevation_view.',
+  ],
   'export-menu': [
     'office.export_menu.',
   ],
