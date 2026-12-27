@@ -14,6 +14,8 @@ import {
 } from '../recovery.mjs';
 import { createSelfRestart } from '../self-restart.mjs';
 import { overlaps, readClaims, withClaims } from '../lanes.mjs';
+// EZD-2224: never-ending helpers end by themselves when this test process is gone (and after 120 s).
+import { idleGuard } from '../../../app/test-harness/timing/bounded-child.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
@@ -192,7 +194,7 @@ test('AC-EZD-2058-2, AC-EZD-2058-4: after a good dry run the loop stops running 
     commitIn(r, wt, 'b.txt', 'b\n', 'feat(EZD-908): half done');
     writeFileSync(path.join(wt, 'c.txt'), 'not committed yet\n');
     // A stub builder in its own process group, with a child (its own check) in the same group.
-    const builder = stub("require('child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' }); setInterval(() => {}, 1000);");
+    const builder = stub(`require('child_process').spawn(process.execPath, ['-e', ${JSON.stringify(idleGuard())}], { stdio: 'ignore' }); ${idleGuard()}`);
     procs.push(builder);
     await waitUp(builder.pid);
     const s = { running: { 'EZD-908': { lane: 1, groups: [{ pgid: builder.pid, boot: 1 }] } }, retries: {} };
@@ -245,7 +247,7 @@ test('AC-EZD-2058-2: the STOP file keeps the drain, and a failed dry run keeps b
 });
 
 test('AC-EZD-2058-2: a process that ignores SIGTERM is killed after the grace time', async () => {
-  const p = stub("process.on('SIGTERM', () => {}); setInterval(() => {}, 1000);");
+  const p = stub("process.on('SIGTERM', () => {}); " + idleGuard());
   try {
     await waitUp(p.pid);
     await new Promise((res) => setTimeout(res, 200)); // its SIGTERM handler is set
