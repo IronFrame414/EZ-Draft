@@ -1135,7 +1135,8 @@
     "EZD-3040b",
     "EZD-3143",
     "EZD-3043",
-    "EZD-3140"
+    "EZD-3140",
+    "EZD-2224"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7614,6 +7615,14 @@
       "ts": "2026-12-26T22:33:09Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2224",
+      "title": "Fix: the CPU-load helpers of the load tests keep running when their test run is cut off",
+      "commit": "9b11e625f",
+      "ts": "2026-12-27T12:19:29Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -7817,7 +7826,8 @@
     "EZD-3106": 1,
     "EZD-3041": 1,
     "EZD-3140": 1,
-    "EZD-3058": 1
+    "EZD-3058": 1,
+    "EZD-3075a": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -8847,65 +8857,69 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-3075a": {
+      "ts": "2026-12-27T12:31:13Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-3075a": {
-      "lane": 2,
-      "title": "New sheet numbers, titles and order in the sheet list",
-      "started": "2026-12-26T18:13:24Z",
-      "develop": "ca02f7e2d",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 60286,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 75432,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 19814,
-          "boot": "2026-12-24T09:33:47Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
-    "EZD-2224": {
+    "EZD-3058": {
       "lane": 3,
-      "title": "Fix: the CPU-load helpers of the load tests keep running when their test run is cut off",
-      "started": "2026-12-26T21:30:09Z",
-      "develop": "d89973783",
+      "title": "Island runs: click open floor to start or join one",
+      "started": "2026-12-27T09:42:47Z",
+      "develop": "06d280fdf",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 56443,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 68865,
-          "boot": "2026-12-24T09:33:47Z"
+          "pgid": 2262,
+          "boot": "2026-12-26T23:25:47Z"
         }
       ]
     },
-    "EZD-3058": {
+    "EZD-3075a": {
       "lane": 1,
-      "title": "Island runs: click open floor to start or join one",
-      "started": "2026-12-26T22:33:36Z",
-      "develop": "2563386b4",
+      "title": "New sheet numbers, titles and order in the sheet list",
+      "started": "2026-12-27T09:45:10Z",
+      "develop": "b9611a7d8",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 24993,
-          "boot": "2026-12-24T09:33:47Z"
+          "pgid": 6448,
+          "boot": "2026-12-26T23:25:47Z"
+        },
+        {
+          "pgid": 66261,
+          "boot": "2026-12-26T23:25:47Z"
+        },
+        {
+          "pgid": 98115,
+          "boot": "2026-12-26T23:25:47Z"
+        }
+      ],
+      "merge_turn_taken": true,
+      "counted": true,
+      "carry": false
+    },
+    "EZD-3046": {
+      "lane": 2,
+      "title": "Elevation drawing: devices at true height",
+      "started": "2026-12-27T12:19:38Z",
+      "develop": "9b11e625f",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 70332,
+          "boot": "2026-12-26T23:25:47Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-26T17:42:22Z",
+  "advisories_checked_at": "2026-12-27T09:42:42Z",
   "hold": {},
-  "perf_trend_at": "2026-12-26T06:48:51Z",
+  "perf_trend_at": "2026-12-27T09:42:47Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
@@ -9321,32 +9335,32 @@
       "by": "josh"
     }
   ],
-  "backups_checked_at": "2026-12-26T06:08:45Z",
+  "backups_checked_at": "2026-12-27T09:42:42Z",
   "interrupted": {},
   "carried": {},
   "merge_turn": {
     "ticket": "EZD-3075a",
-    "since": "2026-12-26T22:33:09Z",
+    "since": "2026-12-27T12:19:29Z",
     "round": 0,
     "held": [
       {
-        "msg": "docs(build): EZD-3140 merged",
+        "msg": "docs(build): EZD-2224 merged",
         "files": [
           "vault/build/state.json",
           "vault/build/set-aside.md",
           "vault/build/usage.jsonl",
           "vault/build/trial-report.md"
         ],
-        "owner": "EZD-3140",
-        "ts": "2026-12-26T22:33:14Z"
+        "owner": "EZD-2224",
+        "ts": "2026-12-27T12:19:34Z"
       },
       {
-        "msg": "docs(build): assumptions index after EZD-3140",
+        "msg": "docs(build): assumptions index after EZD-2224",
         "files": [
           "vault/build/assumptions.md"
         ],
-        "owner": "EZD-3140",
-        "ts": "2026-12-26T22:33:14Z"
+        "owner": "EZD-2224",
+        "ts": "2026-12-27T12:19:35Z"
       }
     ],
     "handed": true
