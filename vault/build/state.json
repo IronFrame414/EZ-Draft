@@ -7627,7 +7627,7 @@
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8879,30 +8879,6 @@
         }
       ]
     },
-    "EZD-3075a": {
-      "lane": 1,
-      "title": "New sheet numbers, titles and order in the sheet list",
-      "started": "2026-12-27T09:45:10Z",
-      "develop": "b9611a7d8",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 6448,
-          "boot": "2026-12-26T23:25:47Z"
-        },
-        {
-          "pgid": 66261,
-          "boot": "2026-12-26T23:25:47Z"
-        },
-        {
-          "pgid": 98115,
-          "boot": "2026-12-26T23:25:47Z"
-        }
-      ],
-      "merge_turn_taken": true,
-      "counted": true,
-      "carry": false
-    },
     "EZD-3046": {
       "lane": 2,
       "title": "Elevation drawing: devices at true height",
@@ -9337,32 +9313,5 @@
   ],
   "backups_checked_at": "2026-12-27T09:42:42Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-3075a",
-    "since": "2026-12-27T12:19:29Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-2224 merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-2224",
-        "ts": "2026-12-27T12:19:34Z"
-      },
-      {
-        "msg": "docs(build): assumptions index after EZD-2224",
-        "files": [
-          "vault/build/assumptions.md"
-        ],
-        "owner": "EZD-2224",
-        "ts": "2026-12-27T12:19:35Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
