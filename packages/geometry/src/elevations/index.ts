@@ -2,3 +2,4 @@
 export * from './wall-elevation';
 export * from './orientation';
 export * from './faces';
+export * from './face-devices';

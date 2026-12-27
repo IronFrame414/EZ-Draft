@@ -7,11 +7,20 @@
 //   and the face's drawing: for now the wall's outline at its inside length by its height, in elevation inches (x left
 //   to right for the viewer, EZD-3016; y up from the floor). Openings, cabinets, devices and dimensions are EZD-3044
 //   to EZD-3047.
+// - EZD-3046: the face's devices at true height (faceDevices: each symbol centred on its offset for the viewer and its
+//   height to centre), grouped under their model layer (Electrical, Lighting, Plumbing; Demo for a demo device) so
+//   the layer panel can hide a group. A demo device's lines are dashed (the demo style).
 // - Both read the face the page holds (FeaturePage.elevationFace, set by a pick, a step or openElevation); a held face
 //   that is no longer in the list shows the first one. A level with no wall faces shows the empty state.
 // Words (labels, empty state) are in vault/build/assumptions/EZD-3043.md.
 import { parseStoredObject, type ModelObject } from '@ezdraft/geometry';
-import { elevationFaces, type ElevationFace } from '@ezdraft/geometry/elevations';
+import type { DrawingItem, ModelLayer } from '@ezdraft/geometry/drawing';
+import {
+  elevationFaces,
+  faceDevices,
+  type ElevationFace,
+  type FaceDevice,
+} from '@ezdraft/geometry/elevations';
 import { useMemo, type ReactElement } from 'react';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import { resolveOpenFloor } from '../../editor/floors/floors';
@@ -50,19 +59,24 @@ function modelObjects(objects: Objects): ModelObject[] {
 const sameFace = (f: ElevationFace, ref: ElevationFaceRef) =>
   f.side === ref.side && f.wallId.toLowerCase() === ref.wallId.toLowerCase();
 
-/** The faces of the open floor and the index of the one shown (0 when none is held or the held one is gone). */
-function useFaces(ctx: EditorFeatureContext): { faces: ElevationFace[]; at: number } {
+/** The faces of the open floor, the index of the one shown (0 when none is held or the held one is gone), and the model. */
+function useFaces(ctx: EditorFeatureContext): {
+  faces: ElevationFace[];
+  at: number;
+  model: readonly ModelObject[];
+} {
   const store = ctx.ready?.controllers.routed ?? null;
   const objects = useStoreValue(store, (s) => s.getState().objects, null);
   const chosenFloor = useStoreValue(ctx.floors, (f) => f.getState().chosenId, null);
   const held = useStoreValue(ctx.page?.elevationFace, (v) => v.get(), null);
-  const faces = useMemo(() => {
-    if (objects === null) return [];
+  const { faces, model } = useMemo(() => {
+    if (objects === null) return { faces: [], model: [] };
+    const all = modelObjects(objects);
     const level = resolveOpenFloor(objects, chosenFloor);
-    return level === null ? [] : elevationFaces(modelObjects(objects), level);
+    return { faces: level === null ? [] : elevationFaces(all, level), model: all };
   }, [objects, chosenFloor]);
   const found = held === null ? -1 : faces.findIndex((f) => sameFace(f, held));
-  return { faces, at: found < 0 ? 0 : found };
+  return { faces, at: found < 0 ? 0 : found, model };
 }
 
 function useFaceLabel(): (face: ElevationFace) => string {
@@ -78,6 +92,92 @@ export const stepIndex = (at: number, by: 1 | -1, n: number): number => (at + by
 
 const choose = (ctx: EditorFeatureContext, face: ElevationFace) =>
   ctx.page?.elevationFace.set({ wallId: face.wallId, side: face.side });
+
+// Model inches per point of a symbol's letters (the symbol library's default).
+const MODEL_IN_PER_PT = 0.5;
+// The layers devices fall under, in the spec's order.
+const DEVICE_LAYERS: readonly ModelLayer[] = ['demo', 'electrical', 'lighting', 'plumbing'];
+
+// One drawing item of a symbol, in the y-up group. Text is turned back upright about its point.
+function Item({ item }: { item: DrawingItem }): ReactElement | null {
+  const cls = item.layer === 'demo' ? `${styles.symbol} ${styles.demo}` : styles.symbol;
+  switch (item.kind) {
+    case 'line':
+      return (
+        <line
+          className={cls}
+          x1={item.from.x}
+          y1={item.from.y}
+          x2={item.to.x}
+          y2={item.to.y}
+          vectorEffect="non-scaling-stroke"
+        />
+      );
+    case 'arc':
+      // The library's elevation marks use full circles only.
+      return (
+        <circle
+          className={cls}
+          cx={item.center.x}
+          cy={item.center.y}
+          r={item.radius}
+          vectorEffect="non-scaling-stroke"
+        />
+      );
+    case 'fill':
+      return (
+        <polygon
+          className={styles.symbolFill}
+          points={item.points.map((p) => `${p.x},${p.y}`).join(' ')}
+        />
+      );
+    case 'text':
+      return (
+        <text
+          className={styles.symbolText}
+          x={item.at.x}
+          y={-item.at.y}
+          transform="scale(1 -1)"
+          fontSize={item.sizePt * MODEL_IN_PER_PT}
+          textAnchor="middle"
+          dominantBaseline="central"
+        >
+          {item.text}
+        </text>
+      );
+    default:
+      return null;
+  }
+}
+
+function Devices({ devices }: { devices: readonly FaceDevice[] }): ReactElement {
+  return (
+    <>
+      {DEVICE_LAYERS.map((layer) => {
+        const on = devices.filter((d) => d.layer === layer);
+        if (on.length === 0) return null;
+        return (
+          <g key={layer} data-testid="elevation-layer" data-layer={layer}>
+            {on.map((d) => (
+              <g
+                key={d.objectId}
+                data-testid="elevation-device"
+                data-object-id={d.objectId}
+                data-x={d.center.x}
+                data-y={d.center.y}
+                data-status={d.items[0]?.layer}
+              >
+                {d.items.map((item, i) => (
+                  <Item key={i} item={item} />
+                ))}
+              </g>
+            ))}
+          </g>
+        );
+      })}
+    </>
+  );
+}
 
 function ElevationPanel({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
   const t = useT();
@@ -116,8 +216,12 @@ function ElevationPanel({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
 function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
   const t = useT();
   const label = useFaceLabel();
-  const { faces, at } = useFaces(ctx);
+  const { faces, at, model } = useFaces(ctx);
   const face = faces[at];
+  const devices = useMemo(
+    () => (face === undefined ? [] : faceDevices(model, face)),
+    [model, face],
+  );
   if (face === undefined) {
     return (
       <section className={styles.screen} data-testid="elevation-screen" data-state="empty">
@@ -178,6 +282,7 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
               data-width={L}
               data-height={H}
             />
+            <Devices devices={devices} />
           </g>
         </svg>
       </div>

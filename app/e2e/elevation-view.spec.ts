@@ -62,7 +62,8 @@ async function openReady(page: Page, projectId: string, query = '') {
 }
 
 // The sample kitchen's five walls and its room on the project's floor, numbered, in one edit; returns once saved.
-async function seedKitchen(page: Page): Promise<void> {
+// EZD-3046: with `devices`, its devices too (wall hosts pointed at the new wall ids).
+async function seedKitchen(page: Page, devices = false): Promise<void> {
   const level = await page.evaluate(() => {
     const floor = (window as unknown as Win).__ezdraftEditor
       .objects()
@@ -72,10 +73,24 @@ async function seedKitchen(page: Page): Promise<void> {
   });
   const changes: Change[] = [];
   const want: Record<string, number> = {};
-  for (const o of sampleKitchenModel()) {
+  const model = sampleKitchenModel();
+  const newId = new Map(model.map((o) => [o.id, crypto.randomUUID()]));
+  for (const o of model) {
+    if (devices && o.type === 'device') {
+      const data: Record<string, unknown> = { ...(o.data as Record<string, unknown>), level };
+      const g = data.geometry as { host?: { kind: string; wallId?: string } };
+      const host =
+        g.host?.wallId === undefined ? g.host : { ...g.host, wallId: newId.get(g.host.wallId)! };
+      data.geometry = { ...g, host };
+      changes.push({
+        id: newId.get(o.id)!,
+        value: { type: o.type, schemaVersion: o.schema_version, data },
+      });
+      continue;
+    }
     if (o.type !== 'wall' && o.type !== 'room') continue;
     const data: Record<string, unknown> = { ...(o.data as Record<string, unknown>), level };
-    const objectId = crypto.randomUUID();
+    const objectId = newId.get(o.id)!;
     if (o.type === 'wall') {
       const g = data.geometry as Line;
       const n = NUMBER_OF.find(
@@ -176,6 +191,36 @@ test.describe('EZD-3043 Elevation screen', () => {
     await expect(faces.nth(1)).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(id(page, 'elevation-title')).toHaveText(LABELS[1]!);
+  });
+
+  test('AC-EZD-3046-2: wall 5 draws its switch at 48 and receptacle at 16 at the same x, 79 3/4", under Electrical', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const { ids, user } = await fixtureS();
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    await seedKitchen(page, true);
+    await openReady(page, ids.P1, '?view=elevation');
+    await id(page, 'elevation-face').nth(4).click();
+    await expect(id(page, 'elevation-title')).toHaveText(LABELS[4]!, slow);
+    // The west wall (fixtures/sample-kitchen.ts): a switch at 48" and a receptacle at 16", both 79 3/4" from its south
+    // inside end, a second receptacle at 37 3/4", 16"; its viewer is not mirrored.
+    const devices = id(page, 'elevation-device');
+    await expect(devices).toHaveCount(3);
+    const at = await devices.evaluateAll((els) =>
+      els.map((e) => [e.getAttribute('data-x'), e.getAttribute('data-y')]),
+    );
+    // Model order follows the saved ids, so compare as a set.
+    expect(at.map((p) => p.join(',')).sort()).toEqual(['37.75,16', '79.75,16', '79.75,48']);
+    await expect(
+      page.locator(
+        '[data-testid="elevation-layer"][data-layer="electrical"] [data-testid="elevation-device"]',
+      ),
+    ).toHaveCount(3);
+    // The drawn symbols are visible on the canvas.
+    await expect(devices.first()).toBeVisible();
   });
 
   test('AC-EZD-3043-5: a project with no walls shows the empty state and no error', async ({
