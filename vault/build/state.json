@@ -7826,7 +7826,7 @@
     "EZD-3106": 1,
     "EZD-3041": 1,
     "EZD-3140": 1,
-    "EZD-3058": 1,
+    "EZD-3058": 2,
     "EZD-3075a": 1
   },
   "retry_log": {
@@ -8853,9 +8853,9 @@
       "model": "claude-opus-5-5"
     },
     "EZD-3058": {
-      "ts": "2026-12-26T21:28:44Z",
+      "ts": "2026-12-27T12:53:25Z",
       "reason": "check red after merging newer develop",
-      "try": 1,
+      "try": 2,
       "model": "claude-opus-5-5"
     },
     "EZD-3075a": {
@@ -8866,19 +8866,6 @@
     }
   },
   "running": {
-    "EZD-3058": {
-      "lane": 3,
-      "title": "Island runs: click open floor to start or join one",
-      "started": "2026-12-27T09:42:47Z",
-      "develop": "06d280fdf",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 2262,
-          "boot": "2026-12-26T23:25:47Z"
-        }
-      ]
-    },
     "EZD-3046": {
       "lane": 2,
       "title": "Elevation drawing: devices at true height",
@@ -8888,6 +8875,19 @@
       "groups": [
         {
           "pgid": 70332,
+          "boot": "2026-12-26T23:25:47Z"
+        }
+      ]
+    },
+    "EZD-3075a": {
+      "lane": 1,
+      "title": "New sheet numbers, titles and order in the sheet list",
+      "started": "2026-12-27T12:32:37Z",
+      "develop": "5f2216366",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 98705,
           "boot": "2026-12-26T23:25:47Z"
         }
       ]
