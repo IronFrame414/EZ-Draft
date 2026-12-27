@@ -135,7 +135,8 @@ describe('EZD-3057 Cabinet tool click', () => {
 
   it('AC-EZD-3057-3: a click farther from every face than the depth changes nothing', () => {
     const wall = northWall();
-    expect(click([wall], B24, 60, 25)).toEqual({ kind: 'not_near' });
+    // EZD-3058: a base cabinet farther off than its depth is in open floor and starts an island run instead.
+    expect(click([wall], B24, 60, 25).kind).toBe('island');
     // W3030 is 12" deep: 13" off is too far for it, though near enough for a B24.
     expect(click([wall], W3030, 60, 13)).toEqual({ kind: 'not_near' });
     expect(click([wall], B24, 60, 13).kind).toBe('placed');

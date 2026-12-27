@@ -4,7 +4,6 @@
 // drawing detaches selection, edit, selection, scale listener, scale, phase, drawing, plan. The caller disposes the
 // session itself after `dispose`.
 import { bindingsOf } from '../../lib/defaults/shortcut-keys';
-import { wallHeightOf } from '../../lib/defaults/wall-height';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { DEFAULT_PLAN_SCALE, isPlanScale, savePlanScale } from '../../lib/plan/plan-scale';
 import { objectShownBy, phaseViewOf, savePhaseView } from '../../lib/plan/phase-view';
@@ -166,8 +165,10 @@ export function createControllers({
       ipadDrawing: () => session.model.viewer.ipadDrawing ?? 'finger',
       floors,
       keys: shortcutKeys,
-      // EZD-3003: new walls take the project's wall height (its own value, else the company's), read per wall.
-      wallHeight: () => wallHeightOf(session.defaults.get()),
+      // EZD-3003: new walls take the project's wall height; EZD-3058: a new island run its island base height (each its
+      // own value, else the company's). Both are read from these Defaults in the drawing engine (controller/core.ts), so
+      // the editor's first load stays small (EZD-2080).
+      defaults: () => session.defaults.get(),
       // EZD-2037 (Q-0916): sketch strokes are saved with the project on the markup layer.
       sketchSave: { projectId, lockEpoch: () => session.model.lockEpoch },
     },
@@ -215,7 +216,8 @@ export function createControllers({
           {
             projectId,
             sync,
-            getFloorId: () => openFloorId(session.store.getState().objects, floors.getState().chosenId),
+            getFloorId: () =>
+              openFloorId(session.store.getState().objects, floors.getState().chosenId),
             getSelectedIds: () => selection.getUi().ids,
             getNewStatus: () => originalLayout.newObjectStatus(),
             // EZD-5604b D-Editor: the preview watches the open model store; nothing in it is saved.
