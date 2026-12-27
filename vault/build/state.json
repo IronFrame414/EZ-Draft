@@ -1133,7 +1133,9 @@
     "EZD-2223",
     "EZD-3139",
     "EZD-3040b",
-    "EZD-3143"
+    "EZD-3143",
+    "EZD-3043",
+    "EZD-3140"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7596,11 +7598,27 @@
       "ts": "2026-12-26T16:41:26Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-3043",
+      "title": "Elevation tab: one elevation per wall face, wall picker, previous and next",
+      "commit": "9cc6971df",
+      "ts": "2026-12-26T20:22:35Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3140",
+      "title": "Blender scene script: geometry, lights, camera, Cycles",
+      "commit": "2563386b4",
+      "ts": "2026-12-26T22:33:09Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -7798,7 +7816,8 @@
     "EZD-2222": 1,
     "EZD-3106": 1,
     "EZD-3041": 1,
-    "EZD-3140": 1
+    "EZD-3140": 1,
+    "EZD-3058": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -8822,43 +8841,63 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-3058": {
+      "ts": "2026-12-26T21:28:44Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-3043": {
-      "lane": 1,
-      "title": "Elevation tab: one elevation per wall face, wall picker, previous and next",
-      "started": "2026-12-26T14:50:03Z",
-      "develop": "7ceb4176c",
+    "EZD-3075a": {
+      "lane": 2,
+      "title": "New sheet numbers, titles and order in the sheet list",
+      "started": "2026-12-26T18:13:24Z",
+      "develop": "ca02f7e2d",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 39299,
+          "pgid": 60286,
           "boot": "2026-12-24T09:33:47Z"
         },
         {
-          "pgid": 36252,
+          "pgid": 75432,
           "boot": "2026-12-24T09:33:47Z"
         },
         {
-          "pgid": 52754,
+          "pgid": 19814,
+          "boot": "2026-12-24T09:33:47Z"
+        }
+      ],
+      "merge_turn_taken": true
+    },
+    "EZD-2224": {
+      "lane": 3,
+      "title": "Fix: the CPU-load helpers of the load tests keep running when their test run is cut off",
+      "started": "2026-12-26T21:30:09Z",
+      "develop": "d89973783",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 56443,
+          "boot": "2026-12-24T09:33:47Z"
+        },
+        {
+          "pgid": 68865,
           "boot": "2026-12-24T09:33:47Z"
         }
       ]
     },
     "EZD-3058": {
-      "lane": 3,
+      "lane": 1,
       "title": "Island runs: click open floor to start or join one",
-      "started": "2026-12-26T16:42:00Z",
-      "develop": "52d7fffd4",
+      "started": "2026-12-26T22:33:36Z",
+      "develop": "2563386b4",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 23387,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 29549,
+          "pgid": 24993,
           "boot": "2026-12-24T09:33:47Z"
         }
       ]
@@ -9284,5 +9323,32 @@
   ],
   "backups_checked_at": "2026-12-26T06:08:45Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-3075a",
+    "since": "2026-12-26T22:33:09Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(build): EZD-3140 merged",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-3140",
+        "ts": "2026-12-26T22:33:14Z"
+      },
+      {
+        "msg": "docs(build): assumptions index after EZD-3140",
+        "files": [
+          "vault/build/assumptions.md"
+        ],
+        "owner": "EZD-3140",
+        "ts": "2026-12-26T22:33:14Z"
+      }
+    ],
+    "handed": true
+  }
 }

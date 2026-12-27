@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // EZD-1955 (audit 2026-11-23 O2): acceptance criteria are traceable to tests.
 // Lists every acceptance criterion id of a done ticket (vault/tickets/tickets.json `acs`, vault/build/state.json `done`)
-// that is not named in a test file (a test title or a comment) under app/, packages/, scripts/ or supabase/.
+// that is not named in a test file (a test title or a comment) under app/, packages/, scripts/, supabase/ or worker/.
 // Usage:
 //   node scripts/conventions/ac-trace.mjs [--root <dir>]              every done ticket (a report; exits 0)
 //   node scripts/conventions/ac-trace.mjs --ticket <T> [--root <dir>] one ticket, done or not (exits 1 when one is unnamed)
@@ -12,7 +12,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const SCAN_DIRS = ['app', 'packages', 'scripts', 'supabase'];
+// EZD-3140: worker/ too (the render worker's own vitest tests prove its tickets' ACs).
+export const SCAN_DIRS = ['app', 'packages', 'scripts', 'supabase', 'worker'];
 const SKIP_DIRS = new Set(['node_modules', '.next', 'dist', 'build', 'coverage', 'playwright-report', 'test-results', '.turbo', '.vercel']);
 // A test file: *.test.* or *.spec.*, anything under __tests__/ or e2e/, and the SQL database tests under supabase/tests/.
 export function isTestFile(rel) {
@@ -49,7 +50,8 @@ export function namedAcIds(root) {
 }
 // The marker of an AC row that is not traced, or '' for a row that is: 'field check', 'met by EZD-1011', 'not a builder task'.
 // The marker counts only as the last thing in the criterion, so a row whose sentence talks about the markers is traced.
-const SKIP_RE = /\*\((field check|met by EZD-[0-9]+[a-z]?|not a builder task)\)\*[\s|]*$/;
+// EZD-3140: a full stop after the marker (`*(field check)*.`) still ends the criterion.
+const SKIP_RE = /\*\((field check|met by EZD-[0-9]+[a-z]?|not a builder task)\)\*\.?[\s|]*$/;
 export function skipReason(text) {
   const m = String(text || '').match(SKIP_RE);
   return m ? m[1] : '';

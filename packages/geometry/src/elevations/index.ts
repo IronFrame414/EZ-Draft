@@ -1,3 +1,4 @@
 // EZD-707: the elevations sheet's walls, letters and drawing lists (@ezdraft/geometry/elevations).
 export * from './wall-elevation';
 export * from './orientation';
+export * from './faces';

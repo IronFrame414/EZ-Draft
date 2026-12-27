@@ -8,6 +8,7 @@ import { feature as ceiling } from './ceiling';
 import { feature as conflicts } from './conflicts';
 import { feature as countertops } from './countertops';
 import { feature as electrical } from './electrical';
+import { feature as elevation } from './elevation';
 import { feature as exportMenu } from './export-menu';
 import { feature as fieldConflicts } from './field-conflicts';
 import { feature as fieldMeasurements } from './field-measurements';
@@ -30,6 +31,7 @@ export const features: readonly EditorFeature[] = [
   conflicts,
   countertops,
   electrical,
+  elevation,
   exportMenu,
   fieldConflicts,
   fieldMeasurements,

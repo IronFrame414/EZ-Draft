@@ -1,0 +1,38 @@
+#!/usr/bin/env node
+// EZD-3140: a fake Blender program for blender-runner.test.ts; tests never start Blender. It appends its arguments to
+// fake-calls.jsonl in the job folder (the argument after "--"), then acts on fake-mode.txt there:
+//   ok       copy the committed test PNG to render.png and exit 0
+//   exit     print noisy output naming paths outside the job folder, then exit 3
+//   missing  exit 0 and write nothing
+//   notpng   write text to render.png and exit 0
+import { appendFileSync, copyFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import process from 'node:process';
+import { URL } from 'node:url';
+
+const args = process.argv.slice(2);
+const folder = args[args.indexOf('--') + 1];
+appendFileSync(join(folder, 'fake-calls.jsonl'), `${JSON.stringify(args)}\n`);
+const mode = readFileSync(join(folder, 'fake-mode.txt'), 'utf8').trim();
+
+if (mode === 'ok') {
+  copyFileSync(new URL('./test-image.png', import.meta.url), join(folder, 'render.png'));
+  process.exit(0);
+}
+if (mode === 'missing') process.exit(0);
+if (mode === 'notpng') {
+  writeFileSync(join(folder, 'render.png'), 'not a png');
+  process.exit(0);
+}
+if (mode === 'exit') {
+  const script = args[args.indexOf('--python') + 1];
+  process.stdout.write('Blender 4.5.0 (hash 0123456789ab)\n');
+  process.stdout.write(`Read prefs: "/Users/someone/Library/Application Support/Blender/4.5/config/userpref.blend"\n`);
+  for (let i = 1; i <= 400; i++) process.stdout.write(`Fra:1 Mem:12.00M | Sample ${i}/1024 | /opt/secret/cache\n`);
+  process.stderr.write(`Traceback (most recent call last):\n  File "${script}", line 10, in <module>\n`);
+  process.stderr.write(`  program ${process.argv[1]}\n  opened ${join(folder, 'scene.json')}\n`);
+  process.stderr.write(`FileNotFoundError: '/Users/someone/private/model.glb'\n`);
+  process.stderr.write('build_scene: last line\n');
+  process.exit(3);
+}
+process.exit(9);

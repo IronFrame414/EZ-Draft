@@ -11,6 +11,7 @@
 // - EZD-301: an upload from the header (the PDF underlay reads the project's files again);
 // - EZD-5604b: what createControllers takes from the page (the surface, the Assistant loader).
 // - EZD-3155 (AC-EZD-3155-1): the tool the page opens on (`?tool=wall`, Trace by hand), taken once by the first open.
+// - EZD-3043: the wall face the Elevation screen shows (openElevation sets it; null: the first face).
 import type { EditorView } from '../../components/shell/editor-views';
 import type { ToolBase } from '../electrical';
 import { createReceiverSlot, type ReceiverSlot } from '../electrical/receiver-slot';
@@ -40,7 +41,12 @@ export type FeaturePage = {
   readonly controllerDeps: Pick<CreateControllersDeps, 'surface' | 'loadAssistant'>;
   /** EZD-3155: the tool the page opens on, once: the first call answers it, later calls null. */
   takeFirstTool(): 'wall' | null;
+  /** EZD-3043: the wall face the Elevation screen shows; null shows the first face. */
+  readonly elevationFace: ValueStore<ElevationFaceRef | null>;
 };
+
+/** EZD-3043: one wall face, as the Elevation screen names it. */
+export type ElevationFaceRef = { readonly wallId: string; readonly side: 'left' | 'right' };
 
 export function createFeaturePage(
   initialView: EditorView = 'plan',
@@ -59,6 +65,7 @@ export function createFeaturePage(
     revSent: createListeners<[number]>(),
     filesChanged: createListeners(),
     controllerDeps: { surface, loadAssistant: () => assistantPanelModule.load() },
+    elevationFace: createValueStore<ElevationFaceRef | null>(null),
     takeFirstTool() {
       const tool = firstTool;
       firstTool = null;

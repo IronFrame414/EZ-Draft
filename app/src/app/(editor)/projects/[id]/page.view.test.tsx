@@ -46,4 +46,22 @@ describe('EZD-1991 editor page view query', () => {
     expect(await propsFor({ view: '3d' })).toEqual(BASE);
     expect(await propsFor({})).toEqual(BASE);
   });
+
+  // EZD-3043 (AC-EZD-3043-2): `?view=elevation` opens the Elevation screen.
+  it('only the exact string elevation adds initialView elevation', async () => {
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    const propsFor = async (searchParams: Record<string, string | string[] | undefined>) => {
+      vi.mocked(ProjectEditor).mockClear();
+      renderToStaticMarkup(
+        (await EditorPage({
+          params: Promise.resolve({ id: ID }),
+          searchParams: Promise.resolve(searchParams),
+        })) as ReactElement,
+      );
+      return vi.mocked(ProjectEditor).mock.calls[0][0];
+    };
+    expect(await propsFor({ view: 'elevation' })).toEqual({ ...BASE, initialView: 'elevation' });
+    expect(await propsFor({ view: ['elevation'] })).toEqual(BASE);
+    expect(await propsFor({ view: 'Elevation' })).toEqual(BASE);
+  });
 });
