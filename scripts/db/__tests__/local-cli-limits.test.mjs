@@ -12,6 +12,17 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+// EZD-2225 AC-EZD-2225-1: a killed process can linger a moment on a busy machine, so the "is gone" checks poll up to
+// 5 s; true once it is gone, false if it is still alive after that, so a process that stays alive still fails.
+// AC-EZD-2225-3: every other assertion and time limit below (1500 ms, 2 s, under 15 s) is unchanged.
+const waitGone = (pid, ms = 5000) => {
+  const until = Date.now() + ms;
+  while (alive(pid)) {
+    if (Date.now() >= until) return false;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+  }
+  return true;
+};
 
 // The stub spawns a grandchild (as `node supabase.js` runs the Go binary) that ignores SIGTERM and ends itself after
 // 60 s, records both pids, then hangs on the command named in FAKE_HANG; any other command fails at once.
@@ -76,8 +87,8 @@ test('a status call that never ends is killed at the short limit and local.mjs e
     assert.match(r.stderr, /supabase status did not finish within 1500 ms: killed it \(SIGKILL\)/);
     assert.ok(r.secs < 15, `ended at the limit, not the stub's 60 s (${r.secs} s)`);
     assert.equal(r.ids.length, 1, 'the stub ran once');
-    assert.equal(alive(r.ids[0].cli), false, 'the CLI process is gone');
-    assert.equal(alive(r.ids[0].grandchild), false, "the CLI's child is gone too");
+    assert.equal(waitGone(r.ids[0].cli), true, 'the CLI process is gone');
+    assert.equal(waitGone(r.ids[0].grandchild), true, "the CLI's child is gone too");
   } finally {
     cleanup(tmp, r.ids);
   }
@@ -93,8 +104,8 @@ test('a start call that never ends is killed at the long limit and local.mjs exi
     assert.match(r.stderr, /supabase start did not finish within 2 s: killed it \(SIGKILL\)/);
     assert.ok(r.secs < 15, `ended at the limit (${r.secs} s)`);
     assert.equal(r.ids.length, 1);
-    assert.equal(alive(r.ids[0].cli), false, 'the CLI process is gone');
-    assert.equal(alive(r.ids[0].grandchild), false, "the CLI's child is gone too");
+    assert.equal(waitGone(r.ids[0].cli), true, 'the CLI process is gone');
+    assert.equal(waitGone(r.ids[0].grandchild), true, "the CLI's child is gone too");
   } finally {
     cleanup(tmp, r.ids);
   }

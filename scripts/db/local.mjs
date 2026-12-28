@@ -54,11 +54,24 @@ const tree = (root) => {
   for (let i = 0; i < out.length; i++) for (const [pid, ppid] of rows) if (ppid === out[i] && !out.includes(pid)) out.push(pid);
   return out;
 };
-const killTree = (sig) => { for (const pid of tree(child.pid).reverse()) { try { process.kill(pid, sig); } catch {} } };
-const timer = setTimeout(() => { killTree('SIGKILL'); process.exit(${TIMED_OUT}); }, Number(limit));
+const killTree = (sig) => { const pids = tree(child.pid).reverse(); for (const pid of pids) { try { process.kill(pid, sig); } catch {} } return pids; };
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+// EZD-2225: after the SIGKILL, wait (polling, up to 5 s) until every killed process is gone before exiting, so a
+// caller never sees the CLI or its child still there (a killed process lingers until it is reaped).
+let timedOut = false;
+const timer = setTimeout(() => {
+  timedOut = true;
+  const pids = killTree('SIGKILL');
+  const until = Date.now() + 5000;
+  const poll = setInterval(() => {
+    if (pids.some(alive) && Date.now() < until) return;
+    clearInterval(poll);
+    process.exit(${TIMED_OUT});
+  }, 20);
+}, Number(limit));
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { killTree(sig); setTimeout(() => { killTree('SIGKILL'); process.exit(1); }, 5000); });
 child.on('error', (e) => { process.stderr.write(String(e.message) + '\\n'); process.exit(1); });
-child.on('exit', (code, signal) => { clearTimeout(timer); process.exit(code ?? (signal ? 1 : 0)); });
+child.on('exit', (code, signal) => { if (timedOut) return; clearTimeout(timer); process.exit(code ?? (signal ? 1 : 0)); });
 `;
 
 function limitFor(args) {
