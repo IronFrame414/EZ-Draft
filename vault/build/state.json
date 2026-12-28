@@ -1138,7 +1138,8 @@
     "EZD-3140",
     "EZD-2224",
     "EZD-3046",
-    "EZD-3058"
+    "EZD-3058",
+    "EZD-2225"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7641,6 +7642,14 @@
       "ts": "2026-12-27T15:13:33Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2225",
+      "title": "Fix: the local database limit test fails now and then because it looks for the stopped program too soon",
+      "commit": "65c152ab8",
+      "ts": "2026-12-28T21:32:12Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -8885,61 +8894,73 @@
   },
   "running": {
     "EZD-3075a": {
-      "lane": 1,
+      "lane": 3,
       "title": "New sheet numbers, titles and order in the sheet list",
-      "started": "2026-12-27T12:32:37Z",
-      "develop": "5f2216366",
+      "started": "2026-12-28T18:53:34Z",
+      "develop": "66a70648f",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 98705,
+          "pgid": 34032,
           "boot": "2026-12-26T23:25:47Z"
         },
         {
-          "pgid": 44557,
-          "boot": "2026-12-26T23:25:47Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
-    "EZD-2225": {
-      "lane": 2,
-      "title": "Fix: the local database limit test fails now and then because it looks for the stopped program too soon",
-      "started": "2026-12-27T14:31:12Z",
-      "develop": "7e5b78679",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 429,
+          "pgid": 68835,
           "boot": "2026-12-26T23:25:47Z"
         },
         {
-          "pgid": 7702,
+          "pgid": 29151,
           "boot": "2026-12-26T23:25:47Z"
         },
         {
-          "pgid": 17008,
+          "pgid": 30434,
           "boot": "2026-12-26T23:25:47Z"
         }
       ]
     },
     "EZD-3044": {
-      "lane": 3,
+      "lane": 1,
       "title": "Elevation drawing: wall outline, floor line, openings and ceiling outline",
-      "started": "2026-12-27T15:14:09Z",
-      "develop": "c3d38d630",
+      "started": "2026-12-28T18:55:24Z",
+      "develop": "66a70648f",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 59604,
+          "pgid": 36629,
+          "boot": "2026-12-26T23:25:47Z"
+        },
+        {
+          "pgid": 24017,
+          "boot": "2026-12-26T23:25:47Z"
+        },
+        {
+          "pgid": 10173,
+          "boot": "2026-12-26T23:25:47Z"
+        },
+        {
+          "pgid": 66609,
+          "boot": "2026-12-26T23:25:47Z"
+        }
+      ],
+      "merge_turn_taken": true
+    },
+    "EZD-3059": {
+      "lane": 2,
+      "title": "Peninsula runs attached to a wall",
+      "started": "2026-12-28T21:32:22Z",
+      "develop": "65c152ab8",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 95442,
           "boot": "2026-12-26T23:25:47Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-27T09:42:42Z",
+  "advisories_checked_at": "2026-12-28T18:53:27Z",
   "hold": {},
-  "perf_trend_at": "2026-12-27T09:42:47Z",
+  "perf_trend_at": "2026-12-28T18:53:33Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
@@ -9355,33 +9376,33 @@
       "by": "josh"
     }
   ],
-  "backups_checked_at": "2026-12-27T09:42:42Z",
+  "backups_checked_at": "2026-12-28T18:53:28Z",
   "interrupted": {},
   "carried": {},
   "merge_turn": {
-    "ticket": "EZD-3075a",
-    "since": "2026-12-27T15:13:33Z",
+    "ticket": "EZD-3044",
+    "since": "2026-12-28T21:32:12Z",
     "round": 0,
     "held": [
       {
-        "msg": "docs(build): EZD-3058 merged",
+        "msg": "docs(build): EZD-2225 merged",
         "files": [
           "vault/build/state.json",
           "vault/build/set-aside.md",
           "vault/build/usage.jsonl",
           "vault/build/trial-report.md"
         ],
-        "owner": "EZD-3058",
-        "ts": "2026-12-27T15:13:38Z"
+        "owner": "EZD-2225",
+        "ts": "2026-12-28T21:32:19Z"
       },
       {
-        "msg": "docs(build): assumptions index after EZD-3058",
+        "msg": "docs(build): assumptions index after EZD-2225",
         "files": [
-          "vault/build/assumptions.md",
-          "vault/build/wording-for-josh.md"
+          "vault/build/assumptions/EZD-2225.md",
+          "vault/build/assumptions.md"
         ],
-        "owner": "EZD-3058",
-        "ts": "2026-12-27T15:13:38Z"
+        "owner": "EZD-2225",
+        "ts": "2026-12-28T21:32:19Z"
       }
     ],
     "handed": true
