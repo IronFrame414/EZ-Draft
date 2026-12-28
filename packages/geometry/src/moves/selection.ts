@@ -15,6 +15,9 @@
 // delta, and alone slides along its wall (slideWallFixture); one whose wall was deleted moves by the delta.
 // EZD-3070 (AC-EZD-3070-1 to -3; moves/host-drag.ts): a selected cabinet changes only its offset along its wall (or
 // its position on an island run), and a wall device's offset stays inside the wall's inside length.
+// EZD-3059 (AC-EZD-3059-1 to -3; cabinets/peninsula.ts): a selected island or peninsula run moves with its members by
+// the delta, then settles against the walls after the move: an end within 8" of a wall's inside face snaps flush and
+// square and the run is a peninsula attached to that wall; otherwise it is an island.
 import { roomInsideBox, wallsOuterBox } from '../dimensions/auto';
 import { measureDimension, type DimensionObject } from '../dimensions/measure';
 import type { TextObject } from '../dimensions/items';
@@ -32,6 +35,8 @@ import { moveLoft, type LoftObject } from '../fixtures/loft-drawing';
 import type { SkylightObject } from '../drawing/skylight-drawing';
 import { moveFireplace, type FireplaceObject } from '../fireplaces/fireplace-symbol';
 import { isCabinetRunMember, type CabinetRunMember } from '../cabinets/run';
+import { dragIslandRun } from '../cabinets/peninsula';
+import type { CabinetRun } from '../cabinets/run';
 import { dragCabinet, dragDevice } from './host-drag';
 import { wallOffsetOf, withWallOffset } from '../openings/offsets';
 import type { OpeningObject } from '../openings/opening';
@@ -56,6 +61,10 @@ const isWall = (o: ModelObject): o is WallObject => o.type === 'wall';
 const isOpening = (o: ModelObject): o is OpeningObject => o.type === 'opening';
 
 const isBlocking = (o: ModelObject): o is BlockingObject => o.type === 'blocking';
+
+// EZD-3059: a run off every wall (an island or a peninsula); a run on a wall is not moved as a whole.
+const isFreeRun = (o: ModelObject): o is CabinetRun =>
+  o.type === 'cabinet_run' && o.data.geometry.hostWallId === null;
 
 // EZD-602 (S06 Controls "Canvas drag device | Canvas | Moves device; live distances."): an electrical device moves
 // by the delta as a utility point does (both are a point).
@@ -180,6 +189,7 @@ export function moveSelection(
   const blockingIds = new Set<string>();
   const annotationIds = new Set<string>();
   const cabinetIds = new Set<string>();
+  const runIds = new Set<string>();
   for (const id of ids) {
     const o = objects.find(
       (x) =>
@@ -188,11 +198,13 @@ export function moveSelection(
           isLoose(x) ||
           isBlocking(x) ||
           isAnnotation(x) ||
-          isCabinetRunMember(x)) &&
+          isCabinetRunMember(x) ||
+          isFreeRun(x)) &&
         lower(x.id) === lower(id),
     );
     if (o === undefined) return { ok: false, reason: 'not_found', id };
-    if (isCabinetRunMember(o)) cabinetIds.add(lower(o.id));
+    if (isFreeRun(o)) runIds.add(lower(o.id));
+    else if (isCabinetRunMember(o)) cabinetIds.add(lower(o.id));
     else if (isAnnotation(o)) annotationIds.add(lower(o.id));
     else if (isWall(o)) wallIds.push(o.id);
     else if (isLoose(o)) looseIds.add(lower(o.id));
@@ -303,9 +315,15 @@ export function moveSelection(
         if (!isCabinetRunMember(o) || !cabinetIds.has(lower(o.id))) return [];
         const host = o.data.geometry?.host;
         if (host?.kind === 'wall' && selectedWalls.has(lower(host.wallId))) return [];
+        // EZD-3059: a member of a selected run moves with its run.
+        if (host?.kind === 'run' && runIds.has(lower(host.runId))) return [];
         const m: CabinetRunMember | null = dragCabinet(o, after, delta);
         return m === null ? [] : [m];
       }),
+      // EZD-3059: then the selected island and peninsula runs, each with its members, against the walls after the move.
+      ...objects.flatMap((o) =>
+        isFreeRun(o) && runIds.has(lower(o.id)) ? dragIslandRun(o, after, delta) : [],
+      ),
     ],
   };
 }

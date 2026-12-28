@@ -30,6 +30,17 @@ export function deleteHosted(
   return base.length === 0 ? 0 : wallCascade(objects, level, targetsOf(base, ids)).hosted.length;
 }
 
+// EZD-3059: whether deleting `ids` leaves a peninsula without its attached wall.
+function detachesPeninsula(
+  objects: Objects,
+  level: string,
+  ids: readonly string[],
+  status: ObjectStatus,
+): boolean {
+  const base = deleteChanges(objects, level, ids, () => crypto.randomUUID(), status);
+  return base.length > 0 && wallCascade(objects, level, targetsOf(base, ids)).detached.length > 0;
+}
+
 /**
  * Delete's changes with the selected walls' hosted items in the same change set, so one undo brings them back: the
  * hosted items are removed (not re-hosted or flagged, as deleteChanges leaves the openings of a wall it deletes) and
@@ -45,12 +56,17 @@ export function wallDeleteChanges(
   const base = deleteChanges(objects, level, ids, newId, status);
   if (base.length === 0) return base;
   const cascade = wallCascade(objects, level, targetsOf(base, ids));
-  if (cascade.hosted.length === 0) return base;
+  // EZD-3059: a peninsula against a deleted wall is kept and cleared of it, even when the wall hosts nothing.
+  // A detached run's change already drops the members that go, so it stands in for any change Delete made to it.
+  const freed = new Set(cascade.detached.map((c) => c.id.toLowerCase()));
+  if (cascade.hosted.length === 0)
+    return [...base.filter((c) => !freed.has(c.id.toLowerCase())), ...cascade.detached];
   const gone = new Set(cascade.hosted.map((id) => id.toLowerCase()));
   return [
-    ...base.filter((c) => !gone.has(c.id.toLowerCase())),
+    ...base.filter((c) => !gone.has(c.id.toLowerCase()) && !freed.has(c.id.toLowerCase())),
     ...cascade.hosted.map((id): Change => ({ id, value: null })),
     ...cascade.runs,
+    ...cascade.detached,
   ];
 }
 
@@ -80,7 +96,20 @@ export function deleteWalls(
   const first = read();
   if (first === null) return false;
   const count = deleteHosted(first.objects, first.level, ids, newStatus());
-  if (count === 0) return false;
+  // EZD-3059: walls that host nothing but have a peninsula against them are deleted here without the question
+  // (nothing beyond the walls goes), so the peninsula's attached wall is cleared in the same edit.
+  if (count === 0) {
+    if (!detachesPeninsula(first.objects, first.level, ids, newStatus())) return false;
+    run(() => {
+      const now = read();
+      if (now === null) return;
+      const changes = wallDeleteChanges(now.objects, now.level, ids, newId, newStatus());
+      if (changes.length === 0) return;
+      store.applyEdit(changes);
+      selection.clear();
+    });
+    return true;
+  }
   // A second Delete while the question is open does nothing.
   if (asking.has(deps)) return true;
   const go = () =>

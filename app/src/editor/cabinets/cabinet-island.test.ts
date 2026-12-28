@@ -291,3 +291,65 @@ describe('EZD-3058 island runs from the Cabinet tool', () => {
     expect(click([wall], B24, 100, 250)).toEqual({ kind: 'not_near' });
   });
 });
+
+// EZD-3059 (ticket spec_ref: "when an island run is placed ... so that one end is within 8 inches of a wall's inside
+// face, that end snaps flush to the face, the run turns square to the wall, and attachedWallId is set"). A west wall
+// from (0, 240) to (0, 0), thickness outside, has its inside face on x = 0. A B36 clicked at (25, 100) is open floor
+// (25" > its 24" depth from the face); its run would start at (7, 88), its start end 7" from the face, so it snaps to
+// start (0, 88), box centre (18, 100), a peninsula on the west wall. A B24 at (40, 100) starts a run at (28, 88), 28"
+// off; a second B24 at (30, 100) is 2" from that end and joins there (start (4, 88)), 4" from the face, so the run
+// snaps to (0, 88): the new box centres on (12, 100) and the first moves from (40, 100) to (36, 100), offset 24.
+const WEST = '33333333-3333-4333-8333-333333333333';
+function westWall(): WallObject {
+  const r = createWallData({
+    start: { x: 0, y: 240 },
+    end: { x: 0, y: 0 },
+    level: F1,
+    thicknessSide: 'right',
+  });
+  if (!r.ok) throw new Error(r.reason);
+  return { id: WEST, type: 'wall', data: r.data } as WallObject;
+}
+const B36 = choice('B36', 'base', 36, 24, 34.5, 'base', true);
+type PeninsulaAttrs = { kind?: string; attachedWallId?: string };
+
+describe('EZD-3059 a run placed with its end within 8" of a wall is a peninsula', () => {
+  it('a new run whose end is 7" from the west wall snaps flush to it and stores attachedWallId', () => {
+    const walls = [northWall(), westWall()];
+    const r = click(walls, B36, 25, 100);
+    expect(r.kind).toBe('island');
+    const after = apply(walls, r);
+    const run = runs(after)[0]!.data as unknown as RunData;
+    expect(run.geometry.start.x).toBeCloseTo(0, 9);
+    expect(run.geometry.start.y).toBeCloseTo(88, 9);
+    expect(run.geometry.axis).toEqual({ x: 1, y: 0 });
+    const a = run.attributes as RunData['attributes'] & PeninsulaAttrs;
+    expect(a.kind).toBe('peninsula');
+    expect(a.attachedWallId).toBe(WEST);
+    const box = boxes(after)[0]!.data as unknown as BoxData;
+    expect(box.geometry.position!.x).toBeCloseTo(18, 9);
+    expect(box.geometry.position!.y).toBeCloseTo(100, 9);
+  });
+
+  it('a cabinet joining a run end that lands 4" from the wall snaps the whole run flush', () => {
+    const walls = [northWall(), westWall()];
+    const first = apply(walls, click(walls, B24, 40, 100));
+    const firstBox = boxes(first)[0]!;
+    expect((runs(first)[0]!.data as unknown as RunData).attributes.kind).toBe('island');
+    const r = click(first, B24, 30, 100);
+    expect(r.kind === 'island' && r.joined).toBe(true);
+    const after = apply(first, r);
+    expect(runs(after)).toHaveLength(1);
+    const run = runs(after)[0]!.data as unknown as RunData;
+    expect(run.geometry.start.x).toBeCloseTo(0, 9);
+    expect(run.geometry.start.y).toBeCloseTo(88, 9);
+    expect((run.attributes as PeninsulaAttrs).attachedWallId).toBe(WEST);
+    const old = after.find((o) => o.id === firstBox.id)!.data as unknown as BoxData;
+    expect(old.geometry.offset).toBe(24);
+    expect(old.geometry.position!.x).toBeCloseTo(36, 9);
+    const added = boxes(after).find((o) => o.id !== firstBox.id)!.data as unknown as BoxData;
+    expect(added.geometry.offset).toBe(0);
+    expect(added.geometry.position!.x).toBeCloseTo(12, 9);
+    expect(added.geometry.position!.y).toBeCloseTo(100, 9);
+  });
+});

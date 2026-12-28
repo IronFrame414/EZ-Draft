@@ -4,7 +4,7 @@
 // either face of it (EZD-3006 geometry.host; a member with no place of its own stands in its run, so it goes when its
 // run's hostWallId is the wall) and the devices whose geometry.host is the wall (EZD-3008). Floor and ceiling devices,
 // run-side devices, blocking and wall fixtures are not hosted here. Pure; values that fail `parseStoredObject` are
-// skipped.
+// skipped. EZD-3059: a peninsula attached to a deleted wall is not hosted by it; it stays, as an island.
 import {
   CURRENT_SCHEMA_VERSION,
   isCabinetRunMember,
@@ -20,9 +20,20 @@ export type WallCascade = {
   readonly hosted: readonly string[];
   /** The runs that lose members, kept with their rows updated (an emptied run stays, as cabinetDeleteChanges leaves it). */
   readonly runs: readonly Change[];
+  /** EZD-3059: the peninsulas whose attached wall goes, kept in place as islands (not in `runs`, not counted). */
+  readonly detached: readonly Change[];
 };
 
-const NONE: WallCascade = { hosted: [], runs: [] };
+const NONE: WallCascade = { hosted: [], runs: [], detached: [] };
+
+const runChange = (run: CabinetRun): Change => ({
+  id: run.id,
+  value: {
+    type: run.type,
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    data: run.data as unknown as Record<string, unknown>,
+  },
+});
 
 type HostRef = { kind?: unknown; wallId?: unknown };
 
@@ -37,6 +48,16 @@ const onWall = (h: HostRef | null, walls: ReadonlySet<string>): boolean =>
   h.kind === 'wall' &&
   typeof h.wallId === 'string' &&
   walls.has(h.wallId.toLowerCase());
+
+// EZD-3059 (ticket spec_ref: "Deleting the attached wall leaves the run in place as an island"): the run with no
+// attached wall and kind island when its attached wall is among `walls`, else null. Not hosted, so not counted.
+function detachFrom(run: CabinetRun, walls: ReadonlySet<string>): CabinetRun | null {
+  const attached = run.data.attributes.attachedWallId;
+  if (attached === undefined || !walls.has(attached.toLowerCase())) return null;
+  const { attachedWallId: _gone, ...rest } = run.data.attributes;
+  void _gone;
+  return { ...run, data: { ...run.data, attributes: { ...rest, kind: 'island' } } };
+}
 
 /**
  * The cascade of deleting `targets` (the ids the delete removes) on `level`: the hosted objects of the walls among
@@ -99,9 +120,17 @@ export function wallCascade(
   }
 
   const runChanges: Change[] = [];
+  const detached: Change[] = [];
   for (const run of runs) {
     if (chosen.has(run.id.toLowerCase())) continue;
-    const next = removeFromCabinetRun(run, goneMembers);
+    const trimmed = removeFromCabinetRun(run, goneMembers);
+    // EZD-3059: a peninsula whose attached wall goes stays where it is, with its cabinets, as an island.
+    const loose = detachFrom(trimmed ?? run, walls);
+    if (loose !== null) {
+      detached.push(runChange(loose));
+      continue;
+    }
+    const next = trimmed;
     if (next === null) continue;
     runChanges.push({
       id: run.id,
@@ -112,5 +141,5 @@ export function wallCascade(
       },
     });
   }
-  return { hosted, runs: runChanges };
+  return { hosted, runs: runChanges, detached };
 }

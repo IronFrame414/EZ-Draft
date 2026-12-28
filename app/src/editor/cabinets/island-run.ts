@@ -13,6 +13,7 @@ import {
 import {
   ISLAND_BASE_HEIGHT_DEFAULT,
   isCabinetRunMember,
+  settleIslandRun,
   type CabinetRun,
   type CabinetRunMember,
 } from '@ezdraft/geometry/cabinets';
@@ -126,6 +127,43 @@ export function islandClick(
   input: CabinetToolInput,
   walls: readonly WallObject[],
 ): CabinetToolClick {
+  return settled(islandClickRaw(input, walls), input.objects);
+}
+
+// EZD-3059 (ticket spec_ref: "when an island run is placed ... so that one end is within 8 inches of a wall's inside
+// face, that end snaps flush to the face, the run turns square to the wall, and attachedWallId is set"): the started
+// or joined run settles against the walls (cabinets/peninsula.ts settleIslandRun), in the same change set.
+function settled(r: CabinetToolClick, objects: readonly ModelObject[]): CabinetToolClick {
+  if (r.kind !== 'island') return r;
+  const made = new Map(
+    r.changes.flatMap((c) =>
+      c.value === null
+        ? []
+        : [[idKey(c.id), { id: c.id, type: c.value.type, data: c.value.data } as ModelObject]],
+    ),
+  );
+  const after = [
+    ...objects.map((o) => made.get(idKey(o.id)) ?? o),
+    ...[...made.values()].filter((o) => !objects.some((x) => sameId(x.id, o.id))),
+  ];
+  const run = after.find((o): o is CabinetRun => o.type === 'cabinet_run' && sameId(o.id, r.runId));
+  if (run === undefined) return r;
+  const moved = settleIslandRun(run, after);
+  if (moved.length === 0) return r;
+  const swap = new Map(moved.map((o) => [idKey(o.id), o]));
+  const changes = r.changes.map((c) => {
+    const o = swap.get(idKey(c.id));
+    if (o === undefined) return c;
+    swap.delete(idKey(c.id));
+    return { id: c.id, value: valueOf(o) };
+  });
+  return {
+    ...r,
+    changes: [...changes, ...[...swap.values()].map((o) => ({ id: o.id, value: valueOf(o) }))],
+  };
+}
+
+function islandClickRaw(input: CabinetToolInput, walls: readonly WallObject[]): CabinetToolClick {
   const { objects, at, choice } = input;
   const a = choice.attributes;
   const boxId = input.newId();
