@@ -54,8 +54,8 @@ export function elevationLetter(i: number): string {
   return letter;
 }
 
-// Whether segment p-q lies along that face of the wall, within the gap, and overlaps it.
-function alongFace(wall: Wall, side: ElevationSide, p: Point, q: Point): boolean {
+// Whether segment p-q lies along that face of the wall, within the gap, and overlaps it (EZD-3044 reads it too).
+export function alongFace(wall: Wall, side: ElevationSide, p: Point, q: Point): boolean {
   const f = wallFaceLines(wall.data)[side];
   const len = Math.hypot(f.end.x - f.start.x, f.end.y - f.start.y);
   if (len <= tol) return false;

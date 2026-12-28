@@ -62,7 +62,7 @@ async function openReady(page: Page, projectId: string, query = '') {
 }
 
 // The sample kitchen's five walls and its room on the project's floor, numbered, in one edit; returns once saved.
-// EZD-3046: with `devices`, its devices too (wall hosts pointed at the new wall ids).
+// EZD-3046: with `devices`, its devices too (wall hosts pointed at the new wall ids). EZD-3044: always its openings.
 async function seedKitchen(page: Page, devices = false): Promise<void> {
   const level = await page.evaluate(() => {
     const floor = (window as unknown as Win).__ezdraftEditor
@@ -82,6 +82,17 @@ async function seedKitchen(page: Page, devices = false): Promise<void> {
       const host =
         g.host?.wallId === undefined ? g.host : { ...g.host, wallId: newId.get(g.host.wallId)! };
       data.geometry = { ...g, host };
+      changes.push({
+        id: newId.get(o.id)!,
+        value: { type: o.type, schemaVersion: o.schema_version, data },
+      });
+      continue;
+    }
+    // EZD-3044: its door and window too (each opening's host pointed at the new wall id).
+    if (o.type === 'opening') {
+      const data: Record<string, unknown> = { ...(o.data as Record<string, unknown>), level };
+      const g = data.geometry as { hostWallId: string };
+      data.geometry = { ...g, hostWallId: newId.get(g.hostWallId)! };
       changes.push({
         id: newId.get(o.id)!,
         value: { type: o.type, schemaVersion: o.schema_version, data },
@@ -149,6 +160,15 @@ test.describe('EZD-3043 Elevation screen', () => {
     await expect(id(page, 'elevation-title')).toHaveText(LABELS[0]!);
     expect(await outlineSize(page)).toEqual(['145.5', '96']);
     await expect(faces.nth(0)).toHaveAttribute('aria-current', 'true');
+    // EZD-3044 AC-1: the north wall's 36" window from 44" to 86", centred at x 108, and the floor line.
+    const win = id(page, 'elevation-opening');
+    await expect(win).toHaveCount(1);
+    expect(
+      await Promise.all(
+        ['data-kind', 'data-x0', 'data-x1', 'data-y0', 'data-y1'].map((a) => win.getAttribute(a)),
+      ),
+    ).toEqual(['window', '90', '126', '44', '86']);
+    await expect(id(page, 'elevation-floor')).toHaveCount(1);
 
     // AC-EZD-3043-3: real buttons with their labels.
     await expect(page.getByRole('button', { name: 'Previous' })).toBeVisible();

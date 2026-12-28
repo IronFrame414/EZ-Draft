@@ -54,8 +54,11 @@ export function slopedCeiling(room: Room, walls: readonly Wall[]): ((p: Point) =
   };
 }
 
-/** The x values along the wall where a sloped room's ceiling bends: the ridge line and the two clamp lines. */
-function bends(room: Room, start: Point, along: Point, length: number): number[] {
+/**
+ * The x values along a line (from `start`, unit `along`, `length` long) where a sloped room's ceiling bends: the ridge
+ * line and the two clamp lines, strictly inside the line. The room must have a ridge (slopedCeiling not null).
+ */
+export function slopeBends(room: Room, start: Point, along: Point, length: number): number[] {
   const ridge = room.data.attributes.ceiling!.ridge!;
   const u = ridgeDirection(room.data);
   const c: Point = { x: -u.y, y: u.x };
@@ -92,7 +95,7 @@ export function wallTopProfile(wall: Wall, objects: readonly ModelObject[]): Wal
     const h = slopedCeiling(room, walls);
     if (h === null) continue;
     surfaces.push(h);
-    for (const x of bends(room, start, along, length)) xs.add(x);
+    for (const x of slopeBends(room, start, along, length)) xs.add(x);
   }
   if (surfaces.length === 0) return null;
 

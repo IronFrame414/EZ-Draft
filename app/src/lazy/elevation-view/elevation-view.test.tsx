@@ -102,8 +102,7 @@ describe('EZD-3043 Elevation screen', () => {
     const canvas = draw(ctx, 'canvas');
     expect(attr(canvas, 'elevation-outline', 'data-width')).toBe('145.5');
     expect(attr(canvas, 'elevation-outline', 'data-height')).toBe('96');
-    expect(attr(canvas, 'elevation-outline', 'width')).toBe('145.5');
-    expect(attr(canvas, 'elevation-outline', 'height')).toBe('96');
+    expect(attr(canvas, 'elevation-outline', 'points')).toBe('0,0 145.5,0 145.5,96 0,96');
     expect(canvas).toContain('>Wall 1 · Kitchen</h2>');
   });
 
@@ -251,5 +250,39 @@ describe('EZD-3046 devices in the Elevation drawing', () => {
     expect(DEVICE_KIND_SYMBOL).toEqual(DEVICE_SYMBOL);
     for (const [kind, item] of Object.entries(DEVICE_KIND_ITEMS))
       expect(DEVICE_KIND_SYMBOL[kind as keyof typeof DEVICE_KIND_SYMBOL]).toBe(item!.subcategory);
+  });
+});
+
+// EZD-3044 (AC-EZD-3044-1; spec "Generated views > Elevations": wall outline, floor line, openings, ceiling outline):
+// the canvas draws wallFaceElevation. Wall 5 (west, not mirrored) holds the 32" x 80" door centred 97 3/4" from its
+// south end, x 81 3/4 to 113 3/4; wall 1 (north) the 36" window from 44" to 86" at x 90 to 126; the kitchen's
+// ceiling is flat at 96 (fixtures/sample-kitchen.ts).
+describe('EZD-3044 the Elevation drawing', () => {
+  const openingRows = (html: string) =>
+    [...html.matchAll(/data-testid="elevation-opening"([^>]*)>/g)].map((m) => {
+      const a = (n: string) => new RegExp(`${n}="([^"]*)"`).exec(m[1]!)![1];
+      return [a('data-kind'), a('data-x0'), a('data-x1'), a('data-y0'), a('data-y1')];
+    });
+
+  it('AC-EZD-3044-1: wall 1 draws its window, the floor line and the flat ceiling outline', () => {
+    const { ctx } = ctxOver(kitchenObjects());
+    const canvas = draw(ctx, 'canvas');
+    expect(openingRows(canvas)).toEqual([['window', '90', '126', '44', '86']]);
+    expect(canvas).toContain('data-testid="elevation-floor"');
+    expect(attr(canvas, 'elevation-ceiling', 'data-kind')).toBe('flat');
+    expect(attr(canvas, 'elevation-ceiling-line', 'data-points')).toBe('0,96 145.5,96');
+  });
+
+  it('AC-EZD-3044-1: wall 5 draws its door from 0 to 80 over a 169 1/2" outline', () => {
+    const objects = kitchenObjects();
+    const west = [...objects].find(
+      ([, v]) =>
+        v.type === 'wall' && (v.data as { attributes: { number: number } }).attributes.number === 5,
+    )![0];
+    const { ctx, page } = ctxOver(objects);
+    page.elevationFace.set({ wallId: west, side: 'right' });
+    const canvas = draw(ctx, 'canvas');
+    expect(attr(canvas, 'elevation-outline', 'points')).toBe('0,0 169.5,0 169.5,96 0,96');
+    expect(openingRows(canvas)).toEqual([['door', '81.75', '113.75', '0', '80']]);
   });
 });
