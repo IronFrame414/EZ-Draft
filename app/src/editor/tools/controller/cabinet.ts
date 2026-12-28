@@ -2,7 +2,8 @@
 // AC-EZD-3057-1 to -4): the Plan's Cabinet tool. The picker (parts/cabinet.tsx) sets the standard configuration; each
 // click (a mouse press, or a touch lift) near a wall adds that cabinet hosted on the wall (cabinets/cabinet-tool.ts),
 // as one undo step. A placement EZD-3020 refuses shows its message; a click near no wall says so and adds nothing.
-// Esc leaves the tool.
+// Esc leaves the tool. EZD-3058: a base cabinet clicked in open floor starts or joins an island run (one undo step),
+// its new run at the project's island base height.
 import type { MessageKey } from '../../../server/messages/catalog';
 import { cabinetToolClick, type CabinetChoice } from '../../cabinets/cabinet-tool';
 import type { PlanPointerEvent } from '../../plan/input';
@@ -34,14 +35,20 @@ function onCabinetPointer(c: DrawingCore, t: CabinetTool, event: PlanPointerEven
         level,
         status: newStatus(c),
         newId: c.newId,
+        ...islandBaseHeightOf(c),
       });
-      if (r.kind === 'placed') c.store.applyEdit(r.changes);
+      if (r.kind === 'placed' || r.kind === 'island') c.store.applyEdit(r.changes);
       else if (r.kind === 'refused') c.deps.onMessage(r.message as MessageKey);
       else c.deps.onMessage(CABINET_TOOL_NOT_NEAR);
     }
   }
   c.emitFrame();
 }
+
+const islandBaseHeightOf = (c: DrawingCore): { islandBaseHeight?: number } => {
+  const h = c.islandBaseHeight();
+  return typeof h === 'number' && Number.isFinite(h) && h > 0 ? { islandBaseHeight: h } : {};
+};
 
 export const cabinetDriver: ToolDriver<CabinetTool> = {
   init: () => ({ choice: null }),

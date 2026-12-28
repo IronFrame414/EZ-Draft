@@ -13,6 +13,9 @@ import { createFeaturePage } from '../../editor/shared/feature-page';
 import { MessagesProvider } from '../../lib/messages';
 import { catalogFor } from '../../server/messages/catalog';
 import { SCREEN_MESSAGES } from '../../server/messages/screen-prefixes';
+import { DEVICE_KIND_SYMBOL } from '@ezdraft/geometry/elevations';
+import { DEVICE_SYMBOL } from '../../editor/ceiling/detail-marks';
+import { DEVICE_KIND_ITEMS } from '../../lib/catalog/device-items';
 import { ElevationPart, stepIndex } from './ElevationView';
 
 type ObjectValue = Objects extends ReadonlyMap<string, infer V> ? V : never;
@@ -158,5 +161,95 @@ describe('EZD-3043 Elevation screen', () => {
     const { ctx } = ctxOver(kitchenObjects());
     expect(draw({ ...ctx, ready: undefined }, 'canvas')).not.toContain('elevation-screen');
     expect(draw({ ...ctx, ready: undefined }, 'panel')).not.toContain('elevation-picker');
+  });
+});
+
+// EZD-3046 (AC-EZD-3046-2, -3; spec "Generated views > Elevations": devices at true height): the west wall, wall 5,
+// runs south to north with the room on its right face, so its viewer is not mirrored; the switch at 48" and the
+// receptacle at 16" are both 79 3/4" from its south inside end, a second receptacle at 37 3/4", 16"
+// (fixtures/sample-kitchen.ts). The room's recessed lights are ceiling hosted and are on no wall.
+describe('EZD-3046 devices in the Elevation drawing', () => {
+  const deviceRows = (html: string) =>
+    [...html.matchAll(/data-testid="elevation-device"([^>]*)>/g)].map((m) => {
+      const a = (n: string) => new RegExp(`${n}="([^"]*)"`).exec(m[1]!)![1];
+      return { id: a('data-object-id'), x: a('data-x'), y: a('data-y') };
+    });
+  const westFace = (objects: Objects) => {
+    const west = [...objects].find(
+      ([, v]) =>
+        v.type === 'wall' && (v.data as { attributes: { number: number } }).attributes.number === 5,
+    )![0];
+    const { ctx, page } = ctxOver(objects);
+    page.elevationFace.set({ wallId: west, side: 'right' });
+    return { ctx, west };
+  };
+
+  it('AC-EZD-3046-2: wall 5 draws its switch and receptacle at one x, at 48 and 16, under Electrical', () => {
+    const objects = kitchenObjects();
+    const { ctx } = westFace(objects);
+    const canvas = draw(ctx, 'canvas');
+    expect(canvas).toContain('>Wall 5 · Kitchen</h2>');
+    expect(deviceRows(canvas).map(({ x, y }) => [x, y])).toEqual([
+      ['79.75', '48'],
+      ['79.75', '16'],
+      ['37.75', '16'],
+    ]);
+    // One layer group, Electrical, holding all three.
+    expect(
+      [...canvas.matchAll(/data-testid="elevation-layer" data-layer="([^"]*)"/g)].map((m) => m[1]),
+    ).toEqual(['electrical']);
+    // No recessed light (ceiling hosted) shows on the face.
+    const ceiling = [...objects]
+      .filter(
+        ([, v]) =>
+          v.type === 'device' &&
+          (v.data as { attributes: { kind: string } }).attributes.kind === 'recessed_light',
+      )
+      .map(([id]) => id);
+    expect(ceiling.length).toBeGreaterThan(0);
+    for (const id of ceiling) expect(canvas).not.toContain(id);
+  });
+
+  it('AC-EZD-3046-3: a wall sconce at 66 and an ice maker box at 12 draw under Lighting and Plumbing; a demo device is dashed', () => {
+    const objects = kitchenObjects() as Map<string, ObjectValue>;
+    const { west } = westFace(objects);
+    const dev = (id: string, kind: string, offset: number, height: number, status = 'new') => {
+      const level = [...objects].find(([, v]) => v.type === 'floor')![0];
+      const version = [...objects].find(([, v]) => v.type === 'device')![1].schemaVersion;
+      objects.set(id, {
+        type: 'device',
+        schemaVersion: version,
+        data: {
+          geometry: { host: { kind: 'wall', wallId: west, side: 'right', offset, height } },
+          status,
+          level,
+          attributes: { kind },
+        },
+      } as ObjectValue);
+    };
+    dev('00000000-0000-4000-8000-000000000901', 'wall_sconce', 120, 66);
+    dev('00000000-0000-4000-8000-000000000902', 'ice_maker_box', 140, 12);
+    dev('00000000-0000-4000-8000-000000000903', 'switch_single', 100, 48, 'demo');
+    const { ctx } = westFace(objects);
+    const canvas = draw(ctx, 'canvas');
+    const rows = deviceRows(canvas);
+    expect(rows).toContainEqual({ id: '00000000-0000-4000-8000-000000000901', x: '120', y: '66' });
+    expect(rows).toContainEqual({ id: '00000000-0000-4000-8000-000000000902', x: '140', y: '12' });
+    expect(
+      [...canvas.matchAll(/data-testid="elevation-layer" data-layer="([^"]*)"/g)].map((m) => m[1]),
+    ).toEqual(['demo', 'electrical', 'lighting', 'plumbing']);
+    const group = (layer: string) =>
+      new RegExp(`data-layer="${layer}">(.*?)</g></g>`).exec(canvas)![1]!;
+    expect(group('lighting')).toContain('000000000901');
+    expect(group('plumbing')).toContain('000000000902');
+    expect(group('demo')).toContain('000000000903');
+    expect(group('demo')).toMatch(/class="[^"]*demo/);
+    expect(group('electrical')).not.toMatch(/class="[^"]*demo/);
+  });
+
+  it('the elevation reads each device kind through the same symbol id as the plan and the catalog seed', () => {
+    expect(DEVICE_KIND_SYMBOL).toEqual(DEVICE_SYMBOL);
+    for (const [kind, item] of Object.entries(DEVICE_KIND_ITEMS))
+      expect(DEVICE_KIND_SYMBOL[kind as keyof typeof DEVICE_KIND_SYMBOL]).toBe(item!.subcategory);
   });
 });

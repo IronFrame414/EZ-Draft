@@ -147,6 +147,12 @@ export type DrawingDeps = {
   keys?: () => ShortcutBindings;
   // EZD-3003: the project's Defaults wall height, read when a wall is made; null or absent makes 96" walls.
   wallHeight?: () => number | null;
+  // EZD-3058: the project's Defaults island base height (the raw value, checked in tools/controller/cabinet.ts),
+  // stored on an island run the Cabinet tool starts; absent or not a positive number makes 34 1/2".
+  islandBaseHeight?: () => unknown;
+  // EZD-3058: the open project's effective Defaults. When given, the wall height (EZD-3003, wallHeightOf) and the
+  // island base height are read from it, unless wallHeight or islandBaseHeight is given.
+  defaults?: () => Readonly<Record<string, unknown>>;
   // EZD-2037 (Q-0916): sketch strokes are saved with the project on the markup layer; without it they stay on the
   // page only (tests).
   sketchSave?: SketchSave;

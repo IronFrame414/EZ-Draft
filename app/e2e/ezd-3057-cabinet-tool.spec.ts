@@ -142,7 +142,9 @@ test.describe('EZD-3057 Cabinet tool on the Plan', () => {
       geometry: { host: { kind: 'wall', wallId, side: 'left' }, offset: 48 },
       attributes: { code: 'B24', group: 'base' },
     });
-    // AC-3: 36" off the face (deeper than B24's 24") changes nothing.
+    // AC-3: 36" off the face (deeper than W3030's 12") changes nothing. EZD-3058: a base cabinet there starts an
+    // island run, so the wall cabinet shows the rule.
+    await picker.locator('[data-testid="cabinet-picker-row"][data-code="W3030"]').click();
     await clickAt(page, 60, 60);
     await expect(page.getByText('Click within a cabinet depth of a wall').first()).toBeVisible();
     expect(await boxes(page)).toHaveLength(1);

@@ -4,12 +4,23 @@
 // adds. Pure: no React, no DOM.
 // - "Near a wall" (ticket record): the click is on the room side of a wall's inside face (geometry walls/frame.ts
 //   wallInsideSide, the face on the wall's stored line) and no farther from it than the picked cabinet's depth, or on
-//   the wall itself, within the wall's length. The nearest such wall wins. A click near no wall adds nothing (EZD-3058 adds island runs).
+//   the wall itself, within the wall's length. The nearest such wall wins.
+// - EZD-3058 ("Base cabinets clicked in open floor start or join an island run"; "Model data > Island or peninsula
+//   run"; AC-EZD-3058-1 to -4; vault/build/assumptions/EZD-3058.md): a click near no wall with a base-group cabinet
+//   joins an island run when it is within 8" of one of the run's ends (the cabinet abuts that end and takes the run's
+//   rotation), else, in open floor (farther than the cabinet's depth from every wall's inside face), starts a new
+//   island run at rotation 0 with the project's island base height, the box centred on the click. Wall, tall and
+//   appliance cabinets place nothing off a wall. The island-run part is in island-run.ts.
 // - The cabinet is hosted on that face (EZD-3006 shape { host: wall and side, offset }), the click's point along the
 //   wall its centre, and then run through EZD-3020's placement (8" snap, nearest free side, refusal).
 // - The new box is one object, listed in no run (EZD-3006 settled: a member no run lists reads as the base row; its
 //   layer comes from its box type, drawing/model-layers.ts), so one applyEdit is one undo step.
-import { CURRENT_SCHEMA_VERSION, type ModelObject, type ObjectStatus, type Point } from '@ezdraft/geometry';
+import {
+  CURRENT_SCHEMA_VERSION,
+  type ModelObject,
+  type ObjectStatus,
+  type Point,
+} from '@ezdraft/geometry';
 import {
   CABINET_PLACEMENT_MESSAGE_KEYS,
   placeCabinetOnWall,
@@ -23,8 +34,14 @@ import {
   wallInsideSide,
   type WallFaceSide,
 } from '@ezdraft/geometry/walls';
-import { COMPARISON_TOLERANCE_IN, wallFaceLines, wallLength, type WallObject } from '@ezdraft/geometry';
+import {
+  COMPARISON_TOLERANCE_IN,
+  wallFaceLines,
+  wallLength,
+  type WallObject,
+} from '@ezdraft/geometry';
 import type { Change } from '../model/patches';
+import { islandClick } from './island-run';
 
 const tol = COMPARISON_TOLERANCE_IN;
 
@@ -36,7 +53,12 @@ export type CabinetChoice = {
   readonly attributes: CabinetFromCatalog;
 };
 
-export type CabinetToolWall = { wallId: string; side: WallFaceSide; offset: number; distance: number };
+export type CabinetToolWall = {
+  wallId: string;
+  side: WallFaceSide;
+  offset: number;
+  distance: number;
+};
 
 /**
  * The wall a click at `at` is near, for a cabinet `depth` deep: on the room side of the wall's inside face, no farther
@@ -68,6 +90,7 @@ export function cabinetToolWallAt(
 export type CabinetToolClick =
   | { kind: 'placed'; changes: Change[]; offset: number; wallId: string }
   | { kind: 'refused'; reason: CabinetPlacementRefusal; message: string }
+  | { kind: 'island'; changes: Change[]; runId: string; joined: boolean }
   | { kind: 'not_near' };
 
 export type CabinetToolInput = {
@@ -78,6 +101,8 @@ export type CabinetToolInput = {
   level: string;
   status: ObjectStatus;
   newId: () => string;
+  // EZD-3058: the project's island_base_height (EZD-3003), stored on a new island run; absent reads 34 1/2.
+  islandBaseHeight?: number;
 };
 
 /** AC-EZD-3057-1 to -3: what a click adds: one hosted box, a refusal with its message key, or nothing. */
@@ -86,8 +111,8 @@ export function cabinetToolClick(input: CabinetToolInput): CabinetToolClick {
   const a = choice.attributes;
   const walls = objects.filter((o): o is WallObject => o.type === 'wall');
   const near = cabinetToolWallAt(walls, at, a.depth);
-  if (near === null) return { kind: 'not_near' };
   const group = a.group ?? 'base';
+  if (near === null) return group === 'base' ? islandClick(input, walls) : { kind: 'not_near' };
   const placed = placeCabinetOnWall({
     objects,
     wallId: near.wallId,
@@ -98,7 +123,11 @@ export function cabinetToolClick(input: CabinetToolInput): CabinetToolClick {
     clickOffset: near.offset,
   });
   if (!placed.ok)
-    return { kind: 'refused', reason: placed.reason, message: CABINET_PLACEMENT_MESSAGE_KEYS[placed.reason] };
+    return {
+      kind: 'refused',
+      reason: placed.reason,
+      message: CABINET_PLACEMENT_MESSAGE_KEYS[placed.reason],
+    };
   const id = input.newId();
   const change: Change = {
     id,
@@ -106,7 +135,10 @@ export function cabinetToolClick(input: CabinetToolInput): CabinetToolClick {
       type: 'cabinet_box',
       schemaVersion: CURRENT_SCHEMA_VERSION,
       data: {
-        geometry: { host: { kind: 'wall', wallId: near.wallId, side: near.side }, offset: placed.offset },
+        geometry: {
+          host: { kind: 'wall', wallId: near.wallId, side: near.side },
+          offset: placed.offset,
+        },
         status: input.status,
         level: input.level,
         attributes: { ...a, group },

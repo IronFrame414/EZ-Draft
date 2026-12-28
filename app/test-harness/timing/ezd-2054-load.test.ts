@@ -1,9 +1,10 @@
 // EZD-2054: the cause of the linear-time failures (AC-EZD-2054-1) and the new checks holding while the Mac is busy
 // (AC-EZD-2054-4). Expected values: the EZD-142 limits (100 ms, ratio bound 8, test-harness/timing/linear-time.ts)
 // and a 200 ms wait, which costs no CPU.
-import { spawn, type ChildProcess } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import { cpus } from 'node:os';
 import { describe, expect, it } from 'vitest';
+import { startCpuHogs } from './bounded-child.mjs';
 import { scrubText } from '../../src/lib/errors/scrub';
 import { normalizeMessage } from '../../src/server/errors/fingerprint';
 import { cpuMs, fill, measureGrowth, RATIO_BOUND } from './linear-time';
@@ -31,10 +32,9 @@ describe('EZD-2054 linear-time checks under load', () => {
     // when it does.
     // AC-EZD-2072-2: the same 10 rounds with one busy process per core still pass on the clock chosen in
     // linear-time.ts (the thread's on the Mac, the process's where the thread's cannot time a short run).
-    const hogs: ChildProcess[] = [];
-    for (let i = 0; i < cpus().length; i++) {
-      hogs.push(spawn(process.execPath, ['-e', 'for(;;){}'], { stdio: 'ignore' }));
-    }
+    // EZD-2224: the shared helper (bounded-child.mjs); each one also ends by itself once this process is gone.
+    // AC-EZD-2224-4: the same cpus().length helpers and the same assertions as before.
+    const hogs: ChildProcess[] = startCpuHogs(cpus().length);
     // AC-EZD-2194-2: the same 10 rounds on the three-size growth check the scrub tests now use (both steps under 8).
     try {
       await new Promise((resolve) => setTimeout(resolve, 200));

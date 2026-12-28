@@ -1135,7 +1135,10 @@
     "EZD-3040b",
     "EZD-3143",
     "EZD-3043",
-    "EZD-3140"
+    "EZD-3140",
+    "EZD-2224",
+    "EZD-3046",
+    "EZD-3058"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7614,6 +7617,30 @@
       "ts": "2026-12-26T22:33:09Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2224",
+      "title": "Fix: the CPU-load helpers of the load tests keep running when their test run is cut off",
+      "commit": "9b11e625f",
+      "ts": "2026-12-27T12:19:29Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-3046",
+      "title": "Elevation drawing: devices at true height",
+      "commit": "7e5b78679",
+      "ts": "2026-12-27T14:30:19Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-3058",
+      "title": "Island runs: click open floor to start or join one",
+      "commit": "1bdefc78e",
+      "ts": "2026-12-27T15:13:33Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -7817,7 +7844,8 @@
     "EZD-3106": 1,
     "EZD-3041": 1,
     "EZD-3140": 1,
-    "EZD-3058": 1
+    "EZD-3058": 2,
+    "EZD-3075a": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -8843,7 +8871,13 @@
       "model": "claude-opus-5-5"
     },
     "EZD-3058": {
-      "ts": "2026-12-26T21:28:44Z",
+      "ts": "2026-12-27T12:53:25Z",
+      "reason": "check red after merging newer develop",
+      "try": 2,
+      "model": "claude-opus-5-5"
+    },
+    "EZD-3075a": {
+      "ts": "2026-12-27T12:31:13Z",
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
@@ -8851,61 +8885,61 @@
   },
   "running": {
     "EZD-3075a": {
-      "lane": 2,
+      "lane": 1,
       "title": "New sheet numbers, titles and order in the sheet list",
-      "started": "2026-12-26T18:13:24Z",
-      "develop": "ca02f7e2d",
+      "started": "2026-12-27T12:32:37Z",
+      "develop": "5f2216366",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 60286,
-          "boot": "2026-12-24T09:33:47Z"
+          "pgid": 98705,
+          "boot": "2026-12-26T23:25:47Z"
         },
         {
-          "pgid": 75432,
-          "boot": "2026-12-24T09:33:47Z"
-        },
-        {
-          "pgid": 19814,
-          "boot": "2026-12-24T09:33:47Z"
+          "pgid": 44557,
+          "boot": "2026-12-26T23:25:47Z"
         }
       ],
       "merge_turn_taken": true
     },
-    "EZD-2224": {
-      "lane": 3,
-      "title": "Fix: the CPU-load helpers of the load tests keep running when their test run is cut off",
-      "started": "2026-12-26T21:30:09Z",
-      "develop": "d89973783",
+    "EZD-2225": {
+      "lane": 2,
+      "title": "Fix: the local database limit test fails now and then because it looks for the stopped program too soon",
+      "started": "2026-12-27T14:31:12Z",
+      "develop": "7e5b78679",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 56443,
-          "boot": "2026-12-24T09:33:47Z"
+          "pgid": 429,
+          "boot": "2026-12-26T23:25:47Z"
         },
         {
-          "pgid": 68865,
-          "boot": "2026-12-24T09:33:47Z"
+          "pgid": 7702,
+          "boot": "2026-12-26T23:25:47Z"
+        },
+        {
+          "pgid": 17008,
+          "boot": "2026-12-26T23:25:47Z"
         }
       ]
     },
-    "EZD-3058": {
-      "lane": 1,
-      "title": "Island runs: click open floor to start or join one",
-      "started": "2026-12-26T22:33:36Z",
-      "develop": "2563386b4",
+    "EZD-3044": {
+      "lane": 3,
+      "title": "Elevation drawing: wall outline, floor line, openings and ceiling outline",
+      "started": "2026-12-27T15:14:09Z",
+      "develop": "c3d38d630",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 24993,
-          "boot": "2026-12-24T09:33:47Z"
+          "pgid": 59604,
+          "boot": "2026-12-26T23:25:47Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-26T17:42:22Z",
+  "advisories_checked_at": "2026-12-27T09:42:42Z",
   "hold": {},
-  "perf_trend_at": "2026-12-26T06:48:51Z",
+  "perf_trend_at": "2026-12-27T09:42:47Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
@@ -9321,32 +9355,33 @@
       "by": "josh"
     }
   ],
-  "backups_checked_at": "2026-12-26T06:08:45Z",
+  "backups_checked_at": "2026-12-27T09:42:42Z",
   "interrupted": {},
   "carried": {},
   "merge_turn": {
     "ticket": "EZD-3075a",
-    "since": "2026-12-26T22:33:09Z",
+    "since": "2026-12-27T15:13:33Z",
     "round": 0,
     "held": [
       {
-        "msg": "docs(build): EZD-3140 merged",
+        "msg": "docs(build): EZD-3058 merged",
         "files": [
           "vault/build/state.json",
           "vault/build/set-aside.md",
           "vault/build/usage.jsonl",
           "vault/build/trial-report.md"
         ],
-        "owner": "EZD-3140",
-        "ts": "2026-12-26T22:33:14Z"
+        "owner": "EZD-3058",
+        "ts": "2026-12-27T15:13:38Z"
       },
       {
-        "msg": "docs(build): assumptions index after EZD-3140",
+        "msg": "docs(build): assumptions index after EZD-3058",
         "files": [
-          "vault/build/assumptions.md"
+          "vault/build/assumptions.md",
+          "vault/build/wording-for-josh.md"
         ],
-        "owner": "EZD-3140",
-        "ts": "2026-12-26T22:33:14Z"
+        "owner": "EZD-3058",
+        "ts": "2026-12-27T15:13:38Z"
       }
     ],
     "handed": true

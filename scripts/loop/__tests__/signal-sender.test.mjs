@@ -17,6 +17,8 @@ import { claudeArgs, startClaude } from '../claude-exit.mjs';
 import { runCheck } from '../check-run.mjs';
 import { freePort } from '../free-port.mjs';
 import { describeSender, noteSignal, readSignals, senderOf, signalLogPath, signalsFor } from '../signal-log.mjs';
+// EZD-2224: never-ending helpers end by themselves when this test process is gone (and after 120 s).
+import { idleGuard } from '../../../app/test-harness/timing/bounded-child.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -158,7 +160,7 @@ test('AC-2: the port free records the process group it signals', async () => {
   const before = process.env.EZD_SIGNAL_LOG;
   process.env.EZD_SIGNAL_LOG = file;
   const port = await new Promise((resolve) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const { port: n } = s.address(); s.close(() => resolve(n)); }); });
-  const server = spawn(process.execPath, ['-e', `require('node:net').createServer().listen(${port}, '127.0.0.1')`], { detached: true, stdio: 'ignore' });
+  const server = spawn(process.execPath, ['-e', `require('node:net').createServer().listen(${port}, '127.0.0.1');${idleGuard()}`], { detached: true, stdio: 'ignore' });
   server.unref();
   const lsof = path.join(dir, 'lsof-stub');
   writeFileSync(lsof, `#!/bin/sh\necho ${server.pid}\n`);

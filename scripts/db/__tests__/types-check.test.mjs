@@ -27,6 +27,8 @@ import { spawn, spawnSync } from 'node:child_process';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { childEnv, inScope } from '../../backup/__tests__/local-fixture.mjs';
 import { holdRootDbShared } from '../../test-harness/db-lock.mjs';
+// EZD-2224: never-ending helpers end by themselves when this test process is gone (and after 120 s).
+import { startSleeper } from '../../../app/test-harness/timing/bounded-child.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const genTypesScript = path.join(repo, 'scripts', 'db', 'gen-types.mjs');
@@ -327,7 +329,7 @@ process.stdout.write('x\\n');
   // ---------- T5 ----------
   test('EZD-200 T5 a lock owned by a live pid times out and never runs the CLI', async () => {
     const tmp = mkdtempSync(path.join(os.tmpdir(), 'ezd-200-t5-'));
-    const sleeper = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+    const sleeper = startSleeper();
     try {
       const lockDir = path.join(tmp, 'lock');
       mkdirSync(lockDir);

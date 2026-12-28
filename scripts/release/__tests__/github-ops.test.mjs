@@ -12,6 +12,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { REPO_ROOT } from './git-fixture.mjs';
+// EZD-2224: never-ending helpers end by themselves when this test process is gone (and after 120 s).
+import { idleGuard } from '../../../app/test-harness/timing/bounded-child.mjs';
 
 const load = () => import('../github-ops.mjs');
 const loadTrusted = () => import(pathToFileURL(path.join(REPO_ROOT, 'vault', 'tools', 'trusted-git.mjs')).href);
@@ -323,7 +325,7 @@ describe('EZD-316 main (T8)', () => {
     const holder = spawn(process.execPath, ['--input-type=module', '-e',
       `import { tryLock } from ${JSON.stringify(LEDGER_URL)};
        const h = tryLock(${JSON.stringify(root)}, 'merge', { owner: 'test-holder' });
-       console.log(h ? 'held' : 'nolock'); setInterval(() => {}, 1000);`], { stdio: ['ignore', 'pipe', 'inherit'] });
+       console.log(h ? 'held' : 'nolock'); ${idleGuard()}`], { stdio: ['ignore', 'pipe', 'inherit'] });
     try {
       const first = await new Promise((res) => holder.stdout.once('data', (d) => res(String(d).trim())));
       assert.equal(first, 'held');

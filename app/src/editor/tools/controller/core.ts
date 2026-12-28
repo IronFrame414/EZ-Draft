@@ -51,6 +51,7 @@ import { cabinetsOn, devicesOn } from '../device-move';
 import { annotationsOn, mechanicalOn } from '../model-changes';
 import type { DuctSpec } from '../duct-tool';
 import type { NoteBox } from '../text-tool';
+import { wallHeightOf } from '../../../lib/defaults/wall-height';
 import type { DrawingDeps, DrawingFrame, DrawingHandle, DrawingUi, SelectionLink } from './types';
 
 // EZD-2037 (Q-0916): one sketch stroke. `id` is its markup row once saved (null while the save is on its way, or
@@ -114,6 +115,8 @@ export type DrawingCore = {
   readonly keys: () => ShortcutBindings;
   // EZD-3003: the project's wall height for new walls (null: the 96" default).
   readonly wallHeight: () => number | null;
+  // EZD-3058: the project's island base height, read when the Cabinet tool starts an island run.
+  readonly islandBaseHeight: () => unknown;
   readonly phase: PhaseSource | null;
   // The open floor's objects, read on every store change and floor switch.
   objects: Objects;
@@ -186,6 +189,7 @@ export const snapShown = (phase: PhaseSource | null, w: WallObject) =>
   objectShownBy(phase, 'wall', w.data.status, undefined, w.id);
 
 export function createCore(deps: DrawingDeps): DrawingCore {
+  const defaults = deps.defaults;
   const objects = deps.store.getState().objects;
   const level = floorOf(deps, objects);
   const phase = deps.phase ?? null;
@@ -200,7 +204,9 @@ export function createCore(deps: DrawingDeps): DrawingCore {
     ipadDrawing: deps.ipadDrawing ?? (() => 'finger' as const),
     clock: deps.clock ?? (() => performance.now()),
     keys: deps.keys ?? (() => DEFAULT_BINDINGS),
-    wallHeight: deps.wallHeight ?? (() => null),
+    wallHeight: deps.wallHeight ?? (defaults ? () => wallHeightOf(defaults()) : () => null),
+    islandBaseHeight:
+      deps.islandBaseHeight ?? (defaults ? () => defaults()['island_base_height'] : () => null),
     phase,
     objects,
     level,

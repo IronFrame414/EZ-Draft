@@ -5,6 +5,10 @@
 // (`pnpm start -p 30x0` / `next start -p 30x0`) adopted by launchd (ppid 1) and older than 90 min: Playwright reuses a
 // server already on the lane port, so a stale one makes every later e2e run on that lane time out (2026-11-24, lane 1). Three such resets ran 1.5-5.5 days at
 // ~140% CPU each before this existed. Root-cause fix: EZD-1965.
+// Josh 2026-12-27 ("add the ability to stop these in the future"): also any CPU-load helper of the load tests in
+// app/test-harness/timing (`node -e ...for(;;)...`) that launchd adopted (ppid 1) and that is older than 3 min. A helper
+// with a live test run as its parent is never touched. Twelve of these ran with no parent on 2026-12-26 (load 126) and
+// the Mac reset itself that evening (watchdog panic). Root-cause fix: EZD-2224.
 // Usage: node vault/tools/reap-orphans.mjs [--dry]
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -27,6 +31,7 @@ for (const r of rows) {
   if (wt && !existsSync(path.join(ROOT, '.claude/worktrees', wt[1]))) hits.push({ ...r, why: `worktree ${wt[1]} is gone` });
   else if (/supabase(\.js)?\s+db reset/.test(r.cmd) && r.age > 45 * 60) hits.push({ ...r, why: `db reset running ${Math.round(r.age / 60)} min` });
   else if (r.ppid === 1 && /\b(pnpm|next) start -p 30\d0\b/.test(r.cmd) && r.age > 90 * 60) hits.push({ ...r, why: `orphaned lane web server ${Math.round(r.age / 60)} min` });
+  else if (r.ppid === 1 && /(^|\/)node\s+-e\s.*for\(;;\)/.test(r.cmd) && r.age > 3 * 60) hits.push({ ...r, why: `orphaned CPU-load test helper ${Math.round(r.age / 60)} min` });
 }
 for (const h of hits) {
   console.log(`${dry ? 'would kill' : 'kill'} ${h.pid} (${h.why}): ${h.cmd.slice(0, 120)}`);

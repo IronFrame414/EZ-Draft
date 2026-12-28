@@ -5,9 +5,10 @@
 // test here can show; the runner's failure is replayed by G1 in local-browser.test.ts.
 // AC-EZD-2073-4 (the gate passes): the gate's test stage (scripts/check.mjs) runs this file and
 // test-harness/local-browser.test.ts, so a grace time that ends early or a browser left running turns the gate red.
-import { spawn, type ChildProcess } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import { cpus } from 'node:os';
 import { describe, expect, it } from 'vitest';
+import { startCpuHogs } from './bounded-child.mjs';
 import { openLocalBrowser } from '../local-browser';
 
 const HOOK_LIMIT_MS = 10_000;
@@ -25,10 +26,9 @@ const gone = (pid: number): boolean => {
 describe('EZD-2073 the never-finishing close under load', () => {
   it('AC-EZD-2073-3 the L3 case passes 10 times in a row with every core busy', async () => {
     // Busy processes, one per core, stand in for other lanes' gates. Each is stopped by its own pid.
-    const hogs: ChildProcess[] = [];
-    for (let i = 0; i < cpus().length; i++) {
-      hogs.push(spawn(process.execPath, ['-e', 'for(;;){}'], { stdio: 'ignore' }));
-    }
+    // EZD-2224: the shared helper (bounded-child.mjs); each one also ends by itself once this process is gone.
+    // AC-EZD-2224-4: the same cpus().length helpers and the same assertions as before.
+    const hogs: ChildProcess[] = startCpuHogs(cpus().length);
     try {
       await new Promise((resolve) => setTimeout(resolve, 200));
       for (let round = 1; round <= 10; round++) {

@@ -10,6 +10,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+// EZD-2224: never-ending helpers end by themselves when this test process is gone (and after 120 s).
+import { startSleeper } from '../../../app/test-harness/timing/bounded-child.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const genTypesUrl = pathToFileURL(path.join(repo, 'scripts', 'db', 'gen-types.mjs')).href;
@@ -74,7 +76,7 @@ const until = async (cond, ms = 30000) => {
 async function threeWaiters(tmp, { failFirst }) {
   const lockDir = path.join(tmp, 'lock');
   mkdirSync(lockDir);
-  const holder = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+  const holder = startSleeper();
   const gone = new Promise((r) => holder.on('exit', r));
   writeFileSync(path.join(lockDir, 'owner.json'), JSON.stringify({ pid: holder.pid, startedAt: new Date().toISOString() }));
   const bin = makeFake(tmp, { failFirst });
@@ -141,7 +143,7 @@ test('EZD-2055 S4 without share every check runs the CLI', async () => {
   try {
     const lockDir = path.join(tmp, 'lock');
     mkdirSync(lockDir);
-    const holder = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+    const holder = startSleeper();
     const gone = new Promise((r) => holder.on('exit', r));
     writeFileSync(path.join(lockDir, 'owner.json'), JSON.stringify({ pid: holder.pid, startedAt: new Date().toISOString() }));
     const bin = makeFake(tmp);

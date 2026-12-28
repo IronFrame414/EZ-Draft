@@ -17,6 +17,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+// EZD-2224: never-ending helpers end by themselves when this test process is gone (and after 120 s).
+import { startSleeper } from '../../app/test-harness/timing/bounded-child.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const { isLive, removeDeadLock } = await import(pathToFileURL(path.join(repo, 'scripts', 'gate-lock.mjs')).href);
@@ -33,7 +35,6 @@ function cleanEnv(extra = {}) {
 
 const deadPid = () => spawnSync(process.execPath, ['-e', '']).pid;
 const UUID = '00000000-0000-4000-8000-000000000000';
-const startSleeper = () => spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
 const isDeadText = (t) => !isLive(Number(t) || 0);
 
 const FAKE_LOCAL = [

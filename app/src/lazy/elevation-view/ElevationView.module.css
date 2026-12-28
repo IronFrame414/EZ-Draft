@@ -103,3 +103,23 @@
   background: var(--ez-cobalt-tint);
   color: var(--ez-cobalt-text);
 }
+
+/* EZD-3046: a device's elevation symbol; a demo device's lines are dashed (the demo style). */
+.symbol {
+  fill: none;
+  stroke: var(--ez-ink);
+  stroke-width: 1;
+}
+
+.demo {
+  stroke-dasharray: 4 3;
+}
+
+.symbolFill {
+  fill: var(--ez-ink);
+}
+
+.symbolText {
+  fill: var(--ez-ink);
+  font-family: var(--ez-font-mono);
+}

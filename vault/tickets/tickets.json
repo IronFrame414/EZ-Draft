@@ -37082,6 +37082,28 @@
     "AC-EZD-2224-5"
    ],
    "acs_source": "overwatch 2026-12-26 (orphaned load-test helpers, load 126)"
+  },
+  {
+   "id": "EZD-2225",
+   "phase": 10,
+   "title": "Fix: the local database limit test fails now and then because it looks for the stopped program too soon",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-27. scripts/db/__tests__/local-cli-limits.test.mjs checks with kill(pid, 0) that the fake CLI's child process is gone straight after the SIGKILL, with no wait, so on a busy machine the process is sometimes still there for a moment. It cost EZD-3075a try 1 on 2026-12-27 12:31Z (line 80, 1366 of 1367 scripts tests passed, the ticket changes nothing under scripts/), and the same file failed the same way on EZD-3072 (line 86) and EZD-1965.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2225-1",
+    "AC-EZD-2225-2",
+    "AC-EZD-2225-3",
+    "AC-EZD-2225-4"
+   ],
+   "acs_source": "overwatch 2026-12-27 (flaky local-cli-limits test cost EZD-3075a a try)"
   }
  ],
  "recut_applied": "2026-10-20"

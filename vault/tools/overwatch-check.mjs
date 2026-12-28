@@ -5,6 +5,7 @@
 // Usage: node vault/tools/overwatch-check.mjs
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
@@ -35,6 +36,17 @@ info.push(`running ${(hb.running || []).join(',') || 'none'}`);
 // 2. orphans
 const reap = sh('node', ['vault/tools/reap-orphans.mjs']);
 if (!/^0 orphan/m.test(reap)) info.push(`reaped: ${reap.split('\n').pop()}`);
+
+// 2b. overload (Josh 2026-12-27: on any sign of overload the overwatch finds the cause, picks a fix and applies it;
+// runbook: vault/tools/OVERLOAD.md). Signs: load or swap above 12 GB (a reset shows as the MAC RESTARTED log line below).
+// A single busy minute is normal with three checks running, so the load sign is the 5 min average above 25 or the
+// 1 min average above 40.
+const [load1, load5] = os.loadavg();
+if (load5 > 25 || load1 > 40 || (hb.swap_mb || 0) > 12000) {
+  const top = sh('ps', ['-Ao', 'pcpu=,pid=,ppid=,etime=,command=', '-r']).split('\n').slice(0, 6)
+    .map((l) => l.trim().replace(/\s+/g, ' ').slice(0, 110)).join(' | ');
+  needs.push(`OVERLOAD load ${load1.toFixed(1)} (5 min ${load5.toFixed(1)}), swap ${hb.swap_mb ?? '?'} MB, avail ${hb.avail_mb ?? '?'} MB: follow vault/tools/OVERLOAD.md. Top CPU: ${top}`);
+}
 
 // 3, 5, 6. log scan since last check
 const log = readFileSync(path.join(B, 'loop.log'), 'utf8').split('\n');
