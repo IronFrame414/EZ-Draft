@@ -12,7 +12,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { markWaiting, release, slotsFrom, takeInTurn, turnHolder, unmarkWaiting, waitLine } from './loop/heavy-lock.mjs';
+import { markWaiting, release, slotsFrom, takeInTurn, tryTake, turnHolder, unmarkWaiting, waitLine } from './loop/heavy-lock.mjs';
 import { dockerConfig, waitForDocker } from './loop/docker-wait.mjs';
 import { freePort, listenerGroups, portConfig } from './loop/free-port.mjs';
 import { sendSignal, signalLogPath } from './loop/signal-log.mjs';
@@ -171,6 +171,24 @@ async function takeHeavy() {
 }
 function dropHeavy() { release(heavyHeld); heavyHeld = null; }
 
+// 2026-12-29 (Josh: "the build keep crashing my computer"): the kernel panics of 12-24, 12-27 and 12-29 all show about
+// 15 MB of free memory, Docker's virtual machine at 12.3 GB and a large node process on top. The type-aware steps take
+// 3 to 8 GB each and typecheck and lint ran with no limit across lanes, beside another lane's build. One of these steps
+// runs at a time on this Mac, whatever heavy_slots says. A lane waiting here may hold a heavy slot (build); a lane
+// holding this lock never waits for one, so the two locks cannot block each other. EZD_HEAVY_LOCK=0 skips it.
+const MEMORY = new Set(['typecheck', 'lint', 'build']);
+const memoryLock = path.join(os.tmpdir(), 'ezdraft-check-memory.lock');
+let memoryHeld = null;
+async function takeMemory(name) {
+  if (memoryHeld || process.env.EZD_HEAVY_LOCK === '0') return;
+  let said = false;
+  while (!(memoryHeld = tryTake(memoryLock, 1, `lane ${lane} ${dir}`))) {
+    if (!said) { console.log(`wait another lane is running a step that needs a lot of memory; ${name} waits for it`); said = true; }
+    await new Promise((r) => setTimeout(r, pollMs()));
+  }
+}
+function dropMemory() { release(memoryHeld); memoryHeld = null; }
+
 // EZD-1965 (2026-11-23: `supabase db reset` processes outlived their checks by days): when the check is stopped
 // (SIGTERM, SIGINT) or exits early, every step group still alive gets SIGTERM, then SIGKILL 10 s later. The SIGKILL
 // comes from a detached reaper in its own process group, because the loop SIGKILLs a stopped check itself 10 s after
@@ -209,10 +227,11 @@ function stopSteps() {
   } catch {}
   return live;
 }
-process.on('exit', () => { stopSteps(); dropHeavy(); try { unmarkWaiting(heavyLock); } catch {} });
+process.on('exit', () => { stopSteps(); dropHeavy(); dropMemory(); try { unmarkWaiting(heavyLock); } catch {} });
 for (const sig of ['SIGINT', 'SIGTERM']) {
   process.on(sig, () => {
     dropHeavy();
+    dropMemory();
     const live = stopSteps();
     // Wait (up to the grace and a little) for the groups to go, so the next check does not meet them; the reaper
     // sends the SIGKILL.
@@ -287,7 +306,9 @@ for (const [name, cmd, argv] of steps) {
       process.exit(1);
     }
   }
+  if (MEMORY.has(name)) await takeMemory(name);
   let r = await run(name, cmd, argv);
+  dropMemory();
   if (name === 'e2e' && r.code !== 0 && r.laneCause) r = await laneRetry(r, cmd, argv);
   if (r.down) failDown(r.down, r);
   if (name === 'database' && r.code === 0) {
