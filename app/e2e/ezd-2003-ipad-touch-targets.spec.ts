@@ -474,6 +474,14 @@ test.describe('EZD-2003 touch targets of at least 44 px on iPad', () => {
     // The Item row turns into a button when the catalog has loaded; counting before that and checking after it
     // found one control more than was counted (EZD-669 gate runs). Wait for it, so it is counted and checked.
     await expect(page.locator('button[data-testid="box-inspector-item"]')).toBeVisible();
+    // EZD-3110 (the EZD-2203 wait, below, for the box inspector): the 3D preview opens 180 px tall above the footer
+    // once its first still is drawn; opening after the check scrolled Swap box and Cabinet schedule into view, it
+    // pushed them off the bottom ("outside viewport", top 901, under load). With no WebGL it never opens.
+    const webgl = await page.evaluate(
+      () => document.createElement('canvas').getContext('webgl2') !== null,
+    );
+    if (webgl)
+      await expect(tid(page, 'inspector-preview-3d')).toHaveAttribute('data-state', 'drawn');
   };
 
   test(

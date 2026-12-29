@@ -26,6 +26,8 @@ import { DEFAULT_WALL_TILE_HEIGHT, type TilePattern } from '../schema/tile-layou
 import { wallFaceLines, wallLength } from '../walls/wall';
 
 export type TakeoffWasteMaterial = 'tile' | 'drywall' | 'paint' | 'trim';
+// EZD-3110: a line's waste material; plank flooring reads its waste from `plankWaste`, not `waste`.
+export type TakeoffLineWasteMaterial = TakeoffWasteMaterial | 'plank';
 
 export type TakeoffSettings = {
   // Percent per material (Defaults "Waste factors"), null when the owner has not entered it.
@@ -62,6 +64,9 @@ export const TAKEOFF_ITEMS = [
   'wall_gross',
   'openings',
   'wall_net',
+  // EZD-3110: the flooring material to order (a building material, after the measured quantities), the flooring plus
+  // waste by type (plank or tile).
+  'flooring_material',
   'floor_tile',
   'wall_tile',
   'drywall',
@@ -76,6 +81,7 @@ export type TakeoffTrade = 'flooring' | 'tile' | 'drywall' | 'paint' | 'trim' | 
 export const TAKEOFF_TRADE: Readonly<Record<TakeoffItem, TakeoffTrade>> = {
   floor_area: 'flooring',
   flooring: 'flooring',
+  flooring_material: 'flooring',
   ceiling_area: 'ceiling',
   wall_gross: 'drywall',
   openings: 'drywall',
@@ -99,7 +105,7 @@ export type TakeoffLine = {
   // The measured quantity before waste, up to 0.1.
   qty: number;
   // The waste the formula uses: null when it uses none (casing); pct null when the owner has not entered it.
-  waste: { material: TakeoffWasteMaterial; pct: number | null } | null;
+  waste: { material: TakeoffLineWasteMaterial; pct: number | null } | null;
   // The quantity with waste, up to 0.1; null when the waste is not entered.
   total: number | null;
   // The order count (boxes, sheets, gallons), whole; value null when its waste is not entered.
@@ -358,7 +364,7 @@ export function tileShowerFacesSqIn(s: TileShower, tileHeight = DEFAULT_WALL_TIL
 }
 
 type LineRoom = { id: string; name: string } | null;
-type Waste = { material: TakeoffWasteMaterial; pct: number | null } | null;
+type Waste = { material: TakeoffLineWasteMaterial; pct: number | null } | null;
 type Count = { unit: 'boxes' | 'sheets' | 'gallons'; per: number } | null;
 
 // One line from its measured amount (SF or LF); the total and the count carry the waste.
@@ -531,6 +537,32 @@ export function roomFinishTakeoff(
     const flooringSf = roundTenth(Math.max(0, floorSf - offSf));
     push(r, flatLine(lineRoom(r), 'floor_area', floorSf, [r.id]));
     push(r, flatLine(lineRoom(r), 'flooring', flooringSf, [r.id, ...on.map((f) => f.id)]));
+    // EZD-3110 (2.5D build spec "Takeoff > Building materials": "Flooring material: flooring area plus waste by type
+    // (default 10% plank, 15% tile on a diagonal)"): the flooring line's SF x (1 + waste), to the nearest 0.1 SF. A room
+    // with a floor tile layout is tile: a diagonal layout takes the "Tile on a diagonal" waste, any other pattern the
+    // tile waste plus its pattern adjustment, as the floor tile line does; a room with none is plank ("LVP" waste). A
+    // waste not entered leaves the line with no total. No order count (the floor tile line keeps the boxes).
+    const tile = layouts.find(
+      (t) => t.data.geometry.host.kind === 'floor' && same(t.data.geometry.host.roomId, r.id),
+    );
+    const materialWaste: Waste =
+      tile === undefined
+        ? { material: 'plank', pct: settings.plankWaste ?? null }
+        : tile.data.attributes.pattern === 'diagonal'
+          ? { material: 'tile', pct: settings.tileDiagonalWaste ?? null }
+          : tileWaste(tile.data.attributes.pattern);
+    push(
+      r,
+      line(
+        lineRoom(r),
+        'flooring_material',
+        flooringSf,
+        materialWaste,
+        null,
+        [r.id, ...(tile === undefined ? [] : [tile.id]), ...on.map((f) => f.id)],
+        roundTenth,
+      ),
+    );
     // EZD-3103: the ceiling area, the floor area for a flat, soffit or tray ceiling and the sloped planes' area for a
     // vault (ceiling/area.ts), to the nearest 0.1 SF, no waste.
     push(r, flatLine(lineRoom(r), 'ceiling_area', roundTenth(ceilingSqIn(r) / SQ_IN_PER_SQ_FT), [r.id]));
@@ -550,6 +582,8 @@ export function roomFinishTakeoff(
   );
   // EZD-3107: in the all scope, each room's drywall is its net wall area (below) plus its ceiling area.
   const allScopeDry = new Map<Room, Acc>();
+  // EZD-3110: each room's net wall area and its sources, which paint walls reads in the all scope.
+  const netWall = new Map<Room, Acc>();
   for (const r of rooms) {
     if (!counted(r)) continue;
     const pieces = roomFacePieces(r, walls, wallOpenings);
@@ -580,6 +614,7 @@ export function roomFinishTakeoff(
         ...openIds,
       ]),
     );
+    addTo(netWall, r, Math.max(0, grossSqIn - openSqIn), [r.id, ...wallIds, ...openIds]);
     addTo(allScopeDry, r, Math.max(0, grossSqIn - openSqIn) + ceilingSqIn(r), [
       r.id,
       ...wallIds,
@@ -735,16 +770,32 @@ export function roomFinishTakeoff(
         }
       }
       const p = paint.get(null)!;
+      // EZD-3110 (2.5D build spec "Takeoff > Building materials": "Paint: net wall area x coats (default 2) / coverage
+      // (default 350 SF per gallon)"): in the all scope the walls are the room's net wall area (EZD-3099, to the nearest
+      // 0.1 SF as that line is); the new-work scope keeps the faces above. In both, the paint waste is added only when
+      // the owner has entered one (none otherwise), so the walls line always has its gallons.
+      const net = opts.scope === 'new' ? undefined : netWall.get(r);
+      const wallsWaste = settings.waste.paint === null ? null : paintWaste;
       push(
         r,
-        line(
-          room,
-          'paint_walls',
-          Math.max(0, p.amount) / SQ_IN_PER_SQ_FT,
-          paintWaste,
-          gallons,
-          p.ids,
-        ),
+        net === undefined
+          ? line(
+              room,
+              'paint_walls',
+              Math.max(0, p.amount) / SQ_IN_PER_SQ_FT,
+              wallsWaste,
+              gallons,
+              p.ids,
+            )
+          : line(
+              room,
+              'paint_walls',
+              net.amount / SQ_IN_PER_SQ_FT,
+              wallsWaste,
+              gallons,
+              net.ids,
+              roundTenth,
+            ),
       );
       // Ceiling: the room's ceiling, the same area as its ceiling line (EZD-3103: sloped for a vault), to the nearest
       // 0.1 SF as that line is, so the two read alike.

@@ -7833,6 +7833,8 @@ export const en = {
   'office.takeoff.material.countertop': 'Countertop',
   'office.takeoff.material.wire': 'Wire slack',
   'office.takeoff.material.act': 'ACT',
+  // EZD-3110: plank flooring's waste (Defaults "LVP"); wording for Josh, vault/build/assumptions/EZD-3110.md.
+  'office.takeoff.material.plank': 'Plank',
   'office.takeoff.waste_note': 'Company defaults are set by the owner under Settings › Defaults. Project changes need Edit model and the edit lock.',
   'office.takeoff.save_failed': "Couldn't save. Try again.",
   'office.takeoff.item.floor_area': 'Floor area',
@@ -7845,6 +7847,9 @@ export const en = {
   'office.takeoff.item.wall_gross': 'Wall area, gross',
   'office.takeoff.item.openings': 'Openings',
   'office.takeoff.item.wall_net': 'Drywall and paint, net',
+  // EZD-3110 (2.5D build spec "Takeoff > Building materials" "Flooring material"; wording for Josh,
+  // vault/build/assumptions/EZD-3110.md).
+  'office.takeoff.item.flooring_material': 'Flooring material',
   'office.takeoff.item.floor_tile': 'Floor tile',
   'office.takeoff.item.wall_tile': 'Wall tile',
   'office.takeoff.item.drywall': 'Drywall',

@@ -109,10 +109,12 @@ describe('EZD-1611a room-finish takeoff', () => {
       total: null,
       count: { value: null },
     });
+    // EZD-3110: paint walls uses no waste when none is entered, so it keeps its gallons: 319 x 2 / 350 = 1.82, 2.
     expect(pick(lines, KITCHEN, 'paint_walls')[0]).toMatchObject({
       qty: 319,
-      total: null,
-      count: { value: null },
+      waste: null,
+      total: 319,
+      count: { unit: 'gallons', value: 2 },
     });
     // EZD-3100: 528 - 36 door - 72 of base boxes = 420" = 35 LF.
     expect(pick(lines, KITCHEN, 'base_trim')[0]).toMatchObject({ qty: 35, total: null });
