@@ -37104,6 +37104,28 @@
     "AC-EZD-2225-4"
    ],
    "acs_source": "overwatch 2026-12-27 (flaky local-cli-limits test cost EZD-3075a a try)"
+  },
+  {
+   "id": "EZD-2226",
+   "phase": 10,
+   "title": "Fix: the left panel browser test now and then loses the click that selects a wall",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-28. app/e2e/left-panel.spec.ts:152 (EZD-218 B1 tabs, eyes and the Rooms list) failed on EZD-3075a try 2 at 23:09Z (line 190; the other 1523 browser tests passed; the ticket is about sheet numbers and touches no editor selection code) and earlier on EZD-3034 and EZD-3038a (line 198). Each cost the ticket a try.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2226-1",
+    "AC-EZD-2226-2",
+    "AC-EZD-2226-3",
+    "AC-EZD-2226-4"
+   ],
+   "acs_source": "overwatch 2026-12-28 (flaky left-panel browser test cost EZD-3075a a try)"
   }
  ],
  "recut_applied": "2026-10-20"
