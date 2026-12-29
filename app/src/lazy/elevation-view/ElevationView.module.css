@@ -123,3 +123,15 @@
   fill: var(--ez-ink);
   font-family: var(--ez-font-mono);
 }
+
+/* EZD-3044: the floor line and the ceiling outline. */
+.floor {
+  stroke: var(--ez-ink);
+  stroke-width: 1.5;
+}
+
+.ceiling {
+  fill: none;
+  stroke: var(--ez-ink);
+  stroke-width: 1;
+}

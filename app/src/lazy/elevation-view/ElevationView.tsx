@@ -10,6 +10,9 @@
 // - EZD-3046: the face's devices at true height (faceDevices: each symbol centred on its offset for the viewer and its
 //   height to centre), grouped under their model layer (Electrical, Lighting, Plumbing; Demo for a demo device) so
 //   the layer panel can hide a group. A demo device's lines are dashed (the demo style).
+// - EZD-3044: the face's wall outline (its top cut under a slope), floor line, openings and the room's ceiling outline
+//   (wallFaceElevation). The drawing's box grows to the highest point drawn (a tray or a vault's ridge). A demo wall
+//   or opening is dashed.
 // - Both read the face the page holds (FeaturePage.elevationFace, set by a pick, a step or openElevation); a held face
 //   that is no longer in the list shows the first one. A level with no wall faces shows the empty state.
 // Words (labels, empty state) are in vault/build/assumptions/EZD-3043.md.
@@ -18,7 +21,9 @@ import type { DrawingItem, ModelLayer } from '@ezdraft/geometry/drawing';
 import {
   elevationFaces,
   faceDevices,
+  wallFaceElevation,
   type ElevationFace,
+  type FaceElevation,
   type FaceDevice,
 } from '@ezdraft/geometry/elevations';
 import { useMemo, type ReactElement } from 'react';
@@ -179,6 +184,69 @@ function Devices({ devices }: { devices: readonly FaceDevice[] }): ReactElement 
   );
 }
 
+const pointsOf = (pts: readonly { x: number; y: number }[]) =>
+  pts.map((p) => `${p.x},${p.y}`).join(' ');
+
+// The wall outline, the floor line, the openings and the ceiling outline (with its soffits), in the y-up group.
+function FaceDrawing({ e }: { e: FaceElevation }): ReactElement {
+  const wallDemo = e.items.some((i) => i.objectId === e.wallId && i.layer === 'demo');
+  const soffitIds = new Set(e.ceiling?.soffits.map((s) => s.soffitId.toLowerCase()) ?? []);
+  return (
+    <>
+      <polygon
+        className={wallDemo ? `${styles.outline} ${styles.demo}` : styles.outline}
+        points={pointsOf(e.outline)}
+        vectorEffect="non-scaling-stroke"
+        data-testid="elevation-outline"
+        data-width={e.insideLength}
+        data-height={e.height}
+      />
+      <line
+        className={styles.floor}
+        x1={e.floorLine.from.x}
+        y1={e.floorLine.from.y}
+        x2={e.floorLine.to.x}
+        y2={e.floorLine.to.y}
+        vectorEffect="non-scaling-stroke"
+        data-testid="elevation-floor"
+      />
+      {e.openings.map((o) => (
+        <g
+          key={o.objectId}
+          data-testid="elevation-opening"
+          data-object-id={o.objectId}
+          data-kind={o.kind}
+          data-status={o.status}
+          data-x0={o.x0}
+          data-x1={o.x1}
+          data-y0={o.y0}
+          data-y1={o.y1}
+        >
+          {o.items.map((item, i) => (
+            <Item key={i} item={item} />
+          ))}
+        </g>
+      ))}
+      {e.ceiling === null ? null : (
+        <g data-testid="elevation-ceiling" data-kind={e.ceiling.kind}>
+          <polyline
+            className={styles.ceiling}
+            points={pointsOf(e.ceiling.profile)}
+            vectorEffect="non-scaling-stroke"
+            data-testid="elevation-ceiling-line"
+            data-points={pointsOf(e.ceiling.profile)}
+          />
+          {e.items
+            .filter((i) => soffitIds.has(i.objectId.toLowerCase()))
+            .map((item, i) => (
+              <Item key={i} item={item} />
+            ))}
+        </g>
+      )}
+    </>
+  );
+}
+
 function ElevationPanel({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
   const t = useT();
   const label = useFaceLabel();
@@ -222,6 +290,10 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
     () => (face === undefined ? [] : faceDevices(model, face)),
     [model, face],
   );
+  const drawing = useMemo(
+    () => (face === undefined ? null : wallFaceElevation(model, face.wallId, face.side)),
+    [model, face],
+  );
   if (face === undefined) {
     return (
       <section className={styles.screen} data-testid="elevation-screen" data-state="empty">
@@ -234,7 +306,8 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
   const step = (by: 1 | -1) => choose(ctx, faces[stepIndex(at, by, faces.length)]!);
   const name = label(face);
   const L = face.insideLength;
-  const H = face.height;
+  // The drawing's top: the highest point drawn (a tray or a vault rises over the wall's height).
+  const H = Math.max(face.height, drawing?.top ?? 0);
   return (
     <section className={styles.screen} data-testid="elevation-screen" data-state="face">
       <div className={styles.head}>
@@ -271,17 +344,7 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
         >
           {/* Elevation inches with y up from the floor. */}
           <g transform={`translate(0 ${H}) scale(1 -1)`}>
-            <rect
-              className={styles.outline}
-              x={0}
-              y={0}
-              width={L}
-              height={H}
-              vectorEffect="non-scaling-stroke"
-              data-testid="elevation-outline"
-              data-width={L}
-              data-height={H}
-            />
+            {drawing === null ? null : <FaceDrawing e={drawing} />}
             <Devices devices={devices} />
           </g>
         </svg>

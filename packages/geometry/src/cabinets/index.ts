@@ -11,3 +11,4 @@ export * from './catalog';
 export * from './zones';
 export * from './placement';
 export * from './created-items';
+export * from './peninsula';

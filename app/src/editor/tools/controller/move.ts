@@ -158,8 +158,10 @@ export function applyMove(c: DrawingCore, outcome: MoveOutcome): void {
   // EZD-655: a fuel-burning appliance (hvac) a gas point serves lists its utilities to move too.
   const fixtureMoved = outcome.changed.some((o) => o.type === 'fixture' || o.type === 'hvac');
   // EZD-3070: a moved cabinet is written as it is, in the same edit, so the whole drag is one undo step.
-  const cabinets = outcome.changed.filter(isCabinetRunMember);
-  const rest = outcome.changed.filter((o) => !isCabinetRunMember(o));
+  // EZD-3059: and a moved island or peninsula run.
+  const isCabinet = (o: ModelObject) => isCabinetRunMember(o) || o.type === 'cabinet_run';
+  const cabinets = outcome.changed.filter(isCabinet);
+  const rest = outcome.changed.filter((o) => !isCabinet(o));
   c.store.applyEdit([
     ...moveEditChanges(
       c.store.getState().objects,
