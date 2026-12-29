@@ -292,6 +292,8 @@ export const en = {
   'office.elevation_view.next': 'Next',
   'office.elevation_view.drawing': 'Elevation of {face}',
   'office.elevation_view.empty': 'No elevations yet. Draw walls around a room on the Plan to see them here.',
+  // EZD-3048: the Elevation panel's Layers heading; wording in vault/build/assumptions/EZD-3048.md.
+  'office.elevation_view.layers': 'Layers',
   'office.header.share': 'Share',
   'office.header.export': 'Export',
   'office.header.issue_set': 'Issue set',

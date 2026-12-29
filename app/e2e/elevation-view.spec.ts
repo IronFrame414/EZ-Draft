@@ -243,6 +243,104 @@ test.describe('EZD-3043 Elevation screen', () => {
     await expect(devices.first()).toBeVisible();
   });
 
+  // EZD-3048 (AC-EZD-3048-1, -2, -4): the panel's Walls rows and Layers rows. Names: the spec's Layers table; the
+  // west wall's two receptacles and switch: fixtures/sample-kitchen.ts.
+  test('AC-EZD-3048-1, AC-EZD-3048-2, AC-EZD-3048-4: the third wall row shows its face; Electrical off hides the devices here and is off in the Plan panel; rows are focusable buttons', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const { ids, user } = await fixtureS();
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    await seedKitchen(page, true);
+    await openReady(page, ids.P1, '?view=elevation');
+
+    // AC-1: five wall rows and ten layer rows; the third wall row shows its face, marked current in the one list.
+    const faces = id(page, 'elevation-face');
+    await expect(faces).toHaveText(LABELS, slow);
+    const rows = id(page, 'elevation-layer-row');
+    await expect(rows).toHaveText([
+      'Walls',
+      'Demo',
+      'Doors and windows',
+      'Base cabinets',
+      'Wall cabinets',
+      'Tall cabinets',
+      'Electrical',
+      'Lighting',
+      'Plumbing',
+      'Dimensions',
+    ]);
+    await faces.nth(2).click();
+    await expect(id(page, 'elevation-title')).toHaveText(LABELS[2]!);
+    await expect(faces.nth(2)).toHaveAttribute('aria-current', 'true');
+    await expect(page.locator('[data-testid="elevation-face"][aria-current="true"]')).toHaveCount(
+      1,
+    );
+    // Next from the third steps the same list.
+    await id(page, 'elevation-next').click();
+    await expect(faces.nth(3)).toHaveAttribute('aria-current', 'true');
+
+    // AC-2: on wall 5, Electrical off hides its two receptacles and its switch.
+    await faces.nth(4).click();
+    await expect(id(page, 'elevation-device')).toHaveCount(3, slow);
+    const electrical = page.getByRole('button', { name: 'Electrical', exact: true });
+    await expect(electrical).toHaveAttribute('aria-pressed', 'true');
+    await electrical.click();
+    await expect(electrical).toHaveAttribute('aria-pressed', 'false');
+    await expect(id(page, 'elevation-device')).toHaveCount(0);
+    // The outline and floor line stay.
+    await expect(id(page, 'elevation-outline')).toHaveCount(1);
+    await expect(id(page, 'elevation-floor')).toHaveCount(1);
+
+    // AC-4: every row is a button reached by Tab, with a visible focus ring.
+    await faces.nth(4).focus();
+    await page.keyboard.press('Tab');
+    await expect(rows.nth(0)).toBeFocused();
+    const ring = await rows
+      .nth(0)
+      .evaluate((el) => [getComputedStyle(el).outlineStyle, getComputedStyle(el).outlineWidth]);
+    expect(ring).toEqual(['solid', '2px']);
+    await page.keyboard.press('Tab');
+    await expect(rows.nth(1)).toBeFocused();
+    // Space presses a focused row: Demo off, then on again.
+    await page.keyboard.press('Space');
+    await expect(rows.nth(1)).toHaveAttribute('aria-pressed', 'false');
+    await page.keyboard.press('Enter');
+    await expect(rows.nth(1)).toHaveAttribute('aria-pressed', 'true');
+
+    // AC-2: the Plan's panel shows Electrical off (the session's one layer store).
+    await page
+      .getByRole('navigation', { name: 'Views' })
+      .getByRole('button', { name: 'Plan', exact: true })
+      .click();
+    await expect(page.getByTestId('model-layer-eye-electrical')).toHaveAttribute(
+      'data-on',
+      'false',
+      slow,
+    );
+    await expect(page.getByTestId('model-layer-eye-lighting')).toHaveAttribute('data-on', 'true');
+  });
+
+  // AC-EZD-3048-4, phone: a phone width shows the phone screen, never the panel beside the canvas
+  // (vault/build/assumptions/EZD-3048.md: the editor frame is not drawn under PHONE_LAYOUT_QUERY, Q-0908).
+  test('AC-EZD-3048-4: at a phone width the Elevation panel is not beside the canvas', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const { ids, user } = await fixtureS();
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    await seedKitchen(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/projects/${ids.P1}?view=elevation`);
+    await expect(id(page, 'phone-notice-links')).toBeVisible(slow);
+    await expect(id(page, 'elevation-panel')).toBeHidden();
+    await expect(page.locator('[data-shell-region="left-panel"]')).toBeHidden();
+  });
+
   test('AC-EZD-3043-5: a project with no walls shows the empty state and no error', async ({
     page,
     signInAs,

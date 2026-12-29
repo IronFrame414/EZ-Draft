@@ -16,7 +16,19 @@ import { SCREEN_MESSAGES } from '../../server/messages/screen-prefixes';
 import { DEVICE_KIND_SYMBOL } from '@ezdraft/geometry/elevations';
 import { DEVICE_SYMBOL } from '../../editor/ceiling/detail-marks';
 import { DEVICE_KIND_ITEMS } from '../../lib/catalog/device-items';
-import { ElevationPart, stepIndex } from './ElevationView';
+import { createLayerSetting, type LayerSetting } from '../../editor/layers/layer-setting';
+import { createModelLayerState } from '../../editor/layers/model-layer-state';
+import { readFileSync } from 'node:fs';
+import { parseStoredObject } from '@ezdraft/geometry';
+import { LeftPanel } from '../../editor/layers/LeftPanel';
+import { createModelStore } from '../../editor/model/model-store';
+import {
+  ElevationPart,
+  elevationItemShown,
+  elevationLayerIndex,
+  stepIndex,
+  toggleElevationLayer,
+} from './ElevationView';
 
 type ObjectValue = Objects extends ReadonlyMap<string, infer V> ? V : never;
 
@@ -52,7 +64,15 @@ function kitchenObjects(): Objects {
   return out;
 }
 
-function ctxOver(objects: Objects) {
+// EZD-3048: the session's layer setting with its one model layer store attached, as create-controllers.ts makes it
+// (every layer on).
+function sessionLayers(objects: Objects): LayerSetting {
+  const layers = createLayerSetting({ version: () => 0, subscribe: () => () => {} });
+  layers.attachModelLayers(createModelLayerState(), () => objects);
+  return layers;
+}
+
+function ctxOver(objects: Objects, layers = sessionLayers(objects)) {
   const page = createFeaturePage('elevation');
   const store = { getState: () => ({ objects }), subscribe: () => () => {} };
   const ctx = {
@@ -64,11 +84,11 @@ function ctxOver(objects: Objects) {
     defaults: null,
     canManageDefaults: false,
     page,
-    ready: { controllers: { routed: store } } as unknown as FeatureReady,
+    ready: { controllers: { routed: store, layers } } as unknown as FeatureReady,
     chosenView: 'elevation',
     shownView: 'elevation',
   } as unknown as EditorFeatureContext;
-  return { ctx, page };
+  return { ctx, page, layers };
 }
 
 const draw = (ctx: EditorFeatureContext, part: 'panel' | 'canvas') =>
@@ -284,5 +304,208 @@ describe('EZD-3044 the Elevation drawing', () => {
     const canvas = draw(ctx, 'canvas');
     expect(attr(canvas, 'elevation-outline', 'points')).toBe('0,0 169.5,0 169.5,96 0,96');
     expect(openingRows(canvas)).toEqual([['door', '81.75', '113.75', '0', '80']]);
+  });
+});
+
+// EZD-3048 (AC-EZD-3048-1 to -4; spec "UI requirements > Screen layout": "Left panel: ... walls and layers in
+// Elevation"; "Generated views > Layers"): the panel's Walls and Layers sections over the session's one model layer
+// store. The ten layers' names and order are the spec's Layers table (Walls, Demo, Doors and windows, Base cabinets,
+// Wall cabinets, Tall cabinets, Electrical, Lighting, Plumbing, Dimensions). Wall 3 is the south wall's east part;
+// wall 5 (west) holds two receptacles and a switch (fixtures/sample-kitchen.ts); a wall sconce is added on it as a
+// light. The clicks themselves are in e2e/elevation-view.spec.ts.
+describe('EZD-3048 Walls and layers panel in Elevation', () => {
+  const LAYER_NAMES = [
+    'Walls',
+    'Demo',
+    'Doors and windows',
+    'Base cabinets',
+    'Wall cabinets',
+    'Tall cabinets',
+    'Electrical',
+    'Lighting',
+    'Plumbing',
+    'Dimensions',
+  ];
+  const layerRows = (html: string) =>
+    [
+      ...html.matchAll(/<button([^>]*data-testid="elevation-layer-row"[^>]*)><span[^>]*>([^<]*)</g),
+    ].map((m) => ({
+      id: /data-model-layer="([^"]*)"/.exec(m[1]!)![1],
+      on: /data-on="([^"]*)"/.exec(m[1]!)![1],
+      pressed: /aria-pressed="([^"]*)"/.exec(m[1]!)![1],
+      name: m[2],
+    }));
+  const wallNumbered = (objects: Objects, n: number) =>
+    [...objects].find(
+      ([, v]) =>
+        v.type === 'wall' && (v.data as { attributes: { number: number } }).attributes.number === n,
+    )![0];
+  const layerGroups = (html: string) =>
+    [...html.matchAll(/data-testid="elevation-layer" data-layer="([^"]*)"/g)].map((m) => m[1]);
+
+  it('AC-EZD-3048-1: the panel lists the five faces and the ten layers; the third wall chosen is current and shown', () => {
+    const objects = kitchenObjects();
+    const { ctx, page } = ctxOver(objects);
+    const panel = draw(ctx, 'panel');
+    expect(labels(panel)).toEqual([
+      'Wall 1 · Kitchen',
+      'Wall 2 · Kitchen',
+      'Wall 3 · Kitchen',
+      'Wall 4 · Kitchen',
+      'Wall 5 · Kitchen',
+    ]);
+    expect(panel).toContain('id="elevation-layers-label">Layers</h2>');
+    expect(layerRows(panel).map((r) => r.name)).toEqual(LAYER_NAMES);
+    // Every layer on in a new session (create-controllers.ts turns Demo on for the Plan).
+    expect(layerRows(panel).every((r) => r.on === 'true' && r.pressed === 'true')).toBe(true);
+    // Choosing the third row holds its face (the row's press), so the panel, the title and the drawing agree.
+    page.elevationFace.set({ wallId: wallNumbered(objects, 3), side: 'left' });
+    const after = draw(ctx, 'panel');
+    expect(after.match(/aria-current="true"/g)).toHaveLength(1);
+    expect(after).toMatch(/aria-current="true"[^>]*>Wall 3 · Kitchen</);
+    const canvas = draw(ctx, 'canvas');
+    expect(canvas).toContain('>Wall 3 · Kitchen</h2>');
+    expect(attr(canvas, 'elevation-drawing', 'data-wall-id')).toBe(wallNumbered(objects, 3));
+  });
+
+  it('AC-EZD-3048-2: Electrical off hides the receptacles and switch and leaves the light; the Plan panel shows it off', () => {
+    const objects = kitchenObjects() as Map<string, ObjectValue>;
+    const west = wallNumbered(objects, 5);
+    const level = [...objects].find(([, v]) => v.type === 'floor')![0];
+    const version = [...objects].find(([, v]) => v.type === 'device')![1].schemaVersion;
+    objects.set('00000000-0000-4000-8000-000000000911', {
+      type: 'device',
+      schemaVersion: version,
+      data: {
+        geometry: { host: { kind: 'wall', wallId: west, side: 'right', offset: 120, height: 66 } },
+        status: 'new',
+        level,
+        attributes: { kind: 'wall_sconce' },
+      },
+    } as ObjectValue);
+    const { ctx, page, layers } = ctxOver(objects);
+    page.elevationFace.set({ wallId: west, side: 'right' });
+    expect(layerGroups(draw(ctx, 'canvas'))).toEqual(['electrical', 'lighting']);
+
+    toggleElevationLayer(layers.modelLayers(), 'electrical');
+    const canvas = draw(ctx, 'canvas');
+    expect(layerGroups(canvas)).toEqual(['lighting']);
+    expect(canvas).toContain('000000000911');
+    expect(canvas.match(/data-testid="elevation-device"/g)).toHaveLength(1);
+    expect(layerRows(draw(ctx, 'panel')).find((r) => r.id === 'electrical')).toMatchObject({
+      on: 'false',
+      pressed: 'false',
+    });
+
+    // The Plan's panel reads the same store: its Electrical eye is off, the others on.
+    const plan = renderToStaticMarkup(
+      <MessagesProvider language="en" messages={catalogFor('office', 'en') as never}>
+        <LeftPanel
+          store={{ ...createModelStore({ objects }), applyEdit: () => {} } as never}
+          layers={layers}
+          selection={
+            {
+              getUi: () => ({ ids: [], selectMore: false }),
+              subscribe: () => () => {},
+              select: () => {},
+            } as never
+          }
+          showObject={() => true}
+          canEdit
+        />
+      </MessagesProvider>,
+    );
+    expect(attr(plan, 'model-layer-eye-electrical', 'data-on')).toBe('false');
+    expect(attr(plan, 'model-layer-eye-lighting', 'data-on')).toBe('true');
+    // And pressed again, it is back on in both.
+    toggleElevationLayer(layers.modelLayers(), 'electrical');
+    expect(layerGroups(draw(ctx, 'canvas'))).toEqual(['electrical', 'lighting']);
+  });
+
+  it('AC-EZD-3048-3: Base and Wall cabinets off hide those cabinets and their counters; the outline and floor line stay', () => {
+    const kitchen = sampleKitchenModel();
+    const model = kitchen.flatMap((o) => {
+      const r = parseStoredObject(o);
+      return r.ok ? [r.object] : [];
+    });
+    // The kitchen's counters are on its base boxes (counter: true); a countertop piece object is on Base cabinets too.
+    const piece = '00000000-0000-4000-8000-000000000921';
+    const layerOfId = elevationLayerIndex([
+      ...model,
+      { id: piece, type: 'countertop_piece', data: {} } as unknown as (typeof model)[number],
+    ]);
+    const { ctx, layers } = ctxOver(kitchenObjects());
+    const store = layers.modelLayers();
+    toggleElevationLayer(store, 'base_cabinets');
+    toggleElevationLayer(store, 'wall_cabinets');
+    const of = (pick: (o: (typeof kitchen)[number]) => boolean) =>
+      kitchen.filter(pick).map((o) => o.id);
+    const box = (t: string) => (o: (typeof kitchen)[number]) =>
+      o.type === 'cabinet_box' &&
+      (o.data as { attributes: { boxType: string } }).attributes.boxType === t;
+    const base = of(box('base'));
+    const upper = of(box('wall'));
+    const counters = [piece];
+    expect(base.length).toBeGreaterThan(0);
+    expect(upper.length).toBe(5);
+    for (const id of [...base, ...upper, ...counters])
+      expect(elevationItemShown(layerOfId, id, store)).toBe(false);
+    // Tall cabinets and the walls are still shown.
+    for (const id of [
+      ...of(box('tall')),
+      ...of((o) => o.type === 'wall' && (o.data as { status: string }).status !== 'demo'),
+    ])
+      expect(elevationItemShown(layerOfId, id, store)).toBe(true);
+    const canvas = draw(ctx, 'canvas');
+    expect(attr(canvas, 'elevation-outline', 'points')).toBe('0,0 145.5,0 145.5,96 0,96');
+    expect(canvas).toContain('data-testid="elevation-floor"');
+  });
+
+  it('the Walls layer hides only the wall fill; with every layer off the outline and floor line stay', () => {
+    const { ctx, layers } = ctxOver(kitchenObjects());
+    expect(draw(ctx, 'canvas')).toContain('data-testid="elevation-wall-fill"');
+    const store = layers.modelLayers();
+    toggleElevationLayer(store, 'walls');
+    let canvas = draw(ctx, 'canvas');
+    expect(canvas).not.toContain('elevation-wall-fill');
+    expect(attr(canvas, 'elevation-outline', 'points')).toBe('0,0 145.5,0 145.5,96 0,96');
+    expect(canvas).toContain('data-testid="elevation-floor"');
+    // Doors and windows off hides the north wall's window.
+    expect(canvas).toContain('data-testid="elevation-opening"');
+    for (const id of [
+      'demo',
+      'doors_windows',
+      'base_cabinets',
+      'wall_cabinets',
+      'tall_cabinets',
+      'electrical',
+      'lighting',
+      'plumbing',
+      'dimensions',
+    ] as const)
+      toggleElevationLayer(store, id);
+    canvas = draw(ctx, 'canvas');
+    expect(canvas).not.toContain('data-testid="elevation-opening"');
+    expect(canvas).toContain('data-testid="elevation-outline"');
+    expect(canvas).toContain('data-testid="elevation-floor"');
+    expect(canvas).toContain('data-testid="elevation-ceiling-line"');
+  });
+
+  it('AC-EZD-3048-4: every wall row and layer row is a button with a name and a focus ring', () => {
+    const { ctx } = ctxOver(kitchenObjects());
+    const panel = draw(ctx, 'panel');
+    expect(
+      panel.match(/<button type="button"[^>]*data-testid="elevation-face"[^>]*>[^<]+</g),
+    ).toHaveLength(5);
+    expect(
+      panel.match(
+        /<button type="button"[^>]*data-testid="elevation-layer-row"[^>]*><span[^>]*>[^<]+</g,
+      ),
+    ).toHaveLength(10);
+    expect(panel).toMatch(/<section[^>]*aria-labelledby="elevation-layers-label"/);
+    const css = readFileSync(new URL('./ElevationView.module.css', import.meta.url), 'utf8');
+    expect(css).toMatch(
+      /\.face:focus-visible,\s*\.layer:focus-visible\s*\{\s*outline: 2px solid var\(--ez-cobalt\)/,
+    );
   });
 });

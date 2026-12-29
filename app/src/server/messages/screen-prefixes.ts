@@ -66,6 +66,8 @@ export const SCREEN_MESSAGES = {
   // EZD-3043: the Elevation screen's wall picker, Previous and Next, and its empty state.
   'elevation-view': [
     'office.elevation_view.',
+    // EZD-3048: the ten model layers' names, the Elevation panel's Layers rows (editor/layers/model-layer-names.ts).
+    'office.model_layers.',
   ],
   'export-menu': [
     'office.export_menu.',

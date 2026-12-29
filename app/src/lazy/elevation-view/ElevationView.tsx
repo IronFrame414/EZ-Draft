@@ -16,8 +16,20 @@
 // - Both read the face the page holds (FeaturePage.elevationFace, set by a pick, a step or openElevation); a held face
 //   that is no longer in the list shows the first one. A level with no wall faces shows the empty state.
 // Words (labels, empty state) are in vault/build/assumptions/EZD-3043.md.
-import { parseStoredObject, type ModelObject } from '@ezdraft/geometry';
-import type { DrawingItem, ModelLayer } from '@ezdraft/geometry/drawing';
+// - EZD-3048 ("UI requirements > Screen layout": "Left panel: ... walls and layers in Elevation"; AC-EZD-3048-1 to -4):
+//   the left panel has two sections: Walls (the picker above, the same list Previous and Next step through) and Layers,
+//   the ten model layers as buttons with eyes on the session's one layer store (controllers.layers.modelLayers(), the
+//   store the Plan's panel and 3D read), so a layer turned off here is off there. A hidden layer's items are not drawn
+//   (devices by their layer, openings by modelLayerOf, so a demo door follows Demo); nothing drawn can be picked. The
+//   Walls layer hides only the wall's fill: the outline and the floor line always stay, so the view is never blank
+//   (vault/build/assumptions/EZD-3048.md). The ceiling outline and soffits are on no layer and always draw.
+import { parseStoredObject, type ModelObject, type StoredObject } from '@ezdraft/geometry';
+import {
+  MODEL_LAYERS,
+  modelLayerOf,
+  type DrawingItem,
+  type ModelLayer,
+} from '@ezdraft/geometry/drawing';
 import {
   elevationFaces,
   faceDevices,
@@ -26,9 +38,12 @@ import {
   type FaceElevation,
   type FaceDevice,
 } from '@ezdraft/geometry/elevations';
-import { useMemo, type ReactElement } from 'react';
+import { useMemo, useSyncExternalStore, type ReactElement } from 'react';
+import { Icon } from '../../components/icon/Icon';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import { resolveOpenFloor } from '../../editor/floors/floors';
+import { MODEL_LAYER_NAME_KEYS } from '../../editor/layers/model-layer-names';
+import type { ModelLayerState } from '../../editor/layers/model-layer-state';
 import type { Objects } from '../../editor/model/patches';
 import type { ElevationFaceRef } from '../../editor/shared/feature-page';
 import { useStoreValue } from '../../editor/shared/use-store-value';
@@ -90,6 +105,49 @@ function useFaceLabel(): (face: ElevationFace) => string {
     face.number === null
       ? t('office.elevation_view.face_unnumbered', { room: face.roomName })
       : t('office.elevation_view.face', { number: face.number, room: face.roomName });
+}
+
+/** Whether a model layer's items draw: an object on no layer (null) always draws. */
+export const layerShown = (
+  layers: Pick<ModelLayerState, 'get'>,
+  layer: ModelLayer | null,
+): boolean => layer === null || layers.get(layer).visible;
+
+/**
+ * EZD-3048: the model layer of each object of the model (modelLayerOf), by lower-case id; an object it does not hold
+ * is on no layer. Every item the elevation draws for an object is shown by its object's layer (elevationItemShown),
+ * EZD-3045's cabinets and counters too.
+ */
+export function elevationLayerIndex(
+  model: readonly ModelObject[],
+): (objectId: string) => ModelLayer | null {
+  const stored: StoredObject[] = model.map((m) => ({
+    id: m.id,
+    type: m.type,
+    schema_version: 0,
+    data: m.data,
+  }));
+  const byId = new Map(stored.map((o) => [o.id.toLowerCase(), modelLayerOf(o, stored)]));
+  return (objectId) => byId.get(objectId.toLowerCase()) ?? null;
+}
+
+/** Whether the object `objectId` draws in the elevation: its layer's eye is on, or it is on no layer. */
+export const elevationItemShown = (
+  layerOfId: (objectId: string) => ModelLayer | null,
+  objectId: string,
+  layers: Pick<ModelLayerState, 'get'>,
+): boolean => layerShown(layers, layerOfId(objectId));
+
+/** A layer row's press: its eye flips. Display only, never a model edit (the Plan's rows do the same). */
+export const toggleElevationLayer = (layers: ModelLayerState, id: ModelLayer): void =>
+  layers.set(id, { visible: !layers.get(id).visible });
+
+/** The session's one model layer store (the Plan's and 3D's), and a string of its ten eyes that changes with them. */
+function useModelLayers(ctx: EditorFeatureContext): { layers: ModelLayerState; bits: string } {
+  const layers = ctx.ready!.controllers.layers.modelLayers();
+  const read = () => MODEL_LAYERS.map((id) => (layers.get(id).visible ? '1' : '0')).join('');
+  const bits = useSyncExternalStore(layers.subscribe, read, read);
+  return { layers, bits };
 }
 
 /** The index `by` steps from `at` in a list of `n`, wrapping at both ends. */
@@ -155,10 +213,17 @@ function Item({ item }: { item: DrawingItem }): ReactElement | null {
   }
 }
 
-function Devices({ devices }: { devices: readonly FaceDevice[] }): ReactElement {
+function Devices({
+  devices,
+  shown,
+}: {
+  devices: readonly FaceDevice[];
+  shown: (layer: ModelLayer) => boolean;
+}): ReactElement {
   return (
     <>
       {DEVICE_LAYERS.map((layer) => {
+        if (!shown(layer)) return null;
         const on = devices.filter((d) => d.layer === layer);
         if (on.length === 0) return null;
         return (
@@ -188,11 +253,25 @@ const pointsOf = (pts: readonly { x: number; y: number }[]) =>
   pts.map((p) => `${p.x},${p.y}`).join(' ');
 
 // The wall outline, the floor line, the openings and the ceiling outline (with its soffits), in the y-up group.
-function FaceDrawing({ e }: { e: FaceElevation }): ReactElement {
+// `shown` says whether an object's items draw (elevationItemShown); the outline and floor line always draw.
+function FaceDrawing({
+  e,
+  shown,
+}: {
+  e: FaceElevation;
+  shown: (objectId: string) => boolean;
+}): ReactElement {
   const wallDemo = e.items.some((i) => i.objectId === e.wallId && i.layer === 'demo');
   const soffitIds = new Set(e.ceiling?.soffits.map((s) => s.soffitId.toLowerCase()) ?? []);
   return (
     <>
+      {shown(e.wallId) ? (
+        <polygon
+          className={styles.wallFill}
+          points={pointsOf(e.outline)}
+          data-testid="elevation-wall-fill"
+        />
+      ) : null}
       <polygon
         className={wallDemo ? `${styles.outline} ${styles.demo}` : styles.outline}
         points={pointsOf(e.outline)}
@@ -210,23 +289,25 @@ function FaceDrawing({ e }: { e: FaceElevation }): ReactElement {
         vectorEffect="non-scaling-stroke"
         data-testid="elevation-floor"
       />
-      {e.openings.map((o) => (
-        <g
-          key={o.objectId}
-          data-testid="elevation-opening"
-          data-object-id={o.objectId}
-          data-kind={o.kind}
-          data-status={o.status}
-          data-x0={o.x0}
-          data-x1={o.x1}
-          data-y0={o.y0}
-          data-y1={o.y1}
-        >
-          {o.items.map((item, i) => (
-            <Item key={i} item={item} />
-          ))}
-        </g>
-      ))}
+      {e.openings
+        .filter((o) => shown(o.objectId))
+        .map((o) => (
+          <g
+            key={o.objectId}
+            data-testid="elevation-opening"
+            data-object-id={o.objectId}
+            data-kind={o.kind}
+            data-status={o.status}
+            data-x0={o.x0}
+            data-x1={o.x1}
+            data-y0={o.y0}
+            data-y1={o.y1}
+          >
+            {o.items.map((item, i) => (
+              <Item key={i} item={item} />
+            ))}
+          </g>
+        ))}
       {e.ceiling === null ? null : (
         <g data-testid="elevation-ceiling" data-kind={e.ceiling.kind}>
           <polyline
@@ -251,33 +332,66 @@ function ElevationPanel({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
   const t = useT();
   const label = useFaceLabel();
   const { faces, at } = useFaces(ctx);
+  const { layers, bits } = useModelLayers(ctx);
   return (
-    <nav
-      className={styles.panel}
-      aria-labelledby="elevation-walls-label"
-      data-testid="elevation-picker"
-    >
-      <h2 className={styles.label} id="elevation-walls-label">
-        {t('office.elevation_view.walls')}
-      </h2>
-      <ul className={styles.list}>
-        {faces.map((f, i) => (
-          <li key={`${f.wallId}:${f.side}`}>
-            <button
-              type="button"
-              className={styles.face}
-              aria-current={i === at ? 'true' : undefined}
-              data-testid="elevation-face"
-              data-wall-id={f.wallId}
-              data-side={f.side}
-              onClick={() => choose(ctx, f)}
-            >
-              {label(f)}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <div className={styles.panel} data-testid="elevation-panel">
+      <nav
+        className={styles.section}
+        aria-labelledby="elevation-walls-label"
+        data-testid="elevation-picker"
+      >
+        <h2 className={styles.label} id="elevation-walls-label">
+          {t('office.elevation_view.walls')}
+        </h2>
+        <ul className={styles.list}>
+          {faces.map((f, i) => (
+            <li key={`${f.wallId}:${f.side}`}>
+              <button
+                type="button"
+                className={styles.face}
+                aria-current={i === at ? 'true' : undefined}
+                data-testid="elevation-face"
+                data-wall-id={f.wallId}
+                data-side={f.side}
+                onClick={() => choose(ctx, f)}
+              >
+                {label(f)}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <section
+        className={styles.section}
+        aria-labelledby="elevation-layers-label"
+        data-testid="elevation-layers"
+      >
+        <h2 className={styles.label} id="elevation-layers-label">
+          {t('office.elevation_view.layers')}
+        </h2>
+        <ul className={styles.list}>
+          {MODEL_LAYERS.map((id, i) => {
+            const on = bits[i] === '1';
+            return (
+              <li key={id}>
+                <button
+                  type="button"
+                  className={styles.layer}
+                  aria-pressed={on}
+                  data-testid="elevation-layer-row"
+                  data-model-layer={id}
+                  data-on={on ? 'true' : 'false'}
+                  onClick={() => toggleElevationLayer(layers, id)}
+                >
+                  <span className={styles.layerName}>{t(MODEL_LAYER_NAME_KEYS[id])}</span>
+                  <Icon name={on ? 'visibility' : 'visibility_off'} size={18} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </div>
   );
 }
 
@@ -285,6 +399,11 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
   const t = useT();
   const label = useFaceLabel();
   const { faces, at, model } = useFaces(ctx);
+  // Read on each render: useModelLayers re-renders the canvas when an eye changes.
+  const { layers } = useModelLayers(ctx);
+  const shownLayer = (layer: ModelLayer) => layerShown(layers, layer);
+  const layerOfId = useMemo(() => elevationLayerIndex(model), [model]);
+  const shownObject = (objectId: string) => elevationItemShown(layerOfId, objectId, layers);
   const face = faces[at];
   const devices = useMemo(
     () => (face === undefined ? [] : faceDevices(model, face)),
@@ -344,8 +463,8 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
         >
           {/* Elevation inches with y up from the floor. */}
           <g transform={`translate(0 ${H}) scale(1 -1)`}>
-            {drawing === null ? null : <FaceDrawing e={drawing} />}
-            <Devices devices={devices} />
+            {drawing === null ? null : <FaceDrawing e={drawing} shown={shownObject} />}
+            <Devices devices={devices} shown={shownLayer} />
           </g>
         </svg>
       </div>
