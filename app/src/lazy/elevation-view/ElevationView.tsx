@@ -76,18 +76,23 @@ import {
   useId,
   useMemo,
   useRef,
+  useState,
   useSyncExternalStore,
   type MouseEvent,
+  type PointerEvent,
   type ReactElement,
+  type ReactNode,
 } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import type { ToolBase } from '../../editor/electrical/DeviceTools';
-import { placeAtOffset } from '../../editor/electrical/device-toolbar';
+import { deleteDeviceChanges, placeAtOffset } from '../../editor/electrical/device-toolbar';
 import { wallFixtureAtOffset } from '../../editor/edit/wall-fixture-edit';
 import type { EditorFeatureContext } from '../../editor/features/types';
+import type { InspectorPanelProps } from '../inspector-panel';
 import { resolveOpenFloor } from '../../editor/floors/floors';
 import { MODEL_LAYER_NAME_KEYS } from '../../editor/layers/model-layer-names';
 import type { ModelLayerState } from '../../editor/layers/model-layer-state';
+import type { ModelStore } from '../../editor/model/model-store';
 import type { Objects } from '../../editor/model/patches';
 import type { ElevationFaceRef, ElevationTool } from '../../editor/shared/feature-page';
 import { useStoreValue } from '../../editor/shared/use-store-value';
@@ -113,13 +118,16 @@ import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
 import touch from '../../styles/touch.module.css';
 import styles from './ElevationView.module.css';
+import { createDeviceDrag, previewModel, type DeviceDragPreview } from './elevation-drag';
 
-export type ElevationPartName = 'panel' | 'canvas';
+export type ElevationPartName = 'panel' | 'canvas' | 'inspector';
 
 /** The feature's props: the part and the feature context (the feature draws a part only once ready, with a page). */
 export type ElevationPartInput = {
   readonly part: ElevationPartName;
   readonly ctx: EditorFeatureContext;
+  /** EZD-3051: the editor's lazy inspector panel, for the inspector part (given by the feature, as 3D's is). */
+  readonly Panel?: (props: InspectorPanelProps) => ReactNode;
 };
 
 // The drawing's margin around the outline, inches.
@@ -280,9 +288,11 @@ function Item({ item }: { item: DrawingItem }): ReactElement | null {
 function Devices({
   devices,
   shown,
+  selected,
 }: {
   devices: readonly FaceDevice[];
   shown: (layer: ModelLayer) => boolean;
+  selected: ReadonlySet<string>;
 }): ReactElement {
   return (
     <>
@@ -295,8 +305,10 @@ function Devices({
             {on.map((d) => (
               <g
                 key={d.objectId}
+                className={selected.has(d.objectId.toLowerCase()) ? styles.selected : undefined}
                 data-testid="elevation-device"
                 data-object-id={d.objectId}
+                data-selected={selected.has(d.objectId.toLowerCase()) ? 'true' : undefined}
                 data-x={d.center.x}
                 data-y={d.center.y}
                 data-status={d.items[0]?.layer}
@@ -790,7 +802,41 @@ function kindToPlace(tool: ElevationTool): ElevationPlaceKind {
   return tool.kind;
 }
 
+/**
+ * EZD-3051 ("Editing": "Delete removes"): Delete on the Elevation screen. Selected devices are removed as one change
+ * (one undo step), as the Plan's device menu removes them (device-toolbar.ts deleteDeviceChanges); a selection with no
+ * device (a wall fixture) goes to the editor's Delete.
+ */
+export function deleteInElevation(c: {
+  readonly routed: Pick<ModelStore, 'getState' | 'applyEdit'>;
+  readonly selection: { getUi(): { readonly ids: readonly string[] }; clear(): void };
+  readonly edit: { deleteSelection(): void };
+}): void {
+  const changes = deleteDeviceChanges(c.routed.getState().objects, c.selection.getUi().ids);
+  if (changes === null) {
+    c.edit.deleteSelection();
+    return;
+  }
+  c.routed.applyEdit(changes);
+  c.selection.clear();
+}
+
 const NO_TOOL: ElevationTool = { on: false, kind: 'receptacle_duplex' };
+const EMPTY_IDS: readonly string[] = [];
+
+/**
+ * EZD-3051 ("Editing": "Delete removes"): the key event is Delete (or Backspace, as on the Plan) with no Ctrl, Cmd or
+ * Alt, outside a text field (so Delete in an inspector field edits the field).
+ */
+export const elevationDeleteKey = (
+  e: Pick<KeyboardEvent, 'key' | 'defaultPrevented' | 'target' | 'ctrlKey' | 'metaKey' | 'altKey'>,
+): boolean =>
+  (e.key === 'Delete' || e.key === 'Backspace') &&
+  !e.defaultPrevented &&
+  !isTypingTarget(e.target) &&
+  !e.ctrlKey &&
+  !e.metaKey &&
+  !e.altKey;
 
 function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
   const t = useT();
@@ -807,18 +853,51 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
   const tool = useStoreValue(toolStore, (v) => v.get(), NO_TOOL);
   const mayEdit = ctx.mayEdit;
   const bindings = ctx.ready?.bindings;
+  // EZD-3051: Select's press, drag and release on the session's selection and model store, and the drag's preview.
+  const controllers = ctx.ready?.controllers;
+  const selection = controllers?.selection;
+  const selectedIds = useStoreValue(selection, (s) => s.getUi().ids, EMPTY_IDS);
+  const selected = useMemo(
+    () => new Set(selectedIds.map((id) => id.toLowerCase())),
+    [selectedIds],
+  );
+  const drag = useMemo(
+    () =>
+      controllers === undefined
+        ? null
+        : createDeviceDrag({ store: controllers.routed, selection: controllers.selection }),
+    [controllers],
+  );
+  const [preview, setPreview] = useState<DeviceDragPreview | null>(null);
   useEffect(() => {
     if (toolStore === undefined) return;
     const onDown = (e: KeyboardEvent) => {
-      if (elevationToolKey(toolStore, e, mayEdit, bindings)) e.preventDefault();
+      // EZD-3051: Esc during a drag puts the device back; Delete removes the selection as one undo step.
+      if (e.key === 'Escape' && drag?.cancel()) {
+        setPreview(null);
+        e.preventDefault();
+        return;
+      }
+      if (elevationToolKey(toolStore, e, mayEdit, bindings)) {
+        e.preventDefault();
+        return;
+      }
+      if (mayEdit && controllers !== undefined && elevationDeleteKey(e)) {
+        deleteInElevation(controllers);
+        e.preventDefault();
+      }
     };
     window.addEventListener('keydown', onDown);
     return () => window.removeEventListener('keydown', onDown);
-  }, [toolStore, mayEdit, bindings]);
+  }, [toolStore, mayEdit, bindings, drag, controllers]);
   const inner = useRef<SVGGElement>(null);
+  const shownModel = useMemo(
+    () => (preview === null ? model : previewModel(model, preview.id, preview.place)),
+    [model, preview],
+  );
   const devices = useMemo(
-    () => (face === undefined ? [] : faceDevices(model, face)),
-    [model, face],
+    () => (face === undefined ? [] : faceDevices(shownModel, face)),
+    [shownModel, face],
   );
   const cabinets = useMemo(
     () => (face === undefined ? null : faceCabinets(model, face)),
@@ -843,15 +922,45 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
   }
   const step = (by: 1 | -1) => choose(ctx, faces[stepIndex(at, by, faces.length)]!);
   const placing = tool.on && mayEdit;
-  const onClick = (e: MouseEvent<SVGSVGElement>) => {
+  // The pointer's point in elevation inches (the inner group's y-up frame); null before the drawing is laid out.
+  const atPointer = (e: { clientX: number; clientY: number }) => {
     const m = inner.current?.getScreenCTM() ?? null;
-    if (!placing || m === null || toolStore === undefined) return;
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    return m === null ? null : new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+  };
+  const onClick = (e: MouseEvent<SVGSVGElement>) => {
+    const p = atPointer(e);
+    if (!placing || p === null || toolStore === undefined) return;
     placeInElevation(face, p.x, kindToPlace(tool), {
       base: ctx.page?.deviceSlot.getState().base ?? null,
       mounting: ctx.defaults?.get() ?? null,
       layers,
     });
+  };
+  // EZD-3051: Select (no placing tool on): a press picks and starts a drag, a move drags, the release writes once.
+  // Only the shown layers' devices can be picked.
+  const pickable = devices.filter((d) => shownLayer(d.layer));
+  const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
+    const p = atPointer(e);
+    if (placing || drag === null || p === null || e.button !== 0) return;
+    const screen = { x: e.clientX, y: e.clientY };
+    if (drag.press(face, pickable, { x: p.x, y: p.y }, screen, mayEdit) !== null)
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+  const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
+    const p = atPointer(e);
+    if (drag === null || p === null) return;
+    const next = drag.move({ x: p.x, y: p.y }, { x: e.clientX, y: e.clientY });
+    if (next !== null) setPreview(next);
+  };
+  const onPointerUp = () => {
+    if (drag === null) return;
+    drag.release();
+    setPreview(null);
+  };
+  // A gesture the browser took over is not a drag's end: the device goes back, as with Esc.
+  const onPointerCancel = () => {
+    drag?.cancel();
+    setPreview(null);
   };
   const name = label(face);
   const L = face.insideLength;
@@ -890,6 +999,10 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
         <svg
           className={placing ? `${styles.svg} ${styles.placing}` : styles.svg}
           onClick={placing ? onClick : undefined}
+          onPointerDown={placing ? undefined : onPointerDown}
+          onPointerMove={placing ? undefined : onPointerMove}
+          onPointerUp={placing ? undefined : onPointerUp}
+          onPointerCancel={placing ? undefined : onPointerCancel}
           role="img"
           aria-label={t('office.elevation_view.drawing', { face: name })}
           viewBox={`${minX} ${H - maxY} ${maxX - minX} ${maxY - minY}`}
@@ -898,12 +1011,13 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
           data-wall-id={face.wallId}
           data-side={face.side}
           data-placing={placing ? 'true' : undefined}
+          data-dragging={preview === null ? undefined : 'true'}
         >
           {/* Elevation inches with y up from the floor. */}
           <g ref={inner} transform={`translate(0 ${H}) scale(1 -1)`}>
             {drawing === null ? null : <FaceDrawing e={drawing} shown={shownObject} />}
             {cabinets === null ? null : <Cabinets drawn={cabinets} shown={shownLayer} />}
-            <Devices devices={devices} shown={shownLayer} />
+            <Devices devices={devices} shown={shownLayer} selected={selected} />
             {shownLayer('dimensions') ? <Dimensions dims={dims} /> : null}
           </g>
         </svg>
@@ -921,7 +1035,35 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
   );
 }
 
-export function ElevationPart({ part, ctx }: ElevationPartInput): ReactElement | null {
+/**
+ * EZD-3051 ("Editing": "Clicking selects; the inspector shows editable fields for the selection"; AC-EZD-3051-4): the
+ * inspector place while the Elevation shows: the editor's inspector panel (the Plan's, as 3D shows it) on the
+ * session's selection, so a device clicked here shows its fields. It is there with nothing selected too, so a first
+ * click does not resize the drawing under the pointer as a drag starts.
+ */
+export function ElevationInspector({
+  ctx,
+  Panel,
+}: {
+  ctx: EditorFeatureContext;
+  Panel: (props: InspectorPanelProps) => ReactNode;
+}): ReactElement | null {
+  const r = ctx.ready;
+  if (r === undefined) return null;
+  return (
+    <Panel
+      store={r.session.store}
+      selection={r.controllers.selection}
+      canEdit={ctx.mayEdit}
+      drawing={null}
+      floors={ctx.floors}
+      projectId={ctx.projectId}
+    />
+  );
+}
+
+export function ElevationPart({ part, ctx, Panel }: ElevationPartInput): ReactElement | null {
   if (!ctx.ready || !ctx.page) return null;
+  if (part === 'inspector') return Panel ? <ElevationInspector ctx={ctx} Panel={Panel} /> : null;
   return part === 'panel' ? <ElevationPanel ctx={ctx} /> : <ElevationCanvas ctx={ctx} />;
 }

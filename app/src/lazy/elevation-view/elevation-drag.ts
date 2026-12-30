@@ -1,0 +1,188 @@
+// EZD-3051 (2.5D build spec "Input and editing > Editing": "Clicking selects; the inspector shows editable fields for
+// the selection"; "Dragging moves along the host (... devices on the wall face ...)"; "Undo and redo cover every model
+// change, including drags as one step"; "Placement behavior": a device "is then dragged to adjust offset and height in
+// 1" steps"; AC-EZD-3051-1 to -4): Select in the Elevation screen, outside React.
+// - A press picks the drawn device or wall fixture whose centre is nearest the pointer, within PICK_IN, and selects
+//   it on the session's selection (the store the inspector reads); a press on no device clears the selection.
+// - A press on a wall-hosted device, while the viewer may edit, starts a drag. Once the pointer has moved DRAG_PX on
+//   screen, each move gives the device's place (faceDragPlace: offset and height each to the nearest 1", held inside
+//   the face), which the elevation draws in place of the stored one (previewModel); the model is not touched.
+// - The release writes the place once, as one change (one undo step), when it differs from where the device started.
+//   Only the host's offset and height change: the kind and every other field stay as they are, so a GFCI dragged off
+//   a counter stays a GFCI at the dragged height (the over-counter rule runs at placement only).
+// - Esc during a drag (cancel) drops it: the device goes back and the release writes nothing.
+// Wall fixtures (a shower head or handle, stored by plan point) are selected but not dragged
+// (vault/build/assumptions/EZD-3051.md).
+import type { ModelObject, Point } from '@ezdraft/geometry';
+import {
+  faceDragPlace,
+  type ElevationFace,
+  type FaceDevice,
+  type FacePlace,
+} from '@ezdraft/geometry/elevations';
+import type { ModelStore } from '../../editor/model/model-store';
+import type { Change, Objects } from '../../editor/model/patches';
+
+/** How near (elevation inches) a press must be to a device's centre to pick it: its symbol's radius and a margin. */
+export const PICK_IN = 6;
+/** Screen pixels the pointer moves before a press on a device becomes a drag. */
+export const DRAG_PX = 6;
+
+/** The drawn device or fixture nearest `p` within `tolerance` inches; null when none is that near. */
+export function pickFaceDevice(
+  devices: readonly FaceDevice[],
+  p: Point,
+  tolerance: number = PICK_IN,
+): FaceDevice | null {
+  let best: FaceDevice | null = null;
+  let bestD = tolerance;
+  for (const d of devices) {
+    const dist = Math.hypot(d.center.x - p.x, d.center.y - p.y);
+    if (dist <= bestD) {
+      best = d;
+      bestD = dist;
+    }
+  }
+  return best;
+}
+
+type WallHost = { kind: 'wall'; offset: number; height: number } & Record<string, unknown>;
+
+/** The model's key for `id` (ids match without case) and its wall host; null when it is not a wall-hosted device. */
+function wallDevice(objects: Objects, id: string): { key: string; host: WallHost } | null {
+  for (const [key, v] of objects) {
+    if (key.toLowerCase() !== id.toLowerCase()) continue;
+    if (v.type !== 'device') return null;
+    const host = (v.data.geometry as { host?: unknown } | undefined)?.host as WallHost | undefined;
+    if (host?.kind !== 'wall' || typeof host.offset !== 'number' || typeof host.height !== 'number')
+      return null;
+    return { key, host };
+  }
+  return null;
+}
+
+/** The one change that moves device `id` to `place`; null when it is not a wall device or is already there. */
+export function dragChange(objects: Objects, id: string, place: FacePlace): Change | null {
+  const found = wallDevice(objects, id);
+  if (found === null) return null;
+  const { key, host } = found;
+  if (host.offset === place.offset && host.height === place.height) return null;
+  const v = objects.get(key)!;
+  const geometry = v.data.geometry as Record<string, unknown>;
+  return {
+    id: key,
+    value: {
+      ...v,
+      data: { ...v.data, geometry: { ...geometry, host: { ...host, ...place } } },
+    },
+  };
+}
+
+/** `model` with device `id` drawn at `place` (the drag's preview); the model itself is not changed. */
+export function previewModel(
+  model: readonly ModelObject[],
+  id: string,
+  place: FacePlace,
+): ModelObject[] {
+  return model.map((o) => {
+    if (o.type !== 'device' || o.id.toLowerCase() !== id.toLowerCase()) return o;
+    const host = o.data.geometry.host;
+    if (host?.kind !== 'wall') return o;
+    return {
+      ...o,
+      data: { ...o.data, geometry: { ...o.data.geometry, host: { ...host, ...place } } },
+    } as ModelObject;
+  });
+}
+
+export type DeviceDragDeps = {
+  readonly store: Pick<ModelStore, 'getState' | 'applyEdit'>;
+  readonly selection: { select(ids: readonly string[]): void; clear(): void };
+};
+
+/** The drag in progress: the device, where it started, and where it is now (null until the pointer moved DRAG_PX). */
+export type DeviceDragPreview = { readonly id: string; readonly place: FacePlace };
+
+export type DeviceDrag = {
+  /**
+   * A press at elevation point `p` (screen point `screen`) on `face` among the drawn `devices`: selects what it hits
+   * (or clears the selection) and, when `mayEdit` and it is a wall device, starts a drag. Returns the id it hit.
+   */
+  press(
+    face: ElevationFace,
+    devices: readonly FaceDevice[],
+    p: Point,
+    screen: Point,
+    mayEdit: boolean,
+  ): string | null;
+  /** The pointer is at elevation point `p` (screen point `screen`): the drag's place, or null while there is none. */
+  move(p: Point, screen: Point): DeviceDragPreview | null;
+  /** The pointer is up: writes the drag's place as one change when it moved the device. The id moved, or null. */
+  release(): string | null;
+  /** Esc: drops the drag in progress, the model unchanged. True when there was one. */
+  cancel(): boolean;
+  /** The drag's place now, or null. */
+  preview(): DeviceDragPreview | null;
+};
+
+type Press = {
+  readonly face: ElevationFace;
+  readonly id: string;
+  readonly start: FacePlace;
+  readonly p0: Point;
+  readonly s0: Point;
+  dragging: boolean;
+  place: FacePlace | null;
+};
+
+export function createDeviceDrag(deps: DeviceDragDeps): DeviceDrag {
+  let press: Press | null = null;
+  const previewOf = (): DeviceDragPreview | null =>
+    press === null || press.place === null ? null : { id: press.id, place: press.place };
+  return {
+    press(face, devices, p, screen, mayEdit) {
+      press = null;
+      const hit = pickFaceDevice(devices, p);
+      if (hit === null) {
+        deps.selection.clear();
+        return null;
+      }
+      deps.selection.select([hit.objectId]);
+      const found = mayEdit ? wallDevice(deps.store.getState().objects, hit.objectId) : null;
+      if (found !== null)
+        press = {
+          face,
+          id: found.key,
+          start: { offset: found.host.offset, height: found.host.height },
+          p0: p,
+          s0: screen,
+          dragging: false,
+          place: null,
+        };
+      return hit.objectId;
+    },
+    move(p, screen) {
+      if (press === null) return null;
+      if (!press.dragging && Math.hypot(screen.x - press.s0.x, screen.y - press.s0.y) < DRAG_PX)
+        return null;
+      press.dragging = true;
+      press.place = faceDragPlace(press.face, press.start, p.x - press.p0.x, p.y - press.p0.y);
+      return previewOf();
+    },
+    release() {
+      const done = press;
+      press = null;
+      if (done === null || done.place === null) return null;
+      const change = dragChange(deps.store.getState().objects, done.id, done.place);
+      if (change === null) return null;
+      deps.store.applyEdit([change]);
+      return done.id;
+    },
+    cancel() {
+      const had = press !== null && press.dragging;
+      press = null;
+      return had;
+    },
+    preview: previewOf,
+  };
+}

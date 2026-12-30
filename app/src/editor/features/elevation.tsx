@@ -14,6 +14,11 @@
 //   the screen goes.
 // - EZD-3050 (2.5D build spec "Tools by view", Elevation "Select, Electrical, Wall lights, Plumbing, Cabinet"): Wall
 //   lights and Plumbing join the rail after Electrical, one choice with it (page.elevationTool's `tool`).
+// - EZD-3051 ("Input and editing > Editing": "Clicking selects; the inspector shows editable fields for the
+//   selection"; AC-EZD-3051-4): while the screen shows, the inspector place holds the editor's inspector panel (the
+//   Plan's, as 3D shows it) on the session's selection: a device clicked in the elevation shows its fields, nothing
+//   selected shows what the Plan shows then. It is always there, so a first click does not resize the drawing under
+//   the pointer as a drag starts.
 import type { WallFaceSide } from '@ezdraft/geometry/walls';
 import { keyLabel, type ShortcutBindings } from '../../lib/defaults/shortcut-keys';
 import { lazyModule } from '../../lib/lazy/lazy-module';
@@ -21,6 +26,7 @@ import { withScreenMessages } from '../../lib/messages/screen-messages';
 import type { ElevationTool, FeaturePage } from '../shared/feature-page';
 import { lazyPart } from '../shared/lazy-part';
 import { useStoreValue } from '../shared/use-store-value';
+import { LazyInspectorPanel } from '../editor-lazy-parts';
 import type { RailScreen } from '../tools/DrawingRail';
 import {
   ELEVATION_ELECTRICAL_COMMAND,
@@ -127,6 +133,10 @@ export const feature: EditorFeature = {
     useStoreValue(ctx.page?.elevationTool, (v) => v.get(), null);
     return undefined;
   },
+  // EZD-3051: the selection's inspector while the screen shows: the lazy part draws the editor's inspector panel, given
+  // here as 3D gives it (importing it in the lazy part moved bytes into the editor's first download).
+  screenInspector: (ctx) =>
+    shows(ctx) && <LazyElevation part="inspector" ctx={ctx} Panel={LazyInspectorPanel} />,
   railProps: (ctx) =>
     shows(ctx) && ctx.page ? { screen: elevationRail(ctx.page, ctx.ready?.bindings) } : {},
   leave: (ctx) => {

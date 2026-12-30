@@ -479,4 +479,96 @@ test.describe('EZD-3043 Elevation screen', () => {
     expect(Math.abs(host.offset - 100)).toBeLessThanOrEqual(0.5);
     expect(placed[0]!.data.attributes).toMatchObject({ kind: 'wall_sconce' });
   });
+  // EZD-3051 (AC-EZD-3051-1, -3, -4; "Editing": "Clicking selects; the inspector shows editable fields", "Dragging
+  // moves ... devices on the wall face", "Delete removes, Esc cancels"): with Select on, a click on a receptacle placed
+  // on wall 5 selects it and the inspector shows its fields; a drag 20" along and 30" up stores the offset and height
+  // in whole inches (the height 16 + 30 = 46); Esc during a second drag puts it back; Delete removes it. The exact AC
+  // numbers are in src/lazy/elevation-view/elevation-select.test.tsx; a page point gives a fraction of an inch, so the
+  // offset here is read to one inch.
+  test('AC-EZD-3051-1, AC-EZD-3051-3, AC-EZD-3051-4: click selects a device into the inspector, a drag moves it in 1" steps, Esc puts it back, Delete removes it', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const { ids, user } = await fixtureS();
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    await seedKitchen(page);
+    await openReady(page, ids.P1, '?view=elevation');
+    await id(page, 'elevation-face').nth(4).click();
+    await expect(id(page, 'elevation-title')).toHaveText(LABELS[4]!, slow);
+    const electrical = page.locator('[data-rail-tool="elevation-electrical"]');
+    await expect(electrical).toHaveAttribute('aria-pressed', 'false', slow);
+    const pagePoint = (x: number, y: number) =>
+      page.evaluate(
+        ([ex, ey]) => {
+          const g = document.querySelector('[data-testid="elevation-drawing"] > g') as SVGGElement;
+          const p = new DOMPoint(ex, ey).matrixTransform(g.getScreenCTM()!);
+          return { x: p.x, y: p.y };
+        },
+        [x, y] as const,
+      );
+    const hostOfDevice = async () => {
+      const placed = await page.evaluate(() =>
+        (window as unknown as Win).__ezdraftEditor.objects().filter((o) => o.type === 'device'),
+      );
+      return placed.map((o) => ({
+        host: (o.data.geometry as { host: { offset: number; height: number } }).host,
+        kind: (o.data.attributes as { kind: string }).kind,
+      }));
+    };
+    await page.locator('body').press('e');
+    await expect(electrical).toHaveAttribute('aria-pressed', 'true');
+    const place = await pagePoint(100, 60);
+    await page.mouse.click(place.x, place.y);
+    const device = id(page, 'elevation-device');
+    await expect(device).toHaveCount(1, slow);
+    // V back to Select.
+    await page.locator('body').press('v');
+    await expect(electrical).toHaveAttribute('aria-pressed', 'false');
+    const start = (await hostOfDevice())[0]!.host;
+    expect(start.height).toBe(16);
+    // A click on empty wall clears the selection; a click on the device selects it and the inspector shows its fields.
+    const empty = await pagePoint(40, 70);
+    await page.mouse.click(empty.x, empty.y);
+    await expect(device).not.toHaveAttribute('data-selected', 'true');
+    // The inspector is beside the drawing before anything is selected, so a click does not move the drawing.
+    await expect(page.locator('[data-shell-region="inspector"]')).toBeVisible();
+    const at = await pagePoint(start.offset, 16);
+    await page.mouse.click(at.x, at.y);
+    await expect(device).toHaveAttribute('data-selected', 'true', slow);
+    await expect(id(page, 'device-heightToCenter')).toHaveValue('16"', slow);
+    // A drag 20" along and 30" up.
+    const to = await pagePoint(start.offset + 20, 46);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 8 });
+    await expect(id(page, 'elevation-drawing')).toHaveAttribute('data-dragging', 'true');
+    await expect(device).toHaveAttribute('data-y', '46');
+    // The model changes only at the release.
+    expect((await hostOfDevice())[0]!.host).toMatchObject({ offset: start.offset, height: 16 });
+    await page.mouse.up();
+    await expect.poll(async () => (await hostOfDevice())[0]!.host.height, slow).toBe(46);
+    const moved = (await hostOfDevice())[0]!;
+    expect(Number.isInteger(moved.host.offset)).toBe(true);
+    expect(Math.abs(moved.host.offset - (start.offset + 20))).toBeLessThanOrEqual(1);
+    expect(moved.kind).toBe('receptacle_duplex');
+    await expect(id(page, 'device-heightToCenter')).toHaveValue('46"', slow);
+    // Esc during a drag puts the device back and leaves the model unchanged.
+    const from = await pagePoint(moved.host.offset, 46);
+    const away = await pagePoint(moved.host.offset - 30, 20);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(away.x, away.y, { steps: 8 });
+    await expect(id(page, 'elevation-drawing')).toHaveAttribute('data-dragging', 'true');
+    await page.keyboard.press('Escape');
+    await expect(id(page, 'elevation-drawing')).not.toHaveAttribute('data-dragging', 'true');
+    await page.mouse.up();
+    await expect(device).toHaveAttribute('data-y', '46');
+    expect((await hostOfDevice())[0]!.host).toMatchObject({ offset: moved.host.offset, height: 46 });
+    // Delete removes the selected device.
+    await page.keyboard.press('Delete');
+    await expect(device).toHaveCount(0, slow);
+    expect(await hostOfDevice()).toEqual([]);
+  });
 });
