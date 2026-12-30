@@ -100,10 +100,12 @@ export function viewShows(view: SheetView, status: unknown): boolean {
 // EZD-3076 (spec "Sheets and export" row A1; audit decision 2 "the original layout ... will be A-1"): the plan
 // sheets whose plan viewports print through the EZD-3074 layer table (packages/geometry drawing/sheet-layers.ts):
 // A-1 Existing layout and A-2 Floor plan, and their floor copies (A-1.1, A-2.1 ...). Null for any other sheet.
-export type PlanSheetKind = Extract<SheetKind, 'existing_layout' | 'floor_plan'>;
+// EZD-3077 (spec row D1): and D-1 Demolition plan, on the layer table's demolition row.
+export type PlanSheetKind = Extract<SheetKind, 'existing_layout' | 'floor_plan' | 'demolition'>;
 const PLAN_SHEET_KINDS: Readonly<Record<string, PlanSheetKind>> = {
   [EXISTING_LAYOUT_SHEET]: 'existing_layout',
   [FLOOR_PLAN_SHEET]: 'floor_plan',
+  [DEMOLITION_SHEET]: 'demolition',
 };
 export function planSheetKind(sheet: string | undefined): PlanSheetKind | null {
   if (sheet === undefined) return null;

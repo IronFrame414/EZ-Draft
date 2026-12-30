@@ -38,6 +38,10 @@
 // cabinets (cabinet-plan.ts: wall cabinets dashed, tall and appliance with an X) and prints through the EZD-3074 layer
 // table (sheet-layers.ts): A-1 leaves out every New object and draws Existing and Demo objects as existing, A-2 leaves
 // out the demo layer and hatches New walls (newWallHatch). The PDF export calls the same viewportDrawingList.
+// EZD-3077 (spec row D1 "Demolition plan: existing walls, demo items, openings; printed dark: demo items, dashed and
+// tagged"; AC-EZD-3077-1 to -3): a plan viewport on D-1 always draws the Demo view through the layer table's
+// demolition row: existing walls and openings in the gray pen, every Demo wall, opening and cabinet dark on the demo
+// layer (dashed, sheet-svg.ts sheetDash) with a DEMO tag (demo-tags.ts); nothing New, no dimensions or devices.
 // EZD-1119 (AC-EZD-1119-1): R1.0 and its continuations are a job of their own (`finishRenders`): the finish schedule
 // table and the renders with their captions (lib/sheets/renders-sheet.ts), each render an <image> of its signed link.
 import { finishRendersSheetFor, type SheetRender } from '../lib/sheets/renders-sheet';
@@ -60,6 +64,7 @@ import {
   SHEET_VIEWS,
   buildDrawingList,
   cabinetPlanItems,
+  demoTags,
   newWallHatch,
   sheetLayerDrawing,
   SHEET_ANNOTATION_SCALE,
@@ -233,7 +238,13 @@ export function viewportDrawingList(
   // New objects, A-2 the Proposed view, whatever view the viewport was set to.
   const viewed = viewObjects(
     objects,
-    sheet === 'existing_layout' ? 'existing' : sheet === 'floor_plan' ? 'proposed' : view,
+    sheet === 'existing_layout'
+      ? 'existing'
+      : sheet === 'floor_plan'
+        ? 'proposed'
+        : sheet === 'demolition'
+          ? 'demo'
+          : view,
   );
   const shown =
     sheet === 'existing_layout' ? viewed.filter((o) => (o.data as { status?: unknown }).status !== 'new') : viewed;
@@ -258,6 +269,7 @@ export function viewportDrawingList(
   );
   if (sheet == null) return list;
   const printed = sheetLayerDrawing(list, sheet, objects);
+  if (sheet === 'demolition') return demoTags(printed, SHEET_ANNOTATION_SCALE);
   return sheet === 'floor_plan' ? newWallHatch(printed, objects) : printed;
 }
 

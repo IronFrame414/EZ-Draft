@@ -86,7 +86,7 @@ describe('EZD-3076 sheet kinds', () => {
     expect(planSheetKind('A-1.1')).toBe('existing_layout');
     expect(planSheetKind('A-2')).toBe('floor_plan');
     expect(planSheetKind('A-2.2')).toBe('floor_plan');
-    for (const other of ['D-1', 'A-3', 'A-6', 'E-1', 'P-1', 'X-1', undefined]) expect(planSheetKind(other)).toBeNull();
+    for (const other of ['A-3', 'A-6', 'E-1', 'P-1', 'X-1', undefined]) expect(planSheetKind(other)).toBeNull();
   });
 });
 
