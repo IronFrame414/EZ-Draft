@@ -1149,7 +1149,8 @@
     "EZD-2226",
     "EZD-3075a",
     "EZD-3045",
-    "EZD-3075b"
+    "EZD-3075b",
+    "EZD-432"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7740,11 +7741,19 @@
       "ts": "2026-12-30T06:50:52Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-432",
+      "title": "Fix: security advisories in minimatch; move to the patched versions",
+      "commit": "cb20bdbd5",
+      "ts": "2026-12-30T07:22:24Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8983,24 +8992,6 @@
     }
   },
   "running": {
-    "EZD-432": {
-      "lane": 2,
-      "title": "Fix: security advisories in minimatch; move to the patched versions",
-      "started": "2026-12-30T05:09:04Z",
-      "develop": "2ab5db776",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 93630,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 38492,
-          "boot": "2026-12-29T01:52:03Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
     "EZD-3047": {
       "lane": 1,
       "title": "Elevation dimensions",
@@ -9435,33 +9426,5 @@
   ],
   "backups_checked_at": "2026-12-29T21:20:29Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-432",
-    "since": "2026-12-30T06:50:52Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-3075b merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3075b",
-        "ts": "2026-12-30T06:50:57Z"
-      },
-      {
-        "msg": "docs(build): assumptions index after EZD-3075b",
-        "files": [
-          "vault/build/assumptions.md",
-          "vault/build/wording-for-josh.md"
-        ],
-        "owner": "EZD-3075b",
-        "ts": "2026-12-30T06:50:57Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
