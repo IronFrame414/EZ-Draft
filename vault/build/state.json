@@ -1147,7 +1147,8 @@
     "EZD-3060",
     "EZD-3141",
     "EZD-2226",
-    "EZD-3075a"
+    "EZD-3075a",
+    "EZD-3045"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7722,6 +7723,14 @@
       "ts": "2026-12-30T03:16:50Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3045",
+      "title": "Elevation drawing: cabinets with doors, drawers, toe kick and counters",
+      "commit": "e771cb26e",
+      "ts": "2026-12-30T05:06:39Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -8965,21 +8974,25 @@
     }
   },
   "running": {
-    "EZD-3045": {
-      "lane": 2,
-      "title": "Elevation drawing: cabinets with doors, drawers, toe kick and counters",
-      "started": "2026-12-30T02:46:26Z",
-      "develop": "bf72711b4",
+    "EZD-3075b": {
+      "lane": 1,
+      "title": "Saved sets, renderer, PDF and e2e on the new numbers",
+      "started": "2026-12-30T03:18:00Z",
+      "develop": "7e723f548",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 78180,
+          "pgid": 37698,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 58170,
           "boot": "2026-12-29T01:52:03Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-29T21:20:29Z",
+  "advisories_checked_at": "2026-12-30T03:21:01Z",
   "hold": {},
   "perf_trend_at": "2026-12-29T21:20:32Z",
   "set_aside_history": [
