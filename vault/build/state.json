@@ -1159,7 +1159,8 @@
     "EZD-3079",
     "EZD-3050",
     "EZD-3080",
-    "EZD-3051"
+    "EZD-3051",
+    "EZD-3088a"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7830,6 +7831,14 @@
       "ts": "2026-12-30T19:34:25Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3088a",
+      "title": "Letter size in the schema, 11x17 default, permit sets no longer forced to 24x36",
+      "commit": "0f814e51d",
+      "ts": "2026-12-30T22:41:40Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -9090,11 +9099,19 @@
         {
           "pgid": 98294,
           "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 8122,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 55519,
+          "boot": "2026-12-29T01:52:03Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-30T15:21:43Z",
+  "advisories_checked_at": "2026-12-30T21:22:34Z",
   "hold": {},
   "perf_trend_at": "2026-12-29T21:20:32Z",
   "set_aside_history": [
@@ -9512,7 +9529,7 @@
       "by": "josh"
     }
   ],
-  "backups_checked_at": "2026-12-29T21:20:29Z",
+  "backups_checked_at": "2026-12-30T21:20:31Z",
   "interrupted": {},
   "carried": {}
 }
