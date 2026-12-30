@@ -3868,6 +3868,9 @@ export const en = {
   'office.tool.devices': 'Devices',
   // EZD-3061: wording for Josh (vault/build/assumptions/EZD-3061.md); the rail names are the spec's ("Tools by view").
   'office.tool.ceiling_light': 'Ceiling light',
+  // EZD-3050: the Elevation rail's Wall lights and Plumbing tools (2.5D build spec "Tools by view").
+  'office.tool.wall_lights': 'Wall lights',
+  'office.tool.plumbing': 'Plumbing',
   'office.tool.floor_ceiling_items': 'Floor and ceiling items',
   // EZD-3060: wording for Josh (vault/build/assumptions/EZD-3060.md).
   'office.tool.room_line': 'Room line',

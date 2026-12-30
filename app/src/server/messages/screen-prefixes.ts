@@ -70,6 +70,9 @@ export const SCREEN_MESSAGES = {
     'office.model_layers.',
     // EZD-3049: the Electrical tool's kind chooser names the kinds as the device inspector does.
     'office.fixtures.detail.',
+    // EZD-3050: the Plumbing tool's kind chooser names the shower head and handle as the Fixtures panel does.
+    'office.fixtures.kind.shower_head',
+    'office.fixtures.kind.shower_handle',
   ],
   'export-menu': [
     'office.export_menu.',

@@ -440,4 +440,43 @@ test.describe('EZD-3043 Elevation screen', () => {
     await expect(electrical).toHaveAttribute('aria-pressed', 'false');
     await expect(id(page, 'elevation-electrical')).toHaveCount(0);
   });
+  // EZD-3050 (AC-EZD-3050-1, -4; "Placement behavior": the click's offset and the type's default height): L turns the
+  // Wall lights tool on in the Elevation view, and a click on the west wall's elevation at 100" along and 30" up places
+  // a wall sconce at 66" to centre (the spec's mounting table) at the click's offset, read to half an inch.
+  test('AC-EZD-3050-1, AC-EZD-3050-4: L, then a click on wall 5 at 30" up, places a wall sconce at 66" at the click\'s offset', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const { ids, user } = await fixtureS();
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    await seedKitchen(page);
+    await openReady(page, ids.P1, '?view=elevation');
+    await id(page, 'elevation-face').nth(4).click();
+    await expect(id(page, 'elevation-title')).toHaveText(LABELS[4]!, slow);
+    const lights = page.locator('[data-rail-tool="elevation-wall-lights"]');
+    await expect(lights).toHaveAttribute('aria-pressed', 'false', slow);
+    await expect(page.locator('[data-rail-tool="elevation-plumbing"]')).toBeVisible();
+    await page.locator('body').press('l');
+    await expect(lights).toHaveAttribute('aria-pressed', 'true');
+    await expect(id(page, 'elevation-wall-lights')).toBeVisible();
+    const at = await page.evaluate(() => {
+      const g = document.querySelector('[data-testid="elevation-drawing"] > g') as SVGGElement;
+      const p = new DOMPoint(100, 30).matrixTransform(g.getScreenCTM()!);
+      return { x: p.x, y: p.y };
+    });
+    await page.mouse.click(at.x, at.y);
+    await expect(id(page, 'elevation-device')).toHaveCount(1, slow);
+    await expect(id(page, 'elevation-device')).toHaveAttribute('data-y', '66');
+    const placed = await page.evaluate(() =>
+      (window as unknown as Win).__ezdraftEditor.objects().filter((o) => o.type === 'device'),
+    );
+    expect(placed).toHaveLength(1);
+    const host = (placed[0]!.data.geometry as { host: { kind: string; offset: number; height: number } }).host;
+    expect(host.kind).toBe('wall');
+    expect(host.height).toBe(66);
+    expect(Math.abs(host.offset - 100)).toBeLessThanOrEqual(0.5);
+    expect(placed[0]!.data.attributes).toMatchObject({ kind: 'wall_sconce' });
+  });
 });

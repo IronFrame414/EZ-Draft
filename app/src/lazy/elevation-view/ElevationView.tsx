@@ -41,13 +41,23 @@
 //   over-counter rule, EZD-3023) or defaultMountingHeight (EZD-3022). One change on the session's model store, so one
 //   undo step, and the Plan and 3D draw it at once. The over-counter notice shows in the editor's notice. A click off
 //   the face's inside length places nothing. The tool's card at the bottom left chooses the kind.
-import { parseStoredObject, type ModelObject, type StoredObject } from '@ezdraft/geometry';
+// - EZD-3050 (2.5D build spec "Tools by view", Elevation "Wall lights, Plumbing"; AC-EZD-3050-1 to -4): the Wall
+//   lights tool (L) places a wall sconce at mounting_wall_sconce, the Plumbing tool an ice maker box at
+//   mounting_ice_maker_box or a shower head or handle at its set height, the same way (the click gives the offset,
+//   the kind the height). Placing turns on the placed kind's layer if it was off.
+import {
+  isWallFixtureKind,
+  parseStoredObject,
+  type ModelObject,
+  type StoredObject,
+} from '@ezdraft/geometry';
 import {
   MODEL_LAYERS,
   modelLayerOf,
   type DrawingItem,
   type ModelLayer,
 } from '@ezdraft/geometry/drawing';
+import { deviceDiscipline } from '@ezdraft/geometry/electrical';
 import {
   elevationDimensions,
   elevationFaces,
@@ -73,6 +83,7 @@ import {
 import { Icon } from '../../components/icon/Icon';
 import type { ToolBase } from '../../editor/electrical/DeviceTools';
 import { placeAtOffset } from '../../editor/electrical/device-toolbar';
+import { wallFixtureAtOffset } from '../../editor/edit/wall-fixture-edit';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import { resolveOpenFloor } from '../../editor/floors/floors';
 import { MODEL_LAYER_NAME_KEYS } from '../../editor/layers/model-layer-names';
@@ -83,12 +94,19 @@ import { useStoreValue } from '../../editor/shared/use-store-value';
 import {
   ELEVATION_DEVICE_KINDS,
   ELEVATION_ELECTRICAL_COMMAND,
+  ELEVATION_PLUMBING_COMMAND,
+  ELEVATION_WALL_LIGHTS_COMMAND,
   type ElevationDeviceKind,
+  type ElevationPlaceKind,
+  type ElevationPlumbingKind,
+  type ElevationToolName,
 } from '../../editor/tools/tool-defs';
 import { isTypingTarget } from '../../editor/typed-entry/typed-entry';
 import {
   DEFAULT_BINDINGS,
   commandForKey,
+  keyOfEvent,
+  type KeyEventLike,
   type ShortcutBindings,
 } from '../../lib/defaults/shortcut-keys';
 import { useT } from '../../lib/messages';
@@ -590,48 +608,69 @@ export type ElevationPlaceDeps = {
   readonly layers?: Pick<ModelLayerState, 'get' | 'set'> | null;
 };
 
+/** EZD-3050: the model layer a placed kind draws on: a device's discipline, a shower head or handle Plumbing. */
+function placedLayer(kind: ElevationPlaceKind): ModelLayer {
+  return isWallFixtureKind(kind) ? 'plumbing' : deviceDiscipline(kind);
+}
+
 /**
  * EZD-3049: a click at elevation x on `face` with the Electrical tool on: the device of `kind` hosted on the face's
  * wall and side at the offset under x, its height and kind from the placement rules (place-on-face.ts placeAtOffset),
- * made as one change. The new device is selected, the Electrical layer is turned on if it was off (so it shows), and
- * the over-counter rule's notice is shown when it changed the result. Returns the new device's id; null when nothing
- * was placed (no tool base yet, x off the face's inside length, or a refused placement, which says so).
+ * made as one change. The new device is selected, its layer is turned on if it was off (so it shows), and the
+ * over-counter rule's notice is shown when it changed the result. Returns the new device's id; null when nothing was
+ * placed (no tool base yet, x off the face's inside length, or a refused placement, which says so).
+ * EZD-3050: the Wall lights and Plumbing tools place the same way: a wall sconce or an ice maker box at its mounting
+ * default (mounting_wall_sconce, mounting_ice_maker_box), a shower head or handle at its WALL_FIXTURE_HEIGHTS_IN height
+ * (wall-fixture-edit.ts wallFixtureAtOffset). The layer turned on is the kind's: Lighting for a sconce, Plumbing for
+ * the plumbing kinds.
  */
 export function placeInElevation(
   face: ElevationFace,
   x: number,
-  kind: ElevationDeviceKind,
+  kind: ElevationPlaceKind,
   deps: ElevationPlaceDeps,
 ): string | null {
   const base = deps.base;
   if (base === null) return null;
   const offset = faceOffsetAt(face, x);
   if (offset === null) return null;
-  const placed = placeAtOffset({
+  const at = {
     objects: base.store.getState().objects,
     wallId: face.wallId,
     side: face.side,
     offset,
-    kind,
-    mounting: deps.mounting,
     newId: base.newId,
     status: base.newStatus(),
-  });
+  };
+  const placed = isWallFixtureKind(kind)
+    ? (() => {
+        const change = wallFixtureAtOffset({ ...at, kind });
+        return change === null ? null : { change, message: null };
+      })()
+    : placeAtOffset({ ...at, kind, mounting: deps.mounting });
   if (placed === null) {
     base.onMessage('office.ceiling.device.place_failed');
     return null;
   }
   base.store.applyEdit([placed.change]);
-  if (deps.layers && !deps.layers.get('electrical').visible)
-    deps.layers.set('electrical', { visible: true });
+  const layer = placedLayer(kind);
+  if (deps.layers && !deps.layers.get(layer).visible) deps.layers.set(layer, { visible: true });
   base.select([placed.change.id]);
   if (placed.message !== null) base.onMessage(placed.message.key, placed.message.params);
   return placed.change.id;
 }
 
+/** EZD-3050: the key event is exactly the key `command` has in `bindings`. */
+const isKeyOf = (bindings: ShortcutBindings, command: string, e: KeyEventLike): boolean => {
+  const key = keyOfEvent(e);
+  return key !== null && bindings[command] === key;
+};
+
 /**
  * EZD-3049: the Electrical tool's keys while the Elevation shows: the key map's Devices key (E) turns it on while the
  * viewer may edit now; Esc or the Select key (V) turns it off. True when the key was used.
+ * EZD-3050: the light key (L) turns Wall lights on the same way; it is read before the Plan's commands, since L is
+ * the Plan's Dimension key until EZD-3069. The Fixtures key (F) turns Plumbing on.
  */
 export function elevationToolKey(
   tool: { get(): ElevationTool; set(next: ElevationTool): void },
@@ -641,11 +680,17 @@ export function elevationToolKey(
 ): boolean {
   if (e.defaultPrevented || isTypingTarget(e.target)) return false;
   const now = tool.get();
-  const command = commandForKey(bindings, e as KeyboardEvent);
-  if (command === ELEVATION_ELECTRICAL_COMMAND && mayEdit) {
-    if (!now.on) tool.set({ ...now, on: true });
+  const turnOn = (name: ElevationToolName) => {
+    if (!now.on || (now.tool ?? 'electrical') !== name) tool.set({ ...now, on: true, tool: name });
     return true;
+  };
+  if (isKeyOf(bindings, ELEVATION_WALL_LIGHTS_COMMAND, e)) {
+    if (mayEdit) return turnOn('wall-lights');
+    return false;
   }
+  const command = commandForKey(bindings, e as KeyboardEvent);
+  if (command === ELEVATION_ELECTRICAL_COMMAND && mayEdit) return turnOn('electrical');
+  if (command === ELEVATION_PLUMBING_COMMAND && mayEdit) return turnOn('plumbing');
   if (now.on && (e.key === 'Escape' || command === 'select')) {
     tool.set({ ...now, on: false });
     return true;
@@ -654,13 +699,20 @@ export function elevationToolKey(
 }
 
 const kindKey = (kind: string) => `office.fixtures.detail.${kind}` as MessageKey;
+/** EZD-3050: the kind the Wall lights tool places, and the Plumbing tool's kinds, the ice maker box first. */
+const ELEVATION_WALL_LIGHT_KIND = 'wall_sconce';
+const ELEVATION_PLUMBING_KINDS: readonly ElevationPlumbingKind[] = ['ice_maker_box', 'shower_head', 'shower_handle'];
+/** EZD-3050: the Plumbing tool's kinds, named as the device inspector and the Fixtures panel name them. */
+const PLUMBING_NAMES: Readonly<Record<ElevationPlumbingKind, MessageKey>> = {
+  ice_maker_box: 'office.fixtures.detail.ice_maker_box',
+  shower_head: 'office.fixtures.kind.shower_head',
+  shower_handle: 'office.fixtures.kind.shower_handle',
+};
+
+type ToolStore = { get(): ElevationTool; set(next: ElevationTool): void };
 
 // EZD-3049: the Electrical tool's card at the canvas's bottom left: the kind to place and what a click does.
-function ElectricalCard({
-  tool,
-}: {
-  tool: { get(): ElevationTool; set(next: ElevationTool): void };
-}): ReactElement {
+function ElectricalCard({ tool }: { tool: ToolStore }): ReactElement {
   const t = useT();
   const selectId = useId();
   const kind = tool.get().kind;
@@ -687,6 +739,55 @@ function ElectricalCard({
       <span className={styles.toolHint}>{t('office.elevation_view.electrical_hint')}</span>
     </div>
   );
+}
+
+// EZD-3050: the Wall lights tool's card: what it places (one kind, so no chooser) and what a click does.
+function WallLightsCard(): ReactElement {
+  const t = useT();
+  return (
+    <div className={styles.toolCard} data-testid="elevation-wall-lights">
+      <span className={styles.toolLabel}>{t(kindKey(ELEVATION_WALL_LIGHT_KIND))}</span>
+      <span className={styles.toolHint}>{t('office.elevation_view.electrical_hint')}</span>
+    </div>
+  );
+}
+
+// EZD-3050: the Plumbing tool's card: the kind to place (ice maker box, shower head, shower handle) and the hint.
+function PlumbingCard({ tool }: { tool: ToolStore }): ReactElement {
+  const t = useT();
+  const selectId = useId();
+  const kind = tool.get().plumbing ?? 'ice_maker_box';
+  return (
+    <div className={styles.toolCard} data-testid="elevation-plumbing">
+      <label className={styles.toolLabel} htmlFor={selectId}>
+        {t('office.ceiling.device.chooser')}
+      </label>
+      <select
+        id={selectId}
+        className={`${styles.toolSelect} ${touch.hitArea}`}
+        data-testid="elevation-plumbing-kind"
+        value={kind}
+        onChange={(e) =>
+          tool.set({ ...tool.get(), plumbing: e.target.value as ElevationPlumbingKind })
+        }
+      >
+        {ELEVATION_PLUMBING_KINDS.map((k) => (
+          <option key={k} value={k}>
+            {t(PLUMBING_NAMES[k])}
+          </option>
+        ))}
+      </select>
+      <span className={styles.toolHint}>{t('office.elevation_view.electrical_hint')}</span>
+    </div>
+  );
+}
+
+/** EZD-3050: what a click places with the tool that is on. */
+function kindToPlace(tool: ElevationTool): ElevationPlaceKind {
+  const name = tool.tool ?? 'electrical';
+  if (name === 'wall-lights') return ELEVATION_WALL_LIGHT_KIND;
+  if (name === 'plumbing') return tool.plumbing ?? 'ice_maker_box';
+  return tool.kind;
 }
 
 const NO_TOOL: ElevationTool = { on: false, kind: 'receptacle_duplex' };
@@ -746,7 +847,7 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
     const m = inner.current?.getScreenCTM() ?? null;
     if (!placing || m === null || toolStore === undefined) return;
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-    placeInElevation(face, p.x, tool.kind, {
+    placeInElevation(face, p.x, kindToPlace(tool), {
       base: ctx.page?.deviceSlot.getState().base ?? null,
       mounting: ctx.defaults?.get() ?? null,
       layers,
@@ -806,7 +907,15 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
             {shownLayer('dimensions') ? <Dimensions dims={dims} /> : null}
           </g>
         </svg>
-        {tool.on && toolStore !== undefined ? <ElectricalCard tool={toolStore} /> : null}
+        {tool.on && toolStore !== undefined ? (
+          (tool.tool ?? 'electrical') === 'wall-lights' ? (
+            <WallLightsCard />
+          ) : tool.tool === 'plumbing' ? (
+            <PlumbingCard tool={toolStore} />
+          ) : (
+            <ElectricalCard tool={toolStore} />
+          )
+        ) : null}
       </div>
     </section>
   );

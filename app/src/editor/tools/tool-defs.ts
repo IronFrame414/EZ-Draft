@@ -388,3 +388,35 @@ export const ELEVATION_DEVICE_KINDS = [
   'switch_dimmer',
 ] as const;
 export type ElevationDeviceKind = (typeof ELEVATION_DEVICE_KINDS)[number];
+
+// EZD-3050 (2.5D build spec "Tools by view", Elevation "Select, Electrical, Wall lights, Plumbing, Cabinet"; ticket
+// "L selects Wall lights in the Elevation view; the Plumbing tool has no key in the spec";
+// vault/build/assumptions/EZD-3050.md): the Elevation screen's Wall lights and Plumbing tools. Wall lights places a
+// wall sconce; its key is the key map's light key (the recessed light row, L), since L on the Plan is still
+// Dimension until EZD-3069. Plumbing places the wall-hosted plumbing kinds; the spec gives it no key, so it takes the
+// key map's Fixtures key (F), the Plan's plumbing fixtures tool, as EZD-1708 gives every rail tool a key.
+export const ELEVATION_WALL_LIGHTS_RAIL_TOOL: RailTool = {
+  kind: 'tool',
+  id: 'elevation-wall-lights',
+  icon: 'light',
+  label: 'office.tool.wall_lights',
+  shortcut: 'L',
+};
+/** The key map command whose key turns the Elevation's Wall lights tool on. */
+export const ELEVATION_WALL_LIGHTS_COMMAND = 'recessed-light';
+export const ELEVATION_PLUMBING_RAIL_TOOL: RailTool = {
+  kind: 'tool',
+  id: 'elevation-plumbing',
+  icon: 'faucet',
+  label: 'office.tool.plumbing',
+  shortcut: 'F',
+};
+/** The key map command whose key turns the Elevation's Plumbing tool on. */
+export const ELEVATION_PLUMBING_COMMAND = 'fixtures';
+// The Plumbing tool's kinds: the ice maker box, then the wall fixtures. Types only: the list is the lazy Elevation
+// screen's (ElevationView.tsx), out of the editor's first load.
+export type ElevationPlumbingKind = 'ice_maker_box' | 'shower_head' | 'shower_handle';
+/** The Elevation screen's placing tools. */
+export type ElevationToolName = 'electrical' | 'wall-lights' | 'plumbing';
+/** What one Elevation click places. */
+export type ElevationPlaceKind = ElevationDeviceKind | 'wall_sconce' | ElevationPlumbingKind;

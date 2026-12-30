@@ -12,15 +12,25 @@
 //   follows Wall (absent without Edit model, paused without the edit lock), with Check and Help at the bottom as on
 //   every tab. The tool's state is the page's (page.elevationTool), which the canvas reads to place; it turns off when
 //   the screen goes.
+// - EZD-3050 (2.5D build spec "Tools by view", Elevation "Select, Electrical, Wall lights, Plumbing, Cabinet"): Wall
+//   lights and Plumbing join the rail after Electrical, one choice with it (page.elevationTool's `tool`).
 import type { WallFaceSide } from '@ezdraft/geometry/walls';
 import { keyLabel, type ShortcutBindings } from '../../lib/defaults/shortcut-keys';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
-import type { FeaturePage } from '../shared/feature-page';
+import type { ElevationTool, FeaturePage } from '../shared/feature-page';
 import { lazyPart } from '../shared/lazy-part';
 import { useStoreValue } from '../shared/use-store-value';
 import type { RailScreen } from '../tools/DrawingRail';
-import { ELEVATION_ELECTRICAL_COMMAND, ELEVATION_ELECTRICAL_RAIL_TOOL } from '../tools/tool-defs';
+import {
+  ELEVATION_ELECTRICAL_COMMAND,
+  ELEVATION_ELECTRICAL_RAIL_TOOL,
+  ELEVATION_PLUMBING_COMMAND,
+  ELEVATION_PLUMBING_RAIL_TOOL,
+  ELEVATION_WALL_LIGHTS_COMMAND,
+  ELEVATION_WALL_LIGHTS_RAIL_TOOL,
+  type ElevationToolName,
+} from '../tools/tool-defs';
 import type { EditorFeature, EditorFeatureContext } from './types';
 
 const elevationModule = lazyModule(() =>
@@ -49,37 +59,49 @@ export function openElevation(
   page.view.set('elevation');
 }
 
-/** EZD-3049: the tool ids the Elevation rail shows from the standard rail (the Electrical tool is its own, `extra`). */
+/** EZD-3049: the tool ids the Elevation rail shows from the standard rail (its placing tools are its own, `extra`). */
 export const ELEVATION_RAIL_TOOLS: readonly string[] = ['select', 'check', 'help'];
 
+/** EZD-3050: the placing tool that is on, or null (Select). */
+export const elevationToolOn = (t: ElevationTool): ElevationToolName | null =>
+  t.on ? (t.tool ?? 'electrical') : null;
+
 /**
- * EZD-3049: the Elevation screen's use of the standard rail. Select and Electrical are one choice; Electrical carries
- * the key map's Devices key (E). Check and Help do what they do on Plan.
+ * EZD-3049: the Elevation screen's use of the standard rail. Select and the placing tools are one choice; Electrical
+ * carries the key map's Devices key (E). Check and Help do what they do on Plan.
+ * EZD-3050: Wall lights (the light key, L) and Plumbing (the Fixtures key, F) follow Electrical, in the spec's order.
+ * A press on the tool that is on turns it off; a press on another placing tool switches to it.
  */
 export function elevationRail(
   page: Pick<FeaturePage, 'elevationTool'>,
   bindings?: ShortcutBindings,
 ): RailScreen {
   const tool = page.elevationTool;
-  const key = bindings?.[ELEVATION_ELECTRICAL_COMMAND];
-  const electrical =
-    bindings === undefined
-      ? ELEVATION_ELECTRICAL_RAIL_TOOL
-      : { ...ELEVATION_ELECTRICAL_RAIL_TOOL, shortcut: key ? keyLabel(key) : undefined };
+  const placing = (
+    [
+      ['electrical', ELEVATION_ELECTRICAL_RAIL_TOOL, ELEVATION_ELECTRICAL_COMMAND],
+      ['wall-lights', ELEVATION_WALL_LIGHTS_RAIL_TOOL, ELEVATION_WALL_LIGHTS_COMMAND],
+      ['plumbing', ELEVATION_PLUMBING_RAIL_TOOL, ELEVATION_PLUMBING_COMMAND],
+    ] as const
+  ).map(([name, t, command]) => {
+    const key = bindings?.[command];
+    return { name, tool: bindings ? { ...t, shortcut: key ? keyLabel(key) : undefined } : t };
+  });
+  const on = elevationToolOn(tool.get());
   return {
     tools: ELEVATION_RAIL_TOOLS,
-    activeId: tool.get().on ? electrical.id : 'select',
-    extra: [{ tool: electrical, like: 'wall' }],
+    activeId: placing.find((p) => p.name === on)?.tool.id ?? 'select',
+    extra: placing.map((p) => ({ tool: p.tool, like: 'wall' })),
     onSelect(id) {
-      if (id === 'select') {
-        tool.set({ ...tool.get(), on: false });
-        return true;
-      }
-      if (id === electrical.id) {
-        tool.set({ ...tool.get(), on: !tool.get().on });
-        return true;
-      }
-      return false;
+      const now = tool.get();
+      const hit = placing.find((p) => p.tool.id === id);
+      if (id !== 'select' && hit === undefined) return false;
+      tool.set(
+        hit === undefined || elevationToolOn(now) === hit.name
+          ? { ...now, on: false }
+          : { ...now, on: true, tool: hit.name },
+      );
+      return true;
     },
   };
 }

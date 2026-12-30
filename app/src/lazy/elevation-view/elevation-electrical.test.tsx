@@ -259,7 +259,8 @@ describe('EZD-3049 the Elevation rail', () => {
   it('AC-EZD-3049-4: Select and Electrical (E) for Edit model, paused without the lock; a viewer without Edit model has no Electrical tool', () => {
     const page = createFeaturePage('elevation');
     const edit = railFor('edit', elevationRail(page, DEFAULT_BINDINGS));
-    expect(ids(edit)).toEqual(['select', ELECTRICAL, 'check', 'help']);
+    // EZD-3050: Wall lights and Plumbing follow Electrical.
+    expect(ids(edit)).toEqual(['select', ELECTRICAL, 'elevation-wall-lights', 'elevation-plumbing', 'check', 'help']);
     const b = button(edit, ELECTRICAL);
     expect(b).toContain('aria-label="Electrical"');
     expect(b).toContain('aria-keyshortcuts="E"');
