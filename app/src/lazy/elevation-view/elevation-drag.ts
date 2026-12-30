@@ -13,6 +13,11 @@
 // - Esc during a drag (cancel) drops it: the device goes back and the release writes nothing.
 // Wall fixtures (a shower head or handle, stored by plan point) are selected but not dragged
 // (vault/build/assumptions/EZD-3051.md).
+// - The session's selection keeps only ids its pick index holds, and a wall device with no stored plan point enters
+//   the index only once the hosted-device pick module has loaded (editor/selection/pick-index.ts, EZD-3013). The drag
+//   loads that module when the Elevation screen makes it (the index's own load of it then resolves at once), and a
+//   press before the load lands selects again once it has, unless another press came after, so a device placed a
+//   moment earlier is still selected. The load lives here, not in pick-index, which is in the editor's first download.
 import type { ModelObject, Point } from '@ezdraft/geometry';
 import {
   faceDragPlace,
@@ -22,6 +27,14 @@ import {
 } from '@ezdraft/geometry/elevations';
 import type { ModelStore } from '../../editor/model/model-store';
 import type { Change, Objects } from '../../editor/model/patches';
+
+// The hosted-device pick module, loaded once; `hostedIn` once it is in.
+let hostedLoad: Promise<unknown> | null = null;
+let hostedIn = false;
+const loadHostedPick = (): Promise<unknown> =>
+  (hostedLoad ??= import('../../editor/electrical/hosted-device-pick').then(() => {
+    hostedIn = true;
+  }));
 
 /** How near (elevation inches) a press must be to a device's centre to pick it: its symbol's radius and a margin. */
 export const PICK_IN = 6;
@@ -137,17 +150,31 @@ type Press = {
 
 export function createDeviceDrag(deps: DeviceDragDeps): DeviceDrag {
   let press: Press | null = null;
+  // Each press's number: a select held for the pick module is made only if no press came after it.
+  let presses = 0;
+  void loadHostedPick().catch(() => {});
   const previewOf = (): DeviceDragPreview | null =>
     press === null || press.place === null ? null : { id: press.id, place: press.place };
   return {
     press(face, devices, p, screen, mayEdit) {
       press = null;
+      const n = ++presses;
       const hit = pickFaceDevice(devices, p);
       if (hit === null) {
         deps.selection.clear();
         return null;
       }
       deps.selection.select([hit.objectId]);
+      if (!hostedIn) {
+        const id = hit.objectId;
+        // After the load, one task more, so the index's own reaction to it has put the device in first.
+        void loadHostedPick()
+          .then(() => new Promise((done) => setTimeout(done, 0)))
+          .then(() => {
+            if (n === presses) deps.selection.select([id]);
+          })
+          .catch(() => {});
+      }
       const found = mayEdit ? wallDevice(deps.store.getState().objects, hit.objectId) : null;
       if (found !== null)
         press = {

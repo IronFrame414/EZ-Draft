@@ -5,8 +5,9 @@
 // storage policy refuses everyone else. Expected values:
 //   - the default permit set of a kitchen project with one floor is A-0 to R-1 (the EZD-715 export test's list,
 //     sheet set rules 09h; S13), in that order;
-//   - images 2400 px on the long side and 400 px thumbnails (vault/build/assumptions/EZD-1205.md "Image size"); a
-//     24x36 sheet is 3:2, so 2400 x 1600 and 400 x 267;
+//   - images 2400 px on the long side and 400 px thumbnails (vault/build/assumptions/EZD-1205.md "Image size"); the
+//     default permit set is 11x17 since EZD-3088a (spec "Scale and paper"), a 17:11 sheet, so 2400 x 1553 and 400 x 259
+//     (2400 x 11 / 17 = 1552.9, 400 x 11 / 17 = 258.8, rounded);
 //   - a second floor saved after the send would add A-1.1, D-1.1 ... (09h floor copies); the images use the frozen
 //     version, so they do not appear;
 //   - a send with no sheet set, or one with no images job (a send made before EZD-2032), has no Plans tab.
@@ -211,10 +212,10 @@ describe('EZD-2032 client sheet images', () => {
     expect(result.dir).toBe(readyDir);
     expect(result.sheets.map((s) => s.number)).toEqual(DEFAULT_PERMIT_SHEETS);
     for (const s of result.sheets) {
-      expect([s.width, s.height, s.thumbWidth, s.thumbHeight]).toEqual([2400, 1600, 400, 267]);
+      expect([s.width, s.height, s.thumbWidth, s.thumbHeight]).toEqual([2400, 1553, 400, 259]);
     }
     const full = await sharp(await download(`${readyDir}/02.webp`)).metadata();
-    expect([full.format, full.width, full.height]).toEqual(['webp', 2400, 1600]);
+    expect([full.format, full.width, full.height]).toEqual(['webp', 2400, 1553]);
     const thumb = await sharp(await download(`${readyDir}/02-thumb.webp`)).metadata();
     expect([thumb.format, thumb.width]).toEqual(['webp', 400]);
     await finish(job!.id, result);

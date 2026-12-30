@@ -68,8 +68,9 @@ function notes(sheet = NOTES_SHEET): SheetAnnotation[] {
   ] as SheetAnnotation[]).map((n) => ({ ...n, sheet }));
 }
 
-// A permit set is always 24x36; the client set is 11x17 (S13 size toggle; packages/geometry schema/sheet-set.ts).
-const KIND_OF: Record<SheetSize, SheetSetKind> = { '24x36': 'permit', '11x17': 'client' };
+// The cases print a permit set at 24x36 and a client set at 11x17 (EZD-3088a: either kind takes any size; letter is
+// a client set here too).
+const KIND_OF: Record<SheetSize, SheetSetKind> = { '24x36': 'permit', '11x17': 'client', '8.5x11': 'client' };
 const setObject = (size: SheetSize, annotations: SheetAnnotation[]): StoredObject => ({
   id: id(500),
   type: 'sheet_set',

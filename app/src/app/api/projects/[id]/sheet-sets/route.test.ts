@@ -129,9 +129,10 @@ describe('EZD-726 /api/projects/[id]/sheet-sets', () => {
     state.store = viewerCookies;
     const a = await get(project);
     expect(a.res.status).toBe(200);
+    // EZD-3088a: an unchanged permit set is 11x17 now, as the client set is (spec "Scale and paper").
     expect(a.json.sets.map((s) => [s.kind, s.size, s.keyPlacement, s.lastIssuedVersionId])).toEqual(
       [
-        ['permit', '24x36', 'every_sheet', null],
+        ['permit', '11x17', 'every_sheet', null],
         ['client', '11x17', 'every_sheet', null],
       ],
     );

@@ -23,7 +23,7 @@ import sharp from 'sharp';
 import { getDocument, OPS } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { TitleBlockValues } from '@ezdraft/geometry';
+import { CURRENT_SCHEMA_VERSION, type TitleBlockValues } from '@ezdraft/geometry';
 import { holdJobQueueShared } from '../../../../test-harness/jobs/queue-lock';
 import { setPermissions } from '../../../../test-harness/permissions/grant';
 import {
@@ -41,6 +41,7 @@ import type { Database } from '../../db/database.types';
 import { issuePermitSet } from '../../sheets/issue-revision';
 import { newClientToken } from '../../sends/token';
 import { revisionDate } from '../../../lib/sheets/revisions';
+import { defaultSheetSetData } from '../../../lib/sheets/sheet-set';
 import { getHandlers } from '../handlers';
 import type { PdfExportPayload, PdfExportResult } from './pdf-export';
 
@@ -213,6 +214,22 @@ describe('EZD-2109 permit set PDF title block (database)', () => {
     const lock = await editor.serverDb.rpc('acquire_edit_lock', { p_project: pA, p_device_id: 'dev-2109' });
     if (lock.error) throw lock.error;
     const epoch = Number((lock.data as { lock_epoch: number }).lock_epoch);
+    // EZD-3088a: a new permit set is 11x17 now; this project's set is saved at 24x36, the paper this test reads.
+    const set = await editor.serverDb.rpc('save_objects', {
+      p_project: pA,
+      p_lock_epoch: epoch,
+      p_changes: [
+        {
+          id: randomUUID(),
+          base_seq: 0,
+          deleted: false,
+          type: 'sheet_set',
+          schema_version: CURRENT_SCHEMA_VERSION,
+          data: { ...defaultSheetSetData('permit'), size: '24x36' },
+        },
+      ],
+    });
+    if (set.error) throw set.error;
     await saveWall(0, epoch, floor!.object_id);
     await issue(null);
     await saveWall(60, epoch, floor!.object_id);

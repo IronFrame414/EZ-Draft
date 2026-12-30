@@ -64,7 +64,7 @@ const KEYNOTE_CLOUD = [
 // The permit set: the keynote, the text note (its cloud hidden by hand for Rev 1), the Rev 1 manual cloud on A-1 and
 // one on A3.0.
 const REV1_SET: SheetSetData = {
-  ...defaultSheetSetData('permit'),
+  ...defaultSheetSetData('permit'), size: '24x36',
   annotations: [keynote, text, manual, elsewhere],
   hiddenClouds: [{ rev: 1, id: TEXT }],
 };
@@ -146,7 +146,7 @@ describe('EZD-2174 manual clouds and clouds on changed notes print', () => {
 
   it('a Rev 0 print carries no automatic cloud and no delta; a manual cloud drawn before Rev 0 prints bare', async () => {
     const old: SheetAnnotation = { id: OLD_MANUAL, sheet: 'A-1', kind: 'cloud', boundary: MANUAL_BOUNDARY };
-    const { data, pages } = await pagesOf({ ...defaultSheetSetData('permit'), annotations: [keynote, old] });
+    const { data, pages } = await pagesOf({ ...defaultSheetSetData('permit'), size: '24x36', annotations: [keynote, old] });
     withRevisionClouds(pages, data, { revNo: 0, delta: [KEYNOTE] });
     const a1 = pages.get('A-1')!;
     expect(a1.clouds!.map((c) => [c.id, c.source, c.rev])).toEqual([[OLD_MANUAL, 'manual', null]]);
@@ -155,7 +155,7 @@ describe('EZD-2174 manual clouds and clouds on changed notes print', () => {
 
   it('a manual cloud drawn before Rev 0 shows the revision printed (the preview\'s rule)', async () => {
     const old: SheetAnnotation = { id: OLD_MANUAL, sheet: 'A-1', kind: 'cloud', boundary: MANUAL_BOUNDARY };
-    const { data, pages } = await pagesOf({ ...defaultSheetSetData('permit'), annotations: [old] });
+    const { data, pages } = await pagesOf({ ...defaultSheetSetData('permit'), size: '24x36', annotations: [old] });
     withRevisionClouds(pages, data, { revNo: 2, delta: [] });
     expect(pages.get('A-1')!.clouds!.map((c) => c.rev)).toEqual([2]);
   });
@@ -207,7 +207,7 @@ describe('EZD-2174 manual clouds and clouds on changed notes print', () => {
       const { text: dxf } = await cadDxf(noRows, {
         tenantId: randomUUID(),
         projectId: randomUUID(),
-        objects: objects({ ...defaultSheetSetData('permit'), annotations: [keynote, old] }),
+        objects: objects({ ...defaultSheetSetData('permit'), size: '24x36', annotations: [keynote, old] }),
         scopeTrades: [],
         level: null,
       });

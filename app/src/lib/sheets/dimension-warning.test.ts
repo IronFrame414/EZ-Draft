@@ -122,7 +122,7 @@ describe('EZD-724 the All dimensions typed row', () => {
 
 describe('EZD-724 the set keeps the acknowledged dimensions', () => {
   it('acknowledging adds the ids once, keeps the earlier ones and the rest of the set, and stays a valid set', () => {
-    const set: SheetSetData = { ...defaultSheetSetData('permit'), acknowledgedDimensions: [uid(11)] };
+    const set: SheetSetData = { ...defaultSheetSetData('permit'), size: '24x36', acknowledgedDimensions: [uid(11)] };
     const next = acknowledgeDimensions(set, [uid(11), uid(12)]);
     expect(next.acknowledgedDimensions).toEqual([uid(11), uid(12)]);
     expect(next.size).toBe('24x36');

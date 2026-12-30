@@ -1,14 +1,16 @@
 // EZD-726 (03b Architecture rule 3; 03d sheet_set; S13 Decisions 8 and 10; 13b R3): a sheet set is a model object,
 // frozen, reverted and diffed with the model. The 03d sheet_set row gives its fields. A set belongs to the whole
-// project, so, like a floor, it names no level. The permit set is always 24x36 (stamped permit sets export ARCH D);
-// the client set is 11x17 or 24x36.
+// project, so, like a floor, it names no level. EZD-3088a (spec additions 2026-12-19-model-2-5d-build-spec.md "Scale and
+// paper"; audit decision 4 and spec Q1; AC-EZD-3088a-1): either kind is 8 1/2 x 11 (letter), 11x17 or 24x36; the
+// permit set is no longer forced to 24x36. Widening the size list keeps every stored set valid, so the schema version
+// stays (migrate.ts rule).
 import * as z from 'zod/mini';
 import { pointSchema, polygonSchema } from './common';
 import { noteTextSchema, textCharsOk } from './text';
 
 export const SHEET_SET_KINDS = ['permit', 'client'] as const;
 export type SheetSetKind = (typeof SHEET_SET_KINDS)[number];
-export const SHEET_SIZES = ['24x36', '11x17'] as const;
+export const SHEET_SIZES = ['24x36', '11x17', '8.5x11'] as const;
 export type SheetSize = (typeof SHEET_SIZES)[number];
 export const KEY_PLACEMENTS = ['every_sheet', 'cover_only'] as const;
 export type KeyPlacement = (typeof KEY_PLACEMENTS)[number];
@@ -213,7 +215,6 @@ export const sheetSetDataSchema = z
     revisionNote: z.optional(revisionNoteSchema),
   })
   .check(
-    z.refine((d) => d.kind !== 'permit' || d.size === '24x36'),
     z.refine((d) => new Set(d.sheetIds.map((id) => id.toLowerCase())).size === d.sheetIds.length),
     z.refine(
       (d) =>

@@ -155,7 +155,7 @@ describe('EZD-2174 manual clouds and changed-note clouds in the PDF, the client 
           deleted: false,
           type: 'sheet_set',
           schema_version: CURRENT_SCHEMA_VERSION,
-          data: { ...defaultSheetSetData('permit'), annotations, ...(hidden.length > 0 ? { hiddenClouds: hidden } : {}) },
+          data: { ...defaultSheetSetData('permit'), size: '24x36', annotations, ...(hidden.length > 0 ? { hiddenClouds: hidden } : {}) },
         },
       ],
     });

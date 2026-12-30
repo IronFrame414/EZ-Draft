@@ -7,6 +7,7 @@ import {
   detailDataSchema,
   newDetailData,
   parseStoredObject,
+  SHEET_SIZES,
   type DetailData,
   type DetailScale,
   type DetailStart,
@@ -315,12 +316,12 @@ export function withPlacement(d: DetailData, at: { sheet: string; position: { x:
   return { ...d, sheet: at.sheet, placement: { sheet: at.sheet, position: { x: at.position.x, y: at.position.y } } };
 }
 
-/** EZD-810: the permit set's paper: its stored sheet_set's size, else the default 24x36. */
+/** EZD-810: the permit set's paper: its stored sheet_set's size, else the default (11x17 since EZD-3088a). */
 export function permitSetSize(objects: Objects): SheetSize {
   for (const v of objects.values()) {
     if (v.type !== 'sheet_set') continue;
     const d = v.data as { kind?: unknown; size?: unknown };
-    if (d.kind === 'permit' && (d.size === '24x36' || d.size === '11x17')) return d.size;
+    if (d.kind === 'permit' && SHEET_SIZES.some((s) => s === d.size)) return d.size as SheetSize;
   }
   return defaultSheetSetData('permit').size;
 }

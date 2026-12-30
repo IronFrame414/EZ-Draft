@@ -123,19 +123,15 @@ describe('EZD-810 detail-model helpers', () => {
     expect(choices.filter((n) => n === 'A-4')).toHaveLength(1);
   });
 
-  it('the permit set paper is its stored size, else 24x36', () => {
-    expect(permitSetSize(new Map())).toBe('24x36');
-    const small: Objects = new Map([
-      [
-        S,
-        {
-          type: 'sheet_set',
-          schemaVersion: CURRENT_SCHEMA_VERSION,
-          data: { kind: 'permit', size: '11x17' },
-        },
-      ],
-    ]);
-    expect(permitSetSize(small)).toBe('11x17');
+  // EZD-3088a: the default is now 11x17 (spec "Scale and paper"), and a stored set keeps any of the three sizes.
+  it('the permit set paper is its stored size, else 11x17', () => {
+    expect(permitSetSize(new Map())).toBe('11x17');
+    const stored = (size: string): Objects =>
+      new Map([[S, { type: 'sheet_set', schemaVersion: CURRENT_SCHEMA_VERSION, data: { kind: 'permit', size } }]]);
+    expect(permitSetSize(stored('24x36'))).toBe('24x36');
+    expect(permitSetSize(stored('11x17'))).toBe('11x17');
+    expect(permitSetSize(stored('8.5x11'))).toBe('8.5x11');
+    expect(permitSetSize(stored('A4'))).toBe('11x17');
   });
 });
 

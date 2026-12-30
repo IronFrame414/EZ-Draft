@@ -1579,7 +1579,6 @@ export function createSheetsScreen(
     setSheetSize(size) {
       const set = setOf(state.kind);
       if (source?.applyEdit === undefined || set === null || state.load !== 'ready') return false;
-      if (set.kind === 'permit' && size !== '24x36') return false;
       const c = setDataChange(
         source.getState().objects,
         set,

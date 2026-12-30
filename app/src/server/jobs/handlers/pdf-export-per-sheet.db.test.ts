@@ -8,6 +8,7 @@
 // the 10 sheets of board S13Sheets (A-0 to A-6, E-1, E-2, R-1): the EZD-701 default set with the Reflected ceiling
 // plan box ticked, which adds A6.0. No new table or policy (job, project, submittal_profile and model_object keep their
 // own RLS tests).
+import { CURRENT_SCHEMA_VERSION } from '@ezdraft/geometry';
 import { randomUUID } from 'node:crypto';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -22,6 +23,7 @@ import {
   harnessSql,
   signIn,
 } from '../../../../test-harness/rls/fixtures';
+import { defaultSheetSetData } from '../../../lib/sheets/sheet-set';
 import { getHandlers } from '../handlers';
 import type { PdfExportPayload, PdfExportResult } from './pdf-export';
 
@@ -117,6 +119,15 @@ describe('EZD-723 Download one page at a time', () => {
             level: floor!.object_id,
             attributes: { thickness: 4.5, thicknessSide: 'right', height: 96, topCutToCeiling: false, bearing: false },
           },
+        },
+        {
+          // EZD-3088a: a new permit set is 11x17 now; this project's set is saved at 24x36, the paper this test reads.
+          id: randomUUID(),
+          base_seq: 0,
+          deleted: false,
+          type: 'sheet_set',
+          schema_version: CURRENT_SCHEMA_VERSION,
+          data: { ...defaultSheetSetData('permit'), size: '24x36' },
         },
       ],
     });
