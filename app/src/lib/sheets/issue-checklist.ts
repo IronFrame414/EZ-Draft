@@ -29,6 +29,7 @@ import {
   type WallObject,
 } from '@ezdraft/geometry';
 import type { TitleBlockField } from '../title-block/title-block';
+import { ELECTRICAL_PLAN_SHEET, FINISH_RENDERS_SHEET, electricalStep } from './sheet-set';
 import type { BelowScale, FileSizeWarning } from '../submittal-profiles/enforcement';
 
 export type OrphanFlagKind = 'not_on_wall' | 'off_ceiling';
@@ -194,13 +195,13 @@ export type ChecklistRow = {
 
 export type IssueChecklist = { rows: ChecklistRow[]; blocked: boolean; gates: ChecklistRowId[] };
 
-export const LOAD_CALC_SHEET = 'E2.0';
+export const LOAD_CALC_SHEET = 'E-2';
 
 // EZD-708c (Q-0763 "the panel schedule and load calc go on the sheet after the last layout sheet"): the set's panel
 // sheet, its last electrical sheet (E2.0 with one floor, E3.0 with two); null when the set has no electrical sheet.
 export function loadCalcSheetOf(sheets: readonly string[]): string | null {
-  const last = sheets.filter((s) => /^E[1-9]\d*\.0$/.test(s)).at(-1);
-  return last === undefined || last === 'E1.0' ? null : last;
+  const last = sheets.filter((s) => electricalStep(s) !== null).at(-1);
+  return last === undefined || last === ELECTRICAL_PLAN_SHEET ? null : last;
 }
 
 export function issueChecklist(f: IssueFacts): IssueChecklist {
@@ -267,7 +268,7 @@ export function issueChecklist(f: IssueFacts): IssueChecklist {
   // EZD-1119 (S13 Validation "renders awaiting approval"; assumptions EZD-1119 Settled "The renders awaiting approval
   // count"): the renders in needs review, only when the set holds R1.0; a warning only. Review opens the Render tab's
   // renders list.
-  if (f.rendersAwaiting > 0 && f.sheets.includes('R1.0'))
+  if (f.rendersAwaiting > 0 && f.sheets.includes(FINISH_RENDERS_SHEET))
     rows.push({ id: 'renders', status: 'warning', detail: { count: f.rendersAwaiting }, link: 'renders' });
 
   if (f.scale !== undefined && f.scale.below.length > 0)

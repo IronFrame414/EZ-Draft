@@ -8,7 +8,7 @@
 // sheet number ("A1.0.pdf"); Broward one file per trade, 99 MB, minimum 3/16" = 1'-0" so a 1/8" plan viewport warns;
 // Fort Lauderdale one combined flattened file with a TOC sheet and a 6" x 2" stamp box top left (432 x 144 pt); Coral
 // Springs one flattened file per discipline. The default permit set of a project with no Reflected ceiling plan box is
-// A0.0 A1.0 A2.0 A3.0 A4.0 A5.0 E1.0 E2.0 R1.0 (EZD-701) in the groups Architectural, Electrical, Renderings (S13).
+// A-0 A-1 D-1 A-2 A-3 A-4 E-1 E-2 R-1 (EZD-701) in the groups Architectural, Electrical, Renderings (S13).
 // "Flattened" is no optional content dictionary (/OCProperties) and no annotations (/Annots). The S15c default stamp
 // box is 3" x 3" (216 x 216 pt). The 24x36 page is 2592 x 1728 pt. No new table or policy: submittal_profile, project,
 // job and model_object keep their own RLS tests.
@@ -34,7 +34,7 @@ import { loadIssueChecklist } from '../../sheets/issue-checklist';
 import { getHandlers } from '../handlers';
 import type { PdfExportPayload, PdfExportResult } from './pdf-export';
 
-const SHEETS = ['A0.0', 'A1.0', 'A2.0', 'A3.0', 'A4.0', 'A5.0', 'E1.0', 'E2.0', 'R1.0'];
+const SHEETS = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
 const CREATED_AT = '2026-11-30T10:00:00.000Z';
 const PAGE = { width: 2592, height: 1728 };
 
@@ -274,7 +274,7 @@ describe('EZD-727 submittal profile enforcement at export', () => {
       select object_id from public.model_object where project_id = ${pA}::uuid and type = 'floor'`;
     const lock = await editor.serverDb.rpc('acquire_edit_lock', { p_project: pA, p_device_id: 'dev-727' });
     if (lock.error) throw lock.error;
-    // A 12'-0" wall, and the permit set with its Proposed plan (A3.0) at 1/8" = 1'-0".
+    // A 12'-0" wall, and the permit set with its Proposed plan (A-2) at 1/8" = 1'-0".
     const saved = await editor.serverDb.rpc('save_objects', {
       p_project: pA,
       p_lock_epoch: Number((lock.data as { lock_epoch: number }).lock_epoch),
@@ -306,9 +306,9 @@ describe('EZD-727 submittal profile enforcement at export', () => {
             submittalProfileId: null,
             lastIssuedVersionId: null,
             viewports: [
-              { id: randomUUID(), sheet: 'A3.0', kind: 'plan', level: null, view: 'proposed', scale: '1/8' },
+              { id: randomUUID(), sheet: 'A-2', kind: 'plan', level: null, view: 'proposed', scale: '1/8' },
             ],
-            viewportSheets: ['A3.0'],
+            viewportSheets: ['A-2'],
           },
         },
       ],
@@ -373,12 +373,13 @@ describe('EZD-727 submittal profile enforcement at export', () => {
     ]);
     expect(result.files.every((f) => f.name.length <= 30)).toBe(true);
     expect(result.files.map((f) => f.sheets)).toEqual([
-      ['A0.0', 'A1.0', 'A2.0', 'A3.0', 'A4.0', 'A5.0'],
-      ['E1.0', 'E2.0'],
-      ['R1.0'],
+      // EZD-3075a: D-1 and X-1 file with the Architectural sheets.
+      ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'D-1', 'X-1'],
+      ['E-1', 'E-2'],
+      ['R-1'],
     ]);
     const bytes = await bytesAt(result.files[0]!.path);
-    expect((await load(bytes)).numPages).toBe(6);
+    expect((await load(bytes)).numPages).toBe(7);
     expectDefaultStamp(await firstSheetStamp(bytes));
   }, 120000);
 
@@ -403,13 +404,13 @@ describe('EZD-727 submittal profile enforcement at export', () => {
     expect(read!.facts.scale).toEqual({
       profile: 'Broward County',
       minimum: 0.1875,
-      below: [{ sheet: 'A3.0', scale: '1/8' }],
+      below: [{ sheet: 'A-2', scale: '1/8' }],
     });
     const row = read!.checklist.rows.find((r) => r.id === 'plan_scale');
     expect(row).toEqual({
       id: 'plan_scale',
       status: 'warning',
-      detail: { profile: 'Broward County', minimum: 0.1875, sheets: ['A3.0'], scales: ['1/8'] },
+      detail: { profile: 'Broward County', minimum: 0.1875, sheets: ['A-2'], scales: ['1/8'] },
       link: null,
     });
     expect(read!.checklist.gates).not.toContain('plan_scale');

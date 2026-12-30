@@ -55,8 +55,8 @@ export const DETAIL_HATCHES = [
 ] as const;
 export type DetailHatch = (typeof DETAIL_HATCHES)[number];
 
-/** S10 Inspector Sheet select: "Default A5.0". */
-export const DEFAULT_DETAIL_SHEET = 'A5.0';
+/** S10 Inspector Sheet select: "Default A5.0"; A-4 Details since EZD-3075a. */
+export const DEFAULT_DETAIL_SHEET = 'A-4';
 
 export const DETAIL_TITLE_MAX = 120;
 export const DETAIL_TEXT_MAX = 500;

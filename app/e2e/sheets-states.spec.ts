@@ -36,7 +36,7 @@ async function newProject(s: Session): Promise<string> {
 // Every gate passes: title block complete, code check run with nothing open, no orphan flags.
 const PASSING = {
   facts: {
-    sheets: ['A0.0', 'A1.0', 'A2.0', 'A3.0'],
+    sheets: ['A-0', 'A-1', 'A-2', 'A-3'],
     titleBlockMissing: [],
     codeCheck: { state: 'run', at: '2026-09-29T14:00:00Z', open: 0, accepted: 0 },
     orphans: [],
@@ -110,8 +110,8 @@ test.describe('EZD-722 Sheets states', () => {
     await tab(page, 'Sheets').click();
 
     // Empty: the default set is listed and open, with the note to draw or import first.
-    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A0.0');
-    await expect(id(page, 'sheet-row-A1.0')).toBeVisible();
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A-0');
+    await expect(id(page, 'sheet-row-A-1')).toBeVisible();
     await expect(id(page, 'sheets-empty')).toHaveText(
       'Nothing drawn yet. Draw or import the plan first; the sheets fill in from it.',
     );

@@ -27,7 +27,7 @@ import {
 } from '@ezdraft/geometry';
 import { listFloors, resolveOpenFloor } from '../../editor/floors/floors';
 import type { Objects } from '../../editor/model/patches';
-import { electricalLayoutFloor, floorCopyOf, type SheetFloor } from '../../lib/sheets/sheet-set';
+import { COVER_SHEET, electricalLayoutFloor, floorCopyOf, type SheetFloor } from '../../lib/sheets/sheet-set';
 import { sheetViewports, viewDrawsAs, viewShows } from '../../lib/sheets/viewport';
 import { isRcpSheet } from '../../lib/sheets/fixture-schedule-table';
 import { shownOnRcp } from '../../lib/sheets/rcp-kinds';
@@ -41,7 +41,7 @@ import {
 import type { SetNotes } from '../../lib/sheets/sheet-set';
 import type { SheetSetData, SheetView } from '@ezdraft/geometry';
 
-export const COVER_SHEET = 'A0.0';
+export { COVER_SHEET };
 
 // The key box in paper inches and its text sizes (09h: labels at the 3/32" note size, the title one size up). Kept here,
 // with no React, so the PDF export (server/jobs/pdf-export/cover-pdf.ts, EZD-2110) lays the key out as SymbolKey.tsx.

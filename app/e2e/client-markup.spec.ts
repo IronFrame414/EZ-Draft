@@ -27,8 +27,8 @@ import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 const tid = (page: Page | Locator, id: string) => page.getByTestId(id);
 
 const SHEETS = [
-  { number: 'A0.0', title: 'Cover', width: 2400, height: 1600, thumbWidth: 400, thumbHeight: 267 },
-  { number: 'A1.0', title: 'Existing', width: 2400, height: 1600, thumbWidth: 400, thumbHeight: 267 },
+  { number: 'A-0', title: 'Cover', width: 2400, height: 1600, thumbWidth: 400, thumbHeight: 267 },
+  { number: 'A-1', title: 'Existing', width: 2400, height: 1600, thumbWidth: 400, thumbHeight: 267 },
 ];
 const made: { bucket: string; names: string[] }[] = [];
 
@@ -134,9 +134,9 @@ test.describe('EZD-1216 client pen markup', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/c/${c.token}`);
     await page.getByRole('tab', { name: 'Plans' }).click();
-    await page.getByRole('button', { name: 'Open sheet A1.0 Existing' }).click();
+    await page.getByRole('button', { name: 'Open sheet A-1 Existing' }).click();
     const viewer = tid(page, 'client-sheet-viewer');
-    await expect(viewer.getByRole('img', { name: 'A1.0 Existing' })).toBeVisible();
+    await expect(viewer.getByRole('img', { name: 'A-1 Existing' })).toBeVisible();
 
     // Mark up sits beside Comment under the sheet.
     const markup = tid(viewer, 'client-markup');
@@ -194,7 +194,7 @@ test.describe('EZD-1216 client pen markup', () => {
     await tid(page, 'review-group-link').click();
     const listed = tid(page, 'client-comments-row');
     await expect(listed).toHaveCount(1);
-    await expect(listed).toContainText('Sheet A1.0 · pin 1');
+    await expect(listed).toContainText('Sheet A-1 · pin 1');
     await expect(listed).toContainText('Move the door here');
     await expect(tid(listed, 'client-comments-sheet')).toBeVisible();
     await expect(tid(listed, 'client-comments-strokes')).toHaveAttribute('data-stroke-count', '2');
@@ -240,9 +240,9 @@ test.describe('EZD-1216 client pen markup', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/c/${c.token}`);
     await page.getByRole('tab', { name: 'Plans' }).click();
-    await page.getByRole('button', { name: 'Open sheet A1.0 Existing' }).click();
+    await page.getByRole('button', { name: 'Open sheet A-1 Existing' }).click();
     const viewer = tid(page, 'client-sheet-viewer');
-    await expect(viewer.getByRole('img', { name: 'A1.0 Existing' })).toBeVisible();
+    await expect(viewer.getByRole('img', { name: 'A-1 Existing' })).toBeVisible();
     await tid(viewer, 'client-markup').click();
     const stage = tid(viewer, 'client-sheet-stage');
     await expect(stage).toHaveAttribute('data-zoom', '1.00');

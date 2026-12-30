@@ -62,7 +62,7 @@ async function ready(objects: [string, ObjectValue][] = []) {
   await s.screen.load();
   s.screen.setModel(s.store);
   s.screen.setShown(true);
-  s.screen.open('A3.0');
+  s.screen.open('A-2');
   await flush();
   return s;
 }
@@ -74,7 +74,7 @@ const html = (node: React.ReactElement) =>
     </MessagesProvider>,
   );
 
-const keynote = (id: string, number: number, sheet = 'A3.0', text = 'Undermount sink'): SheetAnnotation => ({
+const keynote = (id: string, number: number, sheet = 'A-2', text = 'Undermount sink'): SheetAnnotation => ({
   id,
   sheet,
   kind: 'keynote',
@@ -85,10 +85,10 @@ const keynote = (id: string, number: number, sheet = 'A3.0', text = 'Undermount 
 
 describe('EZD-704 sheet notes: numbering and changes', () => {
   it('keynotes on a sheet are numbered 1, 2, 3 ... (board S13Sheets KEYNOTES); each sheet starts at 1', () => {
-    expect(nextKeynoteNumber([], 'A3.0')).toBe(1);
-    expect(nextKeynoteNumber([keynote(K1, 1)], 'A3.0')).toBe(2);
-    expect(nextKeynoteNumber([keynote(K1, 1), keynote(K2, 2)], 'A3.0')).toBe(3);
-    expect(nextKeynoteNumber([keynote(K1, 1), keynote(K2, 2)], 'A1.0')).toBe(1);
+    expect(nextKeynoteNumber([], 'A-2')).toBe(1);
+    expect(nextKeynoteNumber([keynote(K1, 1)], 'A-2')).toBe(2);
+    expect(nextKeynoteNumber([keynote(K1, 1), keynote(K2, 2)], 'A-2')).toBe(3);
+    expect(nextKeynoteNumber([keynote(K1, 1), keynote(K2, 2)], 'A-1')).toBe(1);
   });
 
   it('callouts pointing at one sheet are numbered 1, 2 ... on it, across the set', () => {
@@ -101,9 +101,9 @@ describe('EZD-704 sheet notes: numbering and changes', () => {
       label,
       target,
     });
-    expect(nextCalloutLabel([], 'A5.0')).toBe('1');
-    expect(nextCalloutLabel([callout(K1, 'A3.0', 'A5.0', '1'), callout(K2, 'A2.0', 'A5.0', '2')], 'A5.0')).toBe('3');
-    expect(nextCalloutLabel([callout(K1, 'A3.0', 'A5.0', '1')], 'A4.0')).toBe('1');
+    expect(nextCalloutLabel([], 'A-4')).toBe('1');
+    expect(nextCalloutLabel([callout(K1, 'A-2', 'A-4', '1'), callout(K2, 'D-1', 'A-4', '2')], 'A-4')).toBe('3');
+    expect(nextCalloutLabel([callout(K1, 'A-2', 'A-4', '1')], 'A-3')).toBe('1');
   });
 
   it('add puts a note at the end; remove takes it out; a used id or keynote number changes nothing', () => {
@@ -113,7 +113,7 @@ describe('EZD-704 sheet notes: numbering and changes', () => {
     expect(changeAnnotations({ annotations: one! }, { kind: 'add', annotation: keynote(K2, 1) })).toBeNull();
     expect(changeAnnotations({ annotations: one! }, { kind: 'remove', id: K1 })).toEqual([]);
     expect(changeAnnotations({ annotations: one! }, { kind: 'remove', id: K2 })).toBeNull();
-    expect(sheetAnnotations({ annotations: [keynote(K1, 1), keynote(K2, 1, 'A1.0')] }, 'A1.0').map((a) => a.id)).toEqual([K2]);
+    expect(sheetAnnotations({ annotations: [keynote(K1, 1), keynote(K2, 1, 'A-1')] }, 'A-1').map((a) => a.id)).toEqual([K2]);
   });
 
   it('a cloud dragged from corner to corner is the box between them; a drag under 1/4" places none', () => {
@@ -157,7 +157,7 @@ describe('EZD-704 sheet notes: numbering and changes', () => {
 });
 
 describe('EZD-704 placing notes on the Sheets screen', () => {
-  it('EZD-704 AC-1 a keynote placed on A3.0 is stored on the set and is there when the model is loaded again', async () => {
+  it('EZD-704 AC-1 a keynote placed on A-2 is stored on the set and is there when the model is loaded again', async () => {
     const { store, screen } = await ready();
     expect(screen.placeAnnotation({ kind: 'keynote', at: { x: 10, y: 8 }, text: 'Undermount sink, new faucet.' })).toBe(true);
     const sets = [...store.getState().objects].filter(([, v]) => v.type === 'sheet_set');
@@ -168,10 +168,10 @@ describe('EZD-704 placing notes on the Sheets screen', () => {
     if (!parsed.ok || parsed.object.type !== 'sheet_set') return;
     expect(parsed.object.data.kind).toBe('permit');
     expect(parsed.object.data.annotations).toEqual([
-      expect.objectContaining({ sheet: 'A3.0', kind: 'keynote', number: 1, text: 'Undermount sink, new faucet.', at: { x: 10, y: 8 } }),
+      expect.objectContaining({ sheet: 'A-2', kind: 'keynote', number: 1, text: 'Undermount sink, new faucet.', at: { x: 10, y: 8 } }),
     ]);
 
-    // Loaded again from the saved objects (a reload): the keynote is on A3.0, numbered 1.
+    // Loaded again from the saved objects (a reload): the keynote is on A-2, numbered 1.
     const again = await ready([[id, value]]);
     expect(again.screen.get().annotations).toEqual([
       expect.objectContaining({ kind: 'keynote', number: 1, text: 'Undermount sink, new faucet.' }),
@@ -189,7 +189,7 @@ describe('EZD-704 placing notes on the Sheets screen', () => {
     screen.placeAnnotation({ kind: 'keynote', at: { x: 1, y: 1 }, text: 'One' });
     screen.placeAnnotation({ kind: 'keynote', at: { x: 2, y: 2 }, text: 'Two' });
     expect(screen.get().annotations.map((a) => (a.kind === 'keynote' ? a.number : null))).toEqual([1, 2]);
-    screen.open('A2.0');
+    screen.open('D-1');
     await flush();
     expect(screen.get().annotations).toEqual([]);
     screen.placeAnnotation({ kind: 'keynote', at: { x: 1, y: 1 }, text: 'Demo note' });
@@ -199,13 +199,13 @@ describe('EZD-704 placing notes on the Sheets screen', () => {
   it('text, a callout naming a sheet of the set, and a manual cloud are placed; a callout to no sheet is not', async () => {
     const { screen } = await ready();
     expect(screen.placeAnnotation({ kind: 'text', at: { x: 4, y: 4 }, text: 'OPEN TO FAMILY ROOM' })).toBe(true);
-    expect(screen.placeAnnotation({ kind: 'callout', at: { x: 6, y: 6 }, callout: 'detail', target: 'A5.0' })).toBe(true);
+    expect(screen.placeAnnotation({ kind: 'callout', at: { x: 6, y: 6 }, callout: 'detail', target: 'A-4' })).toBe(true);
     expect(screen.placeAnnotation({ kind: 'callout', at: { x: 6, y: 6 }, callout: 'section', target: 'Z9.9' })).toBe(false);
     const box = cloudFromDrag({ x: 1, y: 1 }, { x: 3, y: 2 })!;
     expect(screen.placeAnnotation({ kind: 'cloud', boundary: box })).toBe(true);
     expect(screen.get().annotations.map((a) => a.kind)).toEqual(['text', 'callout', 'cloud']);
     const callout = screen.get().annotations[1]!;
-    expect(callout.kind === 'callout' && [callout.callout, callout.label, callout.target]).toEqual(['detail', '1', 'A5.0']);
+    expect(callout.kind === 'callout' && [callout.callout, callout.label, callout.target]).toEqual(['detail', '1', 'A-4']);
     const markup = html(<SheetsCanvas screen={screen} canEdit />);
     expect(markup).toContain('OPEN TO FAMILY ROOM');
     expect(markup).toContain('data-callout="detail"');
@@ -243,7 +243,7 @@ describe('EZD-704 placing notes on the Sheets screen', () => {
     screen.setTool('pan');
     screen.setPan({ x: 40, y: -10 });
     expect(screen.get().pan).toEqual({ x: 40, y: -10 });
-    screen.open('A2.0');
+    screen.open('D-1');
     expect(screen.get().pan).toEqual({ x: 0, y: 0 });
   });
 
@@ -291,19 +291,19 @@ describe('EZD-704 the sheet rail', () => {
     expect(/<button[^>]*data-rail-tool="keynote"[^>]*disabled/.test(editing)).toBe(false);
   });
 
-  it('the Callout form offers every sheet of the set and points at A5.0 Details by default', () => {
+  it('the Callout form offers every sheet of the set and points at A-4 Details by default', () => {
     const sheets = defaultSheetSet([]);
     const markup = html(
       <PlaceForm
         request={{ kind: 'callout', at: { x: 1, y: 1 }, left: 0, top: 0 }}
         sheets={sheets}
-        sheet="A3.0"
+        sheet="A-2"
         onPlace={() => {}}
         onCancel={() => {}}
       />,
     );
     for (const s of sheets) expect(markup).toContain(`value="${s.number}"`);
-    expect(markup).toMatch(/<option value="A5.0" selected="">/);
+    expect(markup).toMatch(/<option value="A-4" selected="">/);
     expect(markup).toContain('Section');
     expect(markup).toContain('Elevation');
     expect(markup).toContain('Detail');

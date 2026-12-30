@@ -124,8 +124,9 @@ test.describe('EZD-709 Settings > Title block', () => {
 // EZD-1991 (Q-0813; AC-EZD-1991-1, AC-EZD-1991-2). Expected values: board S15bTitleBlock head ("Used on N sheets ·
 // Open Sheets") and preview head ("Zoom to title block"); the S13 permit set, 9 sheets a project, 10 with the
 // "Reflected ceiling plan" box (lib/sheets/sheet-set.ts header). Fixture S has six live projects with no boxes ticked
-// and one archived (P7, left out); ticking RCP on P1 makes it 5 x 9 + 10 = 55 sheets and the most recently changed
-// project, the one Open Sheets opens. The permit set opens on A0.0 (sheets-screen.spec.ts).
+// and one archived (P7, left out); EZD-3075a: 10 sheets a project (D-1 and X-1), 11 with RCP, so ticking RCP on P1
+// makes it 5 x 10 + 11 = 61 sheets and the most recently changed
+// project, the one Open Sheets opens. The permit set opens on A-0 (sheets-screen.spec.ts).
 test.describe('EZD-1991 Settings > Title block usage line and zoom', () => {
   test.afterAll(async () => {
     try {
@@ -147,7 +148,7 @@ test.describe('EZD-1991 Settings > Title block usage line and zoom', () => {
     await signInAs(member.email);
     await page.goto('/settings/title-block');
 
-    await expect(tid(page, 'title-block-usage-count')).toHaveText('Used on 55 sheets');
+    await expect(tid(page, 'title-block-usage-count')).toHaveText('Used on 61 sheets');
     const link = tid(page, 'title-block-open-sheets');
     await expect(link).toHaveText('Open Sheets');
     await expect(link).toHaveAttribute('href', `/projects/${ids.P1}?view=sheets`);
@@ -157,7 +158,7 @@ test.describe('EZD-1991 Settings > Title block usage line and zoom', () => {
     await expect(
       page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: 'Sheets', exact: true }),
     ).toHaveAttribute('aria-current', 'page');
-    await expect(tid(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A0.0');
+    await expect(tid(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A-0');
   });
 
   test('AC-EZD-1991-1: no projects is 0 sheets with no link; Zoom to title block frames the title block', async ({

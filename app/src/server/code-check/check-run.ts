@@ -16,6 +16,7 @@ import {
   type RuleRegistry,
 } from '@ezdraft/geometry';
 import { projectEdition, type CodeEdition } from '../../lib/code-edition/editions';
+import { COVER_SHEET } from '../../lib/sheets/sheet-set';
 import { acceptAllowed } from '../../lib/code-check/no-accept';
 import { appRuleRegistry, CODE_RULE_SETS, verifiedRuleIdsOf } from '../../lib/code-check/registry';
 import { registeredRuleIds } from '../../lib/code-check/rule-list';
@@ -94,7 +95,7 @@ export type ProjectCodeCheck = { runId: string; edition: CodeEdition; results: C
 
 // EZD-619 (Q-0787; AC-EZD-619-3): the cover sheet (09h Sheet set rules "A0.0 Cover + index + key") prints the
 // work-area plan whenever the project has a work area, so a permit set holding A0.0 shows the work area (EB-017).
-const COVER = 'A0.0';
+const COVER = COVER_SHEET;
 export function setPrintsWorkAreaPlan(sheets: readonly Pick<Sheet, 'number'>[]): boolean {
   return sheets.some((s) => s.number === COVER);
 }

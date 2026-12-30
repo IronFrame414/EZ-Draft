@@ -53,8 +53,8 @@ describe('EZD-703 stored viewports', () => {
     const lock = await editor.serverDb.rpc('acquire_edit_lock', { p_project: project, p_device_id: 'dev-a' });
     expect(lock.error).toBeNull();
     const viewports = [
-      { id: randomUUID(), sheet: 'A1.0', kind: 'plan', level: null, view: 'existing', scale: '1/2' },
-      { id: randomUUID(), sheet: 'A2.0', kind: 'plan', level: null, view: 'demo', scale: '1/4' },
+      { id: randomUUID(), sheet: 'A-1', kind: 'plan', level: null, view: 'existing', scale: '1/2' },
+      { id: randomUUID(), sheet: 'D-1', kind: 'plan', level: null, view: 'demo', scale: '1/4' },
     ];
     const setId = randomUUID();
     const saved = await editor.serverDb.rpc('save_objects', {
@@ -75,7 +75,7 @@ describe('EZD-703 stored viewports', () => {
             submittalProfileId: null,
             lastIssuedVersionId: null,
             viewports,
-            viewportSheets: ['A1.0', 'A2.0'],
+            viewportSheets: ['A-1', 'D-1'],
           },
         },
       ],
@@ -85,7 +85,7 @@ describe('EZD-703 stored viewports', () => {
 
     const after = await loadProjectSheetSets(editor.serverDb, project);
     expect(after?.map((s) => [s.kind, s.id, s.viewports, s.viewportSheets])).toEqual([
-      ['permit', setId, viewports, ['A1.0', 'A2.0']],
+      ['permit', setId, viewports, ['A-1', 'D-1']],
       ['client', null, null, null],
     ]);
     expect(await loadProjectSheetSets(other.serverDb, project)).toBeNull();
@@ -120,9 +120,9 @@ describe('EZD-703 stored viewports', () => {
     expect(saved.error).toBeNull();
     const sets = await loadProjectSheetSets(editor.serverDb, project);
     expect(sets?.[0]?.sheets.map((s) => s.number)).toEqual([
-      'A0.0', 'A1.0', 'A1.1', 'A2.0', 'A2.1', 'A3.0', 'A3.1', 'A4.0', 'A5.0', 'E1.0', 'E2.0', 'E3.0', 'R1.0',
+      'A-0', 'A-1', 'A-1.1', 'A-2', 'A-2.1', 'A-3', 'A-4', 'D-1', 'D-1.1', 'E-1', 'E-2', 'E-3', 'R-1', 'X-1',
     ]);
-    expect(sets?.[0]?.sheets.find((s) => s.number === 'A1.1')?.title).toBe('Existing · Second floor');
-    expect(sets?.[1]?.sheets.map((s) => s.number)).toEqual(['R1.0']);
+    expect(sets?.[0]?.sheets.find((s) => s.number === 'A-1.1')?.title).toBe('Existing layout · Second floor');
+    expect(sets?.[1]?.sheets.map((s) => s.number)).toEqual(['R-1']);
   });
 });

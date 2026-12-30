@@ -278,10 +278,10 @@ describe('EZD-604 New circuit and the chosen circuit', () => {
   });
 });
 
-// EZD-708c (S06 Controls "Add to E2.0 | Inspector, bottom | Places/updates panel schedule and load calc on sheet E2.0.
-// | Edit model. If already placed, label reads "Update E2.0""; Q-0763 the panel sheet follows the last layout sheet;
+// EZD-708c (S06 Controls "Add to E-2 | Inspector, bottom | Places/updates panel schedule and load calc on sheet E2.0.
+// | Edit model. If already placed, label reads "Update E-2""; Q-0763 the panel sheet follows the last layout sheet;
 // assumptions EZD-708c: beside Panel schedule in the Panel tab until the inspector exists, as EZD-609).
-describe('EZD-708c Add to E2.0', () => {
+describe('EZD-708c Add to E-2', () => {
   const PERMIT_SET = '6c1e3b7a-2f4d-4a8e-9b1c-7d3e5f2a4b6c';
   const renderPanel = async (paused: boolean | null, objects = electricalObjects()) => {
     const { createReceiverSlot } = await import('./receiver-slot');
@@ -312,9 +312,9 @@ describe('EZD-708c Add to E2.0', () => {
     );
   };
 
-  it('reads "Add to E2.0" beside Panel schedule with Edit model; disabled in view only; hidden without', async () => {
+  it('reads "Add to E-2" beside Panel schedule with Edit model; disabled in view only; hidden without', async () => {
     const on = one(await renderPanel(false), 'electrical-panel-sheet');
-    expect(textOf(on.inner)).toBe('Add to E2.0');
+    expect(textOf(on.inner)).toBe('Add to E-2');
     expect(attr(on.attrs, 'disabled')).toBeNull();
     expect(attr(on.attrs, 'data-placed')).toBe('false');
     expect(attr(one(await renderPanel(true), 'electrical-panel-sheet').attrs, 'disabled')).not.toBeNull();
@@ -322,23 +322,23 @@ describe('EZD-708c Add to E2.0', () => {
     expect(elements(render(electricalObjects(), 'circuits'), 'electrical-panel-sheet')).toHaveLength(0);
   });
 
-  it('reads "Update E2.0" once the panel is placed', async () => {
+  it('reads "Update E-2" once the panel is placed', async () => {
     const objects = electricalObjects();
     const entry = panelSheetFor(objects, PANEL_A, {})!;
     const c = panelSheetChange(objects, entry, () => PERMIT_SET);
     objects.set(c.id, c.value!);
     const placed = one(await renderPanel(false, objects), 'electrical-panel-sheet');
-    expect(textOf(placed.inner)).toBe('Update E2.0');
+    expect(textOf(placed.inner)).toBe('Update E-2');
     expect(attr(placed.attrs, 'data-placed')).toBe('true');
   });
 
-  it('names E3.0 on a two-floor project (Q-0763: the panel sheet after the last layout sheet)', async () => {
+  it('names E-3 on a two-floor project (Q-0763: the panel sheet after the last layout sheet)', async () => {
     const objects = electricalObjects();
     objects.set('9d4c2b1a-3e5f-4a6b-8c7d-0e1f2a3b4c5d', {
       type: 'floor',
       schemaVersion: CURRENT_SCHEMA_VERSION,
       data: { name: 'Second floor', order: 99 },
     });
-    expect(textOf(one(await renderPanel(false, objects), 'electrical-panel-sheet').inner)).toBe('Add to E3.0');
+    expect(textOf(one(await renderPanel(false, objects), 'electrical-panel-sheet').inner)).toBe('Add to E-3');
   });
 });

@@ -1,7 +1,7 @@
-// EZD-708c (S06 Controls "Add to E2.0 | ... Places/updates panel schedule and load calc on sheet E2.0 ... If already
-// placed, label reads "Update E2.0""; S06 Panel schedule "space, circuit, breaker size, poles, wire size, AFCI/GFCI
-// type, load; flags spaces left"; Q-0763; AC-EZD-708c-1 "E2.0 shows every panel schedule row and every load calc
-// line"; AC-EZD-708c-2 "Update E2.0 refreshes after a circuit change"). Expected numbers: the 09a worked example
+// EZD-708c (S06 Controls "Add to E-2 | ... Places/updates panel schedule and load calc on sheet E-2 ... If already
+// placed, label reads "Update E-2""; S06 Panel schedule "space, circuit, breaker size, poles, wire size, AFCI/GFCI
+// type, load; flags spaces left"; Q-0763; AC-EZD-708c-1 "E-2 shows every panel schedule row and every load calc
+// line"; AC-EZD-708c-2 "Update E-2 refreshes after a circuit change"). Expected numbers: the 09a worked example
 // (2,450 sq ft; 7,350; 3,000; 1,500; 11,850; 6,098; 6,120; 5,000; 8,000; 9,600; 1,050; 35,868 VA; 149.5 A; 75% of
 // 200 A, 50.5 A spare) and the board circuits of editor/electrical/test-fixture.ts (board S06Electrical).
 import { CURRENT_SCHEMA_VERSION, parseStoredObject, type DrawingList } from '@ezdraft/geometry';
@@ -115,19 +115,19 @@ describe('EZD-708c AC-EZD-708c-1 the panel sheet entry', () => {
 describe('EZD-708c AC-EZD-708c-1 the panel sheet tables', () => {
   const entry = () => panelSheetFor(workedExampleModel(), PANEL_A, {})!;
 
-  it('draw on E2.0 with one floor (E3.0 with two), and on no other sheet', () => {
-    expect(panelSheetTables('E2.0', '24x36', 1, [entry()])).toHaveLength(2);
-    expect(panelSheetTables('E2.0', '24x36', 0, [entry()])).toHaveLength(2);
-    expect(panelSheetTables('E1.0', '24x36', 1, [entry()])).toBeNull();
-    expect(panelSheetTables('A1.0', '24x36', 1, [entry()])).toBeNull();
-    expect(panelSheetTables('E2.0', '24x36', 2, [entry()])).toBeNull();
-    expect(panelSheetTables('E3.0', '24x36', 2, [entry()])).toHaveLength(2);
-    expect(panelSheetTables('E2.0', '24x36', 1, [])).toEqual([]);
+  it('draw on E-2 with one floor (E-3 with two), and on no other sheet', () => {
+    expect(panelSheetTables('E-2', '24x36', 1, [entry()])).toHaveLength(2);
+    expect(panelSheetTables('E-2', '24x36', 0, [entry()])).toHaveLength(2);
+    expect(panelSheetTables('E-1', '24x36', 1, [entry()])).toBeNull();
+    expect(panelSheetTables('A-1', '24x36', 1, [entry()])).toBeNull();
+    expect(panelSheetTables('E-2', '24x36', 2, [entry()])).toBeNull();
+    expect(panelSheetTables('E-3', '24x36', 2, [entry()])).toHaveLength(2);
+    expect(panelSheetTables('E-2', '24x36', 1, [])).toEqual([]);
   });
 
   it('print every schedule row and every load calc line, whole, inside the drawing area', () => {
     const e = entry();
-    const [schedule, calc] = panelSheetTables('E2.0', '24x36', 1, [e])!;
+    const [schedule, calc] = panelSheetTables('E-2', '24x36', 1, [e])!;
     const printedSchedule = texts(schedule!.list);
     expect(printedSchedule[0]).toBe('PANEL A - 200A MAIN - PANEL SCHEDULE - 31 SPACES LEFT');
     for (const h of ['SPACE', 'CIRCUIT', 'BREAKER', 'POLES', 'WIRE', 'AFCI/GFCI', 'LOAD'])
@@ -149,14 +149,14 @@ describe('EZD-708c AC-EZD-708c-1 the panel sheet tables', () => {
 
   it('a second panel stands in its own column, clear of the first', () => {
     const second: PanelSheetEntry = { ...entry(), panelId: uid(101), title: 'Panel B - 100A main' };
-    const t = panelSheetTables('E2.0', '24x36', 1, [entry(), second])!;
+    const t = panelSheetTables('E-2', '24x36', 1, [entry(), second])!;
     expect(t.map((x) => x.kind)).toEqual(['schedule', 'load_calc', 'schedule', 'load_calc']);
     expect(t[2]!.area.x).toBeGreaterThanOrEqual(t[0]!.area.x + t[0]!.area.width);
     expect(t[2]!.area.y).toBe(t[0]!.area.y);
   });
 });
 
-describe('EZD-708c AC-EZD-708c-2 Add to E2.0, then Update E2.0 after a circuit change', () => {
+describe('EZD-708c AC-EZD-708c-2 Add to E-2, then Update E-2 after a circuit change', () => {
   it('stores the panel on the permit set; the sheet keeps it until Update, which refreshes it', () => {
     const objects = workedExampleModel();
     expect(panelPlaced(objects, PANEL_A)).toBe(false);
@@ -183,7 +183,7 @@ describe('EZD-708c AC-EZD-708c-2 Add to E2.0, then Update E2.0 after a circuit c
     apply(objects, update);
     expect(placedPanelSheets(objects)).toHaveLength(1);
     expect(placedPanelSheets(objects)[0]!.schedule[11]![2]).toBe('15A');
-    const printed = texts(panelSheetTables('E2.0', '24x36', 1, placedPanelSheets(objects))![0]!.list);
+    const printed = texts(panelSheetTables('E-2', '24x36', 1, placedPanelSheets(objects))![0]!.list);
     expect(printed).toContain('15A');
   });
 
@@ -228,7 +228,7 @@ describe('EZD-708c a deleted panel is not on the panel sheet', () => {
     objects.delete(PANEL_A);
     expect(placedPanelSheets(objects).map((e) => e.panelId)).toEqual([B]);
     expect(panelPlaced(objects, PANEL_A)).toBe(false);
-    expect(panelSheetTables('E2.0', '24x36', 1, placedPanelSheets(objects))!.map((t) => t.panelId)).toEqual([B, B]);
+    expect(panelSheetTables('E-2', '24x36', 1, placedPanelSheets(objects))!.map((t) => t.panelId)).toEqual([B, B]);
     expect(livePanelSheets([{ ...panelSheetFor(objects, B, {})!, panelId: B.toUpperCase() }], [B])).toHaveLength(1);
 
     const update = panelSheetChange(objects, panelSheetFor(objects, B, {})!, newId);
@@ -236,7 +236,7 @@ describe('EZD-708c a deleted panel is not on the panel sheet', () => {
   });
 });
 
-// EZD-708c (Q-0763; handed on by EZD-708b): the issue checklist's load calc row follows the panel sheet, E3.0 with two
+// EZD-708c (Q-0763; handed on by EZD-708b): the issue checklist's load calc row follows the panel sheet, E-3 with two
 // floors.
 describe('EZD-708c the issue checklist reads the panel sheet', () => {
   const clear = {
@@ -247,14 +247,14 @@ describe('EZD-708c the issue checklist reads the panel sheet', () => {
     engineerLettersMissing: 0,
     rendersAwaiting: 0,
   };
-  it('names the last electrical sheet after E1.0', () => {
-    expect(loadCalcSheetOf(['A0.0', 'E1.0', 'E2.0', 'R1.0'])).toBe('E2.0');
-    expect(loadCalcSheetOf(['A0.0', 'E1.0', 'E2.0', 'E3.0', 'R1.0'])).toBe('E3.0');
-    expect(loadCalcSheetOf(['A0.0', 'E1.0'])).toBeNull();
-    expect(loadCalcSheetOf(['A0.0', 'R1.0'])).toBeNull();
+  it('names the last electrical sheet after E-1', () => {
+    expect(loadCalcSheetOf(['A-0', 'E-1', 'E-2', 'R-1'])).toBe('E-2');
+    expect(loadCalcSheetOf(['A-0', 'E-1', 'E-2', 'E-3', 'R-1'])).toBe('E-3');
+    expect(loadCalcSheetOf(['A-0', 'E-1'])).toBeNull();
+    expect(loadCalcSheetOf(['A-0', 'R-1'])).toBeNull();
   });
-  it('a two-floor set (E3.0 the panel sheet) still holds Issue on the load calc', () => {
-    expect(issueChecklist({ ...clear, sheets: ['A0.0', 'E1.0', 'E2.0', 'E3.0'] }).gates).toEqual(['load_calc']);
-    expect(issueChecklist({ ...clear, sheets: ['A0.0', 'R1.0'] }).gates).toEqual([]);
+  it('a two-floor set (E-3 the panel sheet) still holds Issue on the load calc', () => {
+    expect(issueChecklist({ ...clear, sheets: ['A-0', 'E-1', 'E-2', 'E-3'] }).gates).toEqual(['load_calc']);
+    expect(issueChecklist({ ...clear, sheets: ['A-0', 'R-1'] }).gates).toEqual([]);
   });
 });

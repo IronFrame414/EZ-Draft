@@ -1,7 +1,7 @@
-// EZD-2110 AC-EZD-2110-1 to -4: the permit set PDF prints A0.0's cover blocks and the symbol key where the set places
+// EZD-2110 AC-EZD-2110-1 to -4: the permit set PDF prints A-0's cover blocks and the symbol key where the set places
 // it, read back with pdf.js from the blocks' marked-content tags. Expected values come from the fixture typed below and
 // the spec:
-// - AC-1 (09h "A0.0 Cover + index + key"; phase-07 EZD-728): the project block (name, address, OWNER, PARCEL, CODE),
+// - AC-1 (09h "A-0 Cover + index + key"; phase-07 EZD-728): the project block (name, address, OWNER, PARCEL, CODE),
 //   SCOPE OF WORK, the SHEET INDEX with one row per sheet in set order (number, title), GENERAL NOTES and REQUIRED
 //   NOTES numbered 1., 2. in their order. The code edition's middle dot is drawn as a glyph outline (scope-text.ts), so
 //   "FBC 9th ed. · NEC 2023" reads "FBC 9th ed. NEC 2023".
@@ -11,7 +11,7 @@
 //   wall there is no work area and no block.
 // - AC-3 (S13 Data shown "SYMBOLS USED ON THIS SHEET", Decision 8; board S13Sheets "SYMBOL KEY"; symbol labels of
 //   packages/geometry drawing/symbol-key.ts: "Existing wall to remain", "Existing wall to be removed", "New wall"):
-//   On every sheet, each plan sheet prints the key and the cover none; On cover only, A0.0 prints it under "SYMBOLS
+//   On every sheet, each plan sheet prints the key and the cover none; On cover only, A-0 prints it under "SYMBOLS
 //   USED IN THIS SET" and no other sheet does; a demo wall added adds its row, the new wall removed removes its row.
 // - AC-4: the client sheet images draw the page through the same calls (client-sheet-images/svg-doc.ts), so the cover
 //   and key appear in the image.
@@ -73,11 +73,11 @@ const sheetSet = (keyPlacement: KeyPlacement): StoredObject => ({
 });
 
 const SHEETS: Sheet[] = [
-  { number: 'A0.0', title: 'Cover', group: 'architectural', viewports: [] },
-  { number: 'A1.0', title: 'Existing', group: 'architectural', viewports: [] },
-  { number: 'A2.0', title: 'Demo', group: 'architectural', viewports: [] },
-  { number: 'A3.0', title: 'Proposed', group: 'architectural', viewports: [] },
-  { number: 'E1.0', title: 'Electrical plan', group: 'electrical', viewports: [] },
+  { number: 'A-0', title: 'Cover', group: 'architectural', viewports: [] },
+  { number: 'A-1', title: 'Existing', group: 'architectural', viewports: [] },
+  { number: 'D-1', title: 'Demo', group: 'architectural', viewports: [] },
+  { number: 'A-2', title: 'Proposed', group: 'architectural', viewports: [] },
+  { number: 'E-1', title: 'Electrical plan', group: 'electrical', viewports: [] },
 ];
 
 const TITLE_BLOCK: ProjectTitleBlock = {
@@ -166,7 +166,7 @@ async function readPdf(pages: Map<string, PdfSheet>): Promise<Page[]> {
 
 const join = (list: string[] | undefined) => (list ?? []).join(' ').replace(/\s+/g, ' ');
 
-describe('EZD-2110 cover sheet A0.0 in the PDF (AC-EZD-2110-1)', () => {
+describe('EZD-2110 cover sheet A-0 in the PDF (AC-EZD-2110-1)', () => {
   it('page 1 holds the project block, scope of work, sheet index in set order and the numbered notes', async () => {
     const [cover] = await readPdf(await pagesFor(house('new'), 'every_sheet'));
     const t = cover!.texts;
@@ -181,11 +181,11 @@ describe('EZD-2110 cover sheet A0.0 in the PDF (AC-EZD-2110-1)', () => {
     expect(t.get('EZ_cover_index')).toEqual([
       'SHEET INDEX',
       // One row per sheet: its number, then its title on the same line.
-      'A0.0 Cover',
-      'A1.0 Existing',
-      'A2.0 Demo',
-      'A3.0 Proposed',
-      'E1.0 Electrical plan',
+      'A-0 Cover',
+      'A-1 Existing',
+      'D-1 Demo',
+      'A-2 Proposed',
+      'E-1 Electrical plan',
     ]);
     expect(t.get('EZ_cover_general')).toEqual([
       'GENERAL NOTES',
@@ -201,7 +201,7 @@ describe('EZD-2110 cover sheet A0.0 in the PDF (AC-EZD-2110-1)', () => {
   });
 });
 
-describe('EZD-2110 work-area plan on A0.0 (AC-EZD-2110-2)', () => {
+describe('EZD-2110 work-area plan on A-0 (AC-EZD-2110-2)', () => {
   it('prints the floor outline with the work-area room hatched and the note with the code check numbers', async () => {
     const [cover] = await readPdf(await pagesFor(house('new'), 'every_sheet'));
     expect(join(cover!.texts.get('EZ_cover_work_area_note'))).toBe(
@@ -226,19 +226,19 @@ describe('EZD-2110 symbol key where the set places it (AC-EZD-2110-3)', () => {
   it('On every sheet: each plan sheet prints the key of the symbols used, the cover none', async () => {
     const pages = await readPdf(await pagesFor(house('new'), 'every_sheet'));
     const byNumber = new Map(SHEETS.map((s, i) => [s.number, pages[i]!]));
-    expect(byNumber.get('A0.0')!.texts.has('EZ_symbol_key')).toBe(false);
+    expect(byNumber.get('A-0')!.texts.has('EZ_symbol_key')).toBe(false);
     // EZD-2177: each sheet keys the statuses its view draws; the Existing and Demo views draw no new wall.
-    for (const n of ['A1.0', 'A2.0', 'A3.0', 'E1.0']) {
+    for (const n of ['A-1', 'A-2', 'D-1', 'E-1']) {
       const p = byNumber.get(n)!;
       expect(p.texts.get('EZ_symbol_key_title')).toEqual(['SYMBOL KEY']);
       expect(p.texts.get('EZ_symbol_key_heading')).toEqual(['SYMBOLS USED ON THIS SHEET']);
       expect(rowsOf(p)).toEqual(
-        n === 'A1.0' || n === 'A2.0' ? ['Existing wall to remain'] : ['Existing wall to remain', 'New wall'],
+        n === 'A-1' || n === 'D-1' ? ['Existing wall to remain'] : ['Existing wall to remain', 'New wall'],
       );
     }
   });
 
-  it('On cover only: A0.0 prints the set key and no other sheet does', async () => {
+  it('On cover only: A-0 prints the set key and no other sheet does', async () => {
     const pages = await readPdf(await pagesFor(house('new'), 'cover_only'));
     expect(pages[0]!.texts.get('EZ_symbol_key_heading')).toEqual(['SYMBOLS USED IN THIS SET']);
     expect(rowsOf(pages[0]!)).toEqual(['Existing wall to remain', 'New wall']);
@@ -254,9 +254,9 @@ describe('EZD-2110 symbol key where the set places it (AC-EZD-2110-3)', () => {
 });
 
 describe('EZD-2110 client sheet image of the cover (AC-EZD-2110-4)', () => {
-  it('the image of A0.0 draws the cover blocks and the key the PDF page prints', async () => {
+  it('the image of A-0 draws the cover blocks and the key the PDF page prints', async () => {
     const pages = await pagesFor(house('new'), 'cover_only');
-    const cover = pages.get('A0.0')!;
+    const cover = pages.get('A-0')!;
     expect(cover.cover).toBeDefined();
     expect(cover.symbolKey).toBeDefined();
     const bare: PdfSheet = { ...cover, cover: undefined, symbolKey: undefined };
@@ -268,7 +268,7 @@ describe('EZD-2110 client sheet image of the cover (AC-EZD-2110-4)', () => {
 
 // EZD-2176 AC-EZD-2176-1, AC-EZD-2176-2 (09h Key "each set shows only the symbols and abbreviations used"): the printed key lists
 // under its symbols the library abbreviations the sheet's notes use (the company's GFCI given to the print, the system
-// TYP "Typical"), each once, and none on a sheet whose notes use none. On cover only, A0.0 lists those of the set.
+// TYP "Typical"), each once, and none on a sheet whose notes use none. On cover only, A-0 lists those of the set.
 describe('EZD-2176 abbreviations in the printed key', () => {
   const GFCI = { name: 'GFCI', meaning: 'Ground-fault circuit interrupter' };
   const note = (n: number, sheet: string, text: string) => ({
@@ -296,20 +296,20 @@ describe('EZD-2176 abbreviations in the printed key', () => {
   const abbreviationsOf = (p: Page) => p.texts.get('EZ_symbol_key_abbreviation') ?? [];
 
   it('AC-EZD-2176-1, AC-EZD-2176-2: a sheet whose keynotes use GFCI and TYP prints them; the other sheets print none', async () => {
-    const { pages, pdf } = await printed('every_sheet', [note(1, 'E1.0', 'GFCI at island'), note(2, 'E1.0', 'GFCI at sink TYP')]);
-    const e1 = pdf[SHEETS.findIndex((s) => s.number === 'E1.0')]!;
+    const { pages, pdf } = await printed('every_sheet', [note(1, 'E-1', 'GFCI at island'), note(2, 'E-1', 'GFCI at sink TYP')]);
+    const e1 = pdf[SHEETS.findIndex((s) => s.number === 'E-1')]!;
     expect(e1.texts.get('EZ_symbol_key_abbreviations_title')).toEqual(['ABBREVIATIONS']);
     expect(abbreviationsOf(e1)).toEqual(['GFCI Ground-fault circuit interrupter', 'TYP Typical']);
     expect(e1.texts.get('EZ_symbol_key_row')).toEqual(['Existing wall to remain', 'New wall']);
-    expect(pages.get('E1.0')!.symbolKey!.key.abbreviations).toEqual([GFCI, { name: 'TYP', meaning: 'Typical' }]);
-    const a1 = pdf[SHEETS.findIndex((s) => s.number === 'A1.0')]!;
+    expect(pages.get('E-1')!.symbolKey!.key.abbreviations).toEqual([GFCI, { name: 'TYP', meaning: 'Typical' }]);
+    const a1 = pdf[SHEETS.findIndex((s) => s.number === 'A-1')]!;
     expect(a1.texts.has('EZ_symbol_key_abbreviations_title')).toBe(false);
     expect(abbreviationsOf(a1)).toEqual([]);
-    expect(pages.get('A1.0')!.symbolKey!.key.abbreviations).toBeUndefined();
+    expect(pages.get('A-1')!.symbolKey!.key.abbreviations).toBeUndefined();
   });
 
-  it('On cover only: A0.0 lists the abbreviations used across the set', async () => {
-    const { pdf } = await printed('cover_only', [note(1, 'E1.0', 'GFCI at island'), note(2, 'A1.0', 'Header TYP')]);
+  it('On cover only: A-0 lists the abbreviations used across the set', async () => {
+    const { pdf } = await printed('cover_only', [note(1, 'E-1', 'GFCI at island'), note(2, 'A-1', 'Header TYP')]);
     expect(abbreviationsOf(pdf[0]!)).toEqual(['GFCI Ground-fault circuit interrupter', 'TYP Typical']);
     for (const p of pdf.slice(1)) expect(abbreviationsOf(p)).toEqual([]);
   });

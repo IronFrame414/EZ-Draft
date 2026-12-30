@@ -17,7 +17,17 @@ import type {
   ViewportScale,
 } from '@ezdraft/geometry';
 import type { SheetArea } from '@ezdraft/geometry';
-import { ELECTRICAL_PLAN_SHEET, electricalLayoutFloor, floorCopyOf, type SheetFloor } from './sheet-set';
+import {
+  DEMOLITION_SHEET,
+  ELECTRICAL_PLAN_SHEET,
+  ELEVATIONS_SHEET,
+  EXISTING_LAYOUT_SHEET,
+  FLOOR_PLAN_SHEET,
+  RCP_SHEET,
+  electricalLayoutFloor,
+  floorCopyOf,
+  type SheetFloor,
+} from './sheet-set';
 import { TILE_SHEET, tileSheetFloor, tradeLayoutFloor, tradePlanSheet } from './trade-sheets';
 
 // A viewport as the screen shows it: a default one has no id until the set is first changed.
@@ -92,18 +102,21 @@ export function viewShows(view: SheetView, status: unknown): boolean {
 // electrical plan (EZD-708b, lazy/electrical-sheet), and each further floor's electrical layout sheet (E2.0 ..., Q-0763)
 // has E1.0's defaults on its own floor; A4.0 holds one elevation
 // viewport at 1/2" that draws the floor's elevations (EZD-707, lib/sheets/elevation-sheet.ts).
+// EZD-3075a (ticket: "until then A-1 draws today's Existing view, A-2 today's Proposed view and D-1 today's Demo
+// view"): A-1 Existing layout, A-2 Floor plan, D-1 Demolition plan, A-3 Elevations, A-6 RCP, E-1, P-1, M-1 and A-5
+// Tile layout. K-1, K-2 and X-1 have no default viewport until EZD-3080 to EZD-3082 give them their drawings.
 const DEFAULTS: Readonly<Record<string, readonly { kind: ViewportKind; view: SheetView }[]>> = {
-  'A1.0': [{ kind: 'plan', view: 'existing' }],
-  'A2.0': [{ kind: 'plan', view: 'demo' }],
-  'A3.0': [{ kind: 'plan', view: 'proposed' }],
-  'A4.0': [{ kind: 'elevation', view: 'proposed' }],
-  'A6.0': [{ kind: 'plan', view: 'proposed' }],
-  'E1.0': [{ kind: 'plan', view: 'proposed' }],
-  // EZD-738 (Q-0763): P1.0 and M1.0 draw the proposed plan as the plumbing and mechanical layouts, and A7.0 the
+  [EXISTING_LAYOUT_SHEET]: [{ kind: 'plan', view: 'existing' }],
+  [FLOOR_PLAN_SHEET]: [{ kind: 'plan', view: 'proposed' }],
+  [DEMOLITION_SHEET]: [{ kind: 'plan', view: 'demo' }],
+  [ELEVATIONS_SHEET]: [{ kind: 'elevation', view: 'proposed' }],
+  [RCP_SHEET]: [{ kind: 'plan', view: 'proposed' }],
+  [ELECTRICAL_PLAN_SHEET]: [{ kind: 'plan', view: 'proposed' }],
+  // EZD-738 (Q-0763): P-1 and M-1 draw the proposed plan as the plumbing and mechanical layouts, and A-5 the
   // proposed plan with the floor tile cuts; each further floor's copy has the same on its own floor.
-  'P1.0': [{ kind: 'plan', view: 'proposed' }],
-  'M1.0': [{ kind: 'plan', view: 'proposed' }],
-  'A7.0': [{ kind: 'plan', view: 'proposed' }],
+  [tradePlanSheet('plumbing')]: [{ kind: 'plan', view: 'proposed' }],
+  [tradePlanSheet('mechanical')]: [{ kind: 'plan', view: 'proposed' }],
+  [TILE_SHEET]: [{ kind: 'plan', view: 'proposed' }],
 };
 
 // A floor copy (A1.1) has its plan sheet's defaults on its own floor (Q-0509); the lowest floor's sheets name none.

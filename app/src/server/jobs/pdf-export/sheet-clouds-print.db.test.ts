@@ -68,13 +68,13 @@ const OLD_CLOUD = randomUUID();
 const NEW_CLOUD = randomUUID();
 const SET = randomUUID();
 
-const keynote = (text: string): SheetAnnotation => ({ id: KEYNOTE, sheet: 'A1.0', kind: 'keynote', at: { x: 10, y: 5 }, number: 1, text });
-const textNote = (text: string): SheetAnnotation => ({ id: TEXT, sheet: 'A1.0', kind: 'text', at: { x: 14, y: 8 }, text });
-const undone = (text: string): SheetAnnotation => ({ id: UNDONE, sheet: 'A1.0', kind: 'text', at: { x: 16, y: 12 }, text });
+const keynote = (text: string): SheetAnnotation => ({ id: KEYNOTE, sheet: 'A-1', kind: 'keynote', at: { x: 10, y: 5 }, number: 1, text });
+const textNote = (text: string): SheetAnnotation => ({ id: TEXT, sheet: 'A-1', kind: 'text', at: { x: 14, y: 8 }, text });
+const undone = (text: string): SheetAnnotation => ({ id: UNDONE, sheet: 'A-1', kind: 'text', at: { x: 16, y: 12 }, text });
 // Drawn before Rev 0 (no number): 1" a side at (20, 10).
 const oldCloud: SheetAnnotation = {
   id: OLD_CLOUD,
-  sheet: 'A1.0',
+  sheet: 'A-1',
   kind: 'cloud',
   boundary: [
     { x: 20, y: 10 },
@@ -90,7 +90,7 @@ const MANUAL_BOUNDARY = [
   { x: 5, y: 4 },
   { x: 2, y: 4 },
 ];
-const newCloud: SheetAnnotation = { id: NEW_CLOUD, sheet: 'A1.0', kind: 'cloud', boundary: MANUAL_BOUNDARY, rev: 1 };
+const newCloud: SheetAnnotation = { id: NEW_CLOUD, sheet: 'A-1', kind: 'cloud', boundary: MANUAL_BOUNDARY, rev: 1 };
 // The keynote's cloud: its 0.3" square on (10, 5) stood off 0.25", 0.8" a side (CLOUD_OFFSET_IN, CLOUD_MIN_SIDE_IN).
 const KEYNOTE_CLOUD = [
   { x: 9.6, y: 4.6 },
@@ -280,7 +280,7 @@ describe('EZD-2174 manual clouds and changed-note clouds in the PDF, the client 
     const { data, error } = await adminDb().storage.from('exports').download(file.path);
     if (error) throw error;
     const parsed = parseReferenceDxf(await data.text()) as unknown as { blocks?: Record<string, { entities?: Ent[] }> };
-    const a1 = (parsed.blocks![sheetBlockName('A1.0')]!.entities ?? []).filter((e) => e.layer === DXF_LAYERS.revision);
+    const a1 = (parsed.blocks![sheetBlockName('A-1')]!.entities ?? []).filter((e) => e.layer === DXF_LAYERS.revision);
     // Scallops of 3/8" chord, round(side / chord) a side: the 0.8" keynote cloud 2 a side (8), the 3" x 2" cloud 8
     // and 5 (26), the 1" cloud 3 a side (12). The hidden text note cloud is not written.
     expect(a1.filter((e) => e.type === 'ARC')).toHaveLength(8 + 26 + 12);
@@ -292,9 +292,9 @@ describe('EZD-2174 manual clouds and changed-note clouds in the PDF, the client 
     const done = await exportPdf(null);
     const clouds = seen.pdf.flat().flatMap((p) => (p.clouds ?? []).map((c) => [p.number, c.id.toLowerCase(), c.source, c.rev]));
     expect(clouds).toEqual([
-      ['A1.0', KEYNOTE.toLowerCase(), 'auto', 1],
-      ['A1.0', OLD_CLOUD.toLowerCase(), 'manual', 1],
-      ['A1.0', NEW_CLOUD.toLowerCase(), 'manual', 1],
+      ['A-1', KEYNOTE.toLowerCase(), 'auto', 1],
+      ['A-1', OLD_CLOUD.toLowerCase(), 'manual', 1],
+      ['A-1', NEW_CLOUD.toLowerCase(), 'manual', 1],
     ]);
     const texts = (await Promise.all(done.files.map((f) => cloudTexts(f.path)))).flat();
     expect(texts).toEqual(['111']);
@@ -330,9 +330,9 @@ describe('EZD-2174 manual clouds and changed-note clouds in the PDF, the client 
     const check = (pages: readonly PdfSheet[]) => {
       const clouds = pages.flatMap((p) => (p.clouds ?? []).map((c) => ({ sheet: p.number, ...c })));
       expect(clouds.map((c) => [c.sheet, c.id.toLowerCase(), c.source, c.rev])).toEqual([
-        ['A1.0', KEYNOTE.toLowerCase(), 'auto', 1],
-        ['A1.0', OLD_CLOUD.toLowerCase(), 'manual', 1],
-        ['A1.0', NEW_CLOUD.toLowerCase(), 'manual', 1],
+        ['A-1', KEYNOTE.toLowerCase(), 'auto', 1],
+        ['A-1', OLD_CLOUD.toLowerCase(), 'manual', 1],
+        ['A-1', NEW_CLOUD.toLowerCase(), 'manual', 1],
       ]);
       close(clouds[0]!.boundary, KEYNOTE_CLOUD);
       close(clouds[2]!.boundary, MANUAL_BOUNDARY);
@@ -343,7 +343,7 @@ describe('EZD-2174 manual clouds and changed-note clouds in the PDF, the client 
     seen.pdf.length = 0;
     const done = await exportPdf(1);
     check(seen.pdf.flat());
-    // The issued file prints the three delta numbers, all on one page (A1.0).
+    // The issued file prints the three delta numbers, all on one page (A-1).
     const texts = (await Promise.all(done.files.map((f) => cloudTexts(f.path)))).flat();
     expect(texts).toEqual(['111']);
   });
@@ -352,7 +352,7 @@ describe('EZD-2174 manual clouds and changed-note clouds in the PDF, the client 
     seen.pdf.length = 0;
     const done = await exportPdf(0);
     const clouds = seen.pdf.flat().flatMap((p) => (p.clouds ?? []).map((c) => [p.number, c.id.toLowerCase(), c.rev]));
-    expect(clouds).toEqual([['A1.0', OLD_CLOUD.toLowerCase(), null]]);
+    expect(clouds).toEqual([['A-1', OLD_CLOUD.toLowerCase(), null]]);
     const texts = (await Promise.all(done.files.map((f) => cloudTexts(f.path)))).flat();
     expect(texts).toEqual([]);
   });

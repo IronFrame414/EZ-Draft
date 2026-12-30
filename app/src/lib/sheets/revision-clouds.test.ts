@@ -118,14 +118,14 @@ describe('EZD-718 automatic clouds from the sheet drawing', () => {
   const markup = sheetSvg(list, { scale: 1 / 48, area }).markup;
   const note = {
     id: NOTE,
-    sheet: 'A3.0',
+    sheet: 'A-2',
     kind: 'text' as const,
     at: { x: 3, y: 3 },
     text: 'Verify',
   };
   const manual = {
     id: CLOUD,
-    sheet: 'A3.0',
+    sheet: 'A-2',
     kind: 'cloud' as const,
     boundary: [
       { x: 1, y: 1 },
@@ -203,7 +203,7 @@ describe('EZD-718 which sheets carry a cloud (board S13Sheets "Δ1")', () => {
     [B, { type: 'wall', schemaVersion: 1, data: { level: FLOOR, status: 'existing' } }],
   ]);
   const base = {
-    sheets: ['A1.0', 'A2.0', 'A3.0', 'A4.0'],
+    sheets: ['A-1', 'A-2', 'A-3', 'D-1'],
     viewportsOf: (s: string) => defaultViewports(s),
     objects,
     lowest: FLOOR,
@@ -213,16 +213,16 @@ describe('EZD-718 which sheets carry a cloud (board S13Sheets "Δ1")', () => {
   };
 
   it('a new wall is on the proposed plan and elevations; an existing one on every view', () => {
-    // A1.0 Existing and A2.0 Demo show existing and demo; A3.0 Proposed shows existing and new (lib/sheets/viewport.ts).
-    expect(cloudedSheets({ ...base, draft: [A] })).toEqual(['A3.0', 'A4.0']);
-    expect(cloudedSheets({ ...base, draft: [B] })).toEqual(['A1.0', 'A2.0', 'A3.0', 'A4.0']);
+    // A-1 Existing and D-1 Demo show existing and demo; A-2 Proposed shows existing and new (lib/sheets/viewport.ts).
+    expect(cloudedSheets({ ...base, draft: [A] })).toEqual(['A-2', 'A-3']);
+    expect(cloudedSheets({ ...base, draft: [B] })).toEqual(['A-1', 'A-2', 'A-3', 'D-1']);
   });
 
   it('a changed note marks its own sheet; hidden clouds and Rev 0 mark none', () => {
     const n = {
-      ...{ id: NOTE, sheet: 'A2.0', kind: 'text' as const, at: { x: 1, y: 1 }, text: 'x' },
+      ...{ id: NOTE, sheet: 'D-1', kind: 'text' as const, at: { x: 1, y: 1 }, text: 'x' },
     };
-    expect(cloudedSheets({ ...base, annotations: [n], draft: [NOTE] })).toEqual(['A2.0']);
+    expect(cloudedSheets({ ...base, annotations: [n], draft: [NOTE] })).toEqual(['D-1']);
     expect(cloudedSheets({ ...base, draft: [A], hidden: new Set([A]) })).toEqual([]);
     expect(cloudedSheets({ ...base, draft: [A], rev: null })).toEqual([]);
   });

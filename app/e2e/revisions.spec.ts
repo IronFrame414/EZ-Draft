@@ -1,8 +1,8 @@
 // EZD-718 (AC-EZD-718-1; 12 Acceptance tests "Revisions | Edit after Rev 0, send to client → Rev 1 with clouds on
 // exactly the changed objects"; 09h Revision rules; S13 Controls "Revision log row"; board S13Sheets "Δ1", "Clouds
-// {n}", "Rev 1 | A3.0 ... | Draft"; vault/build/assumptions/EZD-718.md Settled rows). Desktop 1600 x 1000, untagged.
+// {n}", "Rev 1 | A-2 ... | Draft"; vault/build/assumptions/EZD-718.md Settled rows). Desktop 1600 x 1000, untagged.
 // Its own company: three existing walls are saved and Rev 0 issued through the database functions, then two of the
-// walls are edited. In the browser the Sheets screen clouds exactly those two on A3.0 with Δ1, marks the sheet row Δ1
+// walls are edited. In the browser the Sheets screen clouds exactly those two on A-2 with Δ1, marks the sheet row Δ1
 // and shows the draft row for Rev 1. The set is then sent to the client (send_to_client): Rev 1 holds exactly the two
 // walls and the log lists it as Sent.
 import { CURRENT_SCHEMA_VERSION, createWallData } from '@ezdraft/geometry';
@@ -113,7 +113,7 @@ test.describe('EZD-718 Revision clouds and log', () => {
     await page.goto(`/projects/${project}`);
     await expectEditorReady(page);
     await tab(page, 'Sheets').click();
-    await id(page, 'sheet-row-A3.0').click();
+    await id(page, 'sheet-row-A-2').click();
     await expect(id(page, 'sheet-drawing')).toBeVisible();
     const clouds = page.locator('[data-testid="sheet-revision-cloud"][data-source="auto"]');
     await expect(clouds).toHaveCount(2);
@@ -121,9 +121,9 @@ test.describe('EZD-718 Revision clouds and log', () => {
     expect(clouded).toEqual([walls[0], walls[1]].map((w) => w!.toLowerCase()).sort());
     await expect(clouds.first()).toHaveAttribute('data-rev', '1');
     await expect(id(page, 'sheet-clouds-tool')).toHaveText('Clouds 2');
-    await expect(id(page, 'sheet-row-A3.0')).toContainText('Δ1');
+    await expect(id(page, 'sheet-row-A-2')).toContainText('Δ1');
     await expect(id(page, 'revision-draft')).toContainText('Rev 1');
-    await expect(id(page, 'revision-draft-sheets')).toContainText('A3.0');
+    await expect(id(page, 'revision-draft-sheets')).toContainText('A-2');
     await expect(id(page, 'revision-draft')).toContainText('Draft');
 
     const sent = await session.serverDb.rpc('send_to_client', {
@@ -143,10 +143,10 @@ test.describe('EZD-718 Revision clouds and log', () => {
     await expectEditorReady(page);
     await tab(page, 'Sheets').click();
     await expect(id(page, 'revision-1')).toContainText('Rev 1');
-    await expect(id(page, 'revision-1')).toContainText('A3.0');
+    await expect(id(page, 'revision-1')).toContainText('A-2');
     await expect(id(page, 'revision-1')).toContainText('Sent');
     await expect(id(page, 'revision-draft')).toContainText('Rev 2');
-    await id(page, 'sheet-row-A3.0').click();
+    await id(page, 'sheet-row-A-2').click();
     await expect(page.locator('[data-testid="sheet-revision-cloud"][data-source="auto"]')).toHaveCount(0);
   });
 });

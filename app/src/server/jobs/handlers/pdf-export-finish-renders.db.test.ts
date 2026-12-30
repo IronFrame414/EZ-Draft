@@ -1,7 +1,7 @@
-// EZD-1119 (AC-EZD-1119-1 "A client-ready render appears on R1.0", AC-EZD-1119-2 "an unapproved one does not"; AC
-// added "A linked cabinet lists on R1.0 with room, item and finish and no price; the R1.0 page of the exported PDF
+// EZD-1119 (AC-EZD-1119-1 "A client-ready render appears on R-1", AC-EZD-1119-2 "an unapproved one does not"; AC
+// added "A linked cabinet lists on R-1 with room, item and finish and no price; the R-1 page of the exported PDF
 // contains the client-ready render image"; vault/build/assumptions/EZD-1119.md Settled "Which renders print", "The
-// drawing list has no image item": "In the PDF: the 1600 px copy"). The export job writes the client set (R1.0 only,
+// drawing list has no image item": "In the PDF: the 1600 px copy"). The export job writes the client set (R-1 only,
 // S13 Decision 10) of a project with board S04's back wall run (editor/cabinets/test-utils/board-run.ts) in a Kitchen,
 // SB36 (box 4) linked to the R23 seed item "Sink base" (model SB36), one client-ready render K01 and one render in needs
 // review B01, each with a stored 1600 px copy. No new table or policy (pdf-export.db.test.ts proves another company's
@@ -31,7 +31,7 @@ import type { PdfExportPayload, PdfExportResult } from './pdf-export';
 
 const CREATED_AT = '2026-12-08T10:00:00.000Z';
 
-describe('EZD-1119 R1.0 in the exported PDF', () => {
+describe('EZD-1119 R-1 in the exported PDF', () => {
   let release: () => Promise<void>;
   let tA = '';
   let pA = '';
@@ -174,10 +174,10 @@ describe('EZD-1119 R1.0 in the exported PDF', () => {
     }
   });
 
-  it('AC-EZD-1119-1, -2: R1.0 lists the linked cabinet and holds the client-ready render image only', async () => {
+  it('AC-EZD-1119-1, -2: R-1 lists the linked cabinet and holds the client-ready render image only', async () => {
     const id = await newJob({ set: 'client' });
     const result = await run({ set: 'client' }, { id, tenant_id: tA, project_id: pA });
-    expect(result.files.map((f) => f.sheets)).toEqual([['R1.0']]);
+    expect(result.files.map((f) => f.sheets)).toEqual([['R-1']]);
     const pdf = await pdfAt(result.files[0]!.path);
     const page = await pdf.getPage(1);
     const text = (await page.getTextContent()).items.map((i) => ('str' in i ? i.str : '')).join(' ');

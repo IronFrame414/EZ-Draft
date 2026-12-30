@@ -3,15 +3,15 @@
 // frozen sent version under that sent package in Storage; a failed write is retried (Q-0059); the client page's
 // Plans tab reads the sheets with signed links of at most SIGNED_DOWNLOAD_SECONDS for a live link only, and the
 // storage policy refuses everyone else. Expected values:
-//   - the default permit set of a kitchen project with one floor is A0.0 to R1.0 (the EZD-715 export test's list,
+//   - the default permit set of a kitchen project with one floor is A-0 to R-1 (the EZD-715 export test's list,
 //     sheet set rules 09h; S13), in that order;
 //   - images 2400 px on the long side and 400 px thumbnails (vault/build/assumptions/EZD-1205.md "Image size"); a
 //     24x36 sheet is 3:2, so 2400 x 1600 and 400 x 267;
-//   - a second floor saved after the send would add A1.1, A2.1 ... (09h floor copies); the images use the frozen
+//   - a second floor saved after the send would add A-1.1, D-1.1 ... (09h floor copies); the images use the frozen
 //     version, so they do not appear;
 //   - a send with no sheet set, or one with no images job (a send made before EZD-2032), has no Plans tab.
-//   - EZD-1215 (AC-EZD-1215-1): a composer send that ticks A3.0 and A1.0 images exactly those two, in set order
-//     (A1.0 then A3.0), as 01 and 02, and the Plans tab lists those two.
+//   - EZD-1215 (AC-EZD-1215-1): a composer send that ticks A-2 and A-1 images exactly those two, in set order
+//     (A-1 then A-2), as 01 and 02, and the Plans tab lists those two.
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
@@ -61,7 +61,7 @@ vi.mock('../db', async (importOriginal) => {
   };
 });
 
-const DEFAULT_PERMIT_SHEETS = ['A0.0', 'A1.0', 'A2.0', 'A3.0', 'A4.0', 'A5.0', 'E1.0', 'E2.0', 'R1.0'];
+const DEFAULT_PERMIT_SHEETS = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
 const ENV = { EMAIL_TRANSPORT: 'stub', EMAIL_FROM: 'EZ Draft Test <test@example.test>' };
 const signedOut = () => anonDb({ gate: true }) as unknown as SupabaseClient<Database>;
 
@@ -314,9 +314,9 @@ describe('EZD-2032 client sheet images', () => {
     expect((caught as JobError).code).toBe('storage_unavailable');
     expect((caught as JobError).retry).toBe(true);
     const result = await runJob(job!, sent.id);
-    // This send froze the second floor saved earlier, so its set has the floor copies (A1.1 after A1.0, 09h).
+    // This send froze the second floor saved earlier, so its set has the floor copies (A-1.1 after A-1, 09h).
     const numbers = result.sheets.map((s) => s.number);
-    expect(numbers.slice(0, 3)).toEqual(['A0.0', 'A1.0', 'A1.1']);
+    expect(numbers.slice(0, 3)).toEqual(['A-0', 'A-1', 'A-1.1']);
     expect(numbers.length).toBeGreaterThan(DEFAULT_PERMIT_SHEETS.length);
     const meta = await sharp(await download(`${result.dir}/01.webp`)).metadata();
     expect(meta.width).toBe(2400);
@@ -389,7 +389,7 @@ describe('EZD-2032 client sheet images', () => {
         projectId: pA,
         note: null,
         set: { kind: 'permit', id: null },
-        ticks: { renders: [], sheets: ['A3.0', 'A1.0'], offers: [] },
+        ticks: { renders: [], sheets: ['A-2', 'A-1'], offers: [] },
       },
       { env: ENV, requestIp: async () => null, kick },
     );
@@ -397,12 +397,12 @@ describe('EZD-2032 client sheet images', () => {
     const token = r.send.link.split('/').pop() as string;
     const [job] = await jobsOf(r.send.id);
     const result = await runJob(job!, r.send.id);
-    expect(result.sheets.map((x) => x.number)).toEqual(['A1.0', 'A3.0']);
+    expect(result.sheets.map((x) => x.number)).toEqual(['A-1', 'A-2']);
     const dir = `${tA}/${pA}/client-sheets/${r.send.id}`;
     expect((await sharp(await download(`${dir}/02.webp`)).metadata()).width).toBe(2400);
     await finish(job!.id, result);
     const plans = await loadClientSheets(token, { client: signedOut() });
     expect(plans.status === 'active' && plans.plans.state === 'ready' ? plans.plans.sheets.map((x) => x.number) : null)
-      .toEqual(['A1.0', 'A3.0']);
+      .toEqual(['A-1', 'A-2']);
   }, 120000);
 });

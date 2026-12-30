@@ -112,7 +112,8 @@ import type { SheetRender } from '../../lib/sheets/renders-sheet';
 import type { TileSignoff } from '../../lib/sheets/tile-signoff';
 
 // R1.0 or one of its continuations (R1.1 ...), as lib/sheets/renders-sheet.ts finishRendersPage reads it.
-const isFinishRendersSheet = (number: string): boolean => /^R1\.(0|[1-9]\d*)$/.test(number);
+// EZD-3075a: R-1 and its continuations R-1.1 ...
+const isFinishRendersSheet = (number: string): boolean => /^R-1(?:\.[1-9]\d*)?$/.test(number);
 import { detailNamedBy, detailOfCallout } from './sheet-detail-open';
 import {
   acknowledgeDimensionsChange,
@@ -140,6 +141,7 @@ import type { ProjectTitleBlock } from '../../lib/title-block/sheet-title-block'
 import {
   drawnOnlyDimensions,
   issueChecklist,
+  LOAD_CALC_SHEET,
   type DimensionFacts,
   type IssueChecklist,
   type LoadCalcFacts,
@@ -1039,7 +1041,7 @@ export function createSheetsScreen(
       const objects = source?.getState().objects ?? null;
       const edition = facts?.facts.edition ?? null;
       const electrical =
-        objects !== null && edition !== null && permit?.sheets.some((x) => x.number === 'E2.0')
+        objects !== null && edition !== null && permit?.sheets.some((x) => x.number === LOAD_CALC_SHEET)
           ? liveElectricalCalc(objects, edition, await applianceDefaults.load())
           : null;
       let res: Response;

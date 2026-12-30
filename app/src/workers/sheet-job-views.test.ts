@@ -1,5 +1,5 @@
-// EZD-703 AC-EZD-703-1 "A1.0 shows existing only and A2.0 shows demo" (09h numbering: A1.0 Existing, A2.0 Demo,
-// A3.0 Proposed; phase-07 EZD-703 "Existing, Demo and Proposed views driven by object status", "grab-bar blocking
+// EZD-703 AC-EZD-703-1 "A-1 shows existing only and D-1 shows demo" (09h numbering: A-1 Existing, D-1 Demo,
+// A-2 Proposed; phase-07 EZD-703 "Existing, Demo and Proposed views driven by object status", "grab-bar blocking
 // (EZD-227) prints on plans"; 09h "details true scale or NTS"). One floor with one wall of each status, a door in the
 // demo wall marked demo, a room and a grab-bar blocking on the existing wall; each default viewport of the permit
 // set (lib/sheets/viewport.ts) is drawn by the sheet job.
@@ -96,9 +96,9 @@ function drawSheet(sheet: string) {
 }
 
 describe('EZD-703 sheet views', () => {
-  it('EZD-703 AC-1 A1.0 shows existing only: what stands today, the demo wall and door drawn as existing, nothing New', () => {
+  it('EZD-703 AC-1 A-1 shows existing only: what stands today, the demo wall and door drawn as existing, nothing New', () => {
     // 09m row 4: an existing wall set to Demo is Shown in the Existing view.
-    const svg = drawSheet('A1.0');
+    const svg = drawSheet('A-1');
     for (const id of [WE, WD, DD, RM]) expect(svg.shown).toContain(id);
     for (const id of [WN, BK]) {
       expect(svg.shown).not.toContain(id);
@@ -116,8 +116,8 @@ describe('EZD-703 sheet views', () => {
     expect([...svg.markup.matchAll(/<polygon [^>]*data-object-id="([^"]*)"/g)].some((m) => m[1] === WD)).toBe(true);
   });
 
-  it('EZD-703 AC-1 A2.0 shows demo: what is removed, dashed, with what stays, and nothing new', () => {
-    const svg = drawSheet('A2.0');
+  it('EZD-703 AC-1 D-1 shows demo: what is removed, dashed, with what stays, and nothing new', () => {
+    const svg = drawSheet('D-1');
     for (const id of [WE, WD, DD, RM]) expect(svg.shown).toContain(id);
     for (const id of [WN, BK]) expect(svg.shown).not.toContain(id);
     const demoLines = [...svg.markup.matchAll(/<line [^>]*data-object-id="([^"]*)"[^>]*\/>/g)].filter(
@@ -127,18 +127,18 @@ describe('EZD-703 sheet views', () => {
     for (const m of demoLines) expect(m[0]).toContain('stroke-dasharray');
   });
 
-  it('A3.0 shows what stays and what is built, with the grab-bar blocking, and no demo', () => {
-    const svg = drawSheet('A3.0');
+  it('A-2 shows what stays and what is built, with the grab-bar blocking, and no demo', () => {
+    const svg = drawSheet('A-2');
     for (const id of [WE, WN, BK, RM]) expect(svg.shown).toContain(id);
     for (const id of [WD, DD]) expect(svg.shown).not.toContain(id);
   });
 
   it('plan sheets default to 1/4" = 1\'-0" and elevations to 1/2" = 1\'-0"', () => {
-    for (const s of ['A1.0', 'A2.0', 'A3.0', 'A6.0', 'E1.0']) {
+    for (const s of ['A-1', 'A-2', 'A-6', 'D-1', 'E-1']) {
       const vps = defaultViewports(s);
       expect(vps.map((v) => [v.kind, v.scale])).toEqual([['plan', '1/4']]);
     }
-    expect(defaultViewports('A4.0').map((v) => [v.kind, v.scale])).toEqual([['elevation', '1/2']]);
+    expect(defaultViewports('A-3').map((v) => [v.kind, v.scale])).toEqual([['elevation', '1/2']]);
     expect(viewportScaleFactor('1/4')).toBeCloseTo(1 / 48, 12);
     expect(viewportScaleFactor('1/2')).toBeCloseTo(1 / 24, 12);
   });

@@ -149,6 +149,6 @@ describe('EZD-718 a client send after Rev 0: the client sheets carry Rev 1 cloud
     expect(ids).toEqual([walls[0]!, walls[1]!].map((w) => w.toLowerCase()).sort());
     expect(clouds.every((c) => c.rev === 1)).toBe(true);
     // The proposed plan draws both edited (existing) walls.
-    expect(clouds.filter((c) => c.sheet === 'A3.0').map((c) => c.id).sort()).toEqual(ids);
+    expect(clouds.filter((c) => c.sheet === 'A-2').map((c) => c.id).sort()).toEqual(ids);
   });
 });

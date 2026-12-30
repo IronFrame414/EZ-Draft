@@ -293,9 +293,9 @@ describe('EZD-611a code_rule, code_check_run and record_code_check_run', () => {
     });
 
     // EZD-619 (Q-0787; AC-EZD-619-3; vault/build/assumptions/EZD-619.md Settled row 2): EB-017 "Show the work area on
-    // the drawings" passes when the permit set holds A0.0, which prints the work-area plan; with A0.0 out of the set it
+    // the drawings" passes when the permit set holds A-0, which prints the work-area plan; with A-0 out of the set it
     // is a Checklist item (a Reminder). Room A 120" x 120" with a New wall is the work area (EZD-620).
-    it('AC-EZD-619-3 with A0.0 in the set EB-017 passes; with A0.0 removed it is a Checklist item', async () => {
+    it('AC-EZD-619-3 with A-0 in the set EB-017 passes; with A-0 removed it is a Checklist item', async () => {
       const square = [
         { x: 0, y: 0 },
         { x: 120, y: 0 },
@@ -309,14 +309,14 @@ describe('EZD-611a code_rule, code_check_run and record_code_check_run', () => {
       const work: ModelDocument = { objects: [...walls, roomObj(uid(100), square, 'Kitchen', LEVEL) as ModelObject] };
       const eb017 = (out: Awaited<ReturnType<typeof checkProject>>) => out?.results.filter((r) => r.ruleId === 'EB-017');
 
-      // The project's permit set is the default set, A0.0 first.
+      // The project's permit set is the default set, A-0 first.
       const sets = await loadProjectSheetSets(db(checker), projectA);
       const permit = sets?.find((s) => s.kind === 'permit');
-      expect(permit?.sheets[0]?.number).toBe('A0.0');
+      expect(permit?.sheets[0]?.number).toBe('A-0');
       expect(eb017(await checkProject(db(checker), { projectId: projectA, model: work }))).toEqual([]);
 
-      // A0.0 removed from the set: the set no longer prints the work-area plan.
-      const without = (permit?.sheets ?? []).filter((s) => s.number !== 'A0.0');
+      // A-0 removed from the set: the set no longer prints the work-area plan.
+      const without = (permit?.sheets ?? []).filter((s) => s.number !== 'A-0');
       expect(setPrintsWorkAreaPlan(without)).toBe(false);
       expect(setPrintsWorkAreaPlan(permit?.sheets ?? [])).toBe(true);
       const out = await checkProject(db(checker), {

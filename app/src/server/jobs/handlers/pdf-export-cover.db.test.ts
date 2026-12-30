@@ -1,18 +1,18 @@
-// EZD-2110 AC-EZD-2110-1 to -4 on the local stack: an issued permit set's PDF prints the cover sheet A0.0 (project
+// EZD-2110 AC-EZD-2110-1 to -4 on the local stack: an issued permit set's PDF prints the cover sheet A-0 (project
 // block, scope of work, sheet index, general and required notes, work-area plan) and the symbol key where the set
 // places it, read back page by page with pdf.js from the blocks' marked-content tags; the client sheet images of the
 // set sent carry the same cover and key. Expected values come from the fixture typed below and the spec:
-//   - the default permit set of a kitchen project is 9 sheets in the EZD-701 order (board S13Sheets; EZD-2109): A0.0
-//     Cover, A1.0 Existing, A2.0 Demo, A3.0 Proposed, A4.0 Elevations, A5.0 Details, E1.0 Electrical, E2.0 Panel +
-//     load calc, R1.0 Finish schedule + renders, so the index has those 9 rows in that order;
+//   - the default permit set of a kitchen project is 9 sheets in the EZD-701 order (board S13Sheets; EZD-2109): A-0
+//     Cover, A-1 Existing, D-1 Demo, A-2 Proposed, A-3 Elevations, A-4 Details, E-1 Electrical, E-2 Panel +
+//     load calc, R-1 Finish schedule + renders, so the index has those 9 rows in that order;
 //   - the notes (EZD-714): the company's general notes for the project's type in the order added, the profile's
 //     required notes in the profile's order, a note in both listed once under required; another company's note never
 //     prints (every read is filtered by the job's tenant);
 //   - Q-0787 with EZD-619's hand-worked numbers: room A 240" x 252" = 420 SF holds the New wall, room B 360" x 552" =
 //     1,380 SF; 420 of 1,800 SF = 23.3 %, Level 2 (the middle dot is drawn as an outline, scope-text.ts);
 //   - S13 Decision 8: the default set's placement is On every sheet (lib/sheets/sheet-set.ts defaultSheetSetData), so
-//     each plan sheet (A1.0, A2.0, A3.0, E1.0) prints "SYMBOLS USED ON THIS SHEET" with the symbols used ("Existing wall
-//     to remain", "New wall"; packages/geometry drawing/symbol-key.ts labels) and A0.0 none.
+//     each plan sheet (A-1, D-1, A-2, E-1) prints "SYMBOLS USED ON THIS SHEET" with the symbols used ("Existing wall
+//     to remain", "New wall"; packages/geometry drawing/symbol-key.ts labels) and A-0 none.
 //   - AC-EZD-2110-5 (the gate passes): the gate's test step runs the app Vitest project, which takes this file and
 //     pdf-export/cover-pdf.test.ts with the existing export, Sheets preview, client sheet image and page message list
 //     tests (unchanged), so a gate pass includes every check of this ticket.
@@ -63,18 +63,20 @@ vi.mock('../client-sheet-images/raster', () => ({
 }));
 
 const BASE = ['view_projects', 'create_projects', 'edit_model', 'issue_permit_sets', 'issue_revisions'] as const;
+// EZD-3075a: the new numbers, titles and order.
 const INDEX = [
-  'A0.0 Cover',
-  'A1.0 Existing',
-  'A2.0 Demo',
-  'A3.0 Proposed',
-  'A4.0 Elevations',
-  'A5.0 Details',
-  'E1.0 Electrical',
-  'E2.0 Panel + load calc',
-  'R1.0 Finish schedule + renders',
+  'A-0 Cover',
+  'A-1 Existing layout',
+  'A-2 Floor plan',
+  'A-3 Elevations',
+  'A-4 Details',
+  'D-1 Demolition plan',
+  'E-1 Electrical and lighting plan',
+  'E-2 Panel + load calc',
+  'R-1 Finish schedule + renders',
+  'X-1 Custom',
 ];
-const PLAN_SHEETS = new Set(['A1.0', 'A2.0', 'A3.0', 'E1.0']);
+const PLAN_SHEETS = new Set(['A-1', 'A-2', 'D-1', 'E-1']);
 // Two text items on one line closer than this are one printed string (pdf.js splits at spaces; an outlined dot leaves
 // a gap of about its width).
 const JOIN_GAP_PT = 6;
@@ -263,7 +265,7 @@ describe('EZD-2110 permit set PDF cover sheet and symbol key (database)', () => 
     }
   });
 
-  it('AC-EZD-2110-1, -2, -3 page 1 is A0.0 with the cover blocks; the plan sheets print the key', async () => {
+  it('AC-EZD-2110-1, -2, -3 page 1 is A-0 with the cover blocks; the plan sheets print the key', async () => {
     const result = await exportRev0();
     expect(result.files).toHaveLength(1);
     const pages = await readPages(result.files[0]!.path);
@@ -293,7 +295,7 @@ describe('EZD-2110 permit set PDF cover sheet and symbol key (database)', () => 
       expect(p.get('EZ_symbol_key_heading')).toEqual(['SYMBOLS USED ON THIS SHEET']);
       // EZD-2177: each sheet keys the statuses its view draws; the Existing and Demo views draw no new wall.
       expect(p.get('EZ_symbol_key_row')).toEqual(
-        number === 'A1.0' || number === 'A2.0' ? ['Existing wall to remain'] : ['Existing wall to remain', 'New wall'],
+        number === 'A-1' || number === 'D-1' ? ['Existing wall to remain'] : ['Existing wall to remain', 'New wall'],
       );
     }
   }, 120000);
@@ -303,7 +305,7 @@ describe('EZD-2110 permit set PDF cover sheet and symbol key (database)', () => 
     seen.images.length = 0;
     await exportRev0();
     const pdfPages = new Map(seen.pdf.flat().map((s: Seen) => [s.number, s]));
-    expect(pdfPages.get('A0.0')?.cover).toBeDefined();
+    expect(pdfPages.get('A-0')?.cover).toBeDefined();
 
     const sql = harnessSql();
     const [pkg] = await sql<{ id: string }[]>`
@@ -334,7 +336,7 @@ describe('EZD-2110 permit set PDF cover sheet and symbol key (database)', () => 
       expect(image.cover).toEqual(page.cover);
       expect(image.symbolKey).toEqual(page.symbolKey);
     }
-    expect((seen.images as Seen[]).find((s) => s.number === 'A0.0')?.cover).toBeDefined();
+    expect((seen.images as Seen[]).find((s) => s.number === 'A-0')?.cover).toBeDefined();
   }, 120000);
 
   // EZD-2176 (09h Key "each set shows only the symbols and abbreviations used"): the export reads the job's company

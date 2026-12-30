@@ -1,5 +1,5 @@
 // EZD-720 (AC-EZD-720-1 "Switching to the Client set shows the countertop sheets"; AC-EZD-720-2 "the Permit set never
-// contains them"). On the Sheets screen the client set's countertop sheets (A8.0 Countertop plan, A9.0 Edge details;
+// contains them"). On the Sheets screen the client set's countertop sheets (A-8 Countertop plan, A-9 Edge details;
 // vault/build/assumptions/EZD-720.md Settled) follow the live model: they come with the first countertop piece and go
 // with the last, and the permit set never lists them. The pieces are EZD-418's board tops
 // (editor/countertops/test-fixture.ts).
@@ -22,7 +22,7 @@ const SETS: SheetSetSummary[] = [
   { id: null, kind: 'permit', size: '24x36', keyPlacement: 'every_sheet', lastIssuedVersionId: null, sheets: defaultSheetSet([]) },
   { id: null, kind: 'client', size: '11x17', keyPlacement: 'every_sheet', lastIssuedVersionId: null, sheets: sheetsForSet('client', []) },
 ];
-const NINE = ['A0.0', 'A1.0', 'A2.0', 'A3.0', 'A4.0', 'A5.0', 'E1.0', 'E2.0', 'R1.0'];
+const NINE = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 const floorOnly = (): Map<string, ObjectValue> =>
@@ -58,34 +58,34 @@ const html = (node: React.ReactElement) =>
   );
 
 describe('EZD-720 client set countertop sheets on the Sheets screen', () => {
-  it('AC-1: placing tops adds A8.0 and A9.0 to the client set; switching to it lists them; the permit set never does', async () => {
+  it('AC-1: placing tops adds A-8 and A-9 to the client set; switching to it lists them; the permit set never does', async () => {
     const { store, screen } = setup();
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    expect(numbers(screen, 'client')).toEqual(['R1.0']);
+    expect(numbers(screen, 'client')).toEqual(['R-1']);
 
     const tops = [...boardPiecesModel()].filter(([, v]) => v.type === 'countertop_piece');
     store.applyEdit(tops.map(([id, value]) => ({ id, value })));
-    expect(numbers(screen, 'client')).toEqual(['A8.0', 'A9.0', 'R1.0']);
+    expect(numbers(screen, 'client')).toEqual(['A-8', 'A-9', 'R-1']);
     expect(numbers(screen, 'permit')).toEqual(NINE);
 
     screen.chooseSet('client');
     const h = html(<SheetsPanel screen={screen} canEdit={false} />);
-    expect(elements(h, 'sheet-row-A8.0')).toHaveLength(1);
-    expect(elements(h, 'sheet-row-A9.0')).toHaveLength(1);
+    expect(elements(h, 'sheet-row-A-8')).toHaveLength(1);
+    expect(elements(h, 'sheet-row-A-9')).toHaveLength(1);
 
     screen.chooseSet('permit');
     const p = html(<SheetsPanel screen={screen} canEdit={false} />);
-    expect(elements(p, 'sheet-row-A8.0')).toHaveLength(0);
-    expect(elements(p, 'sheet-row-A9.0')).toHaveLength(0);
+    expect(elements(p, 'sheet-row-A-8')).toHaveLength(0);
+    expect(elements(p, 'sheet-row-A-9')).toHaveLength(0);
 
     // The last top removed: the countertop sheets leave the client set.
     store.applyEdit(tops.map(([id]) => ({ id, value: null })));
-    expect(numbers(screen, 'client')).toEqual(['R1.0']);
+    expect(numbers(screen, 'client')).toEqual(['R-1']);
   });
 
-  it('AC-1: the open A8.0 is drawn with the model and the names it prints, read once', async () => {
+  it('AC-1: the open A-8 is drawn with the model and the names it prints, read once', async () => {
     const { store, screen, asked, fetchFn } = setup();
     store.applyEdit(
       [...boardPiecesModel()].filter(([, v]) => v.type === 'countertop_piece').map(([id, value]) => ({ id, value })),
@@ -94,13 +94,13 @@ describe('EZD-720 client set countertop sheets on the Sheets screen', () => {
     screen.setModel(store);
     screen.setShown(true);
     screen.chooseSet('client');
-    screen.open('A8.0');
+    screen.open('A-8');
     await flush();
     await flush();
-    expect(asked.some((r) => r.sheet === 'A8.0' && r.names !== undefined)).toBe(true);
-    screen.open('A9.0');
+    expect(asked.some((r) => r.sheet === 'A-8' && r.names !== undefined)).toBe(true);
+    screen.open('A-9');
     await flush();
-    expect(asked.some((r) => r.sheet === 'A9.0')).toBe(true);
+    expect(asked.some((r) => r.sheet === 'A-9')).toBe(true);
     const nameReads = fetchFn.mock.calls.filter(([u]) => u === '/api/edge-profiles');
     expect(nameReads).toHaveLength(1);
   });

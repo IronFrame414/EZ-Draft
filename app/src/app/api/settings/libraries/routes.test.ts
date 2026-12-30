@@ -1056,8 +1056,8 @@ describe('EZD-814 library mode: read and save a library detail', () => {
       layerId: randomUUID(),
       layerName: 'Layer 1',
     }),
-    sheet: 'A5.1',
-    placement: { sheet: 'A5.1', position: { x: 1, y: 1 } },
+    sheet: 'A-4.1',
+    placement: { sheet: 'A-4.1', position: { x: 1, y: 1 } },
   });
 
   async function call(
@@ -1091,7 +1091,7 @@ describe('EZD-814 library mode: read and save a library detail', () => {
     const row = await stored(id);
     expect([row.tenant_id, row.title, row.scale]).toEqual([tenant, 'Shower curb', '3']);
     expect(row.data.placement).toBeNull();
-    expect(row.data.sheet).toBe('A5.0');
+    expect(row.data.sheet).toBe('A-4');
     expect(emitMock).toHaveBeenCalledWith(
       'library.item_created',
       { itemId: id, kind: 'detail' },

@@ -74,44 +74,44 @@ const ids = (objects: Objects, sheet: string, set: Parameters<typeof sheetSymbol
 
 // AC-EZD-2177-3: these tests run in the gate's unit step.
 describe('EZD-2177 each plan sheet keys its own viewports', () => {
-  it('AC-EZD-2177-1, AC-EZD-2177-2: A3.1 (floor 2) lists the fan and not the outlet; A3.0 (floor 1) the outlet and not the fan', () => {
+  it('AC-EZD-2177-1, AC-EZD-2177-2: A-2.1 (floor 2) lists the fan and not the outlet; A-2 (floor 1) the outlet and not the fan', () => {
     const objects = house();
-    expect(ids(objects, 'A3.0')).toEqual([OUTLET_ID]);
-    expect(ids(objects, 'A3.1')).toContain(FAN_ID);
-    expect(ids(objects, 'A3.1')).not.toContain(OUTLET_ID);
+    expect(ids(objects, 'A-2')).toEqual([OUTLET_ID]);
+    expect(ids(objects, 'A-2.1')).toContain(FAN_ID);
+    expect(ids(objects, 'A-2.1')).not.toContain(OUTLET_ID);
   });
 
-  it("the further floor's electrical layout (E2.0) and RCP (A6.1) key floor 2", () => {
+  it("the further floor's electrical layout (E-2) and RCP (A-6.1) key floor 2", () => {
     const objects = house();
-    expect(ids(objects, 'E1.0')).toEqual([OUTLET_ID]);
-    expect(ids(objects, 'E2.0')).toContain(FAN_ID);
-    expect(ids(objects, 'E2.0')).not.toContain(OUTLET_ID);
-    expect(ids(objects, 'A6.1')).toEqual([FAN_ID]);
-    expect(ids(objects, 'A6.0')).not.toContain(FAN_ID);
+    expect(ids(objects, 'E-1')).toEqual([OUTLET_ID]);
+    expect(ids(objects, 'E-2')).toContain(FAN_ID);
+    expect(ids(objects, 'E-2')).not.toContain(OUTLET_ID);
+    expect(ids(objects, 'A-6.1')).toEqual([FAN_ID]);
+    expect(ids(objects, 'A-6')).not.toContain(FAN_ID);
   });
 
   it("each view keys the statuses it draws: Existing draws the Demo wall as existing, Demo as demo, Proposed leaves it out", () => {
     const objects = house();
-    // A1.1 Existing: no new fan; the Demo wall draws as an existing wall.
-    expect(ids(objects, 'A1.1')).toEqual(['wall.existing']);
-    // A2.1 Demo: the Demo wall is marked demo; the new fan is not drawn.
-    expect(ids(objects, 'A2.1')).toEqual(['wall.demo']);
-    // A3.1 Proposed: what stays and what is built, so the fan and no Demo wall.
-    expect(ids(objects, 'A3.1')).toEqual([FAN_ID]);
+    // A-1.1 Existing: no new fan; the Demo wall draws as an existing wall.
+    expect(ids(objects, 'A-1.1')).toEqual(['wall.existing']);
+    // D-1.1 Demo: the Demo wall is marked demo; the new fan is not drawn.
+    expect(ids(objects, 'D-1.1')).toEqual(['wall.demo']);
+    // A-2.1 Proposed: what stays and what is built, so the fan and no Demo wall.
+    expect(ids(objects, 'A-2.1')).toEqual([FAN_ID]);
   });
 
   it("a sheet whose stored viewport names floor 2 keys floor 2, from the set's data or the live sheet_set object", () => {
-    const viewports = [{ id: '00000000-0000-4000-8000-0000000000e1', sheet: 'A3.0', kind: 'plan' as const, level: F2, view: 'proposed' as const, scale: '1/4' as const }];
+    const viewports = [{ id: '00000000-0000-4000-8000-0000000000e1', sheet: 'A-2', kind: 'plan' as const, level: F2, view: 'proposed' as const, scale: '1/4' as const }];
     const objects = house();
-    expect(ids(objects, 'A3.0', { ...EVERY_SHEET, viewports, viewportSheets: ['A3.0'] })).toEqual([FAN_ID]);
+    expect(ids(objects, 'A-2', { ...EVERY_SHEET, viewports, viewportSheets: ['A-2'] })).toEqual([FAN_ID]);
 
     const live = new Map(objects);
     live.set(SET_ID, {
       type: 'sheet_set',
       schemaVersion: CURRENT_SCHEMA_VERSION,
-      data: { ...defaultSheetSetData('permit'), keyPlacement: 'every_sheet', viewports, viewportSheets: ['A3.0'] },
+      data: { ...defaultSheetSetData('permit'), keyPlacement: 'every_sheet', viewports, viewportSheets: ['A-2'] },
     });
-    expect(ids(live, 'A3.0')).toEqual([FAN_ID]);
+    expect(ids(live, 'A-2')).toEqual([FAN_ID]);
   });
 
   it('AC-EZD-2177-2: the PDF prints each plan page with its own floor\'s key', async () => {
@@ -122,8 +122,8 @@ describe('EZD-2177 each plan sheet keys its own viewports', () => {
       data: v.data as never,
     }));
     const pages = new Map<string, PdfSheet>([
-      ['A3.0', {} as PdfSheet],
-      ['A3.1', {} as PdfSheet],
+      ['A-2', {} as PdfSheet],
+      ['A-2.1', {} as PdfSheet],
     ]);
     await withCoverSheet(pages, {
       data: { ...defaultSheetSetData('permit'), keyPlacement: 'every_sheet' },
@@ -133,8 +133,8 @@ describe('EZD-2177 each plan sheet keys its own viewports', () => {
       notes: null,
     });
     const printed = (n: string) => (pages.get(n)?.symbolKey?.key.symbols ?? []).map((s) => s.id);
-    expect(printed('A3.0')).toEqual([OUTLET_ID]);
-    expect(printed('A3.1')).toEqual([FAN_ID]);
+    expect(printed('A-2')).toEqual([OUTLET_ID]);
+    expect(printed('A-2.1')).toEqual([FAN_ID]);
   });
 
   it("AC-EZD-2177-1: the Sheets preview keys the open sheet's floor", async () => {
@@ -152,7 +152,7 @@ describe('EZD-2177 each plan sheet keys its own viewports', () => {
       await new Promise((r) => setTimeout(r, 0));
       return (screen.get().key?.key.symbols ?? []).map((s) => s.id);
     };
-    expect(await keyed('A3.0')).toEqual([OUTLET_ID]);
-    expect(await keyed('A3.1')).toEqual([FAN_ID]);
+    expect(await keyed('A-2')).toEqual([OUTLET_ID]);
+    expect(await keyed('A-2.1')).toEqual([FAN_ID]);
   });
 });

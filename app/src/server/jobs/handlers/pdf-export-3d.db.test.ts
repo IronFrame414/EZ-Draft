@@ -1,7 +1,7 @@
 // EZD-3096 on the local stack (AC-EZD-3096-4 "Exporting that one sheet alone and exporting the whole set both include
-// the drawing"; AC-EZD-3096-1 no image object for it): a permit set whose A3.0 holds one 3D line drawing of a saved
+// the drawing"; AC-EZD-3096-1 no image object for it): a permit set whose A-2 holds one 3D line drawing of a saved
 // view (EZD-3095) is exported one page at a time (`split: 'sheet'`, the one sheet alone) and as one combined file (the
-// whole set). Both A3.0 pages stroke the drawing's segments inside its /EZ_view3d_<view> marked content and paint no
+// whole set). Both A-2 pages stroke the drawing's segments inside its /EZ_view3d_<view> marked content and paint no
 // image. The model is the cabinet and wall of hidden-line.test.ts, seen from the south. A second viewport names
 // another company's saved view: only this company's and project's rows are read, so it prints nothing. No new table or policy (camera_view, job,
 // project and model_object keep their own RLS tests).
@@ -200,11 +200,11 @@ describe('EZD-3096 a 3D line drawing in the exported set', () => {
           submittalProfileId: null,
           lastIssuedVersionId: null,
           viewports: [
-            { id: randomUUID(), sheet: 'A3.0', kind: '3d', level: null, view: 'proposed', scale: 'nts', savedView: viewId },
+            { id: randomUUID(), sheet: 'A-2', kind: '3d', level: null, view: 'proposed', scale: 'nts', savedView: viewId },
             // Another company's saved view: never read for this project, so this viewport draws empty.
             {
               id: randomUUID(),
-              sheet: 'A3.0',
+              sheet: 'A-2',
               kind: '3d',
               level: null,
               view: 'proposed',
@@ -212,7 +212,7 @@ describe('EZD-3096 a 3D line drawing in the exported set', () => {
               savedView: otherViewId,
             },
           ],
-          viewportSheets: ['A3.0'],
+          viewportSheets: ['A-2'],
         }),
       ] as never,
     });
@@ -236,17 +236,17 @@ describe('EZD-3096 a 3D line drawing in the exported set', () => {
     }
   });
 
-  it('AC-EZD-3096-4 the one sheet alone and the whole set both print A3.0’s drawing as stroked lines, no image', async () => {
+  it('AC-EZD-3096-4 the one sheet alone and the whole set both print A-2’s drawing as stroked lines, no image', async () => {
     const single = await run({ set: 'permit', split: 'sheet' });
-    const a3 = single.files.find((f) => f.key === 'A3.0');
-    expect(a3?.sheets).toEqual(['A3.0']);
+    const a3 = single.files.find((f) => f.key === 'A-2');
+    expect(a3?.sheets).toEqual(['A-2']);
     const alone = await marksAt(a3!.path, 1);
     expect(alone.lines).toBeGreaterThan(0);
     expect(alone.images).toBe(0);
 
     const whole = await run({ set: 'permit', split: 'set' });
     expect(whole.files).toHaveLength(1);
-    const page = whole.files[0]!.sheets.indexOf('A3.0') + 1;
+    const page = whole.files[0]!.sheets.indexOf('A-2') + 1;
     expect(page).toBeGreaterThan(0);
     const inSet = await marksAt(whole.files[0]!.path, page);
     expect(inSet.lines).toBe(alone.lines);
@@ -255,7 +255,7 @@ describe('EZD-3096 a 3D line drawing in the exported set', () => {
 
   it('a viewport naming another company’s saved view prints nothing for it', async () => {
     const whole = await run({ set: 'permit', split: 'set' });
-    const page = whole.files[0]!.sheets.indexOf('A3.0') + 1;
+    const page = whole.files[0]!.sheets.indexOf('A-2') + 1;
     expect((await marksAt(whole.files[0]!.path, page, otherViewId)).lines).toBe(0);
     expect((await marksAt(whole.files[0]!.path, page)).lines).toBeGreaterThan(0);
   }, 120000);

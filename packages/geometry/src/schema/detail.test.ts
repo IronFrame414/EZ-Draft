@@ -53,9 +53,9 @@ describe('EZD-801 detail schema', () => {
     expect(doc.ok).toBe(true);
   });
 
-  it('a new detail starts on sheet A5.0 with one layer and nothing drawn', () => {
+  it('a new detail starts on sheet A-4 (A5.0 before EZD-3075a) with one layer and nothing drawn', () => {
     const d = base();
-    expect(d.sheet).toBe('A5.0');
+    expect(d.sheet).toBe('A-4');
     expect(d.layers).toEqual([{ id: LAYER, name: 'Layer 1', visible: true, locked: false }]);
     for (const k of ['shapes', 'hatches', 'parts', 'keynotes', 'leaders', 'texts', 'dimensions', 'breaks', 'steps'])
       expect(d[k]).toEqual([]);

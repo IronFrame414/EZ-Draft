@@ -1,5 +1,5 @@
 // EZD-708b (S06/09a "Every electrical sheet carries the note that the electrical contractor of record verifies the
-// design"; R7 the preview draws what the PDF prints): the open panel sheet (E2.0), which has no viewport, is still
+// design"; R7 the preview draws what the PDF prints): the open panel sheet (E-2), which has no viewport, is still
 // drawn, and through the real renderer its drawing is the EC note.
 import { CURRENT_SCHEMA_VERSION } from '@ezdraft/geometry';
 import { describe, expect, it } from 'vitest';
@@ -33,7 +33,7 @@ const settle = async () => {
 };
 
 describe('EZD-708b the panel sheet preview', () => {
-  it('E2.0 has no viewport and still draws the EC note', async () => {
+  it('E-2 has no viewport and still draws the EC note', async () => {
     const store = createModelStore({ objects: new Map([[FLOOR, floor]]) });
     const renderer = createSheetRenderer((input) => runSheetJob(input));
     const screen = createSheetsScreen(
@@ -44,9 +44,9 @@ describe('EZD-708b the panel sheet preview', () => {
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    screen.open('E2.0');
+    screen.open('E-2');
     await settle();
-    expect(screen.get().drawing?.sheet).toBe('E2.0');
+    expect(screen.get().drawing?.sheet).toBe('E-2');
     expect(screen.get().drawing?.markup).toContain(`>${EC_NOTE_TEXT}</text>`);
   });
 });

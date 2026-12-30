@@ -62,7 +62,7 @@ test.describe('EZD-710 Title block on sheets', () => {
     await page.goto(`/projects/${ids.P1}`);
     await expectEditorReady(page);
     await tab(page, 'Sheets').click();
-    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A0.0');
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A-0');
 
     const thumbs = id(page, 'sheets-strip').getByRole('button');
     const count = await thumbs.count();

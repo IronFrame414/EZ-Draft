@@ -27,8 +27,9 @@ import {
 import { sheetDrawingArea, type Sheet } from './sheet-set';
 
 // The sheet the schedule starts on, and the sheets that continue it (A4.1, A4.2 ...).
-export const SCHEDULE_SHEET = 'A4.0';
-const CONTINUATION = /^A4\.([1-9]\d*)$/;
+// EZD-3075a: the schedule prints on A-3 Elevations, continued on A-3.1, A-3.2 ...
+export const SCHEDULE_SHEET = 'A-3';
+const CONTINUATION = /^A-3\.([1-9]\d*)$/;
 // English only, like everything printed on a permit sheet (S13 Decision 7).
 export const SCHEDULE_TITLE = 'CABINET SCHEDULE';
 export const SCHEDULE_TITLE_CONTINUED = 'CABINET SCHEDULE (CONTINUED)';
@@ -126,7 +127,7 @@ export function withScheduleSheets(sheets: readonly Sheet[], size: SheetSize, ro
     out.push(s);
     if (page !== 0) continue;
     for (let n = 1; n <= more; n++)
-      out.push({ ...s, number: `A4.${n}`, title: SCHEDULE_SHEET_TITLE, viewports: [] });
+      out.push({ ...s, number: `${SCHEDULE_SHEET}.${n}`, title: SCHEDULE_SHEET_TITLE, viewports: [] });
   }
   return out;
 }

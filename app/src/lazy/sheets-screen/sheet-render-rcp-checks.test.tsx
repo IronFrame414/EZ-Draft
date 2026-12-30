@@ -1,7 +1,7 @@
-// AC-EZD-2181-4: the Sheets preview part of the A6.0 item's tests.
-// EZD-2181 (AC-EZD-2181-3; audit 2026-12-17 N15 "A6.0 draws the RCP with the default ceiling checks, not the company
+// AC-EZD-2181-4: the Sheets preview part of the A-6 item's tests.
+// EZD-2181 (AC-EZD-2181-3; audit 2026-12-17 N15 "A-6 draws the RCP with the default ceiling checks, not the company
 // Defaults ... the fixture schedule's catalog column prints 'Linked', not the item"; R7 the preview draws what the PDF
-// prints): the open A6.0 is drawn with the ceiling checks the page hands over (from the project's Defaults) and with
+// prints): the open A-6 is drawn with the ceiling checks the page hands over (from the project's Defaults) and with
 // the linked catalog items' names (the company catalog list the countertop sheets already read), and drawn again when
 // the checks change.
 import { CURRENT_SCHEMA_VERSION } from '@ezdraft/geometry';
@@ -36,7 +36,7 @@ const settle = async () => {
   for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
 };
 
-describe('EZD-2181 the A6.0 preview reads the Defaults and the catalog names', () => {
+describe('EZD-2181 the A-6 preview reads the Defaults and the catalog names', () => {
   it('AC-EZD-2181-3: the render request carries the checks and the item names, and a new clearance draws again', async () => {
     const store = createModelStore({
       objects: new Map([
@@ -70,10 +70,10 @@ describe('EZD-2181 the A6.0 preview reads the Defaults and the catalog names', (
     screen.setRcpChecks(rcpChecksOf({ fan_blade_clearance: 18 }));
     screen.setModel(store);
     screen.setShown(true);
-    screen.open('A6.0');
+    screen.open('A-6');
     await settle();
     const last = requests.at(-1)!;
-    expect(last.sheet).toBe('A6.0');
+    expect(last.sheet).toBe('A-6');
     expect(last.rcpChecks).toEqual({ fanClearance: 18, actMinShare: 1 / 2 });
     expect(last.catalog).toEqual({ [CAT]: 'Halo 6in LED' });
 

@@ -9,8 +9,8 @@ import type { ObjectValue } from '../outbox/model-api';
 import type { StoredObject } from '../versions/cleanup';
 import { versionDiff } from '../versions/version-diff';
 
-/** A tile layout sheet number: A7.0, or A7.1 ... for further floors (EZD-738). */
-export const TILE_SHEET_NUMBER = /^A7\.\d+$/;
+/** A tile layout sheet number: A-5, or A-5.1 ... for further floors (EZD-738; EZD-3075a new numbers). */
+export const TILE_SHEET_NUMBER = /^A-5(?:\.[1-9]\d*)?$/;
 
 export const isTileSheet = (number: string): boolean => TILE_SHEET_NUMBER.test(number);
 

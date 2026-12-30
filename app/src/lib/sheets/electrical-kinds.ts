@@ -19,8 +19,8 @@ import { electricalLayoutFloor, sheetNotesColumn } from './sheet-set';
 
 export { ELECTRICAL_PLAN_SHEET, electricalLayoutFloor, panelSheetNumber } from './sheet-set';
 
-// An electrical sheet's number: E1.0, E2.0 and on (Q-0763 numbers each trade's sheets in whole steps).
-const ELECTRICAL_NUMBER = /^E[1-9]\d*\.0$/;
+// An electrical sheet's number: E-1, E-2 and on (Q-0763 numbers each trade's sheets in whole steps; EZD-3075a format).
+const ELECTRICAL_NUMBER = /^E-[1-9]\d*$/;
 
 /** Whether a sheet is an electrical sheet (a layout sheet or the panel sheet). */
 export function isElectricalSheet(number: string | undefined): boolean {

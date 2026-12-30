@@ -1,7 +1,7 @@
-// EZD-708c (AC-EZD-708c-1 "E2.0 shows every panel schedule row and every load calc line"; AC-EZD-708c-2 "Update E2.0
-// refreshes after a circuit change"; AC-EZD-708c-3 "the EC note is on E1.0 and E2.0"; S06 Controls "Add to E2.0 |
+// EZD-708c (AC-EZD-708c-1 "E-2 shows every panel schedule row and every load calc line"; AC-EZD-708c-2 "Update E-2
+// refreshes after a circuit change"; AC-EZD-708c-3 "the EC note is on E-1 and E-2"; S06 Controls "Add to E-2 |
 // ... Places/updates panel schedule and load calc on sheet E2.0. | Edit model. If already placed, label reads "Update
-// E2.0""). Desktop 1600 x 1000, untagged. Fixture S in its own company with a member who may edit the model; Panel A
+// E-2""). Desktop 1600 x 1000, untagged. Fixture S in its own company with a member who may edit the model; Panel A
 // with the 09a worked example's load calc inputs and four of the board's circuits is added through the editor test
 // hook, as electrical.spec.ts does. Expected numbers: the 09a worked example (35,868 VA, 149.5 A, 50.5 A spare).
 import { CURRENT_SCHEMA_VERSION } from '@ezdraft/geometry';
@@ -127,10 +127,10 @@ async function pressPanelSheet(page: Page, label: string) {
   const button = id(page, 'electrical-panel-sheet');
   await expect(button).toHaveText(label);
   await button.click();
-  await expect(button).toHaveText('Update E2.0');
+  await expect(button).toHaveText('Update E-2');
 }
 
-test.describe('EZD-708c E2.0 panel schedule and load calc', () => {
+test.describe('EZD-708c E-2 panel schedule and load calc', () => {
   test.afterAll(async () => {
     try {
       await cleanup();
@@ -139,7 +139,7 @@ test.describe('EZD-708c E2.0 panel schedule and load calc', () => {
     }
   });
 
-  test('AC-1 AC-2 AC-3 Add to E2.0 places the schedule and load calc; Update E2.0 refreshes after a circuit change', async ({
+  test('AC-1 AC-2 AC-3 Add to E-2 places the schedule and load calc; Update E-2 refreshes after a circuit change', async ({
     page,
     signInAs,
   }) => {
@@ -148,14 +148,14 @@ test.describe('EZD-708c E2.0 panel schedule and load calc', () => {
     await openReady(page, ids.P1);
     await seed(page);
 
-    // Before Add: E2.0 has the EC note only.
-    await openSheet(page, 'E2.0');
+    // Before Add: E-2 has the EC note only.
+    await openSheet(page, 'E-2');
     const drawing = id(page, 'sheet-drawing');
     await expect(drawing.getByText(EC_NOTE, { exact: true })).toBeAttached();
     await expect(drawing.getByText('35,868 VA', { exact: true })).toHaveCount(0);
 
-    await pressPanelSheet(page, 'Add to E2.0');
-    await openSheet(page, 'E2.0');
+    await pressPanelSheet(page, 'Add to E-2');
+    await openSheet(page, 'E-2');
     for (const text of [
       'PANEL A - 200A MAIN - PANEL SCHEDULE - 35 SPACES LEFT',
       '12 Small appl. 1',
@@ -175,20 +175,20 @@ test.describe('EZD-708c E2.0 panel schedule and load calc', () => {
     // Every space of the 40-space panel has its row.
     for (let s = 1; s <= 40; s++) await expect(drawing.getByText(String(s), { exact: true }).first()).toBeAttached();
 
-    // A circuit change: E2.0 keeps what was placed until Update.
+    // A circuit change: E-2 keeps what was placed until Update.
     await tab(page, 'Plan').click();
     await renameCircuit(page, SMALL_1, 'Island receptacles');
-    await openSheet(page, 'E2.0');
+    await openSheet(page, 'E-2');
     await expect(drawing.getByText('12 Small appl. 1', { exact: true })).toBeAttached();
     await expect(drawing.getByText('12 Island receptacles', { exact: true })).toHaveCount(0);
 
-    await pressPanelSheet(page, 'Update E2.0');
-    await openSheet(page, 'E2.0');
+    await pressPanelSheet(page, 'Update E-2');
+    await openSheet(page, 'E-2');
     await expect(drawing.getByText('12 Island receptacles', { exact: true })).toBeAttached();
     await expect(drawing.getByText('12 Small appl. 1', { exact: true })).toHaveCount(0);
 
-    // AC-3: E1.0 carries the EC note too.
-    await openSheet(page, 'E1.0');
+    // AC-3: E-1 carries the EC note too.
+    await openSheet(page, 'E-1');
     await expect(drawing.getByText(EC_NOTE, { exact: true })).toBeAttached();
   });
 });

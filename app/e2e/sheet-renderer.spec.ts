@@ -76,8 +76,8 @@ test.describe('EZD-702b Sheet renderer', () => {
     const walls = await addWalls(page, [P(0, 0), P(144, 0), P(144, 120), P(0, 120), P(0, 0)]);
 
     await tab(page, 'Sheets').click();
-    await id(page, 'sheet-row-A1.0').click();
-    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A1.0');
+    await id(page, 'sheet-row-A-1').click();
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A-1');
     const drawing = id(page, 'sheet-drawing');
     for (const w of walls) await expect(drawing.locator(`line[data-object-id="${w}"]`).first()).toBeAttached();
     // W2 (144,0) to (144,120): its faces are 120/48 = 2.5 paper inches long.
@@ -100,7 +100,7 @@ test.describe('EZD-702b Sheet renderer', () => {
       ...(await addWalls(page, [P(200, 100), P(300, 100)])),
     ];
     await tab(page, 'Sheets').click();
-    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A1.0');
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A-1');
     for (const w of more) await expect(drawing.locator(`line[data-object-id="${w}"]`).first()).toBeAttached();
     await expect(id(page, 'sheets-canvas')).toHaveAttribute('data-sheet-renders', '2');
   });
@@ -147,8 +147,8 @@ test.describe('EZD-702b Sheet renderer', () => {
     hold();
     const walls = await addWalls(page, [P(0, 0), P(144, 0), P(144, 120), P(0, 120), P(0, 0)]);
     await tab(page, 'Sheets').click();
-    await id(page, 'sheet-row-A1.0').click();
-    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A1.0', slow);
+    await id(page, 'sheet-row-A-1').click();
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A-1', slow);
     for (const w of walls) await expect(drawing.locator(`line[data-object-id="${w}"]`).first()).toBeAttached(slow);
     await expect(canvas).toHaveAttribute('data-sheet-renders', '1', slow);
     // The first save answers while the sheet is shown: its numbers draw nothing.
@@ -168,7 +168,7 @@ test.describe('EZD-702b Sheet renderer', () => {
       ...(await addWalls(page, [P(200, 100), P(300, 100)])),
     ];
     await tab(page, 'Sheets').click();
-    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A1.0', slow);
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A-1', slow);
     for (const w of more) await expect(drawing.locator(`line[data-object-id="${w}"]`).first()).toBeAttached(slow);
     await expect(canvas).toHaveAttribute('data-sheet-renders', '2', slow);
     // The held saves answer now, after the return.

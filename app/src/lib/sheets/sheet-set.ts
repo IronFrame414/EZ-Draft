@@ -1,5 +1,7 @@
 // EZD-701 (S13 Decision 1; 09h Sheet set rules; Q-0779; AC-EZD-701-1, -2): the permit set's default sheets. One
-// fixed list in set order (Round 24, with the mockup order corrected); the reflected ceiling plan (A6.0) is kept
+// fixed list in set order (Round 24, with the mockup order corrected; renumbered by EZD-3075a: A-0 Cover, A-1 Existing
+// layout, A-2 Floor plan, A-3 Elevations, A-4 Details, D-1 Demolition plan, E-1, E-2, R-1, X-1 Custom last); the
+// reflected ceiling plan (A-6) is kept
 // only when the project's "Reflected ceiling plan" scope box is ticked. The Electrical, Plumbing and Mechanical
 // boxes do not change the set (Q-0764: they feed the scope-match check). Titles are the S13 mockup's sheet list.
 // The set is derived from the project for now; sheets become stored model objects (03b rule 3) when a later
@@ -10,7 +12,18 @@ import { nextRevision, type IssuedRevision } from './revisions';
 
 // The sheet list's groups (S13 Layout: Architectural / Electrical / Renderings). EZD-738: Plumbing and Mechanical
 // follow Electrical (vault/build/assumptions/EZD-738.md Settled; lib/sheets/trade-sheets.ts).
-export const SHEET_GROUPS = ['architectural', 'electrical', 'plumbing', 'mechanical', 'renderings'] as const;
+// EZD-3075a (audit decision 2; vault/build/assumptions/EZD-3075a.md): the new sheets' groups follow their letters in
+// set order: Demolition (D) after Architectural, Cabinets (K) after Mechanical, Custom (X) last.
+export const SHEET_GROUPS = [
+  'architectural',
+  'demolition',
+  'electrical',
+  'plumbing',
+  'mechanical',
+  'cabinets',
+  'renderings',
+  'custom',
+] as const;
 export type SheetGroup = (typeof SHEET_GROUPS)[number];
 
 export type Sheet = {
@@ -23,38 +36,57 @@ export type Sheet = {
 
 type SheetDef = Omit<Sheet, 'viewports'> & { needs?: ScopeTrade };
 
+// EZD-3075a (spec "Sheets and export" changed by audit decision 2: the original layout is A-1 and the other sheets
+// follow; AC-EZD-3075a-1, -2): sheet numbers are a letter, a dash and a whole number (A-1, E-2); a further floor's copy
+// of an architectural plan sheet adds the floor's place after a point (A-1.1), and the trades take whole steps (E-2).
+export const COVER_SHEET = 'A-0';
+export const EXISTING_LAYOUT_SHEET = 'A-1';
+export const FLOOR_PLAN_SHEET = 'A-2';
+export const ELEVATIONS_SHEET = 'A-3';
+export const DEMOLITION_SHEET = 'D-1';
+export const CUSTOM_SHEET = 'X-1';
+// Kept until EZD-3090 removes it: the reflected ceiling plan, numbered A-6 in the new format.
+export const RCP_SHEET = 'A-6';
+export const FINISH_RENDERS_SHEET = 'R-1';
+
 // EZD-708b (Q-0763): the electrical layout sheet of the lowest floor and its title, and the panel sheet's title.
-export const ELECTRICAL_PLAN_SHEET = 'E1.0';
-export const ELECTRICAL_PLAN_TITLE = 'Electrical';
+export const ELECTRICAL_PLAN_SHEET = 'E-1';
+export const ELECTRICAL_PLAN_TITLE = 'Electrical and lighting plan';
 export const PANEL_SHEET_TITLE = 'Panel + load calc';
 
-/** EZD-708b (Q-0763): the panel sheet's number, after the last electrical layout sheet (E2.0 with one floor). */
+/** EZD-708b (Q-0763): the panel sheet's number, after the last electrical layout sheet (E-2 with one floor). */
 export function panelSheetNumber(floorCount: number): string {
-  return `E${Math.max(1, floorCount) + 1}.0`;
+  return `E-${Math.max(1, floorCount) + 1}`;
+}
+
+/** EZD-3075a: an E sheet's whole step (E-1 → 1), or null for any other number (the old E1.0 included). */
+export function electricalStep(number: string): number | null {
+  const m = /^E-([1-9]\d*)$/.exec(number);
+  return m === null ? null : Number(m[1]);
 }
 
 /**
  * EZD-708b (Q-0763): the floor (0 for the lowest) an electrical layout sheet draws, or null when the number is not one
- * of the layout sheets of a model with this many floors (E1.0, then E2.0 ... one per further floor).
+ * of the layout sheets of a model with this many floors (E-1, then E-2 ... one per further floor).
  */
 export function electricalLayoutFloor(number: string, floorCount: number): number | null {
-  const m = /^E([1-9]\d*)\.0$/.exec(number);
-  if (m === null) return null;
-  const k = Number(m[1]);
+  const k = electricalStep(number);
+  if (k === null) return null;
   return k <= Math.max(1, floorCount) ? k - 1 : null;
 }
 
 const DEFAULT_SET: readonly SheetDef[] = [
-  { number: 'A0.0', title: 'Cover', group: 'architectural' },
-  { number: 'A1.0', title: 'Existing', group: 'architectural' },
-  { number: 'A2.0', title: 'Demo', group: 'architectural' },
-  { number: 'A3.0', title: 'Proposed', group: 'architectural' },
-  { number: 'A4.0', title: 'Elevations', group: 'architectural' },
-  { number: 'A5.0', title: 'Details', group: 'architectural' },
-  { number: 'A6.0', title: 'RCP', group: 'architectural', needs: 'rcp' },
-  { number: 'E1.0', title: 'Electrical', group: 'electrical' },
-  { number: 'E2.0', title: 'Panel + load calc', group: 'electrical' },
-  { number: 'R1.0', title: 'Finish schedule + renders', group: 'renderings' },
+  { number: COVER_SHEET, title: 'Cover', group: 'architectural' },
+  { number: EXISTING_LAYOUT_SHEET, title: 'Existing layout', group: 'architectural' },
+  { number: FLOOR_PLAN_SHEET, title: 'Floor plan', group: 'architectural' },
+  { number: ELEVATIONS_SHEET, title: 'Elevations', group: 'architectural' },
+  { number: 'A-4', title: 'Details', group: 'architectural' },
+  { number: RCP_SHEET, title: 'RCP', group: 'architectural', needs: 'rcp' },
+  { number: DEMOLITION_SHEET, title: 'Demolition plan', group: 'demolition' },
+  { number: ELECTRICAL_PLAN_SHEET, title: ELECTRICAL_PLAN_TITLE, group: 'electrical' },
+  { number: 'E-2', title: PANEL_SHEET_TITLE, group: 'electrical' },
+  { number: FINISH_RENDERS_SHEET, title: 'Finish schedule + renders', group: 'renderings' },
+  { number: CUSTOM_SHEET, title: 'Custom', group: 'custom' },
 ];
 
 // The default permit set for a project with these scope boxes ticked, in set order.
@@ -66,26 +98,27 @@ export function defaultSheetSet(scopeTrades: readonly ScopeTrade[]): Sheet[] {
 
 // EZD-703 (Q-0509 "the sheets phases (25 and 26) give each plan sheet its floor"; Q-0763 "architectural sheets keep
 // decimals (A1.1 for a second floor)"; vault/build/assumptions/EZD-701.md row "Plan sheets on a project with more than
-// one floor"): each floor after the lowest adds its own copy of the architectural plan sheets (A1.0, A2.0, A3.0 and
-// A6.0 when in the set), numbered with the floor's place (A1.1 for the second floor), right after the sheet it copies
-// and titled with the floor's name.
-// EZD-708b (Q-0763 "Each trade numbers its sheets in whole steps: E1.0 is the layout with devices and symbols for the
-// first floor or area; E2.0, E3.0 and on are added for each further floor ... the panel schedule and load calc go on
-// the sheet after the last layout sheet. A one-floor project keeps the Round 24 default (E1.0 Electrical, E2.0 Panel +
-// load calc)"): each floor after the lowest adds an electrical layout sheet after E1.0 (E2.0 for the second floor),
-// titled "Electrical · <floor name>", and the panel sheet moves to the number after the last layout sheet. The panel
-// sheet is known by its title, so applying this again (with the same or other floors) renumbers it from scratch.
-export const FLOOR_PLAN_SHEETS: readonly string[] = ['A1.0', 'A2.0', 'A3.0', 'A6.0'];
+// one floor"): each floor after the lowest adds its own copy of the plan sheets, numbered with the floor's place after
+// a point, right after the sheet it copies and titled with the floor's name.
+// EZD-3075a (ticket: "A-1, A-2 and D-1 get a copy per floor numbered A-1.1 and so on"): the plan sheets are A-1, A-2,
+// D-1 and the reflected ceiling plan A-6 while it is in the set; the second floor's copies are A-1.1, A-2.1, D-1.1.
+// EZD-708b (Q-0763 "Each trade numbers its sheets in whole steps ... the panel schedule and load calc go on the sheet
+// after the last layout sheet"): each floor after the lowest adds an electrical layout sheet after E-1 (E-2 for the
+// second floor), titled "Electrical and lighting plan · <floor name>", and the panel sheet moves to the number after
+// the last layout sheet. The panel sheet is known by its title, so applying this again (with the same or other floors)
+// renumbers it from scratch.
+export const FLOOR_PLAN_SHEETS: readonly string[] = [EXISTING_LAYOUT_SHEET, FLOOR_PLAN_SHEET, DEMOLITION_SHEET, RCP_SHEET];
 export type SheetFloor = { id: string; name: string };
 
-const FLOOR_COPY = /^(A[1-9])\.([1-9]\d*)$/;
+const FLOOR_COPY = /^([AD]-[1-9]\d*)\.([1-9]\d*)$/;
 
-// The plan sheet a floor copy repeats and the floor's place (0 for the lowest), or null for any other sheet.
+// The plan sheet a floor copy repeats and the floor's place (0 for the lowest), or null for any other sheet (the old
+// A1.0 and A1.1 included).
 export function floorCopyOf(number: string): { base: string; floor: number } | null {
   if (FLOOR_PLAN_SHEETS.includes(number)) return { base: number, floor: 0 };
   const m = FLOOR_COPY.exec(number);
-  if (m === null || !FLOOR_PLAN_SHEETS.includes(`${m[1]}.0`)) return null;
-  return { base: `${m[1]}.0`, floor: Number(m[2]) };
+  if (m === null || !FLOOR_PLAN_SHEETS.includes(m[1]!)) return null;
+  return { base: m[1]!, floor: Number(m[2]) };
 }
 
 // The set's sheets with one copy of each floor-plan sheet per further floor, floors lowest first. Copies already in
@@ -98,7 +131,7 @@ export function withFloorSheets(sheets: readonly Sheet[], floors: readonly Sheet
       if (s.number === ELECTRICAL_PLAN_SHEET) {
         out.push(s);
         floors.slice(1).forEach((f, i) =>
-          out.push({ ...s, number: `E${i + 2}.0`, title: `${s.title} · ${f.name}` }),
+          out.push({ ...s, number: `E-${i + 2}`, title: `${s.title} · ${f.name}` }),
         );
       } else if (s.title === PANEL_SHEET_TITLE) out.push({ ...s, number: panelSheetNumber(floors.length) });
       else if (!s.title.startsWith(`${ELECTRICAL_PLAN_TITLE} · `)) out.push(s);
@@ -109,7 +142,7 @@ export function withFloorSheets(sheets: readonly Sheet[], floors: readonly Sheet
     out.push(s);
     if (copy === null) continue;
     floors.slice(1).forEach((f, i) =>
-      out.push({ ...s, number: `${s.number.slice(0, -2)}.${i + 1}`, title: `${s.title} · ${f.name}` }),
+      out.push({ ...s, number: `${s.number}.${i + 1}`, title: `${s.title} · ${f.name}` }),
     );
   }
   return out;
@@ -153,7 +186,7 @@ export function defaultSheetSetData(kind: SheetSetKind): SheetSetData {
   };
 }
 
-const CLIENT_SET: readonly string[] = ['R1.0'];
+const CLIENT_SET: readonly string[] = [FINISH_RENDERS_SHEET];
 
 // The sheets of one set for a project with these scope boxes ticked, in set order.
 export function sheetsForSet(kind: SheetSetKind, scopeTrades: readonly ScopeTrade[]): Sheet[] {
@@ -220,7 +253,13 @@ export function paperInches(size: SheetSize): { width: number; height: number } 
 // EZD-702b (09h "Scales per viewport: 1/4\" = 1'-0\" plans"; vault/build/assumptions.md EZD-702b): until viewports
 // come (EZD-703), the plan sheets of the default set draw the lowest floor at 1/4" = 1'-0"; the other sheets show
 // their frame and title block only.
-export const PLAN_SHEETS: readonly string[] = ['A1.0', 'A2.0', 'A3.0', 'A6.0', 'E1.0'];
+export const PLAN_SHEETS: readonly string[] = [
+  EXISTING_LAYOUT_SHEET,
+  FLOOR_PLAN_SHEET,
+  DEMOLITION_SHEET,
+  RCP_SHEET,
+  ELECTRICAL_PLAN_SHEET,
+];
 
 export function sheetShowsPlan(sheet: Pick<Sheet, 'number'>): boolean {
   return PLAN_SHEETS.includes(sheet.number);
@@ -262,8 +301,9 @@ export type SetNotes = { general: SetNote[]; required: SetNote[] };
 // with seams, cutouts, labels and edge tags, and the TOP SCHEDULE) and A9.0 Edge details (a section of each edge
 // profile used). They join the client set with the first countertop piece and leave with the last, before R1.0.
 // The permit set never holds them: withCountertopSheets drops them from it whatever it is given.
-export const COUNTERTOP_PLAN_SHEET = 'A8.0';
-export const EDGE_DETAILS_SHEET = 'A9.0';
+// EZD-3075a: in the new format they keep their places, A-8 and A-9 (vault/build/assumptions/EZD-3075a.md).
+export const COUNTERTOP_PLAN_SHEET = 'A-8';
+export const EDGE_DETAILS_SHEET = 'A-9';
 export const COUNTERTOP_SHEETS: readonly Sheet[] = [
   { number: COUNTERTOP_PLAN_SHEET, title: 'Countertop plan', group: 'architectural', viewports: [] },
   { number: EDGE_DETAILS_SHEET, title: 'Edge details', group: 'architectural', viewports: [] },
@@ -284,7 +324,7 @@ export function sheetAllowedInSet(kind: SheetSetKind, number: string): boolean {
 export function withCountertopSheets(sheets: readonly Sheet[], kind: SheetSetKind, pieceCount: number): Sheet[] {
   const out = sheets.filter((s) => sheetAllowedInSet('permit', s.number));
   if (kind !== 'client' || pieceCount <= 0) return out;
-  const at = out.findIndex((s) => s.group === 'renderings');
+  const at = out.findIndex((s) => s.group === 'renderings' || s.group === 'custom');
   const add = COUNTERTOP_SHEETS.map((s) => ({ ...s, viewports: [] }));
   return at < 0 ? [...out, ...add] : [...out.slice(0, at), ...add, ...out.slice(at)];
 }

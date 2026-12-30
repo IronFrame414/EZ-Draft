@@ -9,7 +9,7 @@
 // the run opens New detail with Cut from model chosen; Create stores a detail of five closed cut rectangles (the
 // wall's 1/2", 3 1/2", 1/2" by 96", B15's 24" by 34 1/2", W1530's 12" by 30") and the elevation callout naming it.
 // Back on the elevation its bubble reads "1" and a click opens the detail; a member without Edit model opens it too
-// (read-only) and a drag there cuts nothing. A second test opens the Elevations sheet (A4.0): a stored elevation
+// (read-only) and a drag there cuts nothing. A second test opens the Elevations sheet (A-3): a stored elevation
 // callout prints there with its number, and with Callout a drag down the wall's elevation opens New detail with Cut
 // from model chosen while a click still opens the callout form (EZD-704). Helpers are copies of detail-cut.spec.ts,
 // run-inspector.spec.ts and sheet-elevations.spec.ts.
@@ -319,8 +319,8 @@ test.describe('EZD-2035 Cut a section detail from an elevation', () => {
     await expect(id(page, 'save-state')).toHaveText('Saved just now', { timeout: 15_000 });
 
     await page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: 'Sheets', exact: true }).click();
-    await id(page, 'sheet-row-A4.0').click();
-    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A4.0');
+    await id(page, 'sheet-row-A-3').click();
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A-3');
     const drawing = id(page, 'sheet-drawing');
     await expect(drawing.locator(`text[data-object-id="${callout}"]`)).toHaveText('1');
     await expect(drawing.locator(`g[data-elevation-wall="${seeded.wall}"][data-elevation-side="left"]`)).toBeAttached();

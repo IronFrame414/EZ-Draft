@@ -128,12 +128,12 @@ const RECT: SheetSegment[] = [
 ];
 
 describe('EZD-3095 a 3D line drawing on a sheet', () => {
-  it('AC-EZD-3095-2 placing a saved view on A2.0 adds one viewport as one undo step', async () => {
+  it('AC-EZD-3095-2 placing a saved view on D-1 adds one viewport as one undo step', async () => {
     const { store, screen } = setup({ run: async () => RECT });
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    screen.open('A2.0');
+    screen.open('D-1');
     await flush();
     expect(screen.get().viewports.map((v) => v.kind)).toEqual(['plan']);
     screen.startPlace3d();
@@ -160,7 +160,7 @@ describe('EZD-3095 a 3D line drawing on a sheet', () => {
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    screen.open('A2.0');
+    screen.open('D-1');
     screen.startPlace3d();
     await flush();
     screen.place3d(VIEW);
@@ -220,7 +220,7 @@ describe('EZD-3095 a 3D line drawing on a sheet', () => {
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    screen.open('A2.0');
+    screen.open('D-1');
     screen.startPlace3d();
     await flush();
     screen.place3d(VIEW);
@@ -296,12 +296,12 @@ describe('EZD-3095 a 3D line drawing on a sheet', () => {
     if (!parsed.ok || parsed.object.type !== 'sheet_set') return;
     const vp3d = parsed.object.data.viewports!.find((v) => v.kind === '3d')!;
     expect(Object.keys(vp3d).sort()).toEqual(['id', 'kind', 'level', 'savedView', 'scale', 'sheet', 'view']);
-    expect(vp3d).toMatchObject({ sheet: 'A2.0', kind: '3d', savedView: VIEW, scale: 'nts' });
+    expect(vp3d).toMatchObject({ sheet: 'D-1', kind: '3d', savedView: VIEW, scale: 'nts' });
     const json = JSON.stringify(stored.data);
     for (const word of ['segment', 'lines', 'x1', '"a":', '"b":']) expect(json).not.toContain(word);
   }, 60000);
 
-  it('on A4.0 the 3D drawing stands in its column above the cabinet schedule, as the plan viewports do', async () => {
+  it('on A-3 the 3D drawing stands in its column above the cabinet schedule, as the plan viewports do', async () => {
     const BOX = '30950000-0000-4000-8000-000000000012';
     const box: CabinetBoxData = {
       status: 'new',
@@ -334,12 +334,12 @@ describe('EZD-3095 a 3D line drawing on a sheet', () => {
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    screen.open('A4.0');
+    screen.open('A-3');
     screen.startPlace3d();
     await flush();
     expect(screen.place3d(VIEW)).toBe(true);
     await until(drawn3d(screen));
-    // A4.0's elevation viewport, then the 3D drawing: the right half of the area above the one-row schedule.
+    // A-3's elevation viewport, then the 3D drawing: the right half of the area above the one-row schedule.
     expect(screen.get().viewports.map((v) => v.kind)).toEqual(['elevation', '3d']);
     const stored = [...store.getState().objects].map(([id, v]) => ({ id, type: v.type, schema_version: v.schemaVersion, data: v.data }));
     const rows = scheduleRowsOf(stored).length;
@@ -357,7 +357,7 @@ describe('EZD-3095 a 3D line drawing on a sheet', () => {
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    screen.open('A2.0');
+    screen.open('D-1');
     await flush();
     const closed = office(<ViewportTool screen={screen} canEdit />);
     // A native button with its name as its text: reached with Tab, pressed with Enter or Space.
@@ -389,7 +389,7 @@ describe('EZD-3095 a 3D line drawing on a sheet', () => {
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    screen.open('A2.0');
+    screen.open('D-1');
     screen.startPlace3d();
     await flush();
     screen.place3d(VIEW);
@@ -419,7 +419,7 @@ describe('EZD-3095 a 3D line drawing on a sheet', () => {
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    screen.open('A1.0');
+    screen.open('A-1');
     await flush();
     expect(asked.some((u) => u.endsWith('/camera-views'))).toBe(false);
     expect(screen.get().views3d).toBeNull();
@@ -440,11 +440,11 @@ describe('EZD-3095 3D viewport rules', () => {
   });
 
   it('a 3D viewport changed to a plan drops its saved view; it cannot lose it otherwise', () => {
-    const vp = { id: VIEW, sheet: 'A2.0', kind: '3d' as const, level: null, view: 'proposed' as const, scale: 'nts' as const, savedView: VIEW };
-    const data = { viewports: [vp], viewportSheets: ['A2.0'] };
-    const plan = changeViewports(data, 'A2.0', { kind: 'update', index: 0, patch: { kind: 'plan' } }, newId);
-    expect(plan?.viewports[0]).toEqual({ id: VIEW, sheet: 'A2.0', kind: 'plan', level: null, view: 'proposed', scale: '1/4' });
-    const lost = changeViewports(data, 'A2.0', { kind: 'update', index: 0, patch: { savedView: undefined } }, newId);
+    const vp = { id: VIEW, sheet: 'D-1', kind: '3d' as const, level: null, view: 'proposed' as const, scale: 'nts' as const, savedView: VIEW };
+    const data = { viewports: [vp], viewportSheets: ['D-1'] };
+    const plan = changeViewports(data, 'D-1', { kind: 'update', index: 0, patch: { kind: 'plan' } }, newId);
+    expect(plan?.viewports[0]).toEqual({ id: VIEW, sheet: 'D-1', kind: 'plan', level: null, view: 'proposed', scale: '1/4' });
+    const lost = changeViewports(data, 'D-1', { kind: 'update', index: 0, patch: { savedView: undefined } }, newId);
     expect(lost).toBeNull();
   });
 

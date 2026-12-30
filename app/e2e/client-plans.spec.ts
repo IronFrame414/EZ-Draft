@@ -5,8 +5,8 @@
 // (the images do not exist yet) or done, with two sheet images in Storage. No live service.
 // EZD-1205 (AC-EZD-1205-1 "Shared sheets open"; spec ref "switches the sheet list and the image job to the sheets ticked
 // in the Send to client composer (EZD-1215)"): from the Sheets screen the composer sends two of the permit set's sheets
-// (A3.0 and A1.0 left ticked); the server's client_sheet_images job images them; the client link's Plans tab lists
-// exactly those two, in set order (A1.0 before A3.0, sheet set rules 09h), and each opens in the viewer. Fixture S
+// (A-2 and A-1 left ticked); the server's client_sheet_images job images them; the client link's Plans tab lists
+// exactly those two, in set order (A-1 before A-2, sheet set rules 09h), and each opens in the viewer. Fixture S
 // (P1 "bravo", client "Zed Co") in its own company. The send is made at desktop 1600 x 1000, the link opened at 390 x 844.
 import type { Page } from '@playwright/test';
 import sharp from 'sharp';
@@ -27,8 +27,8 @@ import { seedFixtureS } from '../test-harness/projects-fixture';
 import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const SHEETS = [
-  { number: 'A0.0', title: 'Cover', width: 2400, height: 1600, thumbWidth: 400, thumbHeight: 267 },
-  { number: 'A1.0', title: 'Existing', width: 2400, height: 1600, thumbWidth: 400, thumbHeight: 267 },
+  { number: 'A-0', title: 'Cover', width: 2400, height: 1600, thumbWidth: 400, thumbHeight: 267 },
+  { number: 'A-1', title: 'Existing', width: 2400, height: 1600, thumbWidth: 400, thumbHeight: 267 },
 ];
 const made: { tenant: string; project: string }[] = [];
 
@@ -103,14 +103,14 @@ test.describe('EZD-2032 client Plans tab', () => {
     const token = await sheetSend({ images: 'ready' });
     await page.goto(`/c/${token}`);
     await page.getByRole('tab', { name: 'Plans' }).click();
-    const opener = page.getByRole('button', { name: 'Open sheet A1.0 Existing' });
+    const opener = page.getByRole('button', { name: 'Open sheet A-1 Existing' });
     await opener.focus();
     await page.keyboard.press('Enter');
     const viewer = page.getByTestId('client-sheet-viewer');
     await expect(viewer).toBeVisible();
     await expect(viewer).toHaveAttribute('role', 'dialog');
     await expect(viewer).toHaveAttribute('aria-modal', 'true');
-    await expect(viewer).toHaveAccessibleName('A1.0 Existing');
+    await expect(viewer).toHaveAccessibleName('A-1 Existing');
     await expect(viewer.getByRole('button', { name: 'Close' })).toBeFocused();
 
     const inside = () =>
@@ -140,12 +140,12 @@ test.describe('EZD-2032 client Plans tab', () => {
     const list = page.getByTestId('client-plans');
     const buttons = list.getByRole('button');
     await expect(buttons).toHaveCount(2);
-    await expect(buttons.nth(0)).toHaveAccessibleName('Open sheet A0.0 Cover');
-    await expect(buttons.nth(1)).toHaveAccessibleName('Open sheet A1.0 Existing');
+    await expect(buttons.nth(0)).toHaveAccessibleName('Open sheet A-0 Cover');
+    await expect(buttons.nth(1)).toHaveAccessibleName('Open sheet A-1 Existing');
     await buttons.nth(1).click();
     const viewer = page.getByTestId('client-sheet-viewer');
     await expect(viewer).toBeVisible();
-    await expect(viewer.getByRole('img', { name: 'A1.0 Existing' })).toBeVisible();
+    await expect(viewer.getByRole('img', { name: 'A-1 Existing' })).toBeVisible();
 
     // Pinch: two touch points move apart, so the sheet zooms in.
     const stage = page.getByTestId('client-sheet-stage');
@@ -216,7 +216,7 @@ test.describe('EZD-1205 Plans tab from the Send to client composer', () => {
     expect(count).toBeGreaterThan(2);
     for (let i = 0; i < count; i++) {
       const n = await boxes.nth(i).getAttribute('data-number');
-      if (n !== 'A1.0' && n !== 'A3.0') await boxes.nth(i).uncheck();
+      if (n !== 'A-1' && n !== 'A-2') await boxes.nth(i).uncheck();
     }
     await id(page, 'send-submit').click();
     await expect(id(page, 'send-dialog')).toHaveAttribute('data-send-state', 'sent');
@@ -234,11 +234,11 @@ test.describe('EZD-1205 Plans tab from the Send to client composer', () => {
     }).toPass({ timeout: 180_000, intervals: [2_000] });
     const buttons = list.getByRole('button');
     await expect(buttons).toHaveCount(2);
-    await expect(buttons.nth(0)).toHaveAccessibleName(/^Open sheet A1\.0 /);
-    await expect(buttons.nth(1)).toHaveAccessibleName(/^Open sheet A3\.0 /);
+    await expect(buttons.nth(0)).toHaveAccessibleName(/^Open sheet A-1 /);
+    await expect(buttons.nth(1)).toHaveAccessibleName(/^Open sheet A-2 /);
 
     const viewer = page.getByTestId('client-sheet-viewer');
-    for (const [i, n] of [[0, 'A1.0'], [1, 'A3.0']] as const) {
+    for (const [i, n] of [[0, 'A-1'], [1, 'A-2']] as const) {
       await buttons.nth(i).click();
       await expect(viewer).toBeVisible();
       const img = viewer.getByRole('img', { name: new RegExp(`^${n.replace('.', '\\.')} `) });

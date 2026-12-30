@@ -14,11 +14,11 @@ export const CASES: readonly MoneyCaseEntry[] = [
       request: new Request(`${BASE}/api/projects/${env.projectId}/panel-sheet`, {
         method: 'POST',
         headers: JSON_HEADERS,
-        body: JSON.stringify({ sheet: 'E2.0', panelId: randomUUID() }),
+        body: JSON.stringify({ sheet: 'E-2', panelId: randomUUID() }),
       }),
       params: { id: env.projectId },
     }),
     expectStatus: 204,
-    note: 'EZD-708c: Add to E2.0 logs sheet.updated; 204 with no body (no money)',
+    note: 'EZD-708c: Add to E-2 logs sheet.updated; 204 with no body (no money)',
   },
 ];

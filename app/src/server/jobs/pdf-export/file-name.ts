@@ -52,6 +52,11 @@ export const DISCIPLINE: Readonly<Record<SheetGroup, string>> = {
   plumbing: 'Plumbing',
   mechanical: 'Mechanical',
   renderings: 'Renderings',
+  // EZD-3075a: the demolition, cabinet and custom sheets are the architect's drawings, so they file with the
+  // Architectural sheets (vault/build/assumptions/EZD-3075a.md).
+  demolition: 'Architectural',
+  cabinets: 'Architectural',
+  custom: 'Architectural',
 };
 
 // The profile as this run applies it: the split chosen, and the template with the version (and the sheet or the

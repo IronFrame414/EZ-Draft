@@ -40,8 +40,8 @@ async function openSheets(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
   await expectEditorReady(page);
   await tab(page, 'Sheets').click();
-  await id(page, 'sheet-row-A3.0').click();
-  await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A3.0');
+  await id(page, 'sheet-row-A-2').click();
+  await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A-2');
 }
 
 test.describe('EZD-2146 Sheet rail: Title block, Symbol key and Viewport', () => {
@@ -165,7 +165,7 @@ test.describe('EZD-2146 Sheet rail: Title block, Symbol key and Viewport', () =>
     await expect(button).toHaveAttribute('aria-expanded', 'false');
     await expect(button).toBeFocused();
     // Escape changed nothing: the sheet shown and the placement stay.
-    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A3.0');
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A-2');
     await button.click();
     await expect(menu.getByRole('menuitemradio', { name: 'On every sheet' })).toHaveAttribute('aria-checked', 'true');
   });

@@ -48,6 +48,10 @@ const GROUP_KEYS: Record<SheetGroup, MessageKey> = {
   plumbing: 'office.sheets.group.plumbing',
   mechanical: 'office.sheets.group.mechanical',
   renderings: 'office.sheets.group.renderings',
+  // EZD-3075a: the D, K and X sheets' groups.
+  demolition: 'office.sheets.group.demolition',
+  cabinets: 'office.sheets.group.cabinets',
+  custom: 'office.sheets.group.custom',
 };
 
 const SET_KEYS: Record<SheetSetKind, MessageKey> = {

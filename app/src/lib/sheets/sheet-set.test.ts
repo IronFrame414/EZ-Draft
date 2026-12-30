@@ -1,66 +1,70 @@
-// EZD-701 (AC-EZD-701-1, -2). Expected sets: S13 Decision 1 and 09h Sheet set rules (the ten-sheet order), Q-0779
-// (A6.0 only with the Reflected ceiling plan box ticked), Q-0764 (the other boxes do not change the set), titles
-// from the S13 mockup sheet list.
+// EZD-701 (AC-EZD-701-1, -2). Expected sets: S13 Decision 1 and 09h Sheet set rules, Q-0779 (the RCP only with the
+// Reflected ceiling plan box ticked), Q-0764 (the other boxes do not change the set).
+// EZD-3075a (AC-EZD-3075a-1): the numbers, titles and order are the ticket's new list (spec "Sheets and export" changed
+// by the audit's decision 2): A-0 Cover, A-1 Existing layout, A-2 Floor plan, A-3 Elevations, A-4 Details, D-1
+// Demolition plan, E-1 Electrical and lighting plan, E-2 Panel + load calc, R-1 Finish schedule + renders, X-1 Custom
+// last; the kept RCP is A-6 (vault/build/assumptions/EZD-3075a.md).
 import { describe, expect, it } from 'vitest';
 import { defaultSheetSet, defaultSheetSetData, sheetsForSet } from './sheet-set';
 
-const NINE = ['A0.0', 'A1.0', 'A2.0', 'A3.0', 'A4.0', 'A5.0', 'E1.0', 'E2.0', 'R1.0'];
-const TEN = ['A0.0', 'A1.0', 'A2.0', 'A3.0', 'A4.0', 'A5.0', 'A6.0', 'E1.0', 'E2.0', 'R1.0'];
+const BASE = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
+const WITH_RCP = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'A-6', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
 
 describe('EZD-701 default sheet set', () => {
-  it('AC-1: no boxes ticked gives the nine default sheets, no A6.0', () => {
+  it('AC-1: no boxes ticked gives the ten default sheets, no RCP', () => {
     const set = defaultSheetSet([]);
-    expect(set.map((s) => s.number)).toEqual(NINE);
+    expect(set.map((s) => s.number)).toEqual(BASE);
     expect(set.map((s) => s.title)).toEqual([
       'Cover',
-      'Existing',
-      'Demo',
-      'Proposed',
+      'Existing layout',
+      'Floor plan',
       'Elevations',
       'Details',
-      'Electrical',
+      'Demolition plan',
+      'Electrical and lighting plan',
       'Panel + load calc',
       'Finish schedule + renders',
+      'Custom',
     ]);
     expect(set.every((s) => s.viewports.length === 0)).toBe(true);
   });
 
-  it('AC-2: the Reflected ceiling plan box adds A6.0 RCP between A5.0 and E1.0', () => {
+  it('AC-2: the Reflected ceiling plan box adds A-6 RCP after the A-4 Details sheet, before D-1', () => {
     const set = defaultSheetSet(['rcp']);
-    expect(set.map((s) => s.number)).toEqual(TEN);
-    expect(set[6]).toEqual({ number: 'A6.0', title: 'RCP', group: 'architectural', viewports: [] });
+    expect(set.map((s) => s.number)).toEqual(WITH_RCP);
+    expect(set[5]).toEqual({ number: 'A-6', title: 'RCP', group: 'architectural', viewports: [] });
   });
 
   it('the Electrical, Plumbing and Mechanical boxes do not change the set', () => {
-    expect(defaultSheetSet(['electrical', 'plumbing', 'mechanical']).map((s) => s.number)).toEqual(
-      NINE,
+    expect(defaultSheetSet(['electrical', 'plumbing', 'mechanical']).map((s) => s.number)).toEqual(BASE);
+    expect(defaultSheetSet(['electrical', 'plumbing', 'mechanical', 'rcp']).map((s) => s.number)).toEqual(
+      WITH_RCP,
     );
-    expect(
-      defaultSheetSet(['electrical', 'plumbing', 'mechanical', 'rcp']).map((s) => s.number),
-    ).toEqual(TEN);
   });
 
-  it('groups the sheets Architectural, Electrical, Renderings', () => {
+  it('groups the sheets Architectural, Demolition, Electrical, Renderings, Custom', () => {
     expect(defaultSheetSet(['rcp']).map((s) => s.group)).toEqual([
-      ...Array<string>(7).fill('architectural'),
+      ...Array<string>(6).fill('architectural'),
+      'demolition',
       'electrical',
       'electrical',
       'renderings',
+      'custom',
     ]);
   });
 });
 
-// EZD-726 (AC-EZD-726-1). Expected sets: S13 Decision 10 (the client set holds the renders and finish schedule,
-// R1.0; countertop sheets come with EZD-720), S13 Decision 1 and Q-0779 for the permit set.
+// EZD-726 (AC-EZD-726-1). Expected sets: S13 Decision 10 (the client set holds the renders and finish schedule, now
+// R-1; countertop sheets come with EZD-720), S13 Decision 1 and Q-0779 for the permit set.
 describe('EZD-726 sheets of each set', () => {
   it('the permit set is the default set', () => {
-    expect(sheetsForSet('permit', []).map((s) => s.number)).toEqual(NINE);
-    expect(sheetsForSet('permit', ['rcp']).map((s) => s.number)).toEqual(TEN);
+    expect(sheetsForSet('permit', []).map((s) => s.number)).toEqual(BASE);
+    expect(sheetsForSet('permit', ['rcp']).map((s) => s.number)).toEqual(WITH_RCP);
   });
 
-  it('the client set holds R1.0 Finish schedule + renders, whatever the scope boxes', () => {
+  it('the client set holds R-1 Finish schedule + renders, whatever the scope boxes, and not X-1', () => {
     const r1 = {
-      number: 'R1.0',
+      number: 'R-1',
       title: 'Finish schedule + renders',
       group: 'renderings',
       viewports: [],
@@ -94,21 +98,23 @@ import {
 } from './sheet-set';
 
 describe('EZD-702a Sheets screen helpers', () => {
-  const ten = defaultSheetSet(['rcp']);
-  const nine = defaultSheetSet([]);
+  const withRcp = defaultSheetSet(['rcp']);
+  const base = defaultSheetSet([]);
 
-  it('A3.0 is 4 of 10 with the RCP box and 4 of 9 without', () => {
-    expect(sheetPosition(ten, 'A3.0')).toEqual({ index: 4, of: 10 });
-    expect(sheetPosition(nine, 'A3.0')).toEqual({ index: 4, of: 9 });
-    expect(sheetPosition(nine, 'A6.0')).toBeNull();
+  it('A-2 is 3 of 11 with the RCP box and 3 of 10 without', () => {
+    expect(sheetPosition(withRcp, 'A-2')).toEqual({ index: 3, of: 11 });
+    expect(sheetPosition(base, 'A-2')).toEqual({ index: 3, of: 10 });
+    expect(sheetPosition(base, 'A-6')).toBeNull();
+    expect(sheetPosition(base, 'A3.0')).toBeNull();
   });
 
   it('Previous and Next walk the set order and stop at the ends', () => {
-    expect(neighbourSheet(ten, 'A5.0', 1)?.number).toBe('A6.0');
-    expect(neighbourSheet(nine, 'A5.0', 1)?.number).toBe('E1.0');
-    expect(neighbourSheet(ten, 'E1.0', -1)?.number).toBe('A6.0');
-    expect(neighbourSheet(ten, 'A0.0', -1)).toBeNull();
-    expect(neighbourSheet(ten, 'R1.0', 1)).toBeNull();
+    expect(neighbourSheet(withRcp, 'A-4', 1)?.number).toBe('A-6');
+    expect(neighbourSheet(base, 'A-4', 1)?.number).toBe('D-1');
+    expect(neighbourSheet(withRcp, 'D-1', -1)?.number).toBe('A-6');
+    expect(neighbourSheet(withRcp, 'A-0', -1)).toBeNull();
+    expect(neighbourSheet(withRcp, 'R-1', 1)?.number).toBe('X-1');
+    expect(neighbourSheet(withRcp, 'X-1', 1)).toBeNull();
   });
 
   it('the Add sheet picker offers plan, elevation, details, schedule, renders, blank', () => {

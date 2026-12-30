@@ -1,8 +1,8 @@
 // EZD-738 on the local stack (AC-EZD-738-1 "A project with plumbing, mechanical and tile data gets the three sheets in
-// its permit set PDF"; AC-EZD-738-2 "M1.0 shows the equipment, registers and duct runs, and M2.0 shows the equipment
+// its permit set PDF"; AC-EZD-738-2 "M-1 shows the equipment, registers and duct runs, and M-2 shows the equipment
 // schedule with no load or sizing calculation"; Q-0763; vault/build/assumptions/EZD-738.md Settled "Which sheets"):
 // a one-floor project with a sink and a toilet, an air handler, a condenser, a supply and a return register, a duct
-// run, and a floor and a wall tile layout prints P1.0, P2.0, M1.0, M2.0 and A7.0, each bookmarked; a project with none
+// run, and a floor and a wall tile layout prints P-1, P-2, M-1, M-2 and A-5, each bookmarked; a project with none
 // of that prints none of them. No new table or policy (the job and model_object tables keep their own RLS tests).
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -24,22 +24,9 @@ import type { StoredObject } from '@ezdraft/geometry';
 
 const CREATED_AT = '2026-12-01T10:00:00.000Z';
 const WITH_TRADES = [
-  'A0.0',
-  'A1.0',
-  'A2.0',
-  'A3.0',
-  'A4.0',
-  'A5.0',
-  'A7.0',
-  'E1.0',
-  'E2.0',
-  'P1.0',
-  'P2.0',
-  'M1.0',
-  'M2.0',
-  'R1.0',
+  'A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'A-5', 'D-1', 'E-1', 'E-2', 'P-1', 'P-2', 'M-1', 'M-2', 'R-1', 'X-1',
 ];
-const WITHOUT = ['A0.0', 'A1.0', 'A2.0', 'A3.0', 'A4.0', 'A5.0', 'E1.0', 'E2.0', 'R1.0'];
+const WITHOUT = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
 
 describe('EZD-738 plumbing, mechanical and tile sheets in the permit PDF', () => {
   let release: () => Promise<void>;
@@ -165,28 +152,28 @@ describe('EZD-738 plumbing, mechanical and tile sheets in the permit PDF', () =>
     const outline = await pdf.getOutline();
     expect(outline.map((o) => o.title.split(' ')[0])).toEqual(WITH_TRADES);
     const page = (n: string) => pageText(result.files[0]!.path, WITH_TRADES.indexOf(n) + 1);
-    // P2.0: the riser diagram with its trap sizes and the d.f.u. table (P-126: toilet 3, sink 2; both New).
-    const p2 = await page('P2.0');
+    // P-2: the riser diagram with its trap sizes and the d.f.u. table (P-126: toilet 3, sink 2; both New).
+    const p2 = await page('P-2');
     // The title block prints the title in capitals.
     expect(p2).toContain('RISER DIAGRAM + FIXTURE UNITS');
     expect(p2).toContain('FIXTURE UNITS (DFU)');
     expect(p2).toContain('Toilet 3"');
     expect(p2).toContain('TOTAL DFU ADDED (NEW) 5');
-    // A7.0: the tiled wall's elevation.
-    const a7 = await page('A7.0');
+    // A-5: the tiled wall's elevation.
+    const a7 = await page('A-5');
     expect(a7).toContain('TILE LAYOUT');
     expect(a7).toContain('ELEVATION A');
   });
 
-  it('AC-EZD-738-2: M1.0 shows the equipment, registers and duct runs; M2.0 the schedule with no load or sizing', async () => {
+  it('AC-EZD-738-2: M-1 shows the equipment, registers and duct runs; M-2 the schedule with no load or sizing', async () => {
     const result = await run(projects.trades, { set: 'permit' });
     const page = (n: string) => pageText(result.files[0]!.path, WITH_TRADES.indexOf(n) + 1);
-    const m1 = await page('M1.0');
+    const m1 = await page('M-1');
     expect(m1).toContain('AH');
     expect(m1).toContain('CU');
     // The duct run's size label (EZD-743).
     expect(m1).toContain('8"Ø');
-    const m2 = await page('M2.0');
+    const m2 = await page('M-2');
     expect(m2).toContain('EQUIPMENT SCHEDULE');
     expect(m2).toContain('Air handler New Floor 1 24" x 24"');
     expect(m2).toContain('Condenser Existing Floor 1 30" x 30"');

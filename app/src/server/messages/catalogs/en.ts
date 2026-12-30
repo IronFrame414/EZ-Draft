@@ -6431,6 +6431,10 @@ export const en = {
   // EZD-738: the plumbing and mechanical sheets' groups.
   'office.sheets.group.plumbing': 'Plumbing',
   'office.sheets.group.mechanical': 'Mechanical',
+  // EZD-3075a: the demolition, cabinet and custom sheets' groups.
+  'office.sheets.group.demolition': 'Demolition',
+  'office.sheets.group.cabinets': 'Cabinets',
+  'office.sheets.group.custom': 'Custom',
   'office.sheets.open_items': '{count} open',
   // EZD-734 (assumptions EZD-734 Settled "Where who signed and when shows"): the tile sheet row's sign-off line.
   'office.sheets.tile_signed': 'Tile layout signed off by {name} · {date}',
@@ -7054,7 +7058,7 @@ export const en = {
     one: '{count} render awaiting approval',
     other: '{count} renders awaiting approval',
   },
-  'office.issue_checklist.renders.detail': 'R1.0 · not client-ready until approved',
+  'office.issue_checklist.renders.detail': 'R-1 · not client-ready until approved',
   'office.issue_checklist.row.dimensions': 'All dimensions typed',
   'office.issue_checklist.dimensions.detail': {
     one: '{count} drawn-only dimension · warning only',
@@ -7346,7 +7350,7 @@ export const en = {
   'client.still_open': 'Still open: {items}',
   'client.approve_later': 'You can approve now and choose these later.',
   // EZD-734 (Q-0782): the signature card's line when the send shares the tile layout sheet.
-  'client.includes_tile_layout': 'Includes the tile layout (sheet A7.0).',
+  'client.includes_tile_layout': 'Includes the tile layout (sheet A-5).',
   'client.verify_failed': "Couldn't check your email. Try again.",
   // EZD-1211: Approve and the approved state (board S18Client "Approve"; S18 States "Approved", "New version sent";
   // wording rows in vault/build/assumptions/EZD-1211.md).

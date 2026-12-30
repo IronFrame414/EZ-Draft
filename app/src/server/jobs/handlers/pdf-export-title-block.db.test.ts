@@ -69,7 +69,8 @@ vi.mock('../client-sheet-images/raster', () => ({
 }));
 
 const BASE = ['view_projects', 'create_projects', 'edit_model', 'issue_permit_sets', 'issue_revisions'] as const;
-const SHEETS = 9;
+// EZD-3075a: the default permit set has ten sheets (D-1 and X-1).
+const SHEETS = 10;
 
 const load = (bytes: Uint8Array) =>
   getDocument({ data: new Uint8Array(bytes), disableFontFace: true, useSystemFonts: false }).promise;

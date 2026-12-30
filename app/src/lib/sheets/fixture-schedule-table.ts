@@ -25,10 +25,11 @@ import {
 import type { Objects } from '../../editor/model/patches';
 import type { ObjectValue } from '../outbox/model-api';
 import { fitCellText } from './cabinet-schedule-table';
-import { floorCopyOf, sheetDrawingArea } from './sheet-set';
+import { RCP_SHEET, floorCopyOf, sheetDrawingArea } from './sheet-set';
 
 // The RCP sheet (S05 Purpose "sheet A6.0").
-export const RCP_SHEET = 'A6.0';
+// EZD-3075a: A-6 (sheet-set.ts holds the number).
+export { RCP_SHEET } from './sheet-set';
 
 // Whether a sheet number is the RCP sheet or one of its floor copies (A6.1 ...).
 export function isRcpSheet(number: string | undefined): boolean {

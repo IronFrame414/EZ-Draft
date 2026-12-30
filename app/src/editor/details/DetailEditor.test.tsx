@@ -149,7 +149,7 @@ describe('EZD-801 detail model', () => {
       title: 'Hood framing',
       scale: '3',
       start: 'cut',
-      sheet: 'A5.0',
+      sheet: 'A-4',
     });
   });
 
@@ -205,7 +205,7 @@ describe('EZD-801 detail editor markup', () => {
       'Extrude to 3D',
     ])
       expect(all).toContain(w);
-    expect(html).toContain('<option value="A5.0" selected="">A5.0</option>');
+    expect(html).toContain('<option value="A-4" selected="">A-4</option>');
     expect(html).toContain('value="White oak shelf, 1 3/4&quot;, finish to match cabinets"');
     expect(html).toContain('value="Open wall, add 2x8 blocking, notch 3/16&quot; for plate"');
     expect(html).toMatch(/role="radio" aria-checked="true"[^>]*>NTS</);
@@ -312,7 +312,7 @@ describe('EZD-801 detail editor markup', () => {
     expect(html).toMatch(/role="switch" aria-checked="true"/);
     const bubble = text(elements(html, 'detail-title-bubble')[0].inner);
     expect(bubble).toContain('3');
-    expect(bubble).toContain('A5.0');
+    expect(bubble).toContain('A-4');
     expect(bubble).toContain('D-3 Floating shelf at range wall');
     expect(bubble).toContain('SCALE: NTS');
   });

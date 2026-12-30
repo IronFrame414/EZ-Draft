@@ -1,7 +1,7 @@
 // EZD-726 (AC-EZD-726-1; S13 Set selector): the set selector query over HTTP. next/headers is mocked and members
 // sign in as in ../submittal-profile/route.test.ts. Expected values: 03d sheet_set (one permit set at 24x36, one
 // client set, 11x17 for client copies per the S13 size toggle), S13 Decision 1 (the nine default permit sheets with
-// no scope box ticked), S13 Decision 10 (client set R1.0), and the route header (View projects; 404 out of scope).
+// no scope box ticked), S13 Decision 10 (client set R-1), and the route header (View projects; 404 out of scope).
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { setPermissions } from '../../../../../../test-harness/permissions/grant';
 import {
@@ -136,17 +136,18 @@ describe('EZD-726 /api/projects/[id]/sheet-sets', () => {
       ],
     );
     expect(a.json.sets[0].sheets.map((s) => s.number)).toEqual([
-      'A0.0',
-      'A1.0',
-      'A2.0',
-      'A3.0',
-      'A4.0',
-      'A5.0',
-      'E1.0',
-      'E2.0',
-      'R1.0',
+      'A-0',
+      'A-1',
+      'A-2',
+      'A-3',
+      'A-4',
+      'D-1',
+      'E-1',
+      'E-2',
+      'R-1',
+      'X-1',
     ]);
-    expect(a.json.sets[1].sheets.map((s) => s.number)).toEqual(['R1.0']);
+    expect(a.json.sets[1].sheets.map((s) => s.number)).toEqual(['R-1']);
   });
 
   it('401 with no session, 403 without View projects, 404 for another company or a malformed id', async () => {

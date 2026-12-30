@@ -1,7 +1,7 @@
-// EZD-708c on the local stack (AC-EZD-708c-1 "E2.0 shows every panel schedule row and every load calc line";
-// AC-EZD-708c-3 "the EC note is on E1.0 and E2.0"; R7 "the PDF draws exactly what the sheet preview draws"): a panel
-// placed with Add to E2.0 (the permit set's panelSheets, saved with the model) prints on E2.0 of the permit PDF,
-// every schedule row and every load calc line, with the EC note; E1.0 carries the note and no schedule. Expected
+// EZD-708c on the local stack (AC-EZD-708c-1 "E-2 shows every panel schedule row and every load calc line";
+// AC-EZD-708c-3 "the EC note is on E-1 and E-2"; R7 "the PDF draws exactly what the sheet preview draws"): a panel
+// placed with Add to E-2 (the permit set's panelSheets, saved with the model) prints on E-2 of the permit PDF,
+// every schedule row and every load calc line, with the EC note; E-1 carries the note and no schedule. Expected
 // numbers: the 09a worked example (7,350 ... 35,868 VA, 149.5 A, 50.5 A spare). No new table or policy (the job and
 // model_object tables keep their own RLS tests).
 import { randomUUID } from 'node:crypto';
@@ -46,7 +46,7 @@ const LOAD_CALC = {
 
 const CREATED_AT = '2026-11-26T10:00:00.000Z';
 
-describe('EZD-708c E2.0 in the permit PDF', () => {
+describe('EZD-708c E-2 in the permit PDF', () => {
   let release: () => Promise<void>;
   let tA = '';
   let pA = '';
@@ -192,13 +192,13 @@ describe('EZD-708c E2.0 in the permit PDF', () => {
     }
   });
 
-  it('prints every schedule row and every load calc line on E2.0, and the EC note on E1.0 and E2.0', async () => {
+  it('prints every schedule row and every load calc line on E-2, and the EC note on E-1 and E-2', async () => {
     const result = await run({ set: 'permit' });
     const sheets = result.files[0]!.sheets;
-    expect(sheets).toContain('E1.0');
-    expect(sheets).toContain('E2.0');
+    expect(sheets).toContain('E-1');
+    expect(sheets).toContain('E-2');
     const page = (n: string) => pageText(result.files[0]!.path, sheets.indexOf(n) + 1);
-    const e2 = await page('E2.0');
+    const e2 = await page('E-2');
     expect(e2).toContain(EC_NOTE_TEXT);
     expect(e2).toContain('PANEL A - 200A MAIN - PANEL SCHEDULE - 35 SPACES LEFT');
     expect(entry.schedule).toHaveLength(40);
@@ -207,12 +207,12 @@ describe('EZD-708c E2.0 in the permit PDF', () => {
     for (const v of ['7,350', '3,000', '11,850', '6,098', '6,120', '8,000', '9,600', '1,050', '35,868 VA', '149.5 A'])
       expect(e2).toContain(v);
     expect(e2).toContain('75% of 200A service, OK 50.5 A spare');
-    const e1 = await page('E1.0');
+    const e1 = await page('E-1');
     expect(e1).toContain(EC_NOTE_TEXT);
     expect(e1).not.toContain('PANEL SCHEDULE');
   });
 
-  it('a panel deleted after it was placed is not printed on E2.0', async () => {
+  it('a panel deleted after it was placed is not printed on E-2', async () => {
     const [row] = await harnessSql()<{ seq: number }[]>`
       select updated_seq as seq from public.model_object where project_id = ${pA}::uuid and object_id = ${panelId}::uuid`;
     const gone = await editorDb.rpc('save_objects', {
@@ -223,7 +223,7 @@ describe('EZD-708c E2.0 in the permit PDF', () => {
     if (gone.error) throw gone.error;
     const result = await run({ set: 'permit' });
     const sheets = result.files[0]!.sheets;
-    const e2 = await pageText(result.files[0]!.path, sheets.indexOf('E2.0') + 1);
+    const e2 = await pageText(result.files[0]!.path, sheets.indexOf('E-2') + 1);
     expect(e2).toContain(EC_NOTE_TEXT);
     expect(e2).not.toContain('PANEL SCHEDULE');
     expect(e2).not.toContain('35,868 VA');

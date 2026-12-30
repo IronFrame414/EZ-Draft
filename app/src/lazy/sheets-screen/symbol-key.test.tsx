@@ -66,7 +66,7 @@ const rows = (markup: string) => [...markup.matchAll(/data-symbol="([^"]+)"/g)].
 
 describe('EZD-706 symbol key on the sheet', () => {
   it('AC-EZD-706-1 deleting the last outlet removes its symbol from the key', async () => {
-    const { store, screen } = await setup('every_sheet', 'E1.0');
+    const { store, screen } = await setup('every_sheet', 'E-1');
     let page = html(screen);
     expect(page).toContain('SYMBOL KEY');
     expect(page).toContain('SYMBOLS USED ON THIS SHEET');
@@ -92,31 +92,31 @@ describe('EZD-706 symbol key on the sheet', () => {
   });
 
   it('adding an object adds its symbol', async () => {
-    const { store, screen } = await setup('every_sheet', 'A3.0');
+    const { store, screen } = await setup('every_sheet', 'A-2');
     store.applyEdit([{ id: '00000000-0000-4000-8000-0000000000c1', value: device('tv', 10) }]);
     await flush();
     expect(rows(html(screen))).toEqual(['device.receptacle_duplex', 'device.switch_single', 'device.tv']);
   });
 
   it('S13 Decision 8 on every sheet: each plan sheet has its key, the cover has none', async () => {
-    const { screen } = await setup('every_sheet', 'A0.0');
+    const { screen } = await setup('every_sheet', 'A-0');
     expect(html(screen)).not.toContain('data-testid="symbol-key"');
-    screen.open('A3.0');
+    screen.open('A-2');
     expect(html(screen)).toContain('data-scope="sheet"');
   });
 
   it('S13 Decision 8 on cover only: the cover keys the set, the plan sheets have none', async () => {
-    const { screen } = await setup('cover_only', 'A0.0');
+    const { screen } = await setup('cover_only', 'A-0');
     const cover = html(screen);
     expect(cover).toContain('data-scope="set"');
     expect(cover).toContain('SYMBOLS USED IN THIS SET');
     expect(rows(cover)).toEqual(['device.receptacle_duplex', 'device.switch_single']);
-    screen.open('E1.0');
+    screen.open('E-1');
     expect(html(screen)).not.toContain('data-testid="symbol-key"');
   });
 
   it("the placement of the model's live sheet_set object wins over the loaded one", async () => {
-    const { store, screen } = await setup('every_sheet', 'A1.0');
+    const { store, screen } = await setup('every_sheet', 'A-1');
     store.applyEdit([
       {
         id: '00000000-0000-4000-8000-0000000000d1',
@@ -136,7 +136,7 @@ describe('EZD-706 symbol key on the sheet', () => {
     ]);
     await flush();
     expect(html(screen)).not.toContain('data-testid="symbol-key"');
-    screen.open('A0.0');
+    screen.open('A-0');
     expect(html(screen)).toContain('data-scope="set"');
   });
 
@@ -159,7 +159,7 @@ describe('EZD-2043 utility point symbols in the sheet key', () => {
   });
 
   it('a plan sheet lists the utility point symbols it draws, each by name', async () => {
-    const { store, screen } = await setup('every_sheet', 'A3.0');
+    const { store, screen } = await setup('every_sheet', 'A-2');
     store.applyEdit([
       { id: '00000000-0000-4000-8000-0000000000e1', value: utility('electric', 240, 10) },
       { id: '00000000-0000-4000-8000-0000000000e2', value: utility('water', null, 20) },
@@ -203,7 +203,7 @@ describe('EZD-2176 abbreviations in the sheet key', () => {
   });
   const keynote = (n: number, text: string) => ({
     id: `00000000-0000-4000-8000-0000000000c${n}`,
-    sheet: 'E1.0',
+    sheet: 'E-1',
     kind: 'keynote',
     at: { x: 4, y: 4 },
     number: n,
@@ -232,7 +232,7 @@ describe('EZD-2176 abbreviations in the sheet key', () => {
     const screen = createSheetsScreen(PROJECT, fetchFn as typeof fetch, { loadRenderer: async () => renderer });
     await screen.load();
     screen.setModel(store);
-    screen.open('E1.0');
+    screen.open('E-1');
     screen.setShown(true);
     await flush();
     return { store, screen };

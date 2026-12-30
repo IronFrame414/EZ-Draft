@@ -1,4 +1,4 @@
-// EZD-708c (S06 Events emitted "sheet.updated (new) on Add to E2.0"; S06 Permissions "Add to E2.0: Edit model"): the
+// EZD-708c (S06 Events emitted "sheet.updated (new) on Add to E-2"; S06 Permissions "Add to E-2: Edit model"): the
 // panel sheet event route. Same sign-in and mocks as the plan-scale route test. Expected: 401 not_signed_in; 403
 // error.not_authorized without Edit model; malformed id 404; a body that is not exactly { sheet, panelId } 400;
 // another company's project 404; 204 and one sheet.updated row on the project.
@@ -113,7 +113,7 @@ describe('EZD-708c panel sheet event route', () => {
   });
 
   it('refuses no session, view-only, bad ids, bad bodies and another company, and logs sheet.updated', async () => {
-    const valid = JSON.stringify({ sheet: 'E2.0', panelId: PANEL });
+    const valid = JSON.stringify({ sheet: 'E-2', panelId: PANEL });
     const logged = async () =>
       harnessSql()<{ object_type: string; object_id: string; details: unknown }[]>`
         select object_type, object_id, details from public.event_log
@@ -136,10 +136,10 @@ describe('EZD-708c panel sheet event route', () => {
 
     for (const bad of [
       'not json',
-      JSON.stringify({ sheet: 'E2.0' }),
-      JSON.stringify({ sheet: 'A1.0', panelId: PANEL }),
-      JSON.stringify({ sheet: 'E2.0', panelId: 'Panel A' }),
-      JSON.stringify({ sheet: 'E2.0', panelId: PANEL, extra: 1 }),
+      JSON.stringify({ sheet: 'E-2' }),
+      JSON.stringify({ sheet: 'A-1', panelId: PANEL }),
+      JSON.stringify({ sheet: 'E-2', panelId: 'Panel A' }),
+      JSON.stringify({ sheet: 'E-2', panelId: PANEL, extra: 1 }),
     ]) {
       const d = await post(project, bad);
       expect(d.res.status, bad).toBe(400);

@@ -249,7 +249,7 @@ const EXAMPLE: Record<string, string> = {
   '{rev}': 'Rev 1',
   '{date}': '2026-11-19',
   // EZD-727: the sheet and discipline of the example (08 Boca "A1.0.pdf"; S13 groups).
-  '{sheet}': 'A1.0',
+  '{sheet}': 'A-1',
   '{discipline}': 'Architectural',
 };
 

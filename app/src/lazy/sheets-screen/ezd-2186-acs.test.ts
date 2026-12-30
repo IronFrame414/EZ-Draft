@@ -43,7 +43,8 @@ describe('EZD-2186 the record and the Sheets screen unit tests', () => {
       'await until(() =>\n      expect(\n        fetchFn.mock.calls.some(([u]) => u === `/api/projects/${PROJECT}/finish-renders?items=${SEED_SB36}`),\n      ).toBe(true),\n    );',
     );
     // AC-EZD-1119-1's checks, as they were: the linked cabinet row, the render through its signed link, no price.
-    expect(finish).toContain("it('AC-EZD-1119-1: R1.0 draws the linked cabinet row and the client-ready render");
+    // EZD-3075a: R1.0 is R-1 now.
+    expect(finish).toContain("it('AC-EZD-1119-1: R-1 draws the linked cabinet row and the client-ready render");
     for (const check of [
       "expect(req?.finish?.rows).toEqual([{ room: 'Kitchen', item: 'Sink base - SB36', finish: '—' }]);",
       "expect(markup).toContain('<image href=\"https://storage.example/r7/1600.jpg?token=x\"');",
@@ -56,8 +57,9 @@ describe('EZD-2186 the record and the Sheets screen unit tests', () => {
     ]) {
       expect(finish, check).toContain(check);
     }
-    // The other two tests keep theirs: the R1.1 continuation, and one read, two, still two, then three.
-    expect(finish).toContain("expect(permit.sheets.map((s) => s.number).slice(-2)).toEqual(['R1.0', 'R1.1']);");
+    // The other two tests keep theirs: the R1.1 continuation (R-1.1 before X-1 since EZD-3075a), and one read, two,
+    // still two, then three.
+    expect(finish).toContain("expect(permit.sheets.map((s) => s.number).slice(-3)).toEqual(['R-1', 'R-1.1', 'X-1']);");
     for (const n of [1, 2, 3]) expect(finish).toContain(`expect(reads()).toBe(${n})`);
     expect(count(finish, 'expect(reads()).toBe(2)')).toBe(2);
   });

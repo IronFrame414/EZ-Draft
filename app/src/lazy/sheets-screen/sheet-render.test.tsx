@@ -69,12 +69,12 @@ describe('EZD-702b sheet renders', () => {
     expect(loadRenderer).not.toHaveBeenCalled();
 
     // Sheets shown on a plan sheet: the open sheet is drawn once.
-    screen.open('A1.0');
+    screen.open('A-1');
     screen.setShown(true);
     await flush();
     expect(asked).toHaveLength(1);
     expect(screen.get().renders).toBe(1);
-    expect(screen.get().drawing).toEqual({ sheet: 'A1.0', size: '24x36', markup: '<line data-object-id="n2"/>' });
+    expect(screen.get().drawing).toEqual({ sheet: 'A-1', size: '24x36', markup: '<line data-object-id="n2"/>' });
 
     // Back on Plan: three edits draw no sheet.
     screen.setShown(false);
@@ -102,27 +102,27 @@ describe('EZD-702b sheet renders', () => {
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    // The permit set opens on A0.0 Cover, which has no plan: no render, the renderer is not loaded.
+    // The permit set opens on A-0 Cover, which has no plan: no render, the renderer is not loaded.
     await flush();
-    expect(screen.get().open).toBe('A0.0');
+    expect(screen.get().open).toBe('A-0');
     expect(asked).toHaveLength(0);
     expect(loadRenderer).not.toHaveBeenCalled();
 
-    screen.open('A3.0');
+    screen.open('A-2');
     await flush();
     expect(asked).toHaveLength(1);
     // An edit while the sheet is shown draws it again.
     store.applyEdit([wallChange('w1', 0)]);
     await flush();
     expect(asked).toHaveLength(2);
-    expect(screen.get().drawing?.sheet).toBe('A3.0');
+    expect(screen.get().drawing?.sheet).toBe('A-2');
   });
 
   it('EZD-702b the canvas draws the open sheet drawing inside the page', async () => {
     const { store, screen } = setup();
     await screen.load();
     screen.setModel(store);
-    screen.open('A1.0');
+    screen.open('A-1');
     screen.setShown(true);
     await flush();
     const html = renderToStaticMarkup(
@@ -132,8 +132,8 @@ describe('EZD-702b sheet renders', () => {
     );
     expect(html).toContain('data-testid="sheet-drawing"><line data-object-id="n1"/></g>');
     expect(html).toContain('data-sheet-renders="1"');
-    // Another sheet does not show A1.0's drawing.
-    screen.open('A0.0');
+    // Another sheet does not show A-1's drawing.
+    screen.open('A-0');
     const cover = renderToStaticMarkup(
       <MessagesProvider language="en" messages={catalogFor('office', 'en') as never}>
         <SheetsCanvas screen={screen} />
@@ -143,8 +143,8 @@ describe('EZD-702b sheet renders', () => {
   });
 });
 
-// EZD-810 (AC-EZD-810-1): A5.0 has no viewport, yet a detail placed there is drawn; one placed on A5.1 brings A5.1 into
-// the permit set after A5.0 (vault/build/assumptions/EZD-810.md Settled "Placement": "one that does not fit starts A5.1").
+// EZD-810 (AC-EZD-810-1): A-4 has no viewport, yet a detail placed there is drawn; one placed on A-4.1 brings A-4.1 into
+// the permit set after A-4 (vault/build/assumptions/EZD-810.md Settled "Placement": "one that does not fit starts A-4.1").
 describe('EZD-810 details sheet', () => {
   const D = '22222222-2222-4222-8222-222222222222';
   const L = '33333333-3333-4333-8333-333333333333';
@@ -161,29 +161,29 @@ describe('EZD-810 details sheet', () => {
     },
   });
 
-  it('A5.0 is drawn once a detail is placed on it, and not before', async () => {
+  it('A-4 is drawn once a detail is placed on it, and not before', async () => {
     const { store, screen, asked } = setup();
     await screen.load();
     screen.setModel(store);
-    screen.open('A5.0');
+    screen.open('A-4');
     screen.setShown(true);
     await flush();
     expect(asked).toHaveLength(0);
-    store.applyEdit([detailChange('A5.0')]);
+    store.applyEdit([detailChange('A-4')]);
     await flush();
     expect(asked).toHaveLength(1);
-    expect(asked[0]!.sheet).toBe('A5.0');
-    expect(screen.get().drawing?.sheet).toBe('A5.0');
+    expect(asked[0]!.sheet).toBe('A-4');
+    expect(screen.get().drawing?.sheet).toBe('A-4');
   });
 
-  it('a detail on A5.1 adds A5.1 after A5.0', async () => {
+  it('a detail on A-4.1 adds A-4.1 after A-4', async () => {
     const { store, screen } = setup();
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    store.applyEdit([detailChange('A5.1')]);
+    store.applyEdit([detailChange('A-4.1')]);
     await flush();
     const numbers = screen.get().sets[0]!.sheets.map((s) => s.number);
-    expect(numbers.slice(numbers.indexOf('A5.0'), numbers.indexOf('A5.0') + 2)).toEqual(['A5.0', 'A5.1']);
+    expect(numbers.slice(numbers.indexOf('A-4'), numbers.indexOf('A-4') + 2)).toEqual(['A-4', 'A-4.1']);
   });
 });

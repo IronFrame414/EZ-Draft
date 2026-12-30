@@ -1,6 +1,6 @@
-// EZD-708a A6.0 RCP sheet (AC-EZD-708a-1, -2, -3). Expected values come from the acceptance criteria, S05 Data shown
-// ("on sheet also lumens, color temperature, trim, catalog link"), Q-0779 (A6.0 only with Reflected ceiling plan
-// ticked) and Q-0780 (registers placed on the RCP print on A6.0; nothing requires them). The fixture model is one
+// EZD-708a A-6 RCP sheet (AC-EZD-708a-1, -2, -3). Expected values come from the acceptance criteria, S05 Data shown
+// ("on sheet also lumens, color temperature, trim, catalog link"), Q-0779 (A-6 only with Reflected ceiling plan
+// ticked) and Q-0780 (registers placed on the RCP print on A-6; nothing requires them). The fixture model is one
 // 144 x 120 in room on Floor 1 with two "A" cans (650 lm, 3000K, white baffle trim), one "F" fan (1200 lm) and,
 // where a test says so, one 10 x 10 in supply register at the room's centre.
 import { CURRENT_SCHEMA_VERSION, type Point, type StoredObject } from '@ezdraft/geometry';
@@ -128,16 +128,16 @@ const objectsMap = (list: readonly StoredObject[]): Map<string, ObjectValue> =>
     ]),
   );
 
-const A6_VIEWPORTS = defaultViewports('A6.0').map((vp) => ({
+const A6_VIEWPORTS = defaultViewports('A-6').map((vp) => ({
   kind: vp.kind,
   level: vp.level,
   view: vp.view,
   scale: vp.scale,
 }));
-const inputsFor = (list: readonly StoredObject[], sheet = 'A6.0') =>
+const inputsFor = (list: readonly StoredObject[], sheet = 'A-6') =>
   sheetJobInputs({ objects: objectsMap(list), size: '24x36', viewports: A6_VIEWPORTS, sheet });
 
-describe('EZD-708a AC-EZD-708a-1 the A6.0 fixture schedule', () => {
+describe('EZD-708a AC-EZD-708a-1 the A-6 fixture schedule', () => {
   it('lists each fixture type tag with its lumens and count', () => {
     const rows = fixtureRowsOf(BASE, F1);
     expect(rows.map((r) => [r.tag, r.lumens, r.count])).toEqual([
@@ -169,12 +169,12 @@ describe('EZD-708a AC-EZD-708a-1 the A6.0 fixture schedule', () => {
     expect(fixtureRowCells(f!)).toEqual(['F', 'Ceiling fan', '1200', '', '', '', '1']);
   });
 
-  it('draws the table on A6.0 with the tags, lumens and counts as text', () => {
+  it('draws the table on A-6 with the tags, lumens and counts as text', () => {
     const job = sheetFixturesJobInput({
       objects: objectsMap(BASE),
       size: '24x36',
       viewports: A6_VIEWPORTS,
-      sheet: 'A6.0',
+      sheet: 'A-6',
     });
     expect(job).not.toBeNull();
     const markup = sheetJob(job).markup;
@@ -182,16 +182,16 @@ describe('EZD-708a AC-EZD-708a-1 the A6.0 fixture schedule', () => {
       expect(markup).toContain(`>${text}</text>`);
   });
 
-  it('prints no schedule on another sheet, or on A6.0 with no fixtures', () => {
+  it('prints no schedule on another sheet, or on A-6 with no fixtures', () => {
     const rows = fixtureRowsOf(BASE, F1);
-    expect(fixtureTableFor('A3.0', '24x36', rows)).toBeNull();
-    expect(fixtureTableFor('A6.0', '24x36', [])).toBeNull();
+    expect(fixtureTableFor('A-2', '24x36', rows)).toBeNull();
+    expect(fixtureTableFor('A-6', '24x36', [])).toBeNull();
     expect(
       sheetFixturesJobInput({
         objects: objectsMap(BASE),
         size: '24x36',
         viewports: A6_VIEWPORTS,
-        sheet: 'E1.0',
+        sheet: 'E-1',
       }),
     ).toBeNull();
   });
@@ -210,13 +210,13 @@ describe('EZD-708a AC-EZD-708a-1 the A6.0 fixture schedule', () => {
   });
 });
 
-describe('EZD-708a AC-EZD-708a-2 A6.0 only with Reflected ceiling plan ticked', () => {
-  it('leaves A6.0 out of the permit set when the box is unticked', () => {
+describe('EZD-708a AC-EZD-708a-2 A-6 only with Reflected ceiling plan ticked', () => {
+  it('leaves A-6 out of the permit set when the box is unticked', () => {
     const numbers = sheetsForSet('permit', ['electrical', 'plumbing', 'mechanical']).map(
       (s) => s.number,
     );
-    expect(numbers).not.toContain('A6.0');
-    expect(sheetsForSet('permit', ['rcp']).map((s) => s.number)).toContain('A6.0');
+    expect(numbers).not.toContain('A-6');
+    expect(sheetsForSet('permit', ['rcp']).map((s) => s.number)).toContain('A-6');
   });
 
   it('adds no RCP floor copy on a two-floor project when the box is unticked', () => {
@@ -227,12 +227,12 @@ describe('EZD-708a AC-EZD-708a-2 A6.0 only with Reflected ceiling plan ticked', 
     const numbers = withFloorSheets(sheetsForSet('permit', []), floors).map((s) => s.number);
     expect(numbers.filter((n) => isRcpSheet(n))).toEqual([]);
     const ticked = withFloorSheets(sheetsForSet('permit', ['rcp']), floors).map((s) => s.number);
-    expect(ticked.filter((n) => isRcpSheet(n))).toEqual(['A6.0', 'A6.1']);
+    expect(ticked.filter((n) => isRcpSheet(n))).toEqual(['A-6', 'A-6.1']);
   });
 });
 
-describe('EZD-708a AC-EZD-708a-3 HVAC on A6.0 is optional', () => {
-  it('prints a supply diffuser placed on the RCP on A6.0', async () => {
+describe('EZD-708a AC-EZD-708a-3 HVAC on A-6 is optional', () => {
+  it('prints a supply diffuser placed on the RCP on A-6', async () => {
     const [vp] = inputsFor([...BASE, SUPPLY_REGISTER]);
     expect(vp!.rcp).toBe(true);
     const svg = await runSheetJob(vp);
@@ -261,12 +261,12 @@ describe('EZD-708a AC-EZD-708a-3 HVAC on A6.0 is optional', () => {
     expect(appliesToHvacAlone).toEqual([]);
   });
 
-  it('draws the RCP only on the RCP sheet: the same viewport on A3.0 is a floor plan', () => {
+  it('draws the RCP only on the RCP sheet: the same viewport on A-2 is a floor plan', () => {
     const [a3] = sheetJobInputs({
       objects: objectsMap([...BASE, SUPPLY_REGISTER]),
       size: '24x36',
       viewports: A6_VIEWPORTS,
-      sheet: 'A3.0',
+      sheet: 'A-2',
     });
     expect(a3!.rcp).toBeUndefined();
   });
@@ -281,7 +281,7 @@ describe('EZD-708a AC-EZD-708a-3 HVAC on A6.0 is optional', () => {
       objects: objectsMap([...BASE, SUPPLY_REGISTER]),
       size: '24x36',
       viewports: A6_VIEWPORTS,
-      sheet: 'A6.0',
+      sheet: 'A-6',
     });
     expect(seen).toHaveLength(2);
     expect((seen[0] as SheetJobInput).rcp).toBe(true);
@@ -291,7 +291,7 @@ describe('EZD-708a AC-EZD-708a-3 HVAC on A6.0 is optional', () => {
   });
 });
 
-describe('EZD-708a A6.0 symbol key and sheets without a plan', () => {
+describe('EZD-708a A-6 symbol key and sheets without a plan', () => {
   const RECEPTACLE = 'a1111111-1111-4111-8111-111111111111';
   const withWallDevice = [
     ...BASE,
@@ -308,11 +308,11 @@ describe('EZD-708a A6.0 symbol key and sheets without a plan', () => {
     ).map((s) => s.id);
 
   it('keys only what the RCP draws: the register and the cans, not a wall receptacle', () => {
-    expect(keyIds('A6.0')).toEqual(
+    expect(keyIds('A-6')).toEqual(
       expect.arrayContaining(['hvac.supply', 'device.recessed_light', 'device.ceiling_fan']),
     );
-    expect(keyIds('A6.0')).not.toContain('device.receptacle_duplex');
-    expect(keyIds('A3.0')).toContain('device.receptacle_duplex');
+    expect(keyIds('A-6')).not.toContain('device.receptacle_duplex');
+    expect(keyIds('A-2')).toContain('device.receptacle_duplex');
   });
 
   it('prints no schedule on an RCP sheet with no plan viewport', () => {
@@ -321,22 +321,22 @@ describe('EZD-708a A6.0 symbol key and sheets without a plan', () => {
         objects: objectsMap(BASE),
         size: '24x36',
         viewports: [],
-        sheet: 'A6.0',
+        sheet: 'A-6',
       }),
     ).toBeNull();
   });
 });
 
-// EZD-2181 (AC-EZD-2181-3; audit 2026-12-17 N15 "A6.0 draws the RCP with the default ceiling checks, not the company
+// EZD-2181 (AC-EZD-2181-3; audit 2026-12-17 N15 "A-6 draws the RCP with the default ceiling checks, not the company
 // Defaults ... the fixture schedule's catalog column prints 'Linked', not the item. Plain fixes"). Expected values: the
 // EZD-515 worked example (AC-EZD-515-1; a fan's default 52" span is a 26" radius, so a centre 40" off a wall puts the
 // blade tip 14" off it: flagged at an 18" clearance, plain at 14" and while Not set); the "F" fan here is at (72, 80),
 // 40" off the south wall at y = 120. The catalog cell prints the linked item's name (S05 Data shown "catalog link").
-describe('EZD-2181 A6.0 reads the company Defaults and prints the catalog item', () => {
+describe('EZD-2181 A-6 reads the company Defaults and prints the catalog item', () => {
   const fanLayers = (list: ReturnType<typeof rcpViewportDrawingList>) =>
     new Set(list.items.filter((i) => i.objectId.toLowerCase() === FAN).map((i) => i.layer));
 
-  it('AC-EZD-2181-3: a fan closer than the Defaults clearance prints flagged on A6.0', () => {
+  it('AC-EZD-2181-3: a fan closer than the Defaults clearance prints flagged on A-6', () => {
     expect(fanLayers(rcpViewportDrawingList(BASE, F1, 'proposed', rcpChecksOf({ fan_blade_clearance: 18 })))).toEqual(
       new Set(['flagged']),
     );
@@ -351,7 +351,7 @@ describe('EZD-2181 A6.0 reads the company Defaults and prints the catalog item',
       objects: objectsMap(BASE),
       size: '24x36',
       viewports: A6_VIEWPORTS,
-      sheet: 'A6.0',
+      sheet: 'A-6',
       rcpChecks: rcpChecksOf({ fan_blade_clearance: 18, act_min_border: '1/3' }),
     });
     expect(vp!.rcpChecks).toEqual({ fanClearance: 18, actMinShare: 1 / 3 });
@@ -361,7 +361,7 @@ describe('EZD-2181 A6.0 reads the company Defaults and prints the catalog item',
       objects: objectsMap(BASE),
       size: '24x36',
       viewports: A6_VIEWPORTS,
-      sheet: 'A3.0',
+      sheet: 'A-2',
       rcpChecks: rcpChecksOf({ fan_blade_clearance: 18 }),
     });
     expect(a3!.rcpChecks).toBeUndefined();
@@ -380,7 +380,7 @@ describe('EZD-2181 A6.0 reads the company Defaults and prints the catalog item',
     const names = catalogNames({ [CAT]: 'Halo 6in LED' });
     expect(fixtureRowCells(a!, names)[5]).toBe('Halo 6in LED');
     expect(fixtureRowCells(a!)[5]).toBe('Linked');
-    const table = fixtureTableFor('A6.0', '24x36', fixtureRowsOf(BASE, F1), names)!;
+    const table = fixtureTableFor('A-6', '24x36', fixtureRowsOf(BASE, F1), names)!;
     expect(table.list.items.some((i) => i.kind === 'text' && i.text === 'Halo 6in LED')).toBe(true);
   });
 
@@ -395,13 +395,13 @@ describe('EZD-2181 A6.0 reads the company Defaults and prints the catalog item',
       objects: objectsMap(BASE),
       size: '24x36',
       viewports: A6_VIEWPORTS,
-      sheet: 'A6.0',
+      sheet: 'A-6',
       catalog: { [CAT]: 'Halo 6in LED', [other]: 'Other item' },
     });
     const fixtures = seen.find((s) => (s as Partial<SheetFixturesJobInput>).fixtures !== undefined) as SheetFixturesJobInput;
     expect(fixtures.fixtures.catalog).toEqual({ [CAT]: 'Halo 6in LED' });
     expect(svg!.markup).toContain('>Halo 6in LED</text>');
-    expect(sheetFixturesJobInput({ objects: objectsMap(BASE), size: '24x36', viewports: A6_VIEWPORTS, sheet: 'A6.0' })!
+    expect(sheetFixturesJobInput({ objects: objectsMap(BASE), size: '24x36', viewports: A6_VIEWPORTS, sheet: 'A-6' })!
       .fixtures.catalog).toBeUndefined();
   });
 });

@@ -1,6 +1,6 @@
 // EZD-708a on the local stack (AC-EZD-708a-1, -3; R7 "the PDF draws exactly what the sheet preview draws"): with the
-// Reflected ceiling plan box ticked, the permit PDF's A6.0 page prints the fixture schedule (title, the "A" tag, its
-// 650 lumens and its count of 2) and the RCP's supply register needs nothing else to print; A3.0 prints no schedule.
+// Reflected ceiling plan box ticked, the permit PDF's A-6 page prints the fixture schedule (title, the "A" tag, its
+// 650 lumens and its count of 2) and the RCP's supply register needs nothing else to print; A-2 prints no schedule.
 // The model is one wall, two "A" cans at 650 lm and one 10 x 10 in supply register on the project's floor. No new
 // table or policy (the job and model_object tables keep their own RLS tests).
 import { randomUUID } from 'node:crypto';
@@ -21,10 +21,10 @@ import { getHandlers } from '../handlers';
 import type { PdfExportPayload, PdfExportResult } from './pdf-export';
 
 const CREATED_AT = '2026-11-26T10:00:00.000Z';
-// EZD-738: the ceiling supply diffuser is a register, so the mechanical sheets M1.0 and M2.0 join the set.
-const WITH_RCP = ['A0.0', 'A1.0', 'A2.0', 'A3.0', 'A4.0', 'A5.0', 'A6.0', 'E1.0', 'E2.0', 'M1.0', 'M2.0', 'R1.0'];
+// EZD-738: the ceiling supply diffuser is a register, so the mechanical sheets M-1 and M-2 join the set.
+const WITH_RCP = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'A-6', 'D-1', 'E-1', 'E-2', 'M-1', 'M-2', 'R-1', 'X-1'];
 
-describe('EZD-708a A6.0 in the permit PDF', () => {
+describe('EZD-708a A-6 in the permit PDF', () => {
   let release: () => Promise<void>;
   let tA = '';
   let pA = '';
@@ -165,14 +165,14 @@ describe('EZD-708a A6.0 in the permit PDF', () => {
     }
   });
 
-  it('prints A6.0 with its fixture schedule; A3.0 has none', async () => {
+  it('prints A-6 with its fixture schedule; A-2 has none', async () => {
     const result = await run({ set: 'permit' });
     expect(result.files[0]!.sheets).toEqual(WITH_RCP);
-    const a6 = await pageText(result.files[0]!.path, WITH_RCP.indexOf('A6.0') + 1);
+    const a6 = await pageText(result.files[0]!.path, WITH_RCP.indexOf('A-6') + 1);
     expect(a6).toContain('FIXTURE SCHEDULE');
     expect(a6).toContain('LUMENS');
     expect(a6).toContain('A Recessed light 650 2');
-    const a3 = await pageText(result.files[0]!.path, WITH_RCP.indexOf('A3.0') + 1);
+    const a3 = await pageText(result.files[0]!.path, WITH_RCP.indexOf('A-2') + 1);
     expect(a3).not.toContain('FIXTURE SCHEDULE');
   });
 });

@@ -162,7 +162,7 @@ describe('EZD-2175 AC-EZD-2175-1 AC-EZD-2175-2 a set size change', () => {
   it('client set 11 × 17 → 24 × 36: the set object holds the size, the set reads it, and the sheet is drawn on 24 × 36', async () => {
     const { screen, store, render } = await ready();
     screen.chooseSet('client');
-    screen.open('R1.0');
+    screen.open('R-1');
     await flush();
     expect(screen.get().sets.find((s) => s.kind === 'client')?.size).toBe('11x17');
     expect(screen.setSheetSize('11x17')).toBe(false); // nothing to change
@@ -179,7 +179,7 @@ describe('EZD-2175 AC-EZD-2175-1 AC-EZD-2175-2 a set size change', () => {
     // The sheet is laid out again on the new paper.
     await flush();
     const calls = render.mock.calls as unknown as [{ size: string; sheet: string }][];
-    expect(calls.at(-1)?.[0]).toMatchObject({ size: '24x36', sheet: 'R1.0' });
+    expect(calls.at(-1)?.[0]).toMatchObject({ size: '24x36', sheet: 'R-1' });
     // Back to 11 × 17.
     expect(screen.setSheetSize('11x17')).toBe(true);
     expect(screen.get().sets.find((s) => s.kind === 'client')?.size).toBe('11x17');
