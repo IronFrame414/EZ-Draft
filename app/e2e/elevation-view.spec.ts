@@ -285,7 +285,8 @@ test.describe('EZD-3043 Elevation screen', () => {
     // AC-2: on wall 5, Electrical off hides its two receptacles and its switch.
     await faces.nth(4).click();
     await expect(id(page, 'elevation-device')).toHaveCount(3, slow);
-    const electrical = page.getByRole('button', { name: 'Electrical', exact: true });
+    // EZD-3049: the rail's Electrical tool has the same name, so the row is found in the Layers section.
+    const electrical = id(page, 'elevation-layers').getByRole('button', { name: 'Electrical', exact: true });
     await expect(electrical).toHaveAttribute('aria-pressed', 'true');
     await electrical.click();
     await expect(electrical).toHaveAttribute('aria-pressed', 'false');
@@ -391,5 +392,91 @@ test.describe('EZD-3043 Elevation screen', () => {
     const size = await signedInJsSize(browser, state, url);
     expect('error' in size).toBe(false);
     expect('value' in size ? size.value : Infinity).toBeLessThanOrEqual(500_000);
+  });
+  // EZD-3049 (AC-EZD-3049-2, -4; behavior test 5; "Placement behavior": the click's offset and the default height, not
+  // the click's height): E turns the Electrical tool on, a click on the west wall's elevation at 100" along and 60" up
+  // places a duplex receptacle at 16" to centre on that wall, which shows at once in the elevation and in the model the
+  // Plan draws; Esc leaves the tool. The west wall's room face is not mirrored, so the offset is the elevation x; a
+  // page point gives a fraction of an inch, so the offset is read to half an inch.
+  test('AC-EZD-3049-2: E, then a click on wall 5 at 60" up, places a duplex receptacle at 16" at the click\'s offset; Esc leaves the tool', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const { ids, user } = await fixtureS();
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    await seedKitchen(page);
+    await openReady(page, ids.P1, '?view=elevation');
+    await id(page, 'elevation-face').nth(4).click();
+    await expect(id(page, 'elevation-title')).toHaveText(LABELS[4]!, slow);
+    const electrical = page.locator('[data-rail-tool="elevation-electrical"]');
+    await expect(electrical).toHaveAttribute('aria-pressed', 'false', slow);
+    await page.locator('body').press('e');
+    await expect(electrical).toHaveAttribute('aria-pressed', 'true');
+    await expect(id(page, 'elevation-electrical-kind')).toHaveValue('receptacle_duplex');
+    await expect(id(page, 'elevation-device')).toHaveCount(0);
+    // The page point of elevation (100, 60), through the drawing's own transform.
+    const at = await page.evaluate(() => {
+      const g = document.querySelector('[data-testid="elevation-drawing"] > g') as SVGGElement;
+      const p = new DOMPoint(100, 60).matrixTransform(g.getScreenCTM()!);
+      return { x: p.x, y: p.y };
+    });
+    await page.mouse.click(at.x, at.y);
+    const device = id(page, 'elevation-device');
+    await expect(device).toHaveCount(1, slow);
+    await expect(device).toHaveAttribute('data-y', '16');
+    expect(Math.abs(Number(await device.getAttribute('data-x')) - 100)).toBeLessThanOrEqual(0.5);
+    const placed = await page.evaluate(() =>
+      (window as unknown as Win).__ezdraftEditor.objects().filter((o) => o.type === 'device'),
+    );
+    expect(placed).toHaveLength(1);
+    const host = (placed[0]!.data.geometry as { host: { kind: string; offset: number; height: number } }).host;
+    expect(host.kind).toBe('wall');
+    expect(host.height).toBe(16);
+    expect(Math.abs(host.offset - 100)).toBeLessThanOrEqual(0.5);
+    expect(placed[0]!.data.attributes).toMatchObject({ kind: 'receptacle_duplex' });
+    await page.keyboard.press('Escape');
+    await expect(electrical).toHaveAttribute('aria-pressed', 'false');
+    await expect(id(page, 'elevation-electrical')).toHaveCount(0);
+  });
+  // EZD-3050 (AC-EZD-3050-1, -4; "Placement behavior": the click's offset and the type's default height): L turns the
+  // Wall lights tool on in the Elevation view, and a click on the west wall's elevation at 100" along and 30" up places
+  // a wall sconce at 66" to centre (the spec's mounting table) at the click's offset, read to half an inch.
+  test('AC-EZD-3050-1, AC-EZD-3050-4: L, then a click on wall 5 at 30" up, places a wall sconce at 66" at the click\'s offset', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const { ids, user } = await fixtureS();
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    await seedKitchen(page);
+    await openReady(page, ids.P1, '?view=elevation');
+    await id(page, 'elevation-face').nth(4).click();
+    await expect(id(page, 'elevation-title')).toHaveText(LABELS[4]!, slow);
+    const lights = page.locator('[data-rail-tool="elevation-wall-lights"]');
+    await expect(lights).toHaveAttribute('aria-pressed', 'false', slow);
+    await expect(page.locator('[data-rail-tool="elevation-plumbing"]')).toBeVisible();
+    await page.locator('body').press('l');
+    await expect(lights).toHaveAttribute('aria-pressed', 'true');
+    await expect(id(page, 'elevation-wall-lights')).toBeVisible();
+    const at = await page.evaluate(() => {
+      const g = document.querySelector('[data-testid="elevation-drawing"] > g') as SVGGElement;
+      const p = new DOMPoint(100, 30).matrixTransform(g.getScreenCTM()!);
+      return { x: p.x, y: p.y };
+    });
+    await page.mouse.click(at.x, at.y);
+    await expect(id(page, 'elevation-device')).toHaveCount(1, slow);
+    await expect(id(page, 'elevation-device')).toHaveAttribute('data-y', '66');
+    const placed = await page.evaluate(() =>
+      (window as unknown as Win).__ezdraftEditor.objects().filter((o) => o.type === 'device'),
+    );
+    expect(placed).toHaveLength(1);
+    const host = (placed[0]!.data.geometry as { host: { kind: string; offset: number; height: number } }).host;
+    expect(host.kind).toBe('wall');
+    expect(host.height).toBe(66);
+    expect(Math.abs(host.offset - 100)).toBeLessThanOrEqual(0.5);
+    expect(placed[0]!.data.attributes).toMatchObject({ kind: 'wall_sconce' });
   });
 });

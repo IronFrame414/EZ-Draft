@@ -33,7 +33,7 @@ import { createWorkerPool, type WorkerPool } from '../../editor/workers/worker-p
 import { resolveOpenFloor } from '../../editor/floors/floors';
 import type { Objects } from '../../editor/model/patches';
 import { sheetDrawingArea } from '../../lib/sheets/sheet-set';
-import { viewportAreas, viewportScaleFactor, type SheetViewport } from '../../lib/sheets/viewport';
+import { planSheetKind, viewportAreas, viewportScaleFactor, type SheetViewport } from '../../lib/sheets/viewport';
 import { schedulePage, schedulePlan, scheduleRowsOf } from '../../lib/sheets/cabinet-schedule-table';
 import {
   SHEET_JOB,
@@ -51,7 +51,12 @@ import { fixtureRowsOf, fixtureTablePlan, isRcpSheet } from '../../lib/sheets/fi
 import { isElectricalSheet, panelSheetNumber } from '../../lib/sheets/electrical-kinds';
 import { placedPanelSheets } from '../../lib/sheets/panel-sheet-table';
 import { listFloors } from '../../editor/floors/floors';
-import { isEquipmentScheduleSheet, isRiserSheet, tradeLayoutFloor } from '../../lib/sheets/trade-sheets';
+import {
+  CABINET_PLAN_SHEET,
+  isEquipmentScheduleSheet,
+  isRiserSheet,
+  tradeLayoutFloor,
+} from '../../lib/sheets/trade-sheets';
 import { tileSheetLevel, tileSheetPlan, wallTileFaces } from '../../lib/sheets/trade-tables';
 import type { SheetTileWallsJobInput, SheetTradeTableJobInput } from '../../workers/sheet-job';
 
@@ -268,7 +273,13 @@ export function sheetJobInputs(request: SheetRenderRequest): SheetJobInput[] {
     else if (electrical) input.electrical = true;
     else if (trade === 'plumbing') input.plumbing = true;
     else if (trade === 'mechanical') input.mechanical = true;
-    else if (request.removed !== undefined && request.removed.length > 0) input.removed = [...request.removed];
+    // EZD-3080: K-1 draws the cabinet plan with its codes.
+    else if (request.sheet === CABINET_PLAN_SHEET) input.cabinet = true;
+    else {
+      // EZD-3076: A-1 and A-2 print their plans through the layer table (workers/sheet-job.ts viewportDrawingList).
+      if (planSheetKind(request.sheet) !== null) input.sheet = request.sheet;
+      if (request.removed !== undefined && request.removed.length > 0) input.removed = [...request.removed];
+    }
     out.push(input);
   });
   return out;

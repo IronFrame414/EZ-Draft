@@ -45,6 +45,7 @@ import {
   sheetViewports,
   viewportAreas,
   viewportScaleFactor,
+  planSheetKind,
 } from '../../../lib/sheets/viewport';
 import { AS_NOTED } from '../../../lib/title-block/sheet-title-block';
 import { elevationViewportLists, removedDrawingList, viewportDrawingList } from '../../../workers/sheet-job';
@@ -70,7 +71,13 @@ import {
 } from '../../../lib/sheets/cabinet-schedule-table';
 import { clearOfStamp, stampBoxArea, type StampProfile } from '../../../lib/submittal-profiles/enforcement';
 import type { Database } from '../../db/database.types';
-import { isTradeSheet, tradeFacts, tradeLayoutFloor, withTradeSheets } from '../../../lib/sheets/trade-sheets';
+import {
+  CABINET_PLAN_SHEET,
+  isTradeSheet,
+  tradeFacts,
+  tradeLayoutFloor,
+  withTradeSheets,
+} from '../../../lib/sheets/trade-sheets';
 import { equipmentSheetFor, riserSheetFor, tileSheetLevel, tileSheetPlan } from '../../../lib/sheets/trade-tables';
 import { placedDetailSheets, withDetailSheets } from '../../../lib/sheets/detail-series';
 import { detailSheetParts } from '../../../lib/sheets/detail-sheet';
@@ -296,6 +303,10 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     sheets.some((s) => tradeLayoutFloor(s.number, floors.length)?.trade === trade);
   const plumbingSheet = hasLayout('plumbing') ? await import('../../../lazy/plumbing-sheet') : null;
   const mechanicalSheet = hasLayout('mechanical') ? await import('../../../lazy/mechanical-sheet') : null;
+  // EZD-3080: the K-1 cabinet plan, loaded only when the set has K-1.
+  const cabinetSheet = sheets.some((s) => s.number === CABINET_PLAN_SHEET)
+    ? await import('../../../lazy/cabinet-sheet')
+    : null;
   const tileSheet = sheets.some((s) => tileSheetLevel(s.number, floors) !== null)
     ? await import('../../../lazy/tile-sheet')
     : null;
@@ -330,6 +341,8 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     // EZD-738: a plumbing or mechanical layout sheet prints its plans as that trade's layout; a tile sheet prints its
     // floor's tiled wall elevations under its plans.
     const trade = isTradeSheet(sheet.number) ? tradeLayoutFloor(sheet.number, floors.length)?.trade : undefined;
+    // EZD-3080: K-1 prints its plans as the cabinet plan with its codes, as the preview draws them.
+    const cabinetPlan = sheet.number === CABINET_PLAN_SHEET && cabinetSheet !== null;
     const tileLevel = tileSheetLevel(sheet.number, floors);
     const tileWalls =
       tileLevel === null || tileSheet === null ? [] : tileSheet.tileWallDrawings(input.objects, tileLevel, data.size);
@@ -346,6 +359,8 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
       ),
       vps.length,
     );
+    // EZD-3076: A-1 and A-2 print their plans through the layer table, as the preview draws them.
+    const planKind = planSheetKind(sheet.number);
     const viewports: PdfViewport[] = [];
     vps.forEach((vp, i) => {
       if (vp.kind !== 'plan' && vp.kind !== 'elevation') return;
@@ -368,12 +383,14 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
                 ? plumbingSheet.plumbingViewportDrawingList(input.objects, level, vp.view)
                 : trade === 'mechanical' && mechanicalSheet !== null
                   ? mechanicalSheet.mechanicalViewportDrawingList(input.objects, level, vp.view)
-                  : viewportDrawingList(input.objects, level, vp.view),
+                  : cabinetPlan
+                    ? cabinetSheet.cabinetViewportDrawingList(input.objects, level, vp.view)
+                    : viewportDrawingList(input.objects, level, vp.view, planKind),
         scale: viewportScaleFactor(vp.scale),
         area: areas[i]!,
-        ...(rcp || electrical || trade === 'plumbing' || trade === 'mechanical'
+        ...(rcp || electrical || trade === 'plumbing' || trade === 'mechanical' || cabinetPlan
           ? {}
-          : removedOf(removedDrawingList(input.objects, input.removed ?? [], level, vp.view))),
+          : removedOf(removedDrawingList(input.objects, input.removed ?? [], level, vp.view, planKind))),
       });
     });
     // EZD-3096: the sheet's 3D line drawings, each in its viewport's column.

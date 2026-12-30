@@ -16,7 +16,7 @@ import type {
   ViewportKind,
   ViewportScale,
 } from '@ezdraft/geometry';
-import type { SheetArea } from '@ezdraft/geometry';
+import type { SheetArea, SheetKind } from '@ezdraft/geometry';
 import {
   DEMOLITION_SHEET,
   ELECTRICAL_PLAN_SHEET,
@@ -28,7 +28,7 @@ import {
   floorCopyOf,
   type SheetFloor,
 } from './sheet-set';
-import { TILE_SHEET, tileSheetFloor, tradeLayoutFloor, tradePlanSheet } from './trade-sheets';
+import { CABINET_PLAN_SHEET, TILE_SHEET, tileSheetFloor, tradeLayoutFloor, tradePlanSheet } from './trade-sheets';
 
 // A viewport as the screen shows it: a default one has no id until the set is first changed.
 export type SheetViewport = Omit<Viewport, 'id'> & { id: string | null };
@@ -97,6 +97,22 @@ export function viewShows(view: SheetView, status: unknown): boolean {
   return true;
 }
 
+// EZD-3076 (spec "Sheets and export" row A1; audit decision 2 "the original layout ... will be A-1"): the plan
+// sheets whose plan viewports print through the EZD-3074 layer table (packages/geometry drawing/sheet-layers.ts):
+// A-1 Existing layout and A-2 Floor plan, and their floor copies (A-1.1, A-2.1 ...). Null for any other sheet.
+// EZD-3077 (spec row D1): and D-1 Demolition plan, on the layer table's demolition row.
+export type PlanSheetKind = Extract<SheetKind, 'existing_layout' | 'floor_plan' | 'demolition'>;
+const PLAN_SHEET_KINDS: Readonly<Record<string, PlanSheetKind>> = {
+  [EXISTING_LAYOUT_SHEET]: 'existing_layout',
+  [FLOOR_PLAN_SHEET]: 'floor_plan',
+  [DEMOLITION_SHEET]: 'demolition',
+};
+export function planSheetKind(sheet: string | undefined): PlanSheetKind | null {
+  if (sheet === undefined) return null;
+  const base = floorCopyOf(sheet)?.base;
+  return base === undefined ? null : (PLAN_SHEET_KINDS[base] ?? null);
+}
+
 // The default set's viewports (EZD-701 sheets): the plan sheets draw the lowest floor at 1/4"; A6.0's proposed plan
 // draws as the reflected ceiling plan (EZD-708a, lazy/sheets/renderer.ts); E1.0's proposed plan draws as the
 // electrical plan (EZD-708b, lazy/electrical-sheet), and each further floor's electrical layout sheet (E2.0 ..., Q-0763)
@@ -105,6 +121,7 @@ export function viewShows(view: SheetView, status: unknown): boolean {
 // EZD-3075a (ticket: "until then A-1 draws today's Existing view, A-2 today's Proposed view and D-1 today's Demo
 // view"): A-1 Existing layout, A-2 Floor plan, D-1 Demolition plan, A-3 Elevations, A-6 RCP, E-1, P-1, M-1 and A-5
 // Tile layout. K-1, K-2 and X-1 have no default viewport until EZD-3080 to EZD-3082 give them their drawings.
+// EZD-3080: K-1 draws the proposed plan as the cabinet plan (lazy/cabinet-sheet).
 const DEFAULTS: Readonly<Record<string, readonly { kind: ViewportKind; view: SheetView }[]>> = {
   [EXISTING_LAYOUT_SHEET]: [{ kind: 'plan', view: 'existing' }],
   [FLOOR_PLAN_SHEET]: [{ kind: 'plan', view: 'proposed' }],
@@ -117,6 +134,7 @@ const DEFAULTS: Readonly<Record<string, readonly { kind: ViewportKind; view: She
   [tradePlanSheet('plumbing')]: [{ kind: 'plan', view: 'proposed' }],
   [tradePlanSheet('mechanical')]: [{ kind: 'plan', view: 'proposed' }],
   [TILE_SHEET]: [{ kind: 'plan', view: 'proposed' }],
+  [CABINET_PLAN_SHEET]: [{ kind: 'plan', view: 'proposed' }],
 };
 
 // A floor copy (A1.1) has its plan sheet's defaults on its own floor (Q-0509); the lowest floor's sheets name none.

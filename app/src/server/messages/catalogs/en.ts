@@ -294,6 +294,8 @@ export const en = {
   'office.elevation_view.empty': 'No elevations yet. Draw walls around a room on the Plan to see them here.',
   // EZD-3048: the Elevation panel's Layers heading; wording in vault/build/assumptions/EZD-3048.md.
   'office.elevation_view.layers': 'Layers',
+  // EZD-3049: the Electrical tool's card hint; wording in vault/build/assumptions/EZD-3049.md.
+  'office.elevation_view.electrical_hint': 'Click the wall to place at its default height',
   'office.header.share': 'Share',
   'office.header.export': 'Export',
   'office.header.issue_set': 'Issue set',
@@ -3866,6 +3868,9 @@ export const en = {
   'office.tool.devices': 'Devices',
   // EZD-3061: wording for Josh (vault/build/assumptions/EZD-3061.md); the rail names are the spec's ("Tools by view").
   'office.tool.ceiling_light': 'Ceiling light',
+  // EZD-3050: the Elevation rail's Wall lights and Plumbing tools (2.5D build spec "Tools by view").
+  'office.tool.wall_lights': 'Wall lights',
+  'office.tool.plumbing': 'Plumbing',
   'office.tool.floor_ceiling_items': 'Floor and ceiling items',
   // EZD-3060: wording for Josh (vault/build/assumptions/EZD-3060.md).
   'office.tool.room_line': 'Room line',

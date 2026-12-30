@@ -4,6 +4,7 @@
 // them print dark, and the pure filter that applies a sheet's row to a drawing list. Visible layers that are not dark
 // print in the gray pen (SHEET_GRAY_INK, sheet-svg.ts), which the sheet SVG and the PDF writer both use.
 import type { StoredObject } from '../schema';
+import { hatchSegments } from './hatch';
 import { modelLayerOf, type ModelLayer } from './model-layers';
 import type { DrawingItem, DrawingList } from './types';
 
@@ -92,6 +93,36 @@ export function sheetLayerDrawing(
     const layer = itemLayer(item, byId, objects);
     if (layer === null || dark.has(layer)) items.push(item);
     else if (visible.has(layer)) items.push({ ...item, pen: 'gray' });
+  }
+  return { ...list, items, omitted: [...list.omitted] };
+}
+
+/**
+ * EZD-3076 (spec "Sheets and export" row A1 "new walls hatched"; vault/build/assumptions/EZD-3076.md): the new-wall
+ * hatch, 45 degrees at 3" in model inches, so a 4 1/2" wall shows at least one hatch line across it.
+ */
+export const NEW_WALL_HATCH = { angleDeg: 45, spacingIn: 3 } as const;
+
+/**
+ * EZD-3076: the drawing list with every New wall's poché hatched: right after each fill of a wall whose drawn layer
+ * is `new`, a hatch over the same outline (hatch.ts), on the same layer, object and pen. Other items are kept as they
+ * are; the input list is not changed.
+ */
+export function newWallHatch(list: DrawingList, objects: readonly StoredObject[]): DrawingList {
+  const walls = new Set(objects.filter((o) => o.type === 'wall').map((o) => o.id.toLowerCase()));
+  const items: DrawingItem[] = [];
+  for (const item of list.items) {
+    items.push(item);
+    if (item.kind !== 'fill' || item.layer !== 'new' || !walls.has(item.objectId.toLowerCase())) continue;
+    items.push({
+      kind: 'hatch',
+      role: 'beyond',
+      layer: item.layer,
+      objectId: item.objectId,
+      ...(item.pen === undefined ? {} : { pen: item.pen }),
+      boundary: item.points.map((p) => ({ x: p.x, y: p.y })),
+      segments: hatchSegments(item.points, NEW_WALL_HATCH.angleDeg, NEW_WALL_HATCH.spacingIn),
+    });
   }
   return { ...list, items, omitted: [...list.omitted] };
 }

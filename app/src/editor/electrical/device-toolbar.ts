@@ -16,7 +16,11 @@ import {
   type Point,
   type WallObject,
 } from '@ezdraft/geometry';
-import { receptaclePlacement, type ReceptaclePlacementHost } from '@ezdraft/geometry/electrical';
+import {
+  deviceHostAllowed,
+  receptaclePlacement,
+  type ReceptaclePlacementHost,
+} from '@ezdraft/geometry/electrical';
 import { formatInches } from '../../lib/catalog/catalog';
 import type { MessageParams } from '../../lib/messages';
 import type { ObjectValue } from '../../lib/outbox/model-api';
@@ -301,4 +305,71 @@ export function deviceMenuAt(
   if (hit === undefined || selectedDevices(objects, [hit]).length === 0) return null;
   if (!selection.getUi().ids.some((id) => sameId(id, hit))) selection.select([hit]);
   return { at: client, ids: selection.getUi().ids };
+}
+
+/** EZD-3049: a wall-hosted placement's one change, and the notice when a rule changed what was clicked. */
+export type WallPlacement = {
+  change: Change;
+  message: { key: MessageKey; params: MessageParams } | null;
+};
+
+/**
+ * EZD-3049: the device placed on wall `wallId`'s `side` face at `offset` (inches from the wall's start), the one
+ * placement 3D's place on a face (lazy/scene-3d/place-on-face.ts) and the Elevation's Electrical tool share. The height and kind are the
+ * over-counter rule's (receptaclePlacement: a duplex or GFCI receptacle over a counter goes to the counter top plus the
+ * project's height as a GFCI, with the notice), else the kind's default mounting height; a kind with no default takes
+ * `clickHeight` to 1", or is not placed without one. Null when the wall is not in the model or the kind may not sit
+ * on a wall.
+ */
+export function placeAtOffset(input: {
+  objects: Objects;
+  wallId: string;
+  side: 'left' | 'right';
+  offset: number;
+  clickHeight?: number;
+  kind: DeviceKind;
+  mounting: Readonly<Record<string, unknown>> | null | undefined;
+  newId: () => string;
+  status: ObjectStatus;
+}): WallPlacement | null {
+  const { objects, kind, offset } = input;
+  if (!deviceHostAllowed(kind, 'wall') || !Number.isFinite(offset)) return null;
+  let wallId: string | null = null;
+  for (const [k, v] of objects) if (v.type === 'wall' && sameId(k, input.wallId)) wallId = k;
+  const wallValue = wallId === null ? undefined : objects.get(wallId);
+  if (wallId === null || wallValue === undefined) return null;
+  const level = wallValue.data.level;
+  if (typeof level !== 'string') return null;
+  const placed = receptaclePlacement({
+    objects: counterObjects(objects, level),
+    defaults: input.mounting,
+    host: { kind: 'wall', wallId, side: input.side },
+    offset,
+    kind,
+  });
+  const height =
+    placed.height ??
+    (input.clickHeight === undefined
+      ? null
+      : Math.max(1, Math.round(input.clickHeight)));
+  if (height === null) return null;
+  const id = input.newId();
+  const data = {
+    geometry: { host: { kind: 'wall', wallId, side: input.side, offset, height } },
+    status: input.status,
+    level,
+    attributes: { kind: placed.kind },
+  };
+  const ok = parseStoredObject({ id, type: 'device', schema_version: CURRENT_SCHEMA_VERSION, data });
+  if (!ok.ok) return null;
+  return {
+    change: { id, value: { type: 'device', schemaVersion: CURRENT_SCHEMA_VERSION, data } },
+    message:
+      placed.message === null
+        ? null
+        : {
+            key: 'office.ceiling.device.over_counter',
+            params: { height: formatInches(placed.message.height) },
+          },
+  };
 }

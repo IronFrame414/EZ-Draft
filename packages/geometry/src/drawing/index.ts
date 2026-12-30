@@ -30,3 +30,5 @@ export * from './sheet-layers';
 export * from './stacked-symbols';
 // EZD-3030: the symbol drawing library, one plan and one elevation drawing per symbol.
 export * from './symbols';
+// EZD-3077: the DEMO tag each demo object carries on D-1 Demolition plan.
+export * from './demo-tags';

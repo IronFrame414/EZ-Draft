@@ -11,7 +11,6 @@
 //   step the spec gives for elevation drags), from where the drag started. The device stays on its wall and face. The
 //   drag makes one change, so one undo step.
 import {
-  CURRENT_SCHEMA_VERSION,
   offsetOfPoint,
   parseStoredObject,
   pointAtOffset,
@@ -23,11 +22,7 @@ import {
   type Point,
   type WallObject,
 } from '@ezdraft/geometry';
-import { deviceHostAllowed, receptaclePlacement } from '@ezdraft/geometry/electrical';
-import { formatInches } from '../../lib/catalog/catalog';
-import type { MessageParams } from '../../lib/messages';
-import type { MessageKey } from '../../server/messages/catalog';
-import { counterObjects } from '../../editor/electrical/device-toolbar';
+import { placeAtOffset, type WallPlacement } from '../../editor/electrical/device-toolbar';
 import type { Change, Objects } from '../../editor/model/patches';
 import { sameId } from '../../editor/shared/ids';
 
@@ -56,11 +51,8 @@ function find(objects: Objects, id: string, type: string): [string, ModelObject]
 
 const roundStep = (n: number) => Math.round(n / FACE_DRAG_STEP_IN) * FACE_DRAG_STEP_IN;
 
-export type FacePlacement = {
-  change: Change;
-  /** The placement notice when a rule changed what was clicked (the over-counter rule). */
-  message: { key: MessageKey; params: MessageParams } | null;
-};
+/** The placement's one change, and the placement notice when a rule changed what was clicked (the over-counter rule). */
+export type FacePlacement = WallPlacement;
 
 /**
  * The device a click on wall `wallId`'s `side` face at model point `at` places, or null when the wall is not in the
@@ -80,41 +72,12 @@ export function placeOnFace(input: {
   newId: () => string;
   status: ObjectStatus;
 }): FacePlacement | null {
-  const { objects, kind } = input;
-  if (!deviceHostAllowed(kind, 'wall')) return null;
-  const found = find(objects, input.wallId, 'wall');
+  const found = find(input.objects, input.wallId, 'wall');
   if (found === null) return null;
-  const [wallId, model] = found;
-  const wall = model as WallObject;
-  const level = wall.data.level;
+  const wall = found[1] as WallObject;
   const length = wallLength(wall.data.geometry);
   const offset = Math.min(Math.max(0, offsetOfPoint(wall, input.at)), length);
-  const placed = receptaclePlacement({
-    objects: counterObjects(objects, level),
-    defaults: input.mounting,
-    host: { kind: 'wall', wallId, side: input.side },
-    offset,
-    kind,
-  });
-  const height = placed.height ?? Math.max(MIN_HEIGHT_IN, roundStep(input.clickHeight));
-  const id = input.newId();
-  const data = {
-    geometry: { host: { kind: 'wall', wallId, side: input.side, offset, height } },
-    status: input.status,
-    level,
-    attributes: { kind: placed.kind },
-  };
-  if (parse(id, { type: 'device', schemaVersion: CURRENT_SCHEMA_VERSION, data }) === null) return null;
-  return {
-    change: { id, value: { type: 'device', schemaVersion: CURRENT_SCHEMA_VERSION, data } },
-    message:
-      placed.message === null
-        ? null
-        : {
-            key: 'office.ceiling.device.over_counter',
-            params: { height: formatInches(placed.message.height) },
-          },
-  };
+  return placeAtOffset({ ...input, offset });
 }
 
 /** Where a ray meets the vertical plane through `point` with plan normal `normal`; null when it runs along it. */

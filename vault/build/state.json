@@ -1152,7 +1152,13 @@
     "EZD-3075b",
     "EZD-432",
     "EZD-3047",
-    "EZD-3061"
+    "EZD-3061",
+    "EZD-3076",
+    "EZD-3077",
+    "EZD-3049",
+    "EZD-3079",
+    "EZD-3050",
+    "EZD-3080"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7767,6 +7773,54 @@
       "ts": "2026-12-30T09:19:29Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3076",
+      "title": "A-1 Existing layout and A-2 Floor plan",
+      "commit": "b72b54408",
+      "ts": "2026-12-30T11:55:08Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3077",
+      "title": "D-1 Demolition plan",
+      "commit": "aa6b3681c",
+      "ts": "2026-12-30T13:13:45Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-3049",
+      "title": "Place an electrical device in elevation",
+      "commit": "550e8078e",
+      "ts": "2026-12-30T14:07:18Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3079",
+      "title": "P-1 Plumbing plan on a gray base",
+      "commit": "75cce8f67",
+      "ts": "2026-12-30T15:17:34Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-3050",
+      "title": "Place wall lights and plumbing in elevation",
+      "commit": "f1a7e3cc8",
+      "ts": "2026-12-30T17:07:08Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3080",
+      "title": "K-1 Cabinet plan with codes",
+      "commit": "fb3ebeaf1",
+      "ts": "2026-12-30T17:39:19Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -9010,21 +9064,21 @@
     }
   },
   "running": {
-    "EZD-3076": {
+    "EZD-3051": {
       "lane": 1,
-      "title": "A-1 Existing layout and A-2 Floor plan",
-      "started": "2026-12-30T08:28:29Z",
-      "develop": "e3a339e77",
+      "title": "Select and drag devices in elevation in 1\" steps",
+      "started": "2026-12-30T17:07:16Z",
+      "develop": "f1a7e3cc8",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 97087,
+          "pgid": 59566,
           "boot": "2026-12-29T01:52:03Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-30T03:21:01Z",
+  "advisories_checked_at": "2026-12-30T15:21:43Z",
   "hold": {},
   "perf_trend_at": "2026-12-29T21:20:32Z",
   "set_aside_history": [
