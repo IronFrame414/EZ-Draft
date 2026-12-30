@@ -7,8 +7,14 @@
 # It reads only the job folder (worker/src/runner.ts JOB_FILES): imports model.glb, adds one light per entry of
 # scene.json, sets the camera and the output size, sets the engine to Cycles with the denoiser on and no other image
 # change, and writes one PNG, render.png (worker/src/blender-runner.ts BLENDER_OUTPUT), into the folder. It imports
-# nothing from the network. Materials are EZD-3141; the GPU device (Metal) and the pinned version are EZD-3142;
+# nothing from the network. The GPU device (Metal) and the pinned version are EZD-3142;
 # sample counts per quality level are EZD-3145.
+#
+# Materials (EZD-3141): the worker writes material-plan.json (worker/src/material-plan.ts) into the folder, and this
+# script only applies each entry to the mesh of the same name; every size, scale, turn and offset is worked out there.
+# The glTF carries no texture coordinates, so each face gets its surface coordinates here (metres from the corner of
+# its flat side: u along the face, v up it; a floor or counter u along x and v along y), and the plan's `uv` map turns
+# them into the image's. A tile's unit image is painted with numpy (shipped with Blender) from the plan's pixel maps.
 #
 # Frames: scene.json positions are the glTF's (metres, Y up, app/src/lib/renders/scene.ts). Blender's glTF importer
 # turns Y up into Z up, so a point (x, y, z) of the glTF is (x, -z, y) in Blender; lights and the camera get the same
@@ -18,13 +24,18 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
+import numpy
 from mathutils import Vector
 
 SCENE_FILE_VERSION = 1
 MODEL_FILE = 'model.glb'
 SCENE_FILE = 'scene.json'
 OUTPUT_FILE = 'render.png'
+PLAN_FILE = 'material-plan.json'
+MATERIAL_PLAN_VERSION = 1
+UV_LAYER = 'surface'
 
 # One fixed light per fixture type (scene.ts: "Light strength is not in the model; the scene script applies one fixed
 # strength per type"). Watts are Blender's light power. vault/build/assumptions/EZD-3140.md.
@@ -157,10 +168,147 @@ def set_render(scene, output):
     render.filepath = job_file(OUTPUT_FILE)
 
 
+def srgb_to_linear(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def hex_rgb(hex_value):
+    return [int(hex_value[i:i + 2], 16) / 255.0 for i in (1, 3, 5)]
+
+
+def read_plan():
+    """The material plan, or None when the folder has none (the glTF's own materials stay)."""
+    if not os.path.isfile(job_file(PLAN_FILE)):
+        return None
+    with open(job_file(PLAN_FILE), 'r', encoding='utf-8') as f:
+        plan = json.load(f)
+    if not isinstance(plan, dict) or plan.get('version') != MATERIAL_PLAN_VERSION:
+        fail('material-plan.json is not version %d' % MATERIAL_PLAN_VERSION)
+    return plan
+
+
+def plan_entry(by_name, by_short, obj):
+    for name in (obj.data.name, obj.name):
+        if name in by_name:
+            return by_name[name]
+    for name in (obj.data.name, obj.name):
+        if name in by_short:
+            return by_short[name]
+    return None
+
+
+def surface_uvs(obj, uv):
+    """Each face corner's (u, v) on its flat side, from that side's corner, through the plan's map."""
+    mesh = obj.data
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    layer = bm.loops.layers.uv.new(UV_LAYER)
+    up = Vector((0.0, 0.0, 1.0))
+    sides = {}
+    for face in bm.faces:
+        n = face.normal
+        across = up.cross(n)
+        if across.length < 1e-6:
+            across, along_up = Vector((1.0, 0.0, 0.0)), Vector((0.0, 1.0, 0.0))
+        else:
+            across.normalize()
+            along_up = up
+        key = (round(across.x, 4), round(across.y, 4), round(along_up.z, 4))
+        sides.setdefault(key, (across, along_up, []))[2].append(face)
+    for across, along_up, faces in sides.values():
+        points = [(l.vert.co.dot(across), l.vert.co.dot(along_up)) for f in faces for l in f.loops]
+        u0 = min(p[0] for p in points)
+        v0 = min(p[1] for p in points)
+        for f in faces:
+            for l in f.loops:
+                u = l.vert.co.dot(across) - u0
+                v = l.vert.co.dot(along_up) - v0
+                l[layer].uv = (uv[0] * u + uv[1] * v + uv[2], uv[3] * u + uv[4] * v + uv[5])
+    bm.to_mesh(mesh)
+    bm.free()
+
+
+def load_image(name):
+    path = job_file(name)
+    if not os.path.isfile(path):
+        fail('a material image is missing')
+    return bpy.data.images.load(path)
+
+
+def paint_tile_unit(material):
+    """The tile unit's image: grout everywhere, then each tile from the one tile image by the plan's pixel maps."""
+    tile = load_image(material['file'])
+    tw, th = tile.size
+    src = numpy.array(tile.pixels[:], dtype=numpy.float32).reshape(th, tw, 4)
+    pw = int(material['pixels']['width'])
+    ph = int(material['pixels']['height'])
+    grout = hex_rgb(material['groutColor'])
+    out = numpy.empty((ph, pw, 4), dtype=numpy.float32)
+    out[:, :] = (grout[0], grout[1], grout[2], 1.0)
+    cols, rows = numpy.meshgrid(numpy.arange(pw), numpy.arange(ph))
+    for a, b, c, d, e, f in material['paint']:
+        s = a * cols + b * rows + c
+        t = d * cols + e * rows + f
+        inside = (s >= 0) & (s <= 1) & (t >= 0) & (t <= 1)
+        si = numpy.clip((s * tw).astype(numpy.int64), 0, tw - 1)
+        ti = numpy.clip((t * th).astype(numpy.int64), 0, th - 1)
+        out[inside] = src[ti[inside], si[inside]]
+    image = bpy.data.images.new(name='tile-unit', width=pw, height=ph, alpha=False)
+    image.pixels.foreach_set(out.ravel())
+    image.pack()
+    return image
+
+
+def make_material(name, material, neutral_hex):
+    mat = bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    nodes = mat.node_tree.nodes
+    bsdf = nodes.get('Principled BSDF')
+    kind = material['type']
+    if kind in ('color', 'neutral'):
+        rgb = hex_rgb(material['hex'] if kind == 'color' else neutral_hex)
+        bsdf.inputs['Base Color'].default_value = tuple(srgb_to_linear(c) for c in rgb) + (1.0,)
+        return mat
+    image = paint_tile_unit(material) if kind == 'tile' else load_image(material['file'])
+    texture = nodes.new('ShaderNodeTexImage')
+    texture.image = image
+    # A slab is drawn once: past its edge the surface shows its edge color, as the 3D view's clamped texture does.
+    texture.extension = 'EXTEND' if kind == 'slab' else 'REPEAT'
+    coords = nodes.new('ShaderNodeUVMap')
+    coords.uv_map = UV_LAYER
+    links = mat.node_tree.links
+    links.new(coords.outputs['UV'], texture.inputs['Vector'])
+    links.new(texture.outputs['Color'], bsdf.inputs['Base Color'])
+    return mat
+
+
+def apply_materials(plan):
+    by_name = {}
+    by_short = {}
+    for entry in plan.get('entries', []):
+        by_name[entry['name']] = entry
+        if entry.get('short') is not None:
+            by_short[entry['short']] = entry
+    for obj in list(bpy.data.objects):
+        if obj.type != 'MESH':
+            continue
+        entry = plan_entry(by_name, by_short, obj)
+        if entry is None:
+            continue
+        material = entry['material']
+        if 'uv' in material:
+            surface_uvs(obj, material['uv'])
+        obj.data.materials.clear()
+        obj.data.materials.append(make_material(entry['name'], material, plan['neutralHex']))
+
+
 def main():
     job = read_scene()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=job_file(MODEL_FILE))
+    plan = read_plan()
+    if plan is not None:
+        apply_materials(plan)
     scene = bpy.context.scene
     set_world(scene)
     add_lights(scene, job.get('lights', []))
