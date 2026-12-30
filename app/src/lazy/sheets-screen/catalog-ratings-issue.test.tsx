@@ -108,8 +108,8 @@ const DISHWASHER_DEFAULT = [{ applianceType: 'dishwasher', name: 'Dishwasher', v
 const RATED = { [ITEM]: { volts: 120, amps: 10 } };
 
 describe('EZD-1602 Sheets load calc rates a catalog-placed fixture from its item', () => {
-  it('the permit set holds E2.0 (the issue stores the load calc with it)', () => {
-    expect(sheets.map((s) => s.number)).toContain('E2.0');
+  it('the permit set holds E-2 (the issue stores the load calc with it)', () => {
+    expect(sheets.map((s) => s.number)).toContain('E-2');
   });
 
   it('checklist: with no company default the item alone rates the dishwasher and the row passes', async () => {

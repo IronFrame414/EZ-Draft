@@ -25,7 +25,7 @@ import { decodeReferenceDxf, parseReferenceDxf } from '../reference-dxf/convert'
 import { getHandlers } from '../handlers';
 import type { PdfExportPayload, PdfExportResult } from './pdf-export';
 
-const DEFAULT_PERMIT_SHEETS = ['A0.0', 'A1.0', 'A2.0', 'A3.0', 'A4.0', 'A5.0', 'E1.0', 'E2.0', 'R1.0'];
+const DEFAULT_PERMIT_SHEETS = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
 const CREATED_AT = '2026-11-26T10:00:00.000Z';
 // The 12' x 10' room: 144" x 120".
 const WALLS = [
@@ -166,8 +166,8 @@ describe('EZD-913 CAD (DXF) export job', () => {
       DEFAULT_PERMIT_SHEETS.map((n) => `SHEET ${n}`),
     );
     for (const n of DEFAULT_PERMIT_SHEETS) expect(count(dxf.blocks![`SHEET ${n}`]?.entities, 'LWPOLYLINE', 'EZ-SHEET')).toBe(1);
-    // A1.0, the existing plan, draws the room's walls.
-    const a1 = dxf.blocks!['SHEET A1.0']!.entities;
+    // A-1, the existing plan, draws the room's walls.
+    const a1 = dxf.blocks!['SHEET A-1']!.entities;
     expect(count(a1, 'LWPOLYLINE', 'EZ-EXIST')).toBe(4);
     expect(count(a1, 'LINE', 'EZ-EXIST')).toBe(8);
   });

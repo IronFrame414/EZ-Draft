@@ -54,6 +54,9 @@ const PLAN_KEYS: Record<string, string> = {
   fixtures: 'F',
   // EZD-3040b (vault/build/assumptions/EZD-3040b.md): E is the Plan's Devices tool; Electrical moved to Shift+J.
   devices: 'E',
+  // EZD-3061: the Plan's Ceiling light (Shift+G) and Floor and ceiling items (Shift+F) tools.
+  'ceiling-light': 'Shift+G',
+  'floor-ceiling-items': 'Shift+F',
   electrical: 'Shift+J',
   ceiling: 'G',
   catalog: 'P',
@@ -70,6 +73,8 @@ const PLAN_KEYS: Record<string, string> = {
   'garage-door': 'Shift+D',
   // EZD-3062 (vault/build/assumptions/EZD-3062.md): the Cased opening tool.
   'cased-opening': 'Shift+O',
+  // EZD-3060 (vault/build/assumptions/EZD-3060.md): the Room line tool.
+  'room-line': 'I',
 };
 
 const ev = (key: string, shift = false) => ({

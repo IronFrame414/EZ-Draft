@@ -17,7 +17,7 @@ import { cadDxf, cadFileName, cadLevel } from './run';
 import { SHEET_GAP_IN, sheetBlockName, writeDxf } from './write-dxf';
 
 // EZD-701: the default permit set of a project with no Reflected ceiling plan box (as the EZD-715 export test).
-const DEFAULT_PERMIT_SHEETS = ['A0.0', 'A1.0', 'A2.0', 'A3.0', 'A4.0', 'A5.0', 'E1.0', 'E2.0', 'R1.0'];
+const DEFAULT_PERMIT_SHEETS = ['A-0', 'A-1', 'D-1', 'A-2', 'A-3', 'A-4', 'E-1', 'E-2', 'R-1'];
 
 const FLOOR = '0f000000-0000-4000-8000-000000000001';
 const FLOOR_2 = '0f000000-0000-4000-8000-000000000002';
@@ -72,9 +72,9 @@ const count = (list: Ent[] | undefined, type: string, layer: string) =>
 
 describe('EZD-913 DXF writer', () => {
   const model = viewportDrawingList(ROOM, FLOOR);
-  // One sheet, A1.0, drawing the plan at 1/4" = 1'-0" in a 20" x 12" area of a 24x36 sheet.
+  // One sheet, A-1, drawing the plan at 1/4" = 1'-0" in a 20" x 12" area of a 24x36 sheet.
   const sheet = {
-    number: 'A1.0',
+    number: 'A-1',
     planScale: 1 / 48,
     viewports: [{ list: model, scale: 1 / 48, area: { x: 2, y: 2, width: 20, height: 12 } }],
   };
@@ -90,7 +90,7 @@ describe('EZD-913 DXF writer', () => {
   });
 
   it('AC-EZD-913-1 the sheet block holds its linework: the border, the 4 outlines and the 8 faces', () => {
-    const block = parsed.blocks![sheetBlockName('A1.0')];
+    const block = parsed.blocks![sheetBlockName('A-1')];
     expect(block).toBeDefined();
     expect(count(block!.entities, 'LWPOLYLINE', 'EZ-SHEET')).toBe(1);
     expect(count(block!.entities, 'LWPOLYLINE', 'EZ-EXIST')).toBe(4);
@@ -99,7 +99,7 @@ describe('EZD-913 DXF writer', () => {
   });
 
   it('the plan on the sheet is 1/4" = 1\'-0" and the insert scales it back 1:1 below the model', () => {
-    const block = parsed.blocks![sheetBlockName('A1.0')]!;
+    const block = parsed.blocks![sheetBlockName('A-1')]!;
     const walls = (list: Ent[] | undefined) =>
       (list ?? []).filter((e) => e.layer === 'EZ-EXIST' && e.type === 'LWPOLYLINE').flatMap((e) => e.vertices!);
     const box = (pts: { x: number; y: number }[]) => ({
@@ -116,7 +116,7 @@ describe('EZD-913 DXF writer', () => {
     expect(onPaper.w * 48).toBeCloseTo(inModel.w, 6);
     expect(onPaper.h * 48).toBeCloseTo(inModel.h, 6);
     const insert = parsed.entities!.find((e) => e.type === 'INSERT')!;
-    expect(insert.name).toBe('SHEET A1.0');
+    expect(insert.name).toBe('SHEET A-1');
     expect(insert.xScale).toBe(48);
     expect(insert.yScale).toBe(48);
     // Below the model's extents with a 24" gap: the 24" sheet height at 48x is 1152".
@@ -136,7 +136,7 @@ describe('EZD-913 DXF writer', () => {
   });
 });
 
-// EZD-1119: buildSetPages reads R1.0's client-ready renders; a database that answers every read with no rows.
+// EZD-1119: buildSetPages reads R-1's client-ready renders; a database that answers every read with no rows.
 const noRows = (() => {
   const query: Record<string, unknown> = {};
   for (const m of ['select', 'eq', 'in', 'is', 'order', 'limit']) query[m] = () => query;
@@ -164,8 +164,8 @@ describe('EZD-913 CAD run', () => {
       sheets.map((n) => `SHEET ${n}`),
     );
     for (const n of sheets) expect(parsed.blocks![`SHEET ${n}`]).toBeDefined();
-    // A1.0, the existing plan, draws the first floor's room (EZD-715: A1.0 draws the existing wall).
-    const a1 = parsed.blocks!['SHEET A1.0']!.entities;
+    // A-1, the existing plan, draws the first floor's room (EZD-715: A-1 draws the existing wall).
+    const a1 = parsed.blocks!['SHEET A-1']!.entities;
     expect(count(a1, 'LWPOLYLINE', 'EZ-EXIST')).toBeGreaterThanOrEqual(4);
     expect(count(a1, 'LWPOLYLINE', 'EZ-SHEET')).toBe(1);
   });

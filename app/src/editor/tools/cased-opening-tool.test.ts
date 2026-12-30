@@ -83,7 +83,14 @@ describe('EZD-3062 Cased opening tool', () => {
   it('is a rail tool before Garage door, with the door typed bar, its key Shift+O, driving the opening reducer with kind cased_opening', () => {
     const ids = DRAWING_RAIL_TOOLS.map((t) => t.id);
     // EZD-3040b: the Plan's Devices tool follows them, last.
-    expect(ids.slice(-3)).toEqual(['cased-opening', 'garage-door', 'devices']);
+    // EZD-3061: and the Ceiling light and Floor and ceiling items tools after Devices.
+    expect(ids.slice(-5)).toEqual([
+      'cased-opening',
+      'garage-door',
+      'devices',
+      'ceiling-light',
+      'floor-ceiling-items',
+    ]);
     expect(DRAWING_RAIL_TOOLS.find((t) => t.id === 'cased-opening')).toEqual({
       kind: 'tool',
       id: 'cased-opening',

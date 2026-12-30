@@ -25,6 +25,7 @@ import {
   OPENING_WIDTH_FIELD,
   VIEW_TOOL_IDS,
   WINDOW_TOOL,
+  ROOM_LINE_TOOL,
 } from './tool-defs';
 
 // Section 6, in order.
@@ -91,6 +92,7 @@ describe('EZD-210a tool definitions', () => {
       'cased-opening': CASED_OPENING_TOOL, // EZD-3062: the door's typed bar with its own icon
       move: MOVE_TOOL,
       duct: DUCT_TOOL, // EZD-743: the Duct run tool's typed bar
+      'room-line': ROOM_LINE_TOOL, // EZD-3060: the Room line tool, with the wall tool's typed bar
     });
     // EZD-743 (Q-0561; vault/build/assumptions/EZD-743.md Settled "drawn like the wall tool with typed lengths"):
     // the wall tool's fields, and not on the rail.
@@ -114,6 +116,8 @@ describe('EZD-210a tool definitions', () => {
         shortcut: 'M',
       },
       { kind: 'tool', id: 'wall', icon: 'view_column_2', label: 'office.tool.wall', shortcut: 'W' },
+      // EZD-3060: the Room line tool, next to Wall.
+      { kind: 'tool', id: 'room-line', icon: 'remove', label: 'office.tool.room_line', shortcut: 'I' },
       {
         kind: 'tool',
         id: 'room-rect',
@@ -153,6 +157,22 @@ describe('EZD-210a tool definitions', () => {
         icon: 'radio_button_checked',
         label: 'office.tool.devices',
         shortcut: 'E',
+      },
+      // EZD-3061: the Plan's Ceiling light and Floor and ceiling items tools, after Devices
+      // (vault/build/assumptions/EZD-3061.md).
+      {
+        kind: 'tool',
+        id: 'ceiling-light',
+        icon: 'light',
+        label: 'office.tool.ceiling_light',
+        shortcut: 'Shift+G',
+      },
+      {
+        kind: 'tool',
+        id: 'floor-ceiling-items',
+        icon: 'mode_fan',
+        label: 'office.tool.floor_ceiling_items',
+        shortcut: 'Shift+F',
       },
     ]);
     expect(GARAGE_DOOR_TOOL).toEqual({ ...WINDOW_TOOL, id: 'garage-door', icon: 'home_work' });

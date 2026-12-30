@@ -57,7 +57,8 @@ function run(inputs: OpeningInput[], highs = NO_NUMBERS): { state: OpeningToolSt
 describe('EZD-650 Garage door tool', () => {
   it('is the last drawing tool on the rail, with no key, and drives the opening reducer with kind garage_door', () => {
     // EZD-3040b: the Plan's Devices tool comes after it, last.
-    expect(DRAWING_RAIL_TOOLS.at(-2)?.id).toBe('garage-door');
+    // EZD-3061: and the Ceiling light and Floor and ceiling items tools after Devices.
+    expect(DRAWING_RAIL_TOOLS.at(-4)?.id).toBe('garage-door');
     expect(DRAWING_RAIL_TOOLS.find((t) => t.id === 'garage-door')).toEqual({
       kind: 'tool',
       id: 'garage-door',

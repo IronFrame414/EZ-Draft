@@ -19,7 +19,7 @@ const ROUTE = '/api/projects/[id]/panel-sheet';
 
 // An electrical sheet number (E2.0, E3.0 ...), as lib/sheets/electrical-kinds.ts reads one.
 const bodySchema = z
-  .object({ sheet: z.string().regex(/^E[1-9]\d{0,2}\.0$/), panelId: z.uuid() })
+  .object({ sheet: z.string().regex(/^E-[1-9]\d{0,2}$/), panelId: z.uuid() })
   .strict();
 
 const fail = (status: number, code: string, messageKey = `error.${code}`) =>

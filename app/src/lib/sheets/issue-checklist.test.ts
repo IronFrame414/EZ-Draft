@@ -1,6 +1,6 @@
 // EZD-716 (AC-EZD-716-1 "An orphan 'Not on a wall' flag blocks Issue"; S13 Validation "Issue gates (Round 12): code
 // check reviewed (warnings fixed or noted), no red/orphan flags (e.g. "not on a wall"), title block complete";
-// phase-07 EZD-716 "Load calc complete only when the set contains E2.0"; Q-0205): the pure checklist. Expected values
+// phase-07 EZD-716 "Load calc complete only when the set contains E-2"; Q-0205): the pure checklist. Expected values
 // are the spec's: a red gate holds Issue, an amber warning never does.
 import { describe, expect, it } from 'vitest';
 import { createOpeningData, createWallData, type ModelObject, type WallObject } from '@ezdraft/geometry';
@@ -26,7 +26,7 @@ function door(host: WallObject, hosted: boolean): ModelObject {
   };
 }
 
-const SHEETS = ['A0.0', 'A1.0', 'A2.0', 'A3.0', 'A4.0', 'A5.0', 'A6.0'];
+const SHEETS = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'A-6', 'D-1'];
 
 const clear: IssueFacts = {
   sheets: SHEETS,
@@ -93,9 +93,9 @@ describe('EZD-716 issueChecklist', () => {
     expect(out.rows[1]).toMatchObject({ id: 'code_check', status: 'warning' });
   });
 
-  it('Load calc complete shows only when the set contains E2.0', () => {
+  it('Load calc complete shows only when the set contains E-2', () => {
     expect(issueChecklist(clear).rows.some((r) => r.id === 'load_calc')).toBe(false);
-    const withE2 = { ...clear, sheets: [...SHEETS, 'E1.0', 'E2.0'] };
+    const withE2 = { ...clear, sheets: [...SHEETS, 'E-1', 'E-2'] };
     expect(issueChecklist(withE2).gates).toEqual(['load_calc']);
     const done = issueChecklist({
       ...withE2,
@@ -106,7 +106,7 @@ describe('EZD-716 issueChecklist', () => {
   });
 
   it('warnings never block: renders awaiting approval and an engineer letter not on file (Q-0205)', () => {
-    const out = issueChecklist({ ...clear, sheets: [...SHEETS, 'R1.0'], rendersAwaiting: 2, engineerLettersMissing: 1 });
+    const out = issueChecklist({ ...clear, sheets: [...SHEETS, 'R-1'], rendersAwaiting: 2, engineerLettersMissing: 1 });
     expect(out.blocked).toBe(false);
     expect(out.rows.slice(-2).map((r) => [r.id, r.status])).toEqual([
       ['engineer_letter', 'warning'],
@@ -145,12 +145,12 @@ describe('EZD-727 Plan scale and File size rows', () => {
   it('AC-EZD-727-2: a Broward profile warns on a 1/8" plan viewport; the warning does not block Issue', () => {
     const c = issueChecklist({
       ...clear,
-      scale: { profile: 'Broward County', minimum: 3 / 16, below: [{ sheet: 'A3.0', scale: '1/8' }] },
+      scale: { profile: 'Broward County', minimum: 3 / 16, below: [{ sheet: 'A-2', scale: '1/8' }] },
     });
     expect(c.rows.at(-1)).toEqual({
       id: 'plan_scale',
       status: 'warning',
-      detail: { profile: 'Broward County', minimum: 3 / 16, sheets: ['A3.0'], scales: ['1/8'] },
+      detail: { profile: 'Broward County', minimum: 3 / 16, sheets: ['A-2'], scales: ['1/8'] },
       link: null,
     });
     expect(c.blocked).toBe(false);
@@ -167,7 +167,7 @@ describe('EZD-727 Plan scale and File size rows', () => {
   it('a file over the max size that could not be split is an amber File size row, after Plan scale', () => {
     const c = issueChecklist({
       ...clear,
-      scale: { profile: 'Palm Beach County', minimum: 1 / 4, below: [{ sheet: 'A1.0', scale: '3/16' }] },
+      scale: { profile: 'Palm Beach County', minimum: 1 / 4, below: [{ sheet: 'A-1', scale: '3/16' }] },
       fileSize: [{ file: '336 Golfview Rd buildingplans A1.0.pdf', mb: 12.3, limitMb: 10, profile: 'Palm Beach County' }],
     });
     expect(c.rows.slice(-2).map((r) => r.id)).toEqual(['plan_scale', 'file_size']);
@@ -188,21 +188,21 @@ describe('EZD-727 Plan scale and File size rows', () => {
 });
 
 // EZD-2181 (AC-EZD-2181-1; audit 2026-12-17 N8 "pass the set's panel sheet number as {sheet}"; Q-0763 and
-// vault/build/assumptions/EZD-708c.md: the panel sheet is E2.0 with one floor, E3.0 with two): the load calc row names
+// vault/build/assumptions/EZD-708c.md: the panel sheet is E-2 with one floor, E-3 with two): the load calc row names
 // the set's real panel sheet.
 describe('EZD-2181 the load calc row names the panel sheet', () => {
   const done = { state: 'done', edition: 'fbc9_nec2023', serviceAmps: 200, pass: true } as const;
   const row = (sheets: string[], loadCalc: IssueFacts['loadCalc']) =>
     issueChecklist({ ...clear, sheets, loadCalc }).rows.find((r) => r.id === 'load_calc');
 
-  it('AC-EZD-2181-1: one floor names E2.0', () => {
-    expect(row([...SHEETS, 'E1.0', 'E2.0'], done)?.detail.sheet).toBe('E2.0');
+  it('AC-EZD-2181-1: one floor names E-2', () => {
+    expect(row([...SHEETS, 'E-1', 'E-2'], done)?.detail.sheet).toBe('E-2');
   });
 
-  it('AC-EZD-2181-1: two floors name E3.0, done or not', () => {
-    const two = [...SHEETS, 'E1.0', 'E2.0', 'E3.0'];
-    expect(row(two, done)?.detail.sheet).toBe('E3.0');
-    expect(row(two, { state: 'none' })?.detail.sheet).toBe('E3.0');
-    expect(row(two, { state: 'error' })?.detail.sheet).toBe('E3.0');
+  it('AC-EZD-2181-1: two floors name E-3, done or not', () => {
+    const two = [...SHEETS, 'E-1', 'E-2', 'E-3'];
+    expect(row(two, done)?.detail.sheet).toBe('E-3');
+    expect(row(two, { state: 'none' })?.detail.sheet).toBe('E-3');
+    expect(row(two, { state: 'error' })?.detail.sheet).toBe('E-3');
   });
 });

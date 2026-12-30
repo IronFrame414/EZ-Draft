@@ -211,14 +211,16 @@ test.describe('EZD-210b drawing tools', () => {
     await expect(tools.nth(0)).toHaveAttribute('data-rail-tool', 'select');
     await expect(tools.nth(1)).toHaveAttribute('data-rail-tool', 'move');
     await expect(tools.nth(2)).toHaveAttribute('data-rail-tool', 'wall');
-    await expect(tools.nth(3)).toHaveAttribute('data-rail-tool', 'room-rect');
-    await expect(tools.nth(4)).toHaveAttribute('data-rail-tool', 'door');
-    await expect(tools.nth(5)).toHaveAttribute('data-rail-tool', 'window');
-    await expect(tools.nth(6)).toHaveAttribute('data-rail-tool', 'cabinets');
+    // EZD-3060: the Room line tool, next to Wall.
+    await expect(tools.nth(3)).toHaveAttribute('data-rail-tool', 'room-line');
+    await expect(tools.nth(4)).toHaveAttribute('data-rail-tool', 'room-rect');
+    await expect(tools.nth(5)).toHaveAttribute('data-rail-tool', 'door');
+    await expect(tools.nth(6)).toHaveAttribute('data-rail-tool', 'window');
+    await expect(tools.nth(7)).toHaveAttribute('data-rail-tool', 'cabinets');
     // EZD-412: Countertops follows Cabinets (board S04bCountertops rail).
-    await expect(tools.nth(7)).toHaveAttribute('data-rail-tool', 'countertops');
-    await expect(tools.nth(8)).toHaveAttribute('data-rail-tool', 'electrical');
-    await expect(tools.nth(9)).toHaveAttribute('data-rail-tool', 'fixtures');
+    await expect(tools.nth(8)).toHaveAttribute('data-rail-tool', 'countertops');
+    await expect(tools.nth(9)).toHaveAttribute('data-rail-tool', 'electrical');
+    await expect(tools.nth(10)).toHaveAttribute('data-rail-tool', 'fixtures');
     await expect(tool(page, 'select')).toHaveAttribute('aria-pressed', 'true');
     await expect(tool(page, 'wall')).toHaveAttribute('aria-label', 'Wall');
     await expect(tool(page, 'room-rect')).toHaveAttribute('aria-label', 'Room rectangle');

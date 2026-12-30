@@ -44,6 +44,7 @@ describe('EZD-222 rail keys', () => {
     expect(plain.map((t) => [t.id, t.shortcut])).toEqual([
       ['move', 'M'],
       ['wall', 'W'],
+      ['room-line', 'I'], // EZD-3060: the Room line tool, next to Wall
       ['room-rect', 'R'],
       ['door', 'D'],
       ['window', 'N'],
@@ -55,7 +56,9 @@ describe('EZD-222 rail keys', () => {
       ['cabinet', 'C'], // EZD-3057: the Plan's Cabinet tool, first of the rail's end group
       ['cased-opening', 'Shift+O'], // EZD-3062 (vault/build/assumptions/EZD-3062.md)
       ['garage-door', 'Shift+D'], // EZD-1708: every rail tool has a default key (EZD-650 gave it none)
-      ['devices', 'E'], // EZD-3040b: the Plan's Devices tool, last (vault/build/assumptions/EZD-3040b.md)
+      ['devices', 'E'], // EZD-3040b: the Plan's Devices tool (vault/build/assumptions/EZD-3040b.md)
+      ['ceiling-light', 'Shift+G'], // EZD-3061: the Plan's Ceiling light tool (vault/build/assumptions/EZD-3061.md)
+      ['floor-ceiling-items', 'Shift+F'], // EZD-3061: the Floor and ceiling items tool, last
     ]);
   });
 });
@@ -106,7 +109,12 @@ describe('EZD-222 Help', () => {
     // EZD-3040b: + the Plan's Devices tool (E); Electrical moved to Shift+J.
     expect(rows).toContainEqual(['devices', 'Devices', 'E']);
     expect(rows).toContainEqual(['electrical', 'Electrical', 'Shift+J']);
-    expect(rows).toHaveLength(58);
+    // EZD-3060: + the Plan's Room line tool (I).
+    expect(rows).toContainEqual(['room-line', 'Room line', 'I']);
+    // EZD-3061: + the Plan's Ceiling light (Shift+G) and Floor and ceiling items (Shift+F) tools.
+    expect(rows).toContainEqual(['ceiling-light', 'Ceiling light', 'Shift+G']);
+    expect(rows).toContainEqual(['floor-ceiling-items', 'Floor and ceiling items', 'Shift+F']);
+    expect(rows).toHaveLength(61);
   });
 });
 
@@ -119,6 +127,11 @@ describe('EZD-230 full rail', () => {
     cabinet: 'C',
     // EZD-3040b: E is the Plan's Devices tool; Electrical moved to Shift+J.
     devices: 'E',
+    // EZD-3061: the Plan's Ceiling light and Floor and ceiling items tools.
+    'ceiling-light': 'Shift+G',
+    'floor-ceiling-items': 'Shift+F',
+    // EZD-3060: I is the Plan's Room line tool (vault/build/assumptions/EZD-3060.md).
+    'room-line': 'I',
     fixtures: 'F', electrical: 'Shift+J', ceiling: 'G', catalog: 'P', dimension: 'L', text: 'T', sketch: 'S',
     'detail-callout': 'X', 'revision-cloud': 'Q', reference: 'Shift+R', markup: 'Shift+M',
     'supplier-markup': 'Shift+S', measure: 'Shift+L', check: 'Shift+C', help: '?',

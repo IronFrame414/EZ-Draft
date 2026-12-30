@@ -15,6 +15,7 @@
 // it (wallFixtureHostUpdates), in the same edit; a moved one is written once, as the move put it.
 // EZD-3034 (AC-EZD-3034-4; build spec "Model data > Device and fixture" sourceCabinetId): a moved appliance's created
 // devices and utility points follow it by the same amount (createdItemsFollow), in the same edit.
+// EZD-3060 (AC-EZD-3060-1, -2): a drawn room line and the rooms it splits or closes, in one edit (roomLineChanges).
 import {
   type DimensionObject,
   type TextObject,
@@ -40,6 +41,7 @@ import {
   type TileShowerObject,
   type RoomObject,
   type RoomReconcile,
+  type RoomLineData,
   type UtilityPointObject,
   type WallObject,
   type ObjectStatus,
@@ -319,6 +321,28 @@ export function roomChanges(rec: RoomReconcile): Change[] {
     ...rec.update.map(roomChange),
     ...rec.delete.map((id): Change => ({ id, value: null })),
   ];
+}
+
+// EZD-3060: a new room line, written as it is, with the level's rooms found again from its walls and room lines
+// (EZD-3026), in one edit (one undo step). Rooms it makes take `roomStatus`, as a wall edit's do.
+export function roomLineChanges(
+  objects: Objects,
+  id: string,
+  data: RoomLineData,
+  newId: () => string,
+  roomStatus: ObjectStatus = 'existing',
+): Change[] {
+  const line: Change = {
+    id,
+    value: {
+      type: 'room_line',
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      data: data as unknown as Record<string, unknown>,
+    },
+  };
+  const next = toModelObjects(objects, data.level);
+  next.push({ id, type: 'room_line', data } as ModelObject);
+  return [line, ...roomChanges(reconcileRooms(next, data.level, newId, roomStatus))];
 }
 
 export function wallEditChanges(

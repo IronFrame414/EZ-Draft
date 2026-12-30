@@ -292,6 +292,8 @@ export const en = {
   'office.elevation_view.next': 'Next',
   'office.elevation_view.drawing': 'Elevation of {face}',
   'office.elevation_view.empty': 'No elevations yet. Draw walls around a room on the Plan to see them here.',
+  // EZD-3048: the Elevation panel's Layers heading; wording in vault/build/assumptions/EZD-3048.md.
+  'office.elevation_view.layers': 'Layers',
   'office.header.share': 'Share',
   'office.header.export': 'Export',
   'office.header.issue_set': 'Issue set',
@@ -1244,7 +1246,7 @@ export const en = {
   'office.render_setup.quality.name.photoreal': 'Photoreal',
   'office.render_setup.quality.hint.fast': 'Quick check · ~30 s',
   'office.render_setup.quality.hint.standard': 'Client review · {size} · ~2 min',
-  'office.render_setup.quality.hint.photoreal': 'Sheets R1.0 · {size} · ~6 min',
+  'office.render_setup.quality.hint.photoreal': 'Sheets R-1 · {size} · ~6 min',
   'office.render_setup.quality.no_model': 'No model set. Choose one in Settings · Render models.',
   'office.render_setup.quality.count': 'Images',
   'office.render_setup.quality.load_failed': "Quality tiers couldn't be loaded.",
@@ -2030,7 +2032,7 @@ export const en = {
   'office.code_edition.optional_title': 'Optional load-calc method',
   'office.code_edition.optional_hint': 'NEC 220.83 / 220.87 for existing dwellings, beside standard',
   'office.code_edition.project_note':
-    'Each project can override its edition in Project settings; it prints in the title block and on E2.0.',
+    'Each project can override its edition in Project settings; it prints in the title block and on E-2.',
   'office.code_edition.save': 'Save',
   'office.code_edition.save_failed': "Couldn't save. Your changes are still here. Try again.",
   'office.code_edition.load_failed': "Couldn't load code edition settings.",
@@ -2283,11 +2285,11 @@ export const en = {
   'office.title_block.size.11x17': '11x17',
   'office.title_block.size_note.24x36': 'ARCH D · 36" x 24" · permit sets',
   'office.title_block.size_note.11x17': 'ANSI B · 17" x 11" · client and field copies',
-  'office.title_block.sample_caption': 'Sample: Kitchen remodel · A3.0',
+  'office.title_block.sample_caption': 'Sample: Kitchen remodel · A-2',
   'office.title_block.legend_blank': 'Blank areas: seal box + dept. stamp',
   'office.title_block.legend_numbers': 'Numbers match the list',
   'office.title_block.legend_11x17': '11x17 is for client and field copies; text scales with the sheet.',
-  'office.title_block.preview_sheet': 'Sample sheet · A3.0 Proposed plan',
+  'office.title_block.preview_sheet': 'Sample sheet · A-2 Floor plan',
   'office.title_block.tb.license': 'License',
   'office.title_block.tb.project': 'Project',
   'office.title_block.tb.owner': 'Owner',
@@ -2314,7 +2316,7 @@ export const en = {
   'office.title_block.sample.owner': '[Owner name]',
   'office.title_block.sample.parcel': '[00-00-00-00-00-000-0000]',
   'office.title_block.sample.scope': 'Kitchen remodel',
-  'office.title_block.sample.sheet_number': 'A3.0',
+  'office.title_block.sample.sheet_number': 'A-2',
   'office.title_block.sample.sheet_title': 'Proposed plan',
   'office.title_block.sample.drawn': '[Initials]',
   'office.title_block.sample.date': '10/11/26',
@@ -3862,6 +3864,11 @@ export const en = {
   'office.tool.cased_opening': 'Cased opening',
   // EZD-3040b: wording for Josh (vault/build/assumptions/EZD-3040b.md).
   'office.tool.devices': 'Devices',
+  // EZD-3061: wording for Josh (vault/build/assumptions/EZD-3061.md); the rail names are the spec's ("Tools by view").
+  'office.tool.ceiling_light': 'Ceiling light',
+  'office.tool.floor_ceiling_items': 'Floor and ceiling items',
+  // EZD-3060: wording for Josh (vault/build/assumptions/EZD-3060.md).
+  'office.tool.room_line': 'Room line',
   // EZD-1708 (11 Accessibility "keyboard shortcuts for rail tools"): the sheet rail's Keynote tool's row in the key map
   // and Help, named as the sheet rail names it (office.sheets.tool.keynote).
   'office.tool.keynote': 'Keynote',
@@ -5717,6 +5724,9 @@ export const en = {
   'office.electrical.tool.low_voltage': 'Low voltage',
   'office.electrical.tool.detector': 'Smoke/CO',
   'office.electrical.tool.fan': 'Fan',
+  // EZD-3061: the Plan's Ceiling light and Floor and ceiling items tools' one toolbar item each.
+  'office.electrical.tool.ceiling_light': 'Ceiling light',
+  'office.electrical.tool.floor_ceiling': 'Floor and ceiling items',
   'office.electrical.protection.label': 'GFCI/AFCI',
   'office.electrical.protection.none': 'None',
   'office.electrical.menu.assign': 'Assign to circuit',
@@ -6427,6 +6437,10 @@ export const en = {
   // EZD-738: the plumbing and mechanical sheets' groups.
   'office.sheets.group.plumbing': 'Plumbing',
   'office.sheets.group.mechanical': 'Mechanical',
+  // EZD-3075a: the demolition, cabinet and custom sheets' groups.
+  'office.sheets.group.demolition': 'Demolition',
+  'office.sheets.group.cabinets': 'Cabinets',
+  'office.sheets.group.custom': 'Custom',
   'office.sheets.open_items': '{count} open',
   // EZD-734 (assumptions EZD-734 Settled "Where who signed and when shows"): the tile sheet row's sign-off line.
   'office.sheets.tile_signed': 'Tile layout signed off by {name} · {date}',
@@ -6512,7 +6526,7 @@ export const en = {
   'field.offline_icon.queued': 'Offline. Changes waiting to sync: {n}',
   'field.pack.label': 'Field pack',
   'field.pack.issued': 'issued {date}',
-  'field.pack.sheet_default': 'A3.0 Proposed plan',
+  'field.pack.sheet_default': 'A-2 Floor plan',
   'field.pack.version': 'Version {n}',
   'field.pack.rev': 'Rev {n}',
   'field.pack.revision_issued': 'Issued {date}',
@@ -7050,7 +7064,7 @@ export const en = {
     one: '{count} render awaiting approval',
     other: '{count} renders awaiting approval',
   },
-  'office.issue_checklist.renders.detail': 'R1.0 · not client-ready until approved',
+  'office.issue_checklist.renders.detail': 'R-1 · not client-ready until approved',
   'office.issue_checklist.row.dimensions': 'All dimensions typed',
   'office.issue_checklist.dimensions.detail': {
     one: '{count} drawn-only dimension · warning only',
@@ -7342,7 +7356,7 @@ export const en = {
   'client.still_open': 'Still open: {items}',
   'client.approve_later': 'You can approve now and choose these later.',
   // EZD-734 (Q-0782): the signature card's line when the send shares the tile layout sheet.
-  'client.includes_tile_layout': 'Includes the tile layout (sheet A7.0).',
+  'client.includes_tile_layout': 'Includes the tile layout (sheet A-5).',
   'client.verify_failed': "Couldn't check your email. Try again.",
   // EZD-1211: Approve and the approved state (board S18Client "Approve"; S18 States "Approved", "New version sent";
   // wording rows in vault/build/assumptions/EZD-1211.md).
@@ -7831,6 +7845,8 @@ export const en = {
   'office.takeoff.material.countertop': 'Countertop',
   'office.takeoff.material.wire': 'Wire slack',
   'office.takeoff.material.act': 'ACT',
+  // EZD-3110: plank flooring's waste (Defaults "LVP"); wording for Josh, vault/build/assumptions/EZD-3110.md.
+  'office.takeoff.material.plank': 'Plank',
   'office.takeoff.waste_note': 'Company defaults are set by the owner under Settings › Defaults. Project changes need Edit model and the edit lock.',
   'office.takeoff.save_failed': "Couldn't save. Try again.",
   'office.takeoff.item.floor_area': 'Floor area',
@@ -7843,6 +7859,9 @@ export const en = {
   'office.takeoff.item.wall_gross': 'Wall area, gross',
   'office.takeoff.item.openings': 'Openings',
   'office.takeoff.item.wall_net': 'Drywall and paint, net',
+  // EZD-3110 (2.5D build spec "Takeoff > Building materials" "Flooring material"; wording for Josh,
+  // vault/build/assumptions/EZD-3110.md).
+  'office.takeoff.item.flooring_material': 'Flooring material',
   'office.takeoff.item.floor_tile': 'Floor tile',
   'office.takeoff.item.wall_tile': 'Wall tile',
   'office.takeoff.item.drywall': 'Drywall',

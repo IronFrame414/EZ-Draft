@@ -8,10 +8,16 @@
 // - The error keeps only the end of Blender's output (stdout and stderr together), at most BLENDER_LOG_TAIL_CHARS
 //   characters, with every file path outside the job folder replaced by BLENDER_PATH_HIDDEN, so the error kept for
 //   the render names nothing of the computer it ran on.
+// EZD-3141: before Blender starts, the runner writes the job folder's material plan (material-plan.ts) from its
+// model.glb and materials.json; each image the materials file names but the folder lacks is a warning in the worker's
+// log (the surface is drawn neutral). A materials file or glTF that cannot be read fails with blender_materials_invalid.
 import { spawn } from 'node:child_process';
 import { readFile, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { imageFileIn } from './loop.ts';
+import { consoleLogger, type Logger } from './logger.ts';
+import { writeMaterialPlan } from './material-plan.ts';
 import { RENDER_TIERS, type Runner, type RunInputs, type RunResult } from './runner.ts';
 
 /** The scene script, run by Blender's own Python. */
@@ -30,6 +36,7 @@ const BUFFER_CHARS = 64 * 1024;
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 export type BlenderFailure =
+  | 'blender_materials_invalid'
   | 'blender_start_failed'
   | 'blender_exit_nonzero'
   | 'blender_output_missing'
@@ -80,12 +87,15 @@ export type BlenderRunnerOptions = {
   program: string;
   /** The scene script (default BLENDER_SCRIPT). */
   script?: string;
+  /** Where the material plan's warnings go (default the console). */
+  log?: Logger;
 };
 
 type Ended = { started: true; code: number | null; signal: NodeJS.Signals | null } | { started: false };
 
 export function createBlenderRunner(options: BlenderRunnerOptions): Runner {
   const script = options.script ?? BLENDER_SCRIPT;
+  const log = options.log ?? consoleLogger;
 
   const start = (folder: string, keep: (chunk: string) => void) =>
     new Promise<Ended>((resolve) => {
@@ -124,9 +134,16 @@ export function createBlenderRunner(options: BlenderRunnerOptions): Runner {
         output += chunk;
         if (output.length > BUFFER_CHARS) output = output.slice(output.length - BUFFER_CHARS);
       };
-      const ended = await start(folder, keep);
       const folders = [folder, await realpath(folder).catch(() => folder)];
       const fail = (code: BlenderFailure) => new BlenderRunError(code, outputTail(output, folders));
+      let warnings: string[] | null;
+      try {
+        warnings = await writeMaterialPlan(folder, imageFileIn);
+      } catch {
+        throw fail('blender_materials_invalid');
+      }
+      for (const w of warnings ?? []) log.warn(w);
+      const ended = await start(folder, keep);
       if (!ended.started) throw fail('blender_start_failed');
       if (ended.code !== 0) throw fail('blender_exit_nonzero');
       let bytes: Uint8Array;

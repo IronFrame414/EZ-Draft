@@ -41,8 +41,8 @@ const noRows = (() => {
 })();
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
-const NOTES_SHEET = 'A5.0';
-const BARE_SHEET = 'A0.0';
+const NOTES_SHEET = 'A-4';
+const BARE_SHEET = 'A-0';
 
 // Placed out of number order: keynote 2 first. The keynote texts carry characters the embedded font cannot subset
 // (';' in DM Mono), which print as outlines in place.
@@ -51,8 +51,8 @@ function notes(sheet = NOTES_SHEET): SheetAnnotation[] {
     { id: id(11), sheet: NOTES_SHEET, kind: 'text', at: { x: 10, y: 5 }, text: 'NEW 2X6 WALL\nVERIFY IN FIELD' },
     { id: id(12), sheet: NOTES_SHEET, kind: 'keynote', at: { x: 12, y: 6 }, number: 2, text: 'Patch drywall; match texture' },
     { id: id(13), sheet: NOTES_SHEET, kind: 'keynote', at: { x: 12, y: 7 }, number: 1, text: 'Remove wall to studs' },
-    { id: id(14), sheet: NOTES_SHEET, kind: 'callout', at: { x: 14, y: 8 }, callout: 'detail', label: '3', target: 'A5.0' },
-    { id: id(15), sheet: NOTES_SHEET, kind: 'callout', at: { x: 16, y: 8 }, callout: 'section', label: '1', target: 'A6.0' },
+    { id: id(14), sheet: NOTES_SHEET, kind: 'callout', at: { x: 14, y: 8 }, callout: 'detail', label: '3', target: 'A-4' },
+    { id: id(15), sheet: NOTES_SHEET, kind: 'callout', at: { x: 16, y: 8 }, callout: 'section', label: '1', target: 'A-6' },
     // A cloud is an outline drawn by the revision clouds, not one of these notes.
     {
       id: id(16),
@@ -146,7 +146,7 @@ describe('EZD-2111 sheet notes in the permit set PDF (AC-EZD-2111-1)', () => {
     expect(Math.abs(keynotes[1]!.y - (H - (504 + DROP)))).toBeLessThan(TOL);
 
     const callouts = t.get('EZ_callout')!;
-    expect(callouts.map((r) => r.str)).toEqual(['3', 'A5.0', '1', 'A6.0']);
+    expect(callouts.map((r) => r.str)).toEqual(['3', 'A-4', '1', 'A-6']);
     // Label 1/8" above the point (8 in. = 576 pt), target 1/8" below.
     expect(Math.abs(centre(callouts[0]!) - 1008)).toBeLessThan(TOL);
     expect(Math.abs(callouts[0]!.y - (H - (576 - 9 + DROP)))).toBeLessThan(TOL);
@@ -251,7 +251,7 @@ describe('EZD-2111 fixed paper size (AC-EZD-2111-3)', () => {
       for (const r of runs) expect(r.size).toBeGreaterThanOrEqual(NOTE_PT - 1e-6);
       // The note text is the same 3/32" on both sizes: it is not scaled with the paper.
       for (const r of t.get('EZ_sheet_text')!) expect(r.size).toBeCloseTo(NOTE_PT, 3);
-      expect(t.get('EZ_callout')!.map((r) => r.str)).toEqual(['3', 'A5.0', '1', 'A6.0']);
+      expect(t.get('EZ_callout')!.map((r) => r.str)).toEqual(['3', 'A-4', '1', 'A-6']);
       // The box is in this size's notes column.
       expect(Math.abs(t.get('EZ_keynotes')![0]!.x - (sheetNotesColumn(size).x + 0.15) * 72)).toBeLessThan(TOL);
     });

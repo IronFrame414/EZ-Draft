@@ -15,9 +15,14 @@ import {
 } from '@ezdraft/geometry';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import { defaultSheetSetData, sheetsForSet, withFloorSheets } from '../../lib/sheets/sheet-set';
-import { DETAILS_SHEET, placedDetailSheets, withDetailSheets } from '../../lib/sheets/detail-series';
+import {
+  DETAILS_SHEET,
+  isDetailsContinuation,
+  placedDetailSheets,
+  withDetailSheets,
+} from '../../lib/sheets/detail-series';
 import { factObjectsOf, tradeFacts, withTradeSheets } from '../../lib/sheets/trade-sheets';
-import { scheduleRowsOf, withScheduleSheets } from '../../lib/sheets/cabinet-schedule-table';
+import { SCHEDULE_SHEET, scheduleRowsOf, withScheduleSheets } from '../../lib/sheets/cabinet-schedule-table';
 import { listFloors } from '../floors/floors';
 import type { Change, Objects } from '../model/patches';
 import type { MessageKey } from '../../server/messages/catalog';
@@ -283,7 +288,7 @@ export const scaleKey = (s: DetailScale): MessageKey =>
   `office.detail.scale.${s.replace(/[/-]/g, '_')}` as MessageKey;
 
 /** S10 Inspector Sheet select (A5.0, A4.0); default A5.0. */
-export const DETAIL_SHEETS: readonly string[] = ['A5.0', 'A4.0'];
+export const DETAIL_SHEETS: readonly string[] = [DETAILS_SHEET, SCHEDULE_SHEET];
 
 /**
  * EZD-810 (Settled "Placement; Sheet select": "Sheet select lists every permit set sheet, A5.0 first and default"):
@@ -301,7 +306,7 @@ export function detailSheetChoices(objects: Objects): string[] {
   const scheduled = withScheduleSheets(traded, permitSetSize(objects), scheduleRowsOf(stored).length);
   const set = withDetailSheets(scheduled, 'permit', placedDetailSheets(stored));
   const numbers = set.map((s) => s.number);
-  const details = numbers.filter((n) => n === DETAILS_SHEET || /^A5\.[1-9]\d*$/.test(n));
+  const details = numbers.filter((n) => n === DETAILS_SHEET || isDetailsContinuation(n));
   return [...details, ...numbers.filter((n) => !details.includes(n))];
 }
 

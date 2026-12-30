@@ -48,7 +48,7 @@ describe('EZD-710 sheet title block values', () => {
   it('AC-EZD-710-1 every sheet of the permit set has a complete title block for a filled project', () => {
     expect(projectTitleBlockMissing(FILLED)).toEqual([]);
     const set = setOf('permit');
-    expect(set.sheets).toHaveLength(10);
+    expect(set.sheets).toHaveLength(11);
     set.sheets.forEach((sheet, i) => {
       const v = sheetTitleBlockValues(FILLED, set, sheet, TODAY);
       expect(v.company).toEqual({
@@ -69,7 +69,7 @@ describe('EZD-710 sheet title block values', () => {
       expect(v.sheetNumber).toBe(sheet.number);
       expect(v.sheetTitle).toBe(sheet.title);
       expect(v.revision).toBe('REV 0');
-      expect(v.sheetOf).toBe(`${i + 1} OF 10`);
+      expect(v.sheetOf).toBe(`${i + 1} OF 11`);
       expect(v.scale.length).toBeGreaterThan(0);
     });
   });
@@ -78,10 +78,10 @@ describe('EZD-710 sheet title block values', () => {
     const set = setOf('permit');
     const scale = (n: string) =>
       sheetTitleBlockValues(FILLED, set, set.sheets.find((s) => s.number === n)!, TODAY).scale;
-    expect(scale('A1.0')).toBe(PLAN_SCALE_TEXT);
+    expect(scale('A-1')).toBe(PLAN_SCALE_TEXT);
     expect(PLAN_SCALE_TEXT).toBe('1/4" = 1\'-0"');
-    expect(scale('A0.0')).toBe(AS_NOTED);
-    expect(scale('E2.0')).toBe('AS NOTED');
+    expect(scale('A-0')).toBe(AS_NOTED);
+    expect(scale('E-2')).toBe('AS NOTED');
   });
 
   it('the client set has no stamp areas (S13 Decision 10) and counts its own sheets', () => {

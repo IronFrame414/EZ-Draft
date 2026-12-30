@@ -67,7 +67,7 @@ async function ready(removed: StoredObject[]) {
   await screen.load();
   screen.setModel(store);
   screen.setShown(true);
-  screen.open('A3.0');
+  screen.open('A-2');
   for (let i = 0; i < 20; i++) await flush();
   return screen;
 }
@@ -92,7 +92,7 @@ describe('EZD-718 a removed object is clouded where it was', () => {
     expect(wall.y - cloud.y).toBeCloseTo(2, 2);
     // Its cloud is placed only in plain plan viewports, so of the sheets showing a new wall (the proposed plan, the
     // elevations, the electrical plan) only the proposed plan carries the Δ.
-    expect(s.revision.sheets).toEqual(['A3.0']);
+    expect(s.revision.sheets).toEqual(['A-2']);
   });
 
   it('without the removed wall as it was there is nothing to place its cloud by', async () => {
@@ -108,16 +108,16 @@ describe('EZD-718 a removed object is clouded where it was', () => {
     const inputs = sheetJobInputs({
       objects,
       size: '24x36',
-      viewports: defaultViewports('A3.0'),
-      sheet: 'A3.0',
+      viewports: defaultViewports('A-2'),
+      sheet: 'A-2',
       removed: [gone],
     });
     expect(inputs.filter((i) => i.elevation === undefined).every((i) => i.removed?.[0]?.id === GONE)).toBe(true);
     const rcp = sheetJobInputs({
       objects,
       size: '24x36',
-      viewports: defaultViewports('A6.0'),
-      sheet: 'A6.0',
+      viewports: defaultViewports('A-6'),
+      sheet: 'A-6',
       removed: [gone],
     });
     expect(rcp.every((i) => i.removed === undefined)).toBe(true);

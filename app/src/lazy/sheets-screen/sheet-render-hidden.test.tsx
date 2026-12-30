@@ -66,7 +66,7 @@ function setup(o: { held?: boolean } = {}) {
 async function shownOnA1(s: ReturnType<typeof setup>) {
   await s.screen.load();
   s.screen.setModel(s.store);
-  s.screen.open('A1.0');
+  s.screen.open('A-1');
   s.screen.setShown(true);
   await flush();
   await s.finish();

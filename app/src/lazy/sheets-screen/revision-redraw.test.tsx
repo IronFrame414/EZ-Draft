@@ -92,7 +92,7 @@ async function shownScreen(first: unknown[]) {
   await screen.load();
   screen.setModel(store);
   screen.setShown(true);
-  screen.open('A3.0');
+  screen.open('A-2');
   await settle();
   const issueReads = () => fetchFn.mock.calls.filter(([url]) => url.endsWith('/issue')).length;
   return {

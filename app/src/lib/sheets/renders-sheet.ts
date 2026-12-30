@@ -23,10 +23,11 @@ import {
 } from '@ezdraft/geometry';
 import { fitCellText } from './cabinet-schedule-table';
 import type { FinishScheduleRow } from './finish-schedule';
-import { paperInches, sheetDrawingArea, type Sheet } from './sheet-set';
+import { FINISH_RENDERS_SHEET, paperInches, sheetDrawingArea, type Sheet } from './sheet-set';
 
-export const FINISH_RENDERS_SHEET = 'R1.0';
-const CONTINUATION = /^R1\.([1-9]\d*)$/;
+// EZD-3075a: R-1, continued on R-1.1, R-1.2 ... (sheet-set.ts holds the number).
+export { FINISH_RENDERS_SHEET } from './sheet-set';
+const CONTINUATION = /^R-1\.([1-9]\d*)$/;
 // Printed English (S13 Decision 7); wording rows in vault/build/assumptions/EZD-1119.md.
 export const FINISH_RENDERS_TITLE_CONTINUED = 'Finish schedule + renders (continued)';
 export const FINISH_SCHEDULE_TITLE = 'Finish schedule';
@@ -207,7 +208,7 @@ export function withFinishRendersSheets(
     out.push(s);
     if (page !== 0) continue;
     for (let n = 1; n <= more; n++)
-      out.push({ ...s, number: `R1.${n}`, title: FINISH_RENDERS_TITLE_CONTINUED, viewports: [] });
+      out.push({ ...s, number: `${FINISH_RENDERS_SHEET}.${n}`, title: FINISH_RENDERS_TITLE_CONTINUED, viewports: [] });
   }
   return out;
 }

@@ -145,9 +145,9 @@ async function upload(
 }
 
 const SHEETS = [
-  { number: 'A0.0', title: 'Cover', width: 2400, height: 1600, thumbWidth: 400, thumbHeight: 267 },
+  { number: 'A-0', title: 'Cover', width: 2400, height: 1600, thumbWidth: 400, thumbHeight: 267 },
   {
-    number: 'A1.0',
+    number: 'A-1',
     title: 'Existing',
     width: 2400,
     height: 1600,
@@ -395,7 +395,7 @@ test.describe('EZD-2168 phone screens clear the notch and the home bar', () => {
         await expect(sheet).toHaveCount(0);
 
         await page.getByRole('tab', { name: 'Plans' }).click();
-        await page.getByRole('button', { name: 'Open sheet A1.0 Existing' }).click();
+        await page.getByRole('button', { name: 'Open sheet A-1 Existing' }).click();
         const viewer = page.getByTestId('client-sheet-viewer');
         await expect(viewer).toBeVisible();
         await expectInside(viewer.getByRole('button', { name: 'Close' }), at, 'plan Close');

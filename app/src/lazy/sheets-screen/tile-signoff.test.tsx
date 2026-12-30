@@ -1,5 +1,5 @@
 // EZD-734 (AC-EZD-734-1 "A signed-off layout shows who signed and when", AC-EZD-734-2 "A changed layout needs a new
-// sign-off"; vault/build/assumptions/EZD-734.md Settled "Where who signed and when shows": "On the A7.0 row of the
+// sign-off"; vault/build/assumptions/EZD-734.md Settled "Where who signed and when shows": "On the A-5 row of the
 // Sheets list ... Text: "Tile layout signed off by {name} · {Mon D, YYYY}", or "Tile layout changed since sign-off",
 // or nothing before any sign-off. Tested on the Sheets list"). The sign-off arrives with the sheet-sets answer.
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -16,8 +16,8 @@ const PROJECT = '00000000-0000-4000-8000-000000000001';
 
 function permitWithTile(): Sheet[] {
   const base = defaultSheetSet([]);
-  const a4 = base.find((s) => s.number === 'A4.0')!;
-  return [...base, { ...a4, number: 'A7.0', title: 'Tile layout' }];
+  const a4 = base.find((s) => s.number === 'A-3')!;
+  return [...base, { ...a4, number: 'A-5', title: 'Tile layout' }];
 }
 
 const SETS: SheetSetSummary[] = [
@@ -59,19 +59,19 @@ async function panel(tileSignoff: TileSignoff | null | undefined): Promise<strin
 const rowOf = (h: string, number: string): string => elements(h, `sheet-row-${number}`)[0]?.inner ?? '';
 
 describe('EZD-734 tile layout sign-off on the Sheets list', () => {
-  it('AC-EZD-734-1 the A7.0 row shows who signed off and when', async () => {
+  it('AC-EZD-734-1 the A-5 row shows who signed off and when', async () => {
     const h = await panel({
       printedName: 'Jo Hendricks',
       approvedAt: '2026-12-09T15:00:00.000Z',
       timeZone: 'America/Chicago',
       changed: false,
     });
-    const row = rowOf(h, 'A7.0');
+    const row = rowOf(h, 'A-5');
     expect(textOf(row)).toContain('Tile layout signed off by Jo Hendricks · Dec 9, 2026');
     expect(elements(row, 'sheet-row-tile-signoff')).toHaveLength(1);
     // Only the tile sheet's row carries it.
     expect(elements(h, 'sheet-row-tile-signoff')).toHaveLength(1);
-    expect(rowOf(h, 'A4.0')).not.toContain('signed off');
+    expect(rowOf(h, 'A-3')).not.toContain('signed off');
   });
 
   it('AC-EZD-734-2 a changed layout shows it needs a new sign-off', async () => {
@@ -81,7 +81,7 @@ describe('EZD-734 tile layout sign-off on the Sheets list', () => {
       timeZone: 'America/Chicago',
       changed: true,
     });
-    const row = rowOf(h, 'A7.0');
+    const row = rowOf(h, 'A-5');
     expect(textOf(row)).toContain('Tile layout changed since sign-off');
     expect(row).not.toContain('signed off by');
   });
@@ -89,7 +89,7 @@ describe('EZD-734 tile layout sign-off on the Sheets list', () => {
   it('shows nothing before any sign-off', async () => {
     for (const none of [null, undefined]) {
       const h = await panel(none);
-      expect(elements(h, 'sheet-row-A7.0')).toHaveLength(1);
+      expect(elements(h, 'sheet-row-A-5')).toHaveLength(1);
       expect(elements(h, 'sheet-row-tile-signoff')).toHaveLength(0);
     }
   });

@@ -1,7 +1,7 @@
-// EZD-728 AC-EZD-728-1 "Adding a sheet to the set adds it to the index on A0.0" (09h Sheet set rules "A0.0 Cover +
+// EZD-728 AC-EZD-728-1 "Adding a sheet to the set adds it to the index on A-0" (09h Sheet set rules "A-0 Cover +
 // index + key"; phase-07 EZD-728: project block, sheet index from the set, scope of work, general notes and the
 // profile's required notes (EZD-714), the key when placement is cover only). Expected sheets and order: 09h and S13
-// Decision 1 with Q-0779 (A6.0 joins between A5.0 and E1.0 when the Reflected ceiling plan box is ticked); titles are
+// Decision 1 with Q-0779 (A-6 joins between A-4 and E-1 when the Reflected ceiling plan box is ticked); titles are
 // the S13 sheet list. Board S13Sheets stacks the symbol key over GENERAL NOTES in the notes column.
 import { CURRENT_SCHEMA_VERSION, type KeyPlacement, type ModelObject } from '@ezdraft/geometry';
 import { chain, roomObj, uid } from '../../../../packages/geometry/src/rooms/test-utils/fixtures';
@@ -98,38 +98,38 @@ const html = (screen: ReturnType<typeof createSheetsScreen>) =>
 const rows = (h: string, block: string) => elements(h, `cover-${block}-row`).map((e) => textOf(e.inner));
 const leads = (h: string) => elements(h, 'cover-index-row').map((e) => attr(e.attrs, 'data-lead'));
 
-const NO_RCP = ['A0.0', 'A1.0', 'A2.0', 'A3.0', 'A4.0', 'A5.0', 'E1.0', 'E2.0', 'R1.0'];
+const NO_RCP = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
 
-describe('EZD-728 cover sheet A0.0', () => {
-  it('AC-EZD-728-1 adding a sheet to the set adds it to the index on A0.0', async () => {
+describe('EZD-728 cover sheet A-0', () => {
+  it('AC-EZD-728-1 adding a sheet to the set adds it to the index on A-0', async () => {
     const sets = { now: setOf(defaultSheetSet([])) };
     const { screen } = await shown(project(sets));
-    expect(screen.get().open).toBe('A0.0');
+    expect(screen.get().open).toBe('A-0');
     const before = html(screen);
     expect(elements(before, 'cover-index')).toHaveLength(1);
     expect(leads(before)).toEqual(NO_RCP);
-    expect(rows(before, 'index')).not.toContain('A6.0RCP');
+    expect(rows(before, 'index')).not.toContain('A-6RCP');
 
-    // Ticking Reflected ceiling plan adds A6.0 to the set (Q-0779); the screen reloads the set.
+    // Ticking Reflected ceiling plan adds A-6 to the set (Q-0779); the screen reloads the set.
     sets.now = setOf(defaultSheetSet(['rcp']));
     await screen.load();
     const after = html(screen);
-    expect(leads(after)).toEqual(['A0.0', 'A1.0', 'A2.0', 'A3.0', 'A4.0', 'A5.0', 'A6.0', 'E1.0', 'E2.0', 'R1.0']);
-    expect(rows(after, 'index')[6]).toBe('A6.0RCP');
-    expect(rows(after, 'index')[0]).toBe('A0.0Cover');
+    expect(leads(after)).toEqual(['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'A-6', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1']);
+    expect(rows(after, 'index')[5]).toBe('A-6RCP');
+    expect(rows(after, 'index')[0]).toBe('A-0Cover');
   });
 
   it('AC-EZD-728-1 any sheet added to the set is a row of the index, in set order', () => {
-    const added: Sheet = { number: 'A1.1', title: 'Existing · Second floor', group: 'architectural', viewports: [] };
+    const added: Sheet = { number: 'A-1.1', title: 'Existing layout · Second floor', group: 'architectural', viewports: [] };
     const sheets = [...defaultSheetSet([]).slice(0, 2), added, ...defaultSheetSet([]).slice(2)];
     expect(coverIndex(sheets).map((s) => s.number)).toEqual([
-      'A0.0', 'A1.0', 'A1.1', 'A2.0', 'A3.0', 'A4.0', 'A5.0', 'E1.0', 'E2.0', 'R1.0',
+      'A-0', 'A-1', 'A-1.1', 'A-2', 'A-3', 'A-4', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1',
     ]);
     const layout = coverLayout({ size: '24x36', sheets, titleBlock: null, notes: null, keyHeight: null });
     const index = layout.blocks.find((b) => b.id === 'index')!;
     expect(index.title).toBe('SHEET INDEX');
-    expect(index.rows.map((r) => r.lead)).toContain('A1.1');
-    expect(index.rows[2]!.lines).toEqual(['Existing · Second floor']);
+    expect(index.rows.map((r) => r.lead)).toContain('A-1.1');
+    expect(index.rows[2]!.lines).toEqual(['Existing layout · Second floor']);
   });
 
   it('prints the project block, scope of work, general notes and the profile required notes', async () => {
@@ -154,7 +154,7 @@ describe('EZD-728 cover sheet A0.0', () => {
     expect(renderer.render).not.toHaveBeenCalled();
     expect(h).not.toContain('sheet-drawing');
     // Other sheets have no cover.
-    screen.open('A3.0');
+    screen.open('A-2');
     expect(html(screen)).not.toContain('cover-sheet');
   });
 
@@ -242,9 +242,9 @@ describe('EZD-619 work-area plan on the cover sheet', () => {
     return screen;
   }
 
-  it('AC-EZD-619-1 A0.0 prints a "Work area plan" block with the work-area room hatched and the note', async () => {
+  it('AC-EZD-619-1 A-0 prints a "Work area plan" block with the work-area room hatched and the note', async () => {
     const screen = await coverOf('new');
-    expect(screen.get().open).toBe('A0.0');
+    expect(screen.get().open).toBe('A-0');
     const h = html(screen);
     expect(elements(h, 'cover-work-area')).toHaveLength(1);
     expect(textOf(elements(h, 'cover-work-area-title')[0].inner)).toBe('Work area plan');

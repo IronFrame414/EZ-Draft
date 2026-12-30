@@ -1,4 +1,4 @@
-// EZD-707 (AC-EZD-707-1 "A4.0 shows each run's elevation"; AC-EZD-707-3 "Add elevation adds a wall that has no
+// EZD-707 (AC-EZD-707-1 "A-3 shows each run's elevation"; AC-EZD-707-3 "Add elevation adds a wall that has no
 // cabinets"; R24; 09h "1/2\" = 1'-0\" elevations"). Desktop 1600 x 1000, untagged. Fixture S (P1 starts with "Floor
 // 1") in its own company with a member who may edit the model. A 144 x 120 in room of four walls is added through the
 // editor test hook, with a cabinet run of one B24 on the first wall. At 1/2" = 1'-0" one model inch is 1/24 paper
@@ -101,7 +101,7 @@ test.describe('EZD-707 Elevations sheet', () => {
     }
   });
 
-  test('EZD-707 AC-1 AC-3 A4.0 shows the run elevation; Add elevation adds a wall with no cabinets, kept on reload', async ({
+  test('EZD-707 AC-1 AC-3 A-3 shows the run elevation; Add elevation adds a wall with no cabinets, kept on reload', async ({
     page,
     signInAs,
   }) => {
@@ -112,8 +112,8 @@ test.describe('EZD-707 Elevations sheet', () => {
     await saved(page);
 
     await tab(page, 'Sheets').click();
-    await id(page, 'sheet-row-A4.0').click();
-    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A4.0');
+    await id(page, 'sheet-row-A-3').click();
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A-3');
     const drawing = id(page, 'sheet-drawing');
     await expect(drawing.locator(`line[data-object-id="${walls[0]}"]`).first()).toBeAttached();
     // The B24's bottom edge is 24/24 = 1 paper inch long.
@@ -136,7 +136,7 @@ test.describe('EZD-707 Elevations sheet', () => {
     await page.reload();
     await expectEditorReady(page);
     await tab(page, 'Sheets').click();
-    await id(page, 'sheet-row-A4.0').click();
+    await id(page, 'sheet-row-A-3').click();
     await expect(drawing.locator(`line[data-object-id="${walls[1]}"]`).first()).toBeAttached();
     await expect(drawing.locator(`line[data-object-id="${box}"]`).first()).toBeAttached();
   });

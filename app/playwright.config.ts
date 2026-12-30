@@ -108,11 +108,19 @@ const readHoldPreloadUrl = pathToFileURL(
 ).href;
 installNetGuard();
 
+// 2026-12-30: on macOS every frame a trace films in WebKit (the iPad and phone projects) leaves a graphics buffer in the
+// kernel until the Mac restarts; enough browser-test runs filled the kernel's compressed-page limit and the build Mac
+// panicked (12-24, 12-27, 12-29). WebKit traces keep their page snapshots and drop the filmed frames; the failure
+// screenshot (`screenshot` below) stays. Chromium does not do this and keeps the whole trace.
+const traceFor = (use: (typeof DEVICE_PROJECTS)[number]['use']) =>
+  use.defaultBrowserType === 'webkit'
+    ? { ...use, trace: { mode: 'retain-on-failure' as const, screenshots: false } }
+    : use;
 // EZD-1993: a GitHub CI job runs one part of the browser tests (EZD_E2E_PART); unset runs them all.
 const part = applyE2ePart(parseE2ePart(process.env.EZD_E2E_PART), [
   ...DEVICE_PROJECTS.map(({ name, use }) => ({
     name,
-    use,
+    use: traceFor(use),
     grep: projectGrep(name, process.env.EZD_TEST_GREP),
     testIgnore: PERF_SPECS,
   })),

@@ -39,7 +39,7 @@ function model(placed: boolean, side: 'left' | 'right' = 'left'): Objects {
         layerId: 'd0000000-0000-4000-8000-000000000003',
         layerName: 'Layer 1',
       }),
-      placement: placed ? { sheet: 'A5.0', position: { x: 1, y: 1 } } : null,
+      placement: placed ? { sheet: 'A-4', position: { x: 1, y: 1 } } : null,
     } as unknown as Record<string, unknown>,
   });
   m.set(CALLOUT, {
@@ -78,12 +78,12 @@ describe('EZD-2035 section callouts on the cabinet run elevation', () => {
     const before = shownSections(props(model(false), false).view!, modelObjects(model(false)));
     expect(before).toEqual([{ id: CALLOUT, detailId: DETAIL, x: 10, from: 60, to: 10, label: '2' }]);
     const after = shownSections(props(model(true), false).view!, modelObjects(model(true)));
-    expect(after.map((c) => c.label)).toEqual(['2 / A5.0']);
+    expect(after.map((c) => c.label)).toEqual(['2 / A-4']);
   });
 
   it('is drawn with its bubble, linked to its detail; a callout of the other face is not', () => {
     const s = screen(model(true), false);
-    expect(s).toContain(`data-testid="cabinet-section-callout" data-detail-id="${DETAIL}" data-label="2 / A5.0"`);
+    expect(s).toContain(`data-testid="cabinet-section-callout" data-detail-id="${DETAIL}" data-label="2 / A-4"`);
     expect(s).toContain('data-testid="cabinet-section-bubble"');
     expect(screen(model(true, 'right'), false)).not.toContain('data-testid="cabinet-section-callout"');
   });

@@ -83,8 +83,8 @@ function jobDetail(): DetailData {
       layerId: randomUUID(),
       layerName: 'Layer 1',
     }),
-    sheet: 'A5.1',
-    placement: { sheet: 'A5.1', position: { x: 4, y: 5 } },
+    sheet: 'A-4.1',
+    placement: { sheet: 'A-4.1', position: { x: 4, y: 5 } },
   };
 }
 
@@ -196,7 +196,7 @@ describe('EZD-814 /api/projects/[id]/details/library', () => {
       select tenant_id, data from public.detail where id = ${saved.id}::uuid`;
     expect(row.tenant_id).toBe(tenant);
     expect(row.data.placement).toBeNull();
-    expect(row.data.sheet).toBe('A5.0');
+    expect(row.data.sheet).toBe('A-4');
     expect(emitMock).toHaveBeenCalledWith(
       'library.item_created',
       { itemId: saved.id, kind: 'detail' },

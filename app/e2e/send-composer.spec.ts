@@ -80,7 +80,7 @@ test.describe('EZD-1215 Send to client composer', () => {
     await id(page, 'header-share').click();
     await expect(id(page, 'send-composer')).toHaveAttribute('data-state', 'ready');
 
-    // Opened from the Sheets tab: the permit set's sheets, all ticked. Keep A1.0 and A3.0.
+    // Opened from the Sheets tab: the permit set's sheets, all ticked. Keep A-1 and A-2.
     const sheets = id(page, 'send-sheet');
     const count = await sheets.count();
     expect(count).toBeGreaterThan(2);
@@ -88,7 +88,7 @@ test.describe('EZD-1215 Send to client composer', () => {
       const box = sheets.nth(i);
       await expect(box).toBeChecked();
       const n = await box.getAttribute('data-number');
-      if (n !== 'A1.0' && n !== 'A3.0') await box.uncheck();
+      if (n !== 'A-1' && n !== 'A-2') await box.uncheck();
     }
 
     // The finish offers already on the project, not ticked until chosen.

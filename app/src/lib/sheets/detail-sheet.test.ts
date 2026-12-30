@@ -1,4 +1,4 @@
-// EZD-810 (AC-EZD-810-1 "The detail appears on A5.0 with its callout after preview."; vault/build/assumptions/EZD-810.md
+// EZD-810 (AC-EZD-810-1 "The detail appears on A-4 with its callout after preview."; vault/build/assumptions/EZD-810.md
 // Settled "Check dimension on a detail", "Placement; Sheet select", "Creates the callout"; Open "Placed detail
 // block"): the placed detail's block, its spot on the sheet, its title bubble and its check dimension.
 // Expected values: the check lengths are the Settled table (1 1/2" → 1.5 × 72 = 108 pt; 3" → 216 pt); the block sizes
@@ -56,8 +56,8 @@ describe('EZD-810 check dimension (Settled table)', () => {
 describe('EZD-810 title bubble words', () => {
   it('reads "{n} / {sheet}" and the printed scale', () => {
     const d = detail(3, '1-1/2', 12, 12);
-    expect(detailCalloutLabel(d)).toBe('3 / A5.0');
-    expect(detailCalloutLabel({ ...d, placement: { sheet: 'A5.1', position: { x: 0.5, y: 0.5 } } })).toBe('3 / A5.1');
+    expect(detailCalloutLabel(d)).toBe('3 / A-4');
+    expect(detailCalloutLabel({ ...d, placement: { sheet: 'A-4.1', position: { x: 0.5, y: 0.5 } } })).toBe('3 / A-4.1');
     expect(detailScaleLabel('1-1/2')).toBe(`1 1/2" = 1'-0"`);
     expect(detailScaleLabel('3')).toBe(`3" = 1'-0"`);
     expect(detailScaleLabel('full')).toBe('FULL SIZE');
@@ -91,20 +91,20 @@ describe('EZD-810 placement (Settled "Placement")', () => {
     data: { ...data, placement: { sheet, position: { x, y } } },
   });
 
-  it('the first detail goes to the drawing area corner of A5.0; the next one to its right, 1/2" clear', () => {
+  it('the first detail goes to the drawing area corner of A-4; the next one to its right, 1/2" clear', () => {
     const one = detail(1, '3', 12, 6);
-    expect(placeDetail(A, one, [], 'A5.0', '24x36')).toEqual({ sheet: 'A5.0', position: { x: 0.5, y: 0.5 } });
+    expect(placeDetail(A, one, [], 'A-4', '24x36')).toEqual({ sheet: 'A-4', position: { x: 0.5, y: 0.5 } });
     const two = detail(2, '3', 12, 6);
     // 0.5 + 6.25 + 0.5
-    expect(placeDetail(B, two, [placed(A, one, 'A5.0', 0.5, 0.5)], 'A5.0', '24x36')).toEqual({
-      sheet: 'A5.0',
+    expect(placeDetail(B, two, [placed(A, one, 'A-4', 0.5, 0.5)], 'A-4', '24x36')).toEqual({
+      sheet: 'A-4',
       position: { x: 7.25, y: 0.5 },
     });
   });
 
   it('placing again ignores its own old spot', () => {
     const one = detail(1, '3', 12, 6);
-    expect(placeDetail(A, one, [placed(A, one, 'A5.0', 7.25, 0.5)], 'A5.0', '24x36').position).toEqual({ x: 0.5, y: 0.5 });
+    expect(placeDetail(A, one, [placed(A, one, 'A-4', 7.25, 0.5)], 'A-4', '24x36').position).toEqual({ x: 0.5, y: 0.5 });
   });
 
   it('a row that is full continues under the tallest block', () => {
@@ -112,37 +112,37 @@ describe('EZD-810 placement (Settled "Placement")', () => {
     const one = detail(1, '3', 72, 12);
     const two = detail(2, '3', 72, 12);
     // Block height 3 + 1.25 = 4.25; next row at 0.5 + 4.25 + 0.5.
-    expect(placeDetail(B, two, [placed(A, one, 'A5.0', 0.5, 0.5)], 'A5.0', '24x36')).toEqual({
-      sheet: 'A5.0',
+    expect(placeDetail(B, two, [placed(A, one, 'A-4', 0.5, 0.5)], 'A-4', '24x36')).toEqual({
+      sheet: 'A-4',
       position: { x: 0.5, y: 5.25 },
     });
   });
 
-  it('one that does not fit starts A5.1', () => {
+  it('one that does not fit starts A-4.1', () => {
     // 6' × 6' at 3": 18" × 18" drawing, a 19.25" high block; two cannot share 23".
     const one = detail(1, '3', 72, 72);
     const two = detail(2, '3', 72, 72);
-    expect(placeDetail(B, two, [placed(A, one, 'A5.0', 0.5, 0.5)], 'A5.0', '24x36')).toEqual({
-      sheet: 'A5.1',
+    expect(placeDetail(B, two, [placed(A, one, 'A-4', 0.5, 0.5)], 'A-4', '24x36')).toEqual({
+      sheet: 'A-4.1',
       position: { x: 0.5, y: 0.5 },
     });
-    expect(nextSeriesSheet('A5.0')).toBe('A5.1');
-    expect(nextSeriesSheet('A5.1')).toBe('A5.2');
+    expect(nextSeriesSheet('A-4')).toBe('A-4.1');
+    expect(nextSeriesSheet('A-4.1')).toBe('A-4.2');
   });
 
-  it('a full sheet outside the A5 series continues on the details series, not on A4.1', () => {
-    // A4.1 is in no set (and on a multi-floor project A1.1 is a floor plan). 19.25" blocks cannot share a sheet.
+  it('a full sheet outside the A5 series continues on the details series, not on A-3.1', () => {
+    // A-3.1 is in no set (and on a multi-floor project A-1.1 is a floor plan). 19.25" blocks cannot share a sheet.
     const one = detail(1, '3', 72, 72);
     const two = detail(2, '3', 72, 72);
     const three = detail(3, '3', 72, 72);
-    expect(placeDetail(C, three, [placed(A, one, 'A4.0', 0.5, 0.5)], 'A4.0', '24x36')).toEqual({
-      sheet: 'A5.0',
+    expect(placeDetail(C, three, [placed(A, one, 'A-3', 0.5, 0.5)], 'A-3', '24x36')).toEqual({
+      sheet: 'A-4',
       position: { x: 0.5, y: 0.5 },
     });
-    // A5.0 full too: the next is A5.1.
-    const both = [placed(A, one, 'A4.0', 0.5, 0.5), placed(B, two, 'A5.0', 0.5, 0.5)];
-    expect(placeDetail(C, three, both, 'A4.0', '24x36')).toEqual({ sheet: 'A5.1', position: { x: 0.5, y: 0.5 } });
-    expect(placeDetail(C, three, [placed(A, one, 'A1.0', 0.5, 0.5)], 'A1.0', '24x36').sheet).toBe('A5.0');
+    // A-4 full too: the next is A5.1.
+    const both = [placed(A, one, 'A-3', 0.5, 0.5), placed(B, two, 'A-4', 0.5, 0.5)];
+    expect(placeDetail(C, three, both, 'A-3', '24x36')).toEqual({ sheet: 'A-4.1', position: { x: 0.5, y: 0.5 } });
+    expect(placeDetail(C, three, [placed(A, one, 'A-1', 0.5, 0.5)], 'A-1', '24x36').sheet).toBe('A-4');
   });
 
   it('the spot right of a neighbour is free when the sums round apart by an ulp (Settled "next free spot")', () => {
@@ -170,37 +170,37 @@ describe('EZD-810 placement (Settled "Placement")', () => {
   });
 
   it('the callout sits at the title bubble centre, under the drawing', () => {
-    const d = { ...detail(3, '3', 12, 6), placement: { sheet: 'A5.0', position: { x: 0.5, y: 0.5 } } };
+    const d = { ...detail(3, '3', 12, 6), placement: { sheet: 'A-4', position: { x: 0.5, y: 0.5 } } };
     // Bubble top: 0.5 + 1.5 + 1/4; centre 1/4 lower; x 0.5 + 1/4.
-    expect(detailCalloutAt(d, '24x36')).toEqual({ sheet: 'A5.0', x: 0.75, y: 2.5 });
+    expect(detailCalloutAt(d, '24x36')).toEqual({ sheet: 'A-4', x: 0.75, y: 2.5 });
   });
 });
 
 describe('EZD-810 continuation sheets', () => {
   const permit = sheetsForSet('permit', []);
-  it('A5.1 follows A5.0 when a detail is placed there; applying again changes nothing; the client set keeps its own', () => {
-    const once = withDetailSheets(permit, 'permit', ['A5.0', 'A5.1']);
+  it('A-4.1 follows A-4 when a detail is placed there; applying again changes nothing; the client set keeps its own', () => {
+    const once = withDetailSheets(permit, 'permit', ['A-4', 'A-4.1']);
     const numbers = once.map((s) => s.number);
-    expect(numbers.slice(numbers.indexOf('A5.0'), numbers.indexOf('A5.0') + 3)).toEqual(['A5.0', 'A5.1', 'E1.0']);
-    expect(once.find((s) => s.number === 'A5.1')?.title).toBe('Details');
-    expect(withDetailSheets(once, 'permit', ['A5.0', 'A5.1'])).toEqual(once);
-    expect(withDetailSheets(once, 'permit', ['A5.0']).map((s) => s.number)).toEqual(permit.map((s) => s.number));
+    expect(numbers.slice(numbers.indexOf('A-4'), numbers.indexOf('A-4') + 3)).toEqual(['A-4', 'A-4.1', 'D-1']);
+    expect(once.find((s) => s.number === 'A-4.1')?.title).toBe('Details');
+    expect(withDetailSheets(once, 'permit', ['A-4', 'A-4.1'])).toEqual(once);
+    expect(withDetailSheets(once, 'permit', ['A-4']).map((s) => s.number)).toEqual(permit.map((s) => s.number));
     expect(
       placedDetailSheets([
-        { type: 'detail', data: { placement: { sheet: 'A5.1', position: { x: 0, y: 0 } } } },
+        { type: 'detail', data: { placement: { sheet: 'A-4.1', position: { x: 0, y: 0 } } } },
         { type: 'detail', data: { placement: null } },
         { type: 'floor', data: {} },
       ]),
-    ).toEqual(['A5.1']);
+    ).toEqual(['A-4.1']);
     const client = sheetsForSet('client', []);
-    expect(withDetailSheets(client, 'client', ['A5.1'])).toEqual(client);
+    expect(withDetailSheets(client, 'client', ['A-4.1'])).toEqual(client);
   });
 });
 
 describe('EZD-810 the placed detail on the sheet (AC-EZD-810-1)', () => {
-  it('draws the profile at its scale and the title bubble "3" over "A5.0", the title in capitals and its scale', () => {
-    const d = { ...detail(3, '3', 12, 6), placement: { sheet: 'A5.0', position: { x: 0.5, y: 0.5 } } };
-    const parts = detailSheetParts(d, 'A5.0', d.placement.position, '24x36');
+  it('draws the profile at its scale and the title bubble "3" over "A-4", the title in capitals and its scale', () => {
+    const d = { ...detail(3, '3', 12, 6), placement: { sheet: 'A-4', position: { x: 0.5, y: 0.5 } } };
+    const parts = detailSheetParts(d, 'A-4', d.placement.position, '24x36');
     expect(parts.drawing.area).toEqual({ x: 0.5, y: 0.5, width: 3, height: 1.5 });
     const drawing = sheetSvg(parts.drawing.list, { scale: parts.drawing.scale, area: parts.drawing.area }).markup;
     // The rectangle's top edge, 3" long at 3" = 1'-0", along the drawing rect's top.
@@ -210,7 +210,7 @@ describe('EZD-810 the placed detail on the sheet (AC-EZD-810-1)', () => {
     const paper = sheetSvg(parts.paper.list, { scale: 1, area: parts.paper.area }).markup;
     const texts = [...paper.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
     expect(texts).toContain('3');
-    expect(texts).toContain('A5.0');
+    expect(texts).toContain('A-4');
     expect(texts).toContain('FLOATING SHELF AT RANGE WALL');
     expect(texts).toContain(`SCALE: 3&quot; = 1&#39;-0&quot;`);
     expect(texts).toContain(`1&#39;-0&quot;`);
@@ -222,16 +222,16 @@ describe('EZD-810 the placed detail on the sheet (AC-EZD-810-1)', () => {
 describe('EZD-810 print preview pages (Settled "Print preview", "Phone page size")', () => {
   it('24x36 and 11x17 are landscape sheets with their border; the detail sits at its free spot', () => {
     const d = detail(3, '3', 12, 6);
-    const big = detailPreview(A, d, [], 'A5.0', '24x36');
+    const big = detailPreview(A, d, [], 'A-4', '24x36');
     expect([big.width, big.height]).toEqual([36, 24]);
     expect(big.border).toEqual({ x: 0.5, y: 0.5, width: 35, height: 23 });
-    expect(big.sheet).toBe('A5.0');
-    const small = detailPreview(A, d, [], 'A5.0', '11x17');
+    expect(big.sheet).toBe('A-4');
+    const small = detailPreview(A, d, [], 'A-4', '11x17');
     expect([small.width, small.height]).toEqual([17, 11]);
   });
 
   it('the phone page is 390 × 844 pt portrait and the detail fits its width (less the 1/4" margins)', () => {
-    const page = detailPreview(A, detail(3, '3', 12, 6), [], 'A5.0', 'phone');
+    const page = detailPreview(A, detail(3, '3', 12, 6), [], 'A-4', 'phone');
     expect(page.width).toBeCloseTo(390 / 72, 12);
     expect(page.height).toBeCloseTo(844 / 72, 12);
     expect(page.border).toBeNull();

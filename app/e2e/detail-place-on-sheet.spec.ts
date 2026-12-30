@@ -1,9 +1,9 @@
-// EZD-810 (AC-EZD-810-1 "The detail appears on A5.0 with its callout after preview."; S10 Place on sheet; vault/build/
+// EZD-810 (AC-EZD-810-1 "The detail appears on A-4 with its callout after preview."; S10 Place on sheet; vault/build/
 // assumptions/EZD-810.md Settled "Print preview", "Placement; Sheet select", "Creates the callout"). Local stack, real
 // sign-in. A member with Edit model makes a blank detail, draws a 10" × 1 3/4" rectangle by typed lengths, presses
 // Place on sheet, sees the print preview at actual size (24x36: 36 × 96 = 3456 px wide; Phone: 390/72 × 96 = 520 px),
-// presses Place, and the detail is stored on A5.0 at the drawing area's corner (24/48 = 1/2" in); on the Sheets tab
-// A5.0 draws the detail with its title bubble ("1" over "A5.0", the title in capitals).
+// presses Place, and the detail is stored on A-4 at the drawing area's corner (24/48 = 1/2" in); on the Sheets tab
+// A-4 draws the detail with its title bubble ("1" over "A-4", the title in capitals).
 import {
   adminDb,
   cleanup,
@@ -49,7 +49,7 @@ test.describe('EZD-810 Place on sheet', () => {
     }
   });
 
-  test('AC-EZD-810-1 the detail appears on A5.0 with its callout after preview', async ({ page, signInAs }) => {
+  test('AC-EZD-810-1 the detail appears on A-4 with its callout after preview', async ({ page, signInAs }) => {
     const tenant = await createTenant();
     const ids = await seedFixtureS(tenant);
     const user = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
@@ -79,30 +79,30 @@ test.describe('EZD-810 Place on sheet', () => {
     await expect(sheetPage).toHaveAttribute('height', '2304');
     await preview.getByRole('tab', { name: 'Phone' }).click();
     await expect(sheetPage).toHaveAttribute('width', '520');
-    await expect(page.getByTestId('place-preview-sheet')).toHaveText('Places on A5.0');
+    await expect(page.getByTestId('place-preview-sheet')).toHaveText('Places on A-4');
     expect((await savedDetail(ids.P1))?.data.placement).toBeNull();
 
     await page.getByTestId('place-preview-place').click();
     await expect(preview).toHaveCount(0);
     await expect
       .poll(async () => (await savedDetail(ids.P1))?.data.placement, { timeout: 15_000 })
-      .toEqual({ sheet: 'A5.0', position: { x: 0.5, y: 0.5 } });
+      .toEqual({ sheet: 'A-4', position: { x: 0.5, y: 0.5 } });
     const saved = (await savedDetail(ids.P1))!;
-    expect(saved.data.sheet).toBe('A5.0');
+    expect(saved.data.sheet).toBe('A-4');
     // The editor's title bubble reads the callout's sheet.
-    await expect(page.getByTestId('detail-title-bubble')).toContainText('A5.0');
+    await expect(page.getByTestId('detail-title-bubble')).toContainText('A-4');
 
-    // A5.0 on the Sheets tab draws the detail and its title bubble.
+    // A-4 on the Sheets tab draws the detail and its title bubble.
     await page.goto(`/projects/${ids.P1}`);
     await expectEditorReady(page);
     await page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: 'Sheets', exact: true }).click();
-    await page.getByTestId('sheet-row-A5.0').click();
-    await expect(page.getByTestId('sheet-preview')).toHaveAttribute('data-sheet', 'A5.0');
+    await page.getByTestId('sheet-row-A-4').click();
+    await expect(page.getByTestId('sheet-preview')).toHaveAttribute('data-sheet', 'A-4');
     const placed = page.getByTestId('sheet-drawing').locator(`g[data-detail-id="${saved.id}"]`);
     await expect(placed).toBeAttached({ timeout: 15_000 });
     const texts = await placed.locator('text').allTextContents();
     expect(texts).toEqual(
-      expect.arrayContaining([String(saved.data.number), 'A5.0', 'FLOATING SHELF PROFILE', `SCALE: 1 1/2" = 1'-0"`]),
+      expect.arrayContaining([String(saved.data.number), 'A-4', 'FLOATING SHELF PROFILE', `SCALE: 1 1/2" = 1'-0"`]),
     );
     // The 10" side at 1 1/2" = 1'-0" is 10 × 1.5 / 12 = 1.25 paper inches long.
     const lengths = await placed

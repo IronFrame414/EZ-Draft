@@ -1,4 +1,4 @@
-// EZD-703 (AC-EZD-703-1 "A1.0 shows existing only and A2.0 shows demo"; S13 Rail: Viewport "set scale per viewport";
+// EZD-703 (AC-EZD-703-1 "A-1 shows existing only and D-1 shows demo"; S13 Rail: Viewport "set scale per viewport";
 // 09h "Scales per viewport: 1/4\" = 1'-0\" plans"; 03b rule 3). Desktop 1600 x 1000, untagged. Fixture S (P1 starts
 // with "Floor 1") in its own company with a member who may edit the model. Three 120 in walls are added through the
 // editor test hook, one Existing, one Demo and one New. At 1/4" = 1'-0" a 120 in wall face is 2.5 paper inches long, at
@@ -72,7 +72,7 @@ test.describe('EZD-703 Viewports and scales', () => {
     }
   });
 
-  test('EZD-703 AC-1 A1.0 shows existing only and A2.0 shows demo; a viewport scale is kept', async ({ page, signInAs }) => {
+  test('EZD-703 AC-1 A-1 shows existing only and D-1 shows demo; a viewport scale is kept', async ({ page, signInAs }) => {
     const { ids, user } = await fixtureS();
     await signInAs(user.email);
     await openReady(page, ids.P1);
@@ -83,39 +83,39 @@ test.describe('EZD-703 Viewports and scales', () => {
     const drawing = id(page, 'sheet-drawing');
     const has = (w: string) => drawing.locator(`[data-object-id="${w}"]`);
 
-    await id(page, 'sheet-row-A1.0').click();
-    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A1.0');
+    await id(page, 'sheet-row-A-1').click();
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A-1');
     await expect(has(existing!).first()).toBeAttached();
-    // 09m row 4: the wall to be removed stands today, so A1.0 draws it as existing (no demo layer, no dashes).
+    // 09m row 4: the wall to be removed stands today, so A-1 draws it as existing (no demo layer, no dashes).
     await expect(has(demo!).first()).toBeAttached();
     await expect(drawing.locator(`[data-object-id="${demo}"][data-layer="demo"]`)).toHaveCount(0);
     await expect(drawing.locator(`line[data-object-id="${demo}"][stroke-dasharray]`)).toHaveCount(0);
     await expect(has(built!)).toHaveCount(0);
     await expect(id(page, 'status-sheet-scale')).toHaveText(`1/4" = 1'-0"`);
 
-    await id(page, 'sheet-row-A2.0').click();
-    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A2.0');
+    await id(page, 'sheet-row-D-1').click();
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'D-1');
     await expect(drawing.locator(`line[data-object-id="${demo}"][data-layer="demo"][stroke-dasharray]`).first()).toBeAttached();
     await expect(has(existing!).first()).toBeAttached();
     await expect(has(built!)).toHaveCount(0);
 
-    await id(page, 'sheet-row-A3.0').click();
-    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A3.0');
+    await id(page, 'sheet-row-A-2').click();
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A-2');
     await expect(has(built!).first()).toBeAttached();
     await expect(has(demo!)).toHaveCount(0);
 
-    // A1.0 at 1/2" = 1'-0": the existing wall's 120 in faces are 5 paper inches long.
-    await id(page, 'sheet-row-A1.0').click();
+    // A-1 at 1/2" = 1'-0": the existing wall's 120 in faces are 5 paper inches long.
+    await id(page, 'sheet-row-A-1').click();
     await id(page, 'sheet-viewport-0-scale').selectOption('1/2');
     await expect(id(page, 'status-sheet-scale')).toHaveText(`1/2" = 1'-0"`);
     await expect.poll(async () => (await faceLengths(drawing, existing!)).map((f) => Math.round(f * 1000) / 1000)).toContain(5);
     await saved(page);
 
-    // The scale is stored with the model: after a reload A1.0 is still drawn at 1/2".
+    // The scale is stored with the model: after a reload A-1 is still drawn at 1/2".
     await page.reload();
     await expectEditorReady(page);
     await tab(page, 'Sheets').click();
-    await id(page, 'sheet-row-A1.0').click();
+    await id(page, 'sheet-row-A-1').click();
     await expect(id(page, 'status-sheet-scale')).toHaveText(`1/2" = 1'-0"`);
     await expect(id(page, 'sheet-viewport-0-scale')).toHaveValue('1/2');
     await expect.poll(async () => (await faceLengths(drawing, existing!)).map((f) => Math.round(f * 1000) / 1000)).toContain(5);
@@ -131,8 +131,8 @@ test.describe('EZD-703 Viewports and scales', () => {
 
     await tab(page, 'Sheets').click();
     const drawing = id(page, 'sheet-drawing');
-    await id(page, 'sheet-row-A1.0').click();
-    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A1.0');
+    await id(page, 'sheet-row-A-1').click();
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A-1');
     const check = drawing.locator('line[data-print-mark="check-dimension"]');
     const label = drawing.locator('text[data-print-mark="check-dimension-label"]');
     const drawn = () =>

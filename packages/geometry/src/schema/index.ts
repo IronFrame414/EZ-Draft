@@ -55,7 +55,7 @@ import {
 import { circuitDataSchema, panelDataSchema, type CircuitData, type PanelData } from './electrical';
 import { countertopPieceDataSchema, type CountertopPieceData } from './countertop';
 import { designOptionDataSchema, type DesignOptionData } from './design-option';
-import { DETAIL_UNDERLAY_KINDS, detailDataSchema, type DetailData } from './detail';
+import { DETAIL_UNDERLAY_KINDS, detailDataSchema, detailOnNewSheetNumbers, type DetailData } from './detail';
 import { dimensionDataSchema, type DimensionData } from './dimension';
 import { ductRunDataSchema, type DuctRunData } from './duct-run';
 import { engineerNoteDataSchema, type EngineerNoteData } from './engineer-note';
@@ -91,7 +91,7 @@ import { openingDataSchema, type OpeningData } from './opening';
 import { revisionCloudDataSchema, type RevisionCloudData } from './revision-cloud';
 import { detailCalloutDataSchema, type DetailCalloutData } from './detail-callout';
 import { roomDataSchema, type RoomData } from './room';
-import { sheetSetDataSchema, type SheetSetData } from './sheet-set';
+import { sheetSetDataSchema, withNewSheetNumbers, type SheetSetData } from './sheet-set';
 import { textDataSchema, type TextData } from './text';
 import { wallDataSchema, type WallData } from './wall';
 import { stairDataSchema, type StairData } from './stair';
@@ -362,8 +362,22 @@ const DATA_SCHEMAS: { [T in ObjectType]: z.ZodMiniType<DataByType[T]> } = {
   room_line: roomLineDataSchema,
 };
 
+// EZD-3075b (audit decision 2; AC-EZD-3075b-1): a sheet set or detail saved with the old sheet numbers (A3.0, E2.0)
+// reads on the new ones (A-2, E-2), so its viewports, notes, clouds and placement stay on the matching sheets. The
+// stored row is not rewritten; the next save writes the new numbers.
+function onNewSheetNumbers(type: ObjectType, data: unknown): unknown {
+  if (type === 'sheet_set') return withNewSheetNumbers(data as SheetSetData);
+  if (type === 'detail') return detailOnNewSheetNumbers(data as DetailData);
+  return data;
+}
+
 // EZD-620: the type's own schema reads the data without `code`; `code` is read by codeValuesSchema and put back.
 function parseObjectData(type: ObjectType, data: unknown): unknown {
+  const parsed = parseObjectFields(type, data);
+  return parsed === null ? null : onNewSheetNumbers(type, parsed);
+}
+
+function parseObjectFields(type: ObjectType, data: unknown): unknown {
   if (data !== null && typeof data === 'object' && !Array.isArray(data) && 'code' in data) {
     const { code, ...rest } = data as Record<string, unknown>;
     const values = codeValuesSchema.safeParse(code);

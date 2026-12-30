@@ -1,8 +1,8 @@
-// AC-EZD-2181-4: with rcp-sheet.test.ts and sheet-render-rcp-checks.test.tsx this covers the A6.0 Defaults checks and
+// AC-EZD-2181-4: with rcp-sheet.test.ts and sheet-render-rcp-checks.test.tsx this covers the A-6 Defaults checks and
 // the CATALOG column item (N15). AC-EZD-2181-5: it runs in the gate's unit test step.
-// EZD-2181 (AC-EZD-2181-3; audit 2026-12-17 N15 "A6.0 draws the RCP with the default ceiling checks, not the company
+// EZD-2181 (AC-EZD-2181-3; audit 2026-12-17 N15 "A-6 draws the RCP with the default ceiling checks, not the company
 // Defaults ... the fixture schedule's catalog column prints 'Linked', not the item"; R7 one drawing for the sheet and
-// the PDF): the permit set PDF's A6.0 colours by the company's Defaults and prints the linked catalog item's name.
+// the PDF): the permit set PDF's A-6 colours by the company's Defaults and prints the linked catalog item's name.
 // Expected values: the EZD-515 worked example (a fan's default 52" span is a 26" radius; its centre 40" off a wall puts
 // the blade tip 14" off it, flagged at the company's 18" clearance); the item's name as the catalog row holds it. The
 // database is a stub that answers the company, project and catalog reads (CLAUDE.md rule 5).
@@ -98,7 +98,7 @@ const fanLayers = (page: PdfSheet) =>
 const texts = (page: PdfSheet) =>
   page.viewports.flatMap((v) => v.list.items.flatMap((i) => (i.kind === 'text' ? [i.text] : [])));
 
-describe('EZD-2181 the PDF A6.0 reads the company Defaults and the catalog item', () => {
+describe('EZD-2181 the PDF A-6 reads the company Defaults and the catalog item', () => {
   it('AC-EZD-2181-3: an 18" company fan clearance prints the fan flagged; the CATALOG cell prints the item', async () => {
     const { db, asked } = stubDb({
       tenant: [{ defaults: { fan_blade_clearance: 18 } }],
@@ -106,7 +106,7 @@ describe('EZD-2181 the PDF A6.0 reads the company Defaults and the catalog item'
       catalog_item: [{ id: CAT, name: 'Halo 6in LED' }],
     });
     const set = await build(db);
-    const a6 = set.pages.get('A6.0')!;
+    const a6 = set.pages.get('A-6')!;
     expect(fanLayers(a6)).toEqual(new Set(['flagged']));
     expect(texts(a6)).toContain('Halo 6in LED');
     // Every read is the company's own; the catalog read asks only for the linked item.
@@ -119,7 +119,7 @@ describe('EZD-2181 the PDF A6.0 reads the company Defaults and the catalog item'
   });
 
   it('with the clearance Not set the fan prints plain, and an item whose name is not read prints Linked', async () => {
-    const a6 = (await build(stubDb({ tenant: [{ defaults: {} }], project: [{ settings: {} }] }).db)).pages.get('A6.0')!;
+    const a6 = (await build(stubDb({ tenant: [{ defaults: {} }], project: [{ settings: {} }] }).db)).pages.get('A-6')!;
     expect(fanLayers(a6)).toEqual(new Set(['new']));
     expect(texts(a6)).toContain('Linked');
   });

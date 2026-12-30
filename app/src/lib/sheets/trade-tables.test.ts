@@ -39,7 +39,7 @@ const ids = (items: readonly { objectId: string }[]) => new Set(items.map((i) =>
 const texts = (items: readonly { kind: string }[]) =>
   items.flatMap((i) => (i.kind === 'text' ? [(i as unknown as { text: string }).text] : []));
 
-describe('EZD-738 P2.0 riser diagram + fixture units', () => {
+describe('EZD-738 P-2 riser diagram + fixture units', () => {
   it('lists each fixture on the riser with its floor, d.f.u. and trap, then the New total (P-126, P-174, P-140)', () => {
     expect(riserTableRows(allTrades(), floors)).toEqual([
       ['Sink', 'New', 'Floor 1', '2', '1-1/2"'],
@@ -59,7 +59,7 @@ describe('EZD-738 P2.0 riser diagram + fixture units', () => {
   });
 
   it('prints on the riser sheet only: the diagram above the table, inside the drawing area', () => {
-    const drawn = riserSheetFor('P2.0', '24x36', allTrades(), floors);
+    const drawn = riserSheetFor('P-2', '24x36', allTrades(), floors);
     expect(drawn).toHaveLength(2);
     const [diagram, table] = drawn;
     expect(ids(diagram!.list.items).has(SINK_ID)).toBe(true);
@@ -68,12 +68,12 @@ describe('EZD-738 P2.0 riser diagram + fixture units', () => {
     const area = sheetDrawingArea('24x36');
     expect(table!.area.y + table!.area.height).toBeCloseTo(area.y + area.height, 9);
     expect(diagram!.scale).toBeLessThanOrEqual(1);
-    expect(riserSheetFor('P1.0', '24x36', allTrades(), floors)).toEqual([]);
-    expect(riserSheetFor('P2.0', '24x36', base, floors)).toEqual([]);
+    expect(riserSheetFor('P-1', '24x36', allTrades(), floors)).toEqual([]);
+    expect(riserSheetFor('P-2', '24x36', base, floors)).toEqual([]);
   });
 });
 
-describe('M2.0 equipment schedule (AC-EZD-738-2)', () => {
+describe('M-2 equipment schedule (AC-EZD-738-2)', () => {
   it('lists the air handler and the condenser, not the registers', () => {
     expect(equipmentRows(allTrades(), floors)).toEqual([
       ['Air handler', 'New', 'Floor 1', '24" x 24"'],
@@ -82,17 +82,17 @@ describe('M2.0 equipment schedule (AC-EZD-738-2)', () => {
   });
 
   it('has no load or sizing column (Q-0780)', () => {
-    const drawn = equipmentSheetFor('M2.0', '24x36', allTrades(), floors);
+    const drawn = equipmentSheetFor('M-2', '24x36', allTrades(), floors);
     expect(drawn).toHaveLength(1);
     const words = texts(drawn[0]!.list.items).join(' ').toUpperCase();
     expect(words).toContain('EQUIPMENT SCHEDULE');
     for (const h of EQUIPMENT_TABLE_HEADERS) expect(words).toContain(h.toUpperCase());
     for (const w of ['BTU', 'TON', 'LOAD', 'CFM', 'SEER', 'CAPACITY', 'MANUAL J']) expect(words).not.toContain(w);
-    expect(equipmentSheetFor('M1.0', '24x36', allTrades(), floors)).toEqual([]);
+    expect(equipmentSheetFor('M-1', '24x36', allTrades(), floors)).toEqual([]);
   });
 });
 
-describe('M1.0 mechanical layout (AC-EZD-738-2)', () => {
+describe('M-1 mechanical layout (AC-EZD-738-2)', () => {
   it('draws the equipment, the registers and the duct run', () => {
     const list = mechanicalViewportDrawingList(allTrades(), FLOOR_ID, 'proposed');
     const drawn = ids(list.items);
@@ -106,7 +106,7 @@ describe('M1.0 mechanical layout (AC-EZD-738-2)', () => {
   });
 });
 
-describe('P1.0 plumbing layout', () => {
+describe('P-1 plumbing layout', () => {
   it('adds the sink\'s supply and drain locations to the plan', () => {
     const count = (items: readonly { objectId: string }[]) => items.filter((i) => i.objectId === SINK_ID).length;
     const plain = count(viewportDrawingList(allTrades(), FLOOR_ID, 'proposed').items);
@@ -116,13 +116,13 @@ describe('P1.0 plumbing layout', () => {
   });
 });
 
-describe('A7.0 tile layout', () => {
+describe('A-5 tile layout', () => {
   it('the plan viewport draws the floor tile cuts', () => {
     expect(ids(viewportDrawingList(allTrades(), FLOOR_ID, 'proposed').items).has(FLOOR_TILE_ID)).toBe(true);
   });
 
   it('draws the tiled wall as its elevation with the tile over it, under the plan', () => {
-    expect(tileSheetLevel('A7.0', floors)).toBe(FLOOR_ID);
+    expect(tileSheetLevel('A-5', floors)).toBe(FLOOR_ID);
     const walls = tileWallDrawings(allTrades(), FLOOR_ID, '24x36');
     expect(walls).toHaveLength(1);
     const w = walls[0]!;
@@ -157,24 +157,24 @@ describe('sheet preview', () => {
     return { inputs, markup: svgs.map((s) => s.markup).join('') };
   };
 
-  it('M1.0 draws the mechanical layout through its lazy module', async () => {
-    const { inputs, markup } = await draw('M1.0', [plan]);
+  it('M-1 draws the mechanical layout through its lazy module', async () => {
+    const { inputs, markup } = await draw('M-1', [plan]);
     expect(inputs).toEqual([expect.objectContaining({ mechanical: true })]);
     for (const id of [AIR_HANDLER_ID, SUPPLY_ID, DUCT_ID]) expect(markup).toContain(`data-object-id="${id}"`);
   });
 
-  it('P1.0 draws the plumbing layout; P2.0 the riser and its table; M2.0 the schedule', async () => {
-    expect((await draw('P1.0', [plan])).inputs).toEqual([expect.objectContaining({ plumbing: true })]);
-    const p2 = await draw('P2.0', []);
+  it('P-1 draws the plumbing layout; P-2 the riser and its table; M-2 the schedule', async () => {
+    expect((await draw('P-1', [plan])).inputs).toEqual([expect.objectContaining({ plumbing: true })]);
+    const p2 = await draw('P-2', []);
     expect(p2.markup).toContain(`data-object-id="${RISER_TABLE_OBJECT_ID}"`);
     expect(p2.markup).toContain('TOTAL DFU ADDED (NEW)');
-    const m2 = await draw('M2.0', []);
+    const m2 = await draw('M-2', []);
     expect(m2.markup).toContain('EQUIPMENT SCHEDULE');
     expect(m2.markup).toContain('Air handler');
   });
 
-  it('A7.0 draws its plan above the tiled wall elevation', async () => {
-    const { inputs, markup } = await draw('A7.0', [plan]);
+  it('A-5 draws its plan above the tiled wall elevation', async () => {
+    const { inputs, markup } = await draw('A-5', [plan]);
     expect(inputs).toHaveLength(2);
     expect(markup).toContain(`data-object-id="${FLOOR_TILE_ID}"`);
     expect(markup).toContain(`data-object-id="${WALL_TILE_ID}"`);

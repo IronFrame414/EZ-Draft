@@ -10,3 +10,5 @@ export * from './device-kinds';
 export * from './mounting';
 // EZD-3013: a device's place in plan and its mount height, worked out from its host.
 export * from './device-place';
+// EZD-3061: the height a floor or ceiling hosted device is at, read from the floor and the room's ceiling record.
+export * from './hosted-height';

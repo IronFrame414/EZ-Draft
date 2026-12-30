@@ -133,7 +133,7 @@ describe('EZD-1210 Signature card', () => {
 });
 
 // EZD-734 (Q-0782 "1 signature"; vault/build/assumptions/EZD-734.md Settled "One signature or two": the line
-// "Includes the tile layout (sheet A7.0)." on the signature card when the send shares the tile layout sheet).
+// "Includes the tile layout (sheet A-5)." on the signature card when the send shares the tile layout sheet).
 describe('EZD-734 the signature card names the tile layout it signs off', () => {
   const renderPage = (sheets: string[] | undefined) =>
     renderToStaticMarkup(
@@ -142,14 +142,14 @@ describe('EZD-734 the signature card names the tile layout it signs off', () => 
       </MessagesProvider>,
     );
 
-  it('shows the line when the shared sheets include A7.0', () => {
-    const h = renderPage(['A0.0', 'A1.0', 'A7.0']);
+  it('shows the line when the shared sheets include A-5', () => {
+    const h = renderPage(['A-0', 'A-1', 'A-5']);
     expect(h).toContain('data-testid="client-signature-tile"');
-    expect(h).toContain('Includes the tile layout (sheet A7.0).');
+    expect(h).toContain('Includes the tile layout (sheet A-5).');
   });
 
   it('has no line when the send shares no tile sheet, or no sheet list', () => {
-    for (const sheets of [['A0.0', 'A4.0'], [], undefined]) {
+    for (const sheets of [['A-0', 'A-3'], [], undefined]) {
       expect(renderPage(sheets)).not.toContain('client-signature-tile');
     }
   });

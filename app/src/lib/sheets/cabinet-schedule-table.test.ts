@@ -1,9 +1,9 @@
 // EZD-707 (phase-07 EZD-707 "the cabinet schedule PDF page"; 08 Exports "Cabinet schedule / order | CSV and on sheets |
-// Code, qty, finish, notes"; vault/build/assumptions/EZD-707.md Settled "Where the cabinet schedule prints": on A4.0
-// below the elevations, A4.1 when it does not fit). Expected values are worked by hand for a 24x36 sheet: the border
+// Code, qty, finish, notes"; vault/build/assumptions/EZD-707.md Settled "Where the cabinet schedule prints": on A-3
+// below the elevations, A-3.1 when it does not fit). Expected values are worked by hand for a 24x36 sheet: the border
 // is 24/48 = 1/2" in, so the drawing area starts at (0.5, 0.5) and is 23" high. Rows are 0.2" and a table has a title
 // row and a heading row, so 3 codes make a 5-row, 1" table whose top is at 0.5 + 23 - 1 = 22.5", and the elevations
-// keep 23 - 1 - 0.25 (gap) = 21.75". A4.0 gives the table a third of the area: floor(23 / 3 / 0.2) = 38 rows, 36 of
+// keep 23 - 1 - 0.25 (gap) = 21.75". A-3 gives the table a third of the area: floor(23 / 3 / 0.2) = 38 rows, 36 of
 // them codes. A continuation sheet holds floor(23 / 0.2) - 2 = 113 codes. The columns are 1.25 + 0.6 + 2.75 + 3.4 = 8".
 import { CURRENT_SCHEMA_VERSION, type StoredObject } from '@ezdraft/geometry';
 import { describe, expect, it } from 'vitest';
@@ -81,7 +81,7 @@ describe('EZD-707 cabinet schedule on the elevations sheet', () => {
     ]);
   });
 
-  it('the table sits at the bottom of A4.0 and the elevations keep the area above it', () => {
+  it('the table sits at the bottom of A-3 and the elevations keep the area above it', () => {
     const none = schedulePlan('24x36', 0);
     expect(none.pages).toEqual([]);
     expect(none.elevations).toMatchObject({ x: 0.5, y: 0.5, height: 23 });
@@ -96,7 +96,7 @@ describe('EZD-707 cabinet schedule on the elevations sheet', () => {
     expect(plan.elevations.height).toBeCloseTo(21.75, 9);
   });
 
-  it('rows that do not fit continue on A4.1, then A4.2', () => {
+  it('rows that do not fit continue on A-3.1, then A-3.2', () => {
     expect(schedulePlan('24x36', 36).pages.map((p) => [p.from, p.to])).toEqual([[0, 36]]);
     const two = schedulePlan('24x36', 40);
     expect(two.pages.map((p) => [p.from, p.to])).toEqual([
@@ -113,15 +113,15 @@ describe('EZD-707 cabinet schedule on the elevations sheet', () => {
     expect(schedulePlan('24x36', 150).pages).toHaveLength(3);
   });
 
-  it('the set gains A4.1 right after A4.0 only when the schedule overflows; applying it again changes nothing', () => {
+  it('the set gains A-3.1 right after A-3 only when the schedule overflows; applying it again changes nothing', () => {
     const base = defaultSheetSet([]);
     expect(withScheduleSheets(base, '24x36', 36)).toEqual(base);
     const more = withScheduleSheets(base, '24x36', 40);
-    expect(more.map((s) => s.number)).toEqual(['A0.0', 'A1.0', 'A2.0', 'A3.0', 'A4.0', 'A4.1', 'A5.0', 'E1.0', 'E2.0', 'R1.0']);
-    expect(more[5]).toEqual({ number: 'A4.1', title: 'Cabinet schedule', group: 'architectural', viewports: [] });
+    expect(more.map((s) => s.number)).toEqual(['A-0', 'A-1', 'A-2', 'A-3', 'A-3.1', 'A-4', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1']);
+    expect(more[4]).toEqual({ number: 'A-3.1', title: 'Cabinet schedule', group: 'architectural', viewports: [] });
     expect(withScheduleSheets(more, '24x36', 40)).toEqual(more);
     expect(withScheduleSheets(more, '24x36', 3)).toEqual(base);
-    expect([schedulePage('A4.0'), schedulePage('A4.1'), schedulePage('A4.12'), schedulePage('A1.1'), schedulePage('A5.0')]).toEqual([
+    expect([schedulePage('A-3'), schedulePage('A-3.1'), schedulePage('A-3.12'), schedulePage('A-1.1'), schedulePage('A-4')]).toEqual([
       0, 1, 12, null, null,
     ]);
   });
@@ -173,8 +173,8 @@ describe('EZD-707 cabinet schedule on the elevations sheet', () => {
 
   it('each schedule sheet gets its slice; a sheet past the last page, or another sheet, gets none', () => {
     const all = rows(40);
-    expect(scheduleTableFor('A4.0', '24x36', all)!.list.items.filter((i) => i.kind === 'text')).toHaveLength(5 + 36 * 3);
-    const next = scheduleTableFor('A4.1', '24x36', all)!;
+    expect(scheduleTableFor('A-3', '24x36', all)!.list.items.filter((i) => i.kind === 'text')).toHaveLength(5 + 36 * 3);
+    const next = scheduleTableFor('A-3.1', '24x36', all)!;
     expect(next.list.items.filter((i) => i.kind === 'text').map((t) => t.text).slice(0, 6)).toEqual([
       'CABINET SCHEDULE (CONTINUED)',
       'CODE',
@@ -183,40 +183,40 @@ describe('EZD-707 cabinet schedule on the elevations sheet', () => {
       'NOTES',
       'B37',
     ]);
-    expect(scheduleTableFor('A4.2', '24x36', all)).toBeNull();
-    expect(scheduleTableFor('A3.0', '24x36', all)).toBeNull();
-    expect(scheduleTableFor('A4.0', '24x36', [])).toBeNull();
+    expect(scheduleTableFor('A-3.2', '24x36', all)).toBeNull();
+    expect(scheduleTableFor('A-2', '24x36', all)).toBeNull();
+    expect(scheduleTableFor('A-3', '24x36', [])).toBeNull();
   });
 
   it('the sheet job draws the table in place: its frame top is 8" long at 22.5" down for 3 codes', () => {
-    const svg = sheetJob({ table: { sheet: 'A4.0', size: '24x36', rows: rows(3) } });
+    const svg = sheetJob({ table: { sheet: 'A-3', size: '24x36', rows: rows(3) } });
     expect(svg.shown).toEqual([]);
     expect(svg.markup).toContain('>CABINET SCHEDULE<');
     expect(svg.markup).toContain('>B3<');
     const first = /<line x1="([^"]*)" y1="([^"]*)" x2="([^"]*)" y2="([^"]*)"/.exec(svg.markup)!;
     expect(first.slice(1, 5).map(Number)).toEqual([0.5, 22.5, 8.5, 22.5]);
     expect(svg.markup).not.toContain('data-print-mark');
-    expect(() => sheetJob({ table: { sheet: 'A4.0', size: '24x36' } })).toThrow('sheet_input');
+    expect(() => sheetJob({ table: { sheet: 'A-3', size: '24x36' } })).toThrow('sheet_input');
   });
 
-  it('the renderer adds the table job on A4.0 and stands the elevation viewport above it', () => {
+  it('the renderer adds the table job on A-3 and stands the elevation viewport above it', () => {
     const request = {
       objects: objects(),
       size: '24x36' as const,
       viewports: [{ kind: 'elevation' as const, level: null, view: 'proposed' as const, scale: '1/2' as const }],
     };
     // Two codes: a 4-row, 0.8" table, so the viewport keeps 23 - 0.8 - 0.25 = 21.95".
-    const table = sheetTableJobInput({ ...request, sheet: 'A4.0' });
+    const table = sheetTableJobInput({ ...request, sheet: 'A-3' });
     expect(table?.table.rows.map((r) => [r.code, r.qty])).toEqual([
       ['B15', 2],
       ['SB36', 1],
     ]);
-    expect(sheetJobInputs({ ...request, sheet: 'A4.0' })[0]!.area.height).toBeCloseTo(21.95, 9);
+    expect(sheetJobInputs({ ...request, sheet: 'A-3' })[0]!.area.height).toBeCloseTo(21.95, 9);
     // Any other sheet, or no sheet number, has no table and the whole area.
-    expect(sheetTableJobInput({ ...request, sheet: 'A3.0' })).toBeNull();
+    expect(sheetTableJobInput({ ...request, sheet: 'A-2' })).toBeNull();
     expect(sheetTableJobInput(request)).toBeNull();
-    expect(sheetJobInputs({ ...request, sheet: 'A3.0' })[0]!.area.height).toBe(23);
-    // A4.1 has a table only when the schedule overflows A4.0.
-    expect(sheetTableJobInput({ ...request, sheet: 'A4.1' })).toBeNull();
+    expect(sheetJobInputs({ ...request, sheet: 'A-2' })[0]!.area.height).toBe(23);
+    // A-3.1 has a table only when the schedule overflows A4.0.
+    expect(sheetTableJobInput({ ...request, sheet: 'A-3.1' })).toBeNull();
   });
 });

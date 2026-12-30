@@ -87,19 +87,19 @@ describe('EZD-2176 which library abbreviations a text uses', () => {
 
   it('reads the text notes, keynotes and callout labels of one sheet or the whole set', () => {
     const list: SheetAnnotation[] = [
-      keynote(1, 'A1.0', 'GFCI at island'),
-      textNote(2, 'A2.0', 'Remove wall TYP'),
+      keynote(1, 'A-1', 'GFCI at island'),
+      textNote(2, 'D-1', 'Remove wall TYP'),
       {
         id: '00000000-0000-4000-8000-000000000003',
-        sheet: 'A1.0',
+        sheet: 'A-1',
         kind: 'callout',
         at: { x: 3, y: 3 },
         callout: 'detail',
         label: '1',
-        target: 'A5.0',
+        target: 'A-4',
       },
     ];
-    expect(annotationTexts(list, 'A1.0')).toEqual(['GFCI at island', '1']);
+    expect(annotationTexts(list, 'A-1')).toEqual(['GFCI at island', '1']);
     expect(annotationTexts(list, null)).toEqual(['GFCI at island', 'Remove wall TYP', '1']);
   });
 
@@ -128,47 +128,47 @@ describe('EZD-2176 the symbol key lists the abbreviations used (AC-EZD-2176-1, A
   const cover = { kind: 'permit' as const, keyPlacement: 'cover_only' as const };
 
   it('a sheet whose keynote uses GFCI lists it under its symbols; removing the note removes the row', () => {
-    const notes = [keynote(1, 'E1.0', 'GFCI at island'), keynote(2, 'E1.0', 'GFCI at sink')];
-    const key = sheetSymbolKey(every, 'E1.0', objects, { abbreviations: COMPANY, annotations: notes });
+    const notes = [keynote(1, 'E-1', 'GFCI at island'), keynote(2, 'E-1', 'GFCI at sink')];
+    const key = sheetSymbolKey(every, 'E-1', objects, { abbreviations: COMPANY, annotations: notes });
     expect(key?.symbols.map((s) => s.id)).toEqual(['device.receptacle_duplex']);
     expect(key?.abbreviations).toEqual([GFCI]);
     // One symbol row, then the ABBREVIATIONS line and one row.
     expect(sheetKeyRows(key!)).toBe(3);
     expect(sheetKeyHeight(key!)).toBe(symbolKeyHeight(3));
 
-    const without = sheetSymbolKey(every, 'E1.0', objects, { abbreviations: COMPANY, annotations: [] });
+    const without = sheetSymbolKey(every, 'E-1', objects, { abbreviations: COMPANY, annotations: [] });
     expect(without?.abbreviations).toBeUndefined();
     expect(sheetKeyHeight(without!)).toBe(symbolKeyHeight(1));
   });
 
   it("a sheet lists only its own notes' abbreviations", () => {
-    const notes = [keynote(1, 'E1.0', 'GFCI at island'), textNote(2, 'A1.0', 'Header TYP')];
-    expect(sheetSymbolKey(every, 'A1.0', objects, { abbreviations: COMPANY, annotations: notes })?.abbreviations).toEqual([
+    const notes = [keynote(1, 'E-1', 'GFCI at island'), textNote(2, 'A-1', 'Header TYP')];
+    expect(sheetSymbolKey(every, 'A-1', objects, { abbreviations: COMPANY, annotations: notes })?.abbreviations).toEqual([
       TYP,
     ]);
   });
 
   it('a sheet with no plan carries a key when its notes use an abbreviation, and none otherwise', () => {
-    const notes = [textNote(1, 'A4.0', 'Cabinet base 34-1/2" AFF')];
-    const key = sheetSymbolKey(every, 'A4.0', objects, { annotations: notes });
+    const notes = [textNote(1, 'A-3', 'Cabinet base 34-1/2" AFF')];
+    const key = sheetSymbolKey(every, 'A-3', objects, { annotations: notes });
     expect(key).toEqual({ scope: 'sheet', symbols: [], abbreviations: [AFF] });
-    expect(sheetSymbolKey(every, 'A4.0', objects, { annotations: [] })).toBeNull();
+    expect(sheetSymbolKey(every, 'A-3', objects, { annotations: [] })).toBeNull();
   });
 
-  it("On cover only: A0.0 lists the abbreviations of the whole set and the cover's notes", () => {
-    const notes = [keynote(1, 'E1.0', 'GFCI at island'), textNote(2, 'A1.0', 'Header TYP')];
+  it("On cover only: A-0 lists the abbreviations of the whole set and the cover's notes", () => {
+    const notes = [keynote(1, 'E-1', 'GFCI at island'), textNote(2, 'A-1', 'Header TYP')];
     const setNotes: SetNotes = {
       general: [{ id: '00000000-0000-4000-8000-000000000901', text: 'Outlets 12" AFF', group: 'general' }],
       required: [],
     };
-    const key = sheetSymbolKey(cover, 'A0.0', objects, { abbreviations: COMPANY, annotations: notes, notes: setNotes });
+    const key = sheetSymbolKey(cover, 'A-0', objects, { abbreviations: COMPANY, annotations: notes, notes: setNotes });
     expect(key?.scope).toBe('set');
     expect(key?.abbreviations).toEqual([AFF, GFCI, TYP]);
-    expect(sheetSymbolKey(cover, 'E1.0', objects, { abbreviations: COMPANY, annotations: notes })).toBeNull();
+    expect(sheetSymbolKey(cover, 'E-1', objects, { abbreviations: COMPANY, annotations: notes })).toBeNull();
   });
 
   it('a company abbreviation is listed only when the company library holds it', () => {
-    const notes = [keynote(1, 'E1.0', 'GFCI at island')];
-    expect(sheetSymbolKey(every, 'E1.0', objects, { annotations: notes })?.abbreviations).toBeUndefined();
+    const notes = [keynote(1, 'E-1', 'GFCI at island')];
+    expect(sheetSymbolKey(every, 'E-1', objects, { annotations: notes })?.abbreviations).toBeUndefined();
   });
 });

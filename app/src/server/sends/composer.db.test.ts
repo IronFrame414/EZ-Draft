@@ -4,7 +4,7 @@
 // assumptions EZD-1208 "A new send must not wipe earlier client choices"; CLAUDE.md rule 4). Against the local
 // database, with a real send through the member's session:
 //   - two ticked permit sheets (ticked in reverse) and three ordered groups (a finish offer, the edge offer, another
-//     finish offer; a fourth offer left unticked): the client data route gives exactly A1.0 then A3.0 (set order,
+//     finish offer; a fourth offer left unticked): the client data route gives exactly A-1 then A-2 (set order,
 //     the default permit set S13 Decision 1) and exactly those three offers in that order;
 //   - the frozen offers carry no cost, sell or markup: edge choices carry only the per-profile total ($0, $25 and $40
 //     per LF on a top with 205" exposed: 0, 427.08, 683.33; EZD-1209's fixture and numbers);
@@ -276,10 +276,7 @@ describe('EZD-1215 Send to client composer (database)', () => {
     expect(c!.offers[1]!.items.map((i) => i.name)).toEqual(['Shaker door', 'Slab door']);
     // S13 Decision 1: the default permit set, in set order.
     expect(c!.sets.find((s) => s.kind === 'permit')!.sheets.slice(0, 4).map((s) => s.number)).toEqual([
-      'A0.0',
-      'A1.0',
-      'A2.0',
-      'A3.0',
+      'A-0', 'A-1', 'A-2', 'A-3',
     ]);
     expect(c!.renders).toEqual([]);
     // No money in the members' read.
@@ -287,10 +284,10 @@ describe('EZD-1215 Send to client composer (database)', () => {
   });
 
   it('AC-EZD-1215-1 @smoke a send with two sheets and three groups shows exactly those on the client page, in the set order', async () => {
-    const r = await send({ sheets: ['A3.0', 'A1.0'], offers: [pulls, edgeOffer, doors] });
+    const r = await send({ sheets: ['A-2', 'A-1'], offers: [pulls, edgeOffer, doors] });
     if (!r.ok) throw new Error('send refused: ' + r.code);
     const view = await page(tokenOf(r.send.link));
-    expect(view.sheets).toEqual(['A1.0', 'A3.0']);
+    expect(view.sheets).toEqual(['A-1', 'A-2']);
     expect(view.offers.map((o) => o.offerId)).toEqual([pulls, edgeOffer, doors]);
     expect(view.offers.map((o) => o.label)).toEqual(['Hardware', 'Countertop edge', 'Cabinet doors']);
     expect(view.sharesSheets).toBe(true);
@@ -298,7 +295,7 @@ describe('EZD-1215 Send to client composer (database)', () => {
     const [row] = await harnessSql()<{ sheet_set_kind: string | null }[]>`
       select sheet_set_kind from public.sent_package where id = ${r.send.id}::uuid`;
     expect(row!.sheet_set_kind).toBe('permit');
-    expect(await sharedOf(r.send.id)).toMatchObject({ sheets: ['A1.0', 'A3.0'], renders: [] });
+    expect(await sharedOf(r.send.id)).toMatchObject({ sheets: ['A-1', 'A-2'], renders: [] });
   });
 
   it('the frozen offers carry no cost, sell or markup; an edge choice carries only its total', async () => {
@@ -343,7 +340,7 @@ describe('EZD-1215 Send to client composer (database)', () => {
   });
 
   it('the client page of a composer send carries no cost data; the edge total is the one price key', async () => {
-    const r = await send({ sheets: ['A1.0'], offers: [edgeOffer, doors, pulls] });
+    const r = await send({ sheets: ['A-1'], offers: [edgeOffer, doors, pulls] });
     if (!r.ok) throw new Error('send refused: ' + r.code);
     const token = tokenOf(r.send.link);
     const res = await GET(

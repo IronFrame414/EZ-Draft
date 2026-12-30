@@ -41,6 +41,7 @@ const menuOr = (again: () => void): EditMenuModule | undefined => {
   return m;
 };
 import { createListeners } from '../shared/value-store';
+import { sameIds } from '../shared/ids';
 
 export type EditUi = {
   readonly canEdit: boolean;
@@ -199,35 +200,42 @@ export function createEditController(deps: EditDeps): EditController {
     });
   }
 
-  function deleteSelection(): void {
+  // EZD-2226: a Delete, Copy or Duplicate that waits for the module acts on the ids selected when it was pressed, never
+  // on what is selected when the module lands (a click made meanwhile, as e2e/left-panel.spec.ts B1's on a wall).
+  const selectedIds = () => selection.getUi().ids;
+
+  function deleteIds(ids: readonly string[]): void {
     run(() => {
       const objects = store.getState().objects;
       const level = levelOf(objects);
       if (level === null) return;
-      const ids = selection.getUi().ids;
       // EZD-3024: walls that host anything are deleted by the lazy module, which asks first. It starts loading with
       // the selection; a Delete pressed before it has arrived waits for it and runs again.
-      const m = menuOr(deleteSelection);
+      const m = menuOr(() => deleteIds(ids));
       if (m === undefined) return;
       if (m.deleteWalls(ids, deps, levelOf, run)) return;
       const changes = m.deleteChanges(objects, level, ids, newId, newStatus());
       if (changes.length === 0) return;
+      // A selection made since the press stays. Read before the edit: the selection drops the ids it removes at once.
+      const same = sameIds(selectedIds(), ids);
       store.applyEdit(changes);
-      selection.clear();
+      if (same) selection.clear();
     });
   }
+  const deleteSelection = (): void => deleteIds(selectedIds());
 
-  function copy(): void {
+  function copyIds(ids: readonly string[]): void {
     run(() => {
       const objects = store.getState().objects;
       const level = levelOf(objects);
       if (level === null) return;
-      const m = menuOr(copy);
+      const m = menuOr(() => copyIds(ids));
       if (m === undefined) return;
-      const items = m.copyItems(objects, level, selection.getUi().ids);
+      const items = m.copyItems(objects, level, ids);
       if (items.length > 0) clip = items;
     });
   }
+  const copy = (): void => copyIds(selectedIds());
 
   function paste(where: 'cursor' | 'center'): void {
     run(() => {
@@ -240,17 +248,18 @@ export function createEditController(deps: EditDeps): EditController {
   }
 
   // Decided "Paste point": Duplicate always lands at the view centre.
-  function duplicate(): void {
+  function duplicateIds(ids: readonly string[]): void {
     run(() => {
       endTool();
       const objects = store.getState().objects;
       const level = levelOf(objects);
       if (level === null) return;
-      const m = menuOr(duplicate);
+      const m = menuOr(() => duplicateIds(ids));
       if (m === undefined) return;
-      pasteItems(m, m.copyItems(objects, level, selection.getUi().ids), viewPoint('view'));
+      pasteItems(m, m.copyItems(objects, level, ids), viewPoint('view'));
     });
   }
+  const duplicate = (): void => duplicateIds(selectedIds());
 
   function runBuild(build: (ctx: ArrangeContext) => ArrangeResult): MessageKey | null {
     let refused: MessageKey | null = null;

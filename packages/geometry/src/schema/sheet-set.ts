@@ -234,3 +234,78 @@ export const sheetSetDataSchema = z
     ),
   );
 export type SheetSetData = z.infer<typeof sheetSetDataSchema>;
+
+// EZD-3075b (spec "Sheets and export" changed by audit decision 2; AC-EZD-3075b-1): the sheet number in the new format
+// for a number saved in the old one, or the number as it is when it is not an old number (a new number, a custom
+// one). The old list: A0.0 Cover, A1.0 Existing, A2.0 Demo, A3.0 Proposed, A4.0 Elevations (A4.1 ... the cabinet
+// schedule's continuation sheets), A5.0 Details, A6.0 RCP, A7.0 Tile layout, A8.0 Countertop plan, A9.0 Edge details,
+// each with its floor or page after the point (A1.1); E1.0, E2.0 ..., P1.0 ..., M1.0 ... in whole steps; R1.0 Finish
+// schedule + renders (R1.1 ... continued). The new numbers are vault/build/assumptions/EZD-3075a.md's: A-0, A-1, D-1,
+// A-2, A-3, A-4, A-6, A-5, A-8, A-9 keeping the point (A2.1 → D-1.1), E-1, P-1, M-1 and R-1 (R1.1 → R-1.1).
+const LEGACY_A: Readonly<Record<string, string>> = {
+  '0': 'A-0',
+  '1': 'A-1',
+  '2': 'D-1',
+  '3': 'A-2',
+  '4': 'A-3',
+  '5': 'A-4',
+  '6': 'A-6',
+  '7': 'A-5',
+  '8': 'A-8',
+  '9': 'A-9',
+};
+const LEGACY_NUMBER = /^([AEPMR])(\d+)\.(0|[1-9]\d*)$/;
+
+export function newSheetNumber(number: string): string {
+  const m = LEGACY_NUMBER.exec(number);
+  if (m === null) return number;
+  const [, letter, step, point] = m as unknown as [string, string, string, string];
+  if (letter === 'A') {
+    const base = step.length === 1 ? LEGACY_A[step] : undefined;
+    if (base === undefined) return number;
+    return point === '0' ? base : `${base}.${point}`;
+  }
+  if (!/^[1-9]\d*$/.test(step)) return number;
+  if (letter === 'R') return point === '0' ? `R-${step}` : `R-${step}.${point}`;
+  // E, P and M took whole steps (E2.0); no other old number of theirs was made.
+  return point === '0' ? `${letter}-${step}` : number;
+}
+
+// A set saved with the old numbers, on the new ones: its viewports, changed-viewport sheets, notes (and the sheets
+// callouts point to) and revision clouds move to the matching sheets. The set as it is when it holds no old number.
+// A changed-viewport sheet named twice once renumbered (A1.0 and A-1) is kept once, and a keynote whose number is then
+// taken on its sheet takes the sheet's next free number, so the set stays valid.
+export function withNewSheetNumbers<T extends SheetSetData>(data: T): T {
+  const has = (n: string) => newSheetNumber(n) !== n;
+  const stale =
+    (data.viewports ?? []).some((v) => has(v.sheet)) ||
+    (data.viewportSheets ?? []).some(has) ||
+    (data.annotations ?? []).some((a) => has(a.sheet) || (a.kind === 'callout' && has(a.target)));
+  if (!stale) return data;
+  const out: T = { ...data };
+  if (data.viewports !== undefined)
+    out.viewports = data.viewports.map((v) => (has(v.sheet) ? { ...v, sheet: newSheetNumber(v.sheet) } : v));
+  if (data.viewportSheets !== undefined) out.viewportSheets = [...new Set(data.viewportSheets.map(newSheetNumber))];
+  if (data.annotations !== undefined) {
+    const moved = data.annotations.map((a) => {
+      const sheet = newSheetNumber(a.sheet);
+      if (a.kind === 'callout') return { ...a, sheet, target: newSheetNumber(a.target) };
+      return sheet === a.sheet ? a : { ...a, sheet };
+    });
+    // Keynotes already on the new numbers keep theirs; a moved one whose number is taken takes the next free one.
+    const taken = new Set<string>();
+    const key = (sheet: string, n: number) => `${sheet}\u0000${n}`;
+    data.annotations.forEach((a) => {
+      if (a.kind === 'keynote' && !has(a.sheet)) taken.add(key(a.sheet, a.number));
+    });
+    out.annotations = moved.map((a, i) => {
+      if (a.kind !== 'keynote' || !has(data.annotations![i]!.sheet)) return a;
+      let n = a.number;
+      while (taken.has(key(a.sheet, n)) && n < KEYNOTE_NUMBER_MAX) n++;
+      taken.add(key(a.sheet, n));
+      return n === a.number ? a : { ...a, number: n };
+    });
+  }
+  return out;
+}
+

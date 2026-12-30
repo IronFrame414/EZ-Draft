@@ -1,7 +1,7 @@
-// EZD-1119 (AC-EZD-1119-1 "A client-ready render appears on R1.0"; vault/build/assumptions/EZD-1119.md Settled "Finish
+// EZD-1119 (AC-EZD-1119-1 "A client-ready render appears on R-1"; vault/build/assumptions/EZD-1119.md Settled "Finish
 // schedule rows", "Which renders print", "The drawing list has no image item": "On screen: the 1600 px copy through a
-// signed link", "R1.0 layout": renders that don't fit continue on R1.1 ..., AC added "A linked cabinet lists on R1.0
-// with room, item and finish and no price"). On the Sheets screen R1.0 is drawn from the live model's finishes and the
+// signed link", "R-1 layout": renders that don't fit continue on R-1.1 ..., AC added "A linked cabinet lists on R-1
+// with room, item and finish and no price"). On the Sheets screen R-1 is drawn from the live model's finishes and the
 // answer of GET /api/projects/[id]/finish-renders (stubbed here: the server test proves only client-ready renders come
 // back). The model is board S04's back wall run (editor/cabinets/test-utils/board-run.ts) with a Kitchen room in front
 // of it and SB36 (box 4) linked to the R23 seed item "Sink base", model SB36.
@@ -75,7 +75,7 @@ function setup(renders: ReturnType<typeof render>[], now?: () => number) {
   const store = createModelStore({ objects: model() });
   const asked: SheetRenderRequest[] = [];
   const markups: string[] = [];
-  // The R1.0 drawings finished so far that carry a finish read's answer.
+  // The R-1 drawings finished so far that carry a finish read's answer.
   let finished = 0;
   // The real worker job, run in this thread.
   const real = createSheetRenderer(async (input) => sheetJob(input));
@@ -84,7 +84,7 @@ function setup(renders: ReturnType<typeof render>[], now?: () => number) {
       asked.push(req);
       const svg = await real.render(req);
       if (svg !== null) markups.push(svg.markup);
-      if (svg !== null && req.sheet === 'R1.0' && req.finish !== undefined) finished += 1;
+      if (svg !== null && req.sheet === 'R-1' && req.finish !== undefined) finished += 1;
       return svg;
     }),
     dispose: vi.fn(),
@@ -110,8 +110,8 @@ function setup(renders: ReturnType<typeof render>[], now?: () => number) {
   return { store, screen, asked, markups, fetchFn, reads, drawn };
 }
 
-describe('EZD-1119 R1.0 on the Sheets screen', () => {
-  it('AC-EZD-1119-1: R1.0 draws the linked cabinet row and the client-ready render through its signed link', async () => {
+describe('EZD-1119 R-1 on the Sheets screen', () => {
+  it('AC-EZD-1119-1: R-1 draws the linked cabinet row and the client-ready render through its signed link', async () => {
     const { store, screen, asked, markups, fetchFn } = setup([render(7, 'K01')]);
     await screen.load();
     screen.setModel(store);
@@ -122,13 +122,13 @@ describe('EZD-1119 R1.0 on the Sheets screen', () => {
         fetchFn.mock.calls.some(([u]) => u === `/api/projects/${PROJECT}/finish-renders?items=${SEED_SB36}`),
       ).toBe(true),
     );
-    screen.open('R1.0');
-    // R1.0 is drawn with the read's answer, and the drawing is shown.
+    screen.open('R-1');
+    // R-1 is drawn with the read's answer, and the drawing is shown.
     await until(() => {
-      expect(asked.findLast((r) => r.sheet === 'R1.0')?.finish?.rows).toHaveLength(1);
-      expect(screen.get().drawing?.sheet).toBe('R1.0');
+      expect(asked.findLast((r) => r.sheet === 'R-1')?.finish?.rows).toHaveLength(1);
+      expect(screen.get().drawing?.sheet).toBe('R-1');
     });
-    const req = asked.findLast((r) => r.sheet === 'R1.0');
+    const req = asked.findLast((r) => r.sheet === 'R-1');
     expect(req?.finish?.rows).toEqual([{ room: 'Kitchen', item: 'Sink base - SB36', finish: '—' }]);
     const markup = markups.at(-1) ?? '';
     expect(markup).toContain('<image href="https://storage.example/r7/1600.jpg?token=x"');
@@ -137,11 +137,11 @@ describe('EZD-1119 R1.0 on the Sheets screen', () => {
     expect(markup).toContain('>For illustration; drawings govern<');
     expect(markup).toContain('>Sink base - SB36<');
     expect(markup).not.toMatch(/\$|price|cost/i);
-    // R1.0 has no viewport: no scale bar and no check dimension.
+    // R-1 has no viewport: no scale bar and no check dimension.
     expect(markup).not.toContain('data-print-mark');
   });
 
-  it('renders past one page continue on R1.1 in the same set', async () => {
+  it('renders past one page continue on R-1.1 in the same set', async () => {
     // 24x36: 8 renders a page (lib/sheets/renders-sheet.test.ts).
     const nine = Array.from({ length: 9 }, (_, i) => render(i + 1, `K${String(i + 1).padStart(2, '0')}`));
     const { store, screen } = setup(nine);
@@ -150,11 +150,11 @@ describe('EZD-1119 R1.0 on the Sheets screen', () => {
     screen.setShown(true);
     await until(() => {
       const permit = screen.get().sets.find((s) => s.kind === 'permit')!;
-      expect(permit.sheets.map((s) => s.number).slice(-2)).toEqual(['R1.0', 'R1.1']);
+      expect(permit.sheets.map((s) => s.number).slice(-3)).toEqual(['R-1', 'R-1.1', 'X-1']);
     });
   });
 
-  // Settled "What an issue freezes": "R1.0 in the editor always shows today's client-ready renders"; the signed links
+  // Settled "What an issue freezes": "R-1 in the editor always shows today's client-ready renders"; the signed links
   // last 900 s (server/storage/objects.ts).
   it('R1 data is read again on each return to Sheets, and before the signed links run out', async () => {
     let t = 0;
@@ -166,17 +166,17 @@ describe('EZD-1119 R1.0 on the Sheets screen', () => {
     screen.setShown(false);
     screen.setShown(true);
     await until(() => expect(reads()).toBe(2));
-    screen.open('R1.0');
-    // R1.0 is drawn from the read already made: no new read.
+    screen.open('R-1');
+    // R-1 is drawn from the read already made: no new read.
     await until(() => expect(drawn()).toBeGreaterThan(0));
     expect(reads()).toBe(2);
-    // 14 minutes later the open R1.0 reads fresh links at its next draw.
+    // 14 minutes later the open R-1 reads fresh links at its next draw.
     t = 14 * 60_000 + 1;
     const before = drawn();
-    screen.open('A1.0');
-    screen.open('R1.0');
+    screen.open('A-1');
+    screen.open('R-1');
     await until(() => expect(reads()).toBe(3));
-    // R1.0 is drawn again, and no further read is asked for.
+    // R-1 is drawn again, and no further read is asked for.
     await until(() => expect(drawn()).toBeGreaterThan(before));
     expect(reads()).toBe(3);
   });

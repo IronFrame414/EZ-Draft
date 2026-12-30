@@ -89,7 +89,9 @@ describe('EZD-3098 floor area and flooring', () => {
     const objects = sample();
     const all = takeoff(objects, SETTINGS);
     expect(all.slice(0, 2).map((l) => l.item)).toEqual(['floor_area', 'flooring']);
-    expect(all.filter((l) => l.trade === 'flooring').map((l) => l.qty)).toEqual([171.3, 123.4]);
+    expect(
+      all.filter((l) => l.item === 'floor_area' || l.item === 'flooring').map((l) => l.qty),
+    ).toEqual([171.3, 123.4]);
   });
 
   it('the new-work scope gives no floor lines for an Existing room (EZD-3097: Existing rooms only measure)', () => {

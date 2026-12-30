@@ -167,6 +167,8 @@ test.describe('EZD-502 RCP view and ceiling rail', () => {
   }) => {
     const { ids, user } = await fixtureS(['view_projects', 'edit_model']);
     await signInAs(user.email);
+    // EZD-3060: the Room line tool adds one 42 px rail slot (40 px button, 2 px gap); 1000 + 42 keeps Ceiling shown.
+    await page.setViewportSize({ width: 1600, height: 1042 });
     await openReady(page, ids.P1);
     await seedRoom(page);
 

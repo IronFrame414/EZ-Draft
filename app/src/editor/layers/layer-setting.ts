@@ -86,7 +86,9 @@ const inPlumbing = (type: string, kind: unknown) =>
 export function objectLayers(type: string, status: unknown, kind?: unknown): LayerId[] {
   const out: LayerId[] = [];
   if (isStatus(status)) out.push(status);
-  if (type === 'room') out.push('rooms');
+  // EZD-3060: a room line has no model layer (geometry modelLayerOf gives null), so it is drawn with the rooms it
+  // bounds, under the Rooms eye and lock (vault/build/assumptions/EZD-3060.md).
+  if (type === 'room' || type === 'room_line') out.push('rooms');
   if (inPlumbing(type, kind)) out.push('plumbing');
   // EZD-743: a duct run is in the Mechanical layer too.
   if (type === 'hvac' || type === 'duct_run') out.push('mechanical');

@@ -1,6 +1,6 @@
 // EZD-1991 (Q-0813; AC-EZD-1991-1, AC-EZD-1991-2). Expected values: the S13 permit set (lib/sheets/sheet-set.ts
-// header, S13 Decision 1, Q-0779): A0.0 Cover, A1.0 Existing, A2.0 Demo, A3.0 Proposed, A4.0 Elevations, A5.0
-// Details, A6.0 RCP only with the "Reflected ceiling plan" box, E1.0 Electrical, E2.0 Panel + load calc, R1.0 Finish
+// header, S13 Decision 1, Q-0779): A-0 Cover, A-1 Existing, D-1 Demo, A-2 Proposed, A-3 Elevations, A-4
+// Details, A-6 RCP only with the "Reflected ceiling plan" box, E-1 Electrical, E-2 Panel + load calc, R-1 Finish
 // schedule + renders: 9 sheets, 10 with RCP (board S15b "Used on 10 sheets", preview "4 OF 10"). The Electrical,
 // Plumbing and Mechanical boxes do not change the set (Q-0764). The zoom frames the preview's title block column
 // (22% of the sheet at 24x36, 30% at 11x17): scaled, the column is the viewport's full width and starts at its left
@@ -18,10 +18,11 @@ describe('EZD-1991 titleBlockSheetCount', () => {
     expect(titleBlockSheetCount([])).toBe(0);
   });
 
-  it('one project: 9 sheets, 10 with the reflected ceiling plan', () => {
-    expect(titleBlockSheetCount([{ scopeTrades: [] }])).toBe(9);
-    expect(titleBlockSheetCount([{ scopeTrades: ['rcp'] }])).toBe(10);
-    expect(titleBlockSheetCount([{ scopeTrades: ['electrical', 'plumbing', 'mechanical'] }])).toBe(9);
+  // EZD-3075a: the default set gains D-1 in place of A2.0 and X-1 Custom last, so one more sheet each.
+  it('one project: 10 sheets, 11 with the reflected ceiling plan', () => {
+    expect(titleBlockSheetCount([{ scopeTrades: [] }])).toBe(10);
+    expect(titleBlockSheetCount([{ scopeTrades: ['rcp'] }])).toBe(11);
+    expect(titleBlockSheetCount([{ scopeTrades: ['electrical', 'plumbing', 'mechanical'] }])).toBe(10);
   });
 
   it('several projects: the sum of their permit sets; unknown boxes are ignored', () => {
@@ -31,7 +32,7 @@ describe('EZD-1991 titleBlockSheetCount', () => {
         { scopeTrades: ['rcp', 'electrical'] },
         { scopeTrades: ['bogus'] },
       ]),
-    ).toBe(9 + 10 + 9);
+    ).toBe(10 + 11 + 10);
   });
 });
 

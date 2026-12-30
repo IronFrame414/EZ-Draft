@@ -1,5 +1,5 @@
 // EZD-720 (AC-EZD-720-1 "Switching to the Client set shows the countertop sheets"; AC-EZD-720-2 "the Permit set never
-// contains them"; vault/build/assumptions/EZD-720.md Settled: A8.0 Countertop plan with the TOP SCHEDULE and A9.0 Edge
+// contains them"; vault/build/assumptions/EZD-720.md Settled: A-8 Countertop plan with the TOP SCHEDULE and A-9 Edge
 // details join the client set with the first countertop piece). Desktop 1600 x 1000. Its own company (never tenant 1)
 // with fixture S and its own member. The board's three tops (EZD-418, countertops-top-schedule.spec.ts) are seeded
 // through the editor hook; the schedule values are its hand counts (A 25.1 sq ft, 9.7 lf). Helpers are copies of
@@ -132,32 +132,32 @@ test.describe('EZD-720 client set content', () => {
     await saved(page);
 
     await tab(page, 'Sheets').click();
-    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A0.0');
-    await expect(id(page, 'sheet-row-A3.0')).toBeVisible();
-    await expect(id(page, 'sheet-row-A8.0')).toHaveCount(0);
-    await expect(id(page, 'sheet-row-A9.0')).toHaveCount(0);
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A-0');
+    await expect(id(page, 'sheet-row-A-2')).toBeVisible();
+    await expect(id(page, 'sheet-row-A-8')).toHaveCount(0);
+    await expect(id(page, 'sheet-row-A-9')).toHaveCount(0);
 
     await chooseSet(page, 'Client set');
-    await expect(id(page, 'sheet-row-A8.0')).toBeVisible();
-    await expect(id(page, 'sheet-row-A9.0')).toBeVisible();
-    await expect(id(page, 'sheet-row-R1.0')).toBeVisible();
-    await id(page, 'sheet-row-A8.0').click();
-    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A8.0');
+    await expect(id(page, 'sheet-row-A-8')).toBeVisible();
+    await expect(id(page, 'sheet-row-A-9')).toBeVisible();
+    await expect(id(page, 'sheet-row-R-1')).toBeVisible();
+    await id(page, 'sheet-row-A-8').click();
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A-8');
     const drawing = id(page, 'sheet-drawing');
     await expect(drawing).toContainText('TOP SCHEDULE');
     await expect(drawing).toContainText('A - Back wall');
     await expect(drawing).toContainText('25.1');
 
     await chooseSet(page, 'Permit set');
-    await expect(id(page, 'sheet-row-A8.0')).toHaveCount(0);
-    await expect(id(page, 'sheet-row-A9.0')).toHaveCount(0);
+    await expect(id(page, 'sheet-row-A-8')).toHaveCount(0);
+    await expect(id(page, 'sheet-row-A-9')).toHaveCount(0);
 
     // Read again from the server: the same sets.
     await openReady(page, ids.P1);
     await tab(page, 'Sheets').click();
-    await expect(id(page, 'sheet-row-A8.0')).toHaveCount(0);
+    await expect(id(page, 'sheet-row-A-8')).toHaveCount(0);
     await chooseSet(page, 'Client set');
-    await expect(id(page, 'sheet-row-A8.0')).toBeVisible();
-    await expect(id(page, 'sheet-row-A9.0')).toBeVisible();
+    await expect(id(page, 'sheet-row-A-8')).toBeVisible();
+    await expect(id(page, 'sheet-row-A-9')).toBeVisible();
   });
 });

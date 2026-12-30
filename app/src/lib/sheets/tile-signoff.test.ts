@@ -44,10 +44,10 @@ const approved = (): StoredObject[] => [
 ];
 
 describe('EZD-734 tile layout sign-off status', () => {
-  it('names A7.0 and the further floors A7.1 ... as tile sheets, not A4.0 or A7', () => {
-    expect(isTileSheet('A7.0')).toBe(true);
-    expect(isTileSheet('A7.1')).toBe(true);
-    expect(isTileSheet('A4.0')).toBe(false);
+  it('names A-5 and the further floors A-5.1 ... as tile sheets, not A-3 or A7', () => {
+    expect(isTileSheet('A-5')).toBe(true);
+    expect(isTileSheet('A-5.1')).toBe(true);
+    expect(isTileSheet('A-3')).toBe(false);
     expect(isTileSheet('A7')).toBe(false);
     expect(isTileSheet('A17.0')).toBe(false);
   });

@@ -21,6 +21,7 @@ import type { DuctTool } from './duct';
 import type { MeasureTool } from './measure';
 import type { ViewTool } from './view-tools';
 import type { CabinetTool } from './cabinet';
+import type { RoomLineTool } from './room-line';
 
 export type ToolState =
   | WallTool
@@ -37,7 +38,9 @@ export type ToolState =
   | MeasureTool
   | ViewTool
   // EZD-3057: the Plan's Cabinet tool.
-  | CabinetTool;
+  | CabinetTool
+  // EZD-3060: the Plan's Room line tool.
+  | RoomLineTool;
 
 export type ToolDriver<T extends ToolState> = {
   // EZD-231, EZD-404: turns on without Edit model, takes Esc without it and stays on through a pause.

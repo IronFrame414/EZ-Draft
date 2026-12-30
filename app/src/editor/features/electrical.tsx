@@ -22,6 +22,7 @@ import { lazyModule } from '../../lib/lazy/lazy-module';
 import { lazyPart } from '../shared/lazy-part';
 import { useStoreValue } from '../shared/use-store-value';
 import type { EditorFeature, EditorFeatureContext } from './types';
+import type { HostedToolbarItem } from '../electrical/toolbar-items';
 
 // EZD-601 (11 Budgets editor download size): electrical mode's panel and status items load when it is first on.
 // EZD-1910: through the lazy facade, so the entry contents check (EZD-120c B11) covers them.
@@ -76,8 +77,18 @@ function useElectricalPage(ctx: EditorFeatureContext): ElectricalOwn {
 // EZD-3040b: Electrical mode, as opposed to the Plan's Devices tool.
 const mode = (ctx: EditorFeatureContext): boolean => ctx.tool === 'electrical';
 
+// EZD-3061: the Plan's Ceiling light and Floor and ceiling items tools, each the device toolbar's one hosted item.
+const HOSTED_ITEM: Readonly<Record<string, HostedToolbarItem>> = {
+  'ceiling-light': 'ceiling-light',
+  'floor-ceiling-items': 'floor-ceiling',
+};
+const hostedItemOf = (ctx: EditorFeatureContext): HostedToolbarItem | undefined =>
+  ctx.tool !== null && Object.hasOwn(HOSTED_ITEM, ctx.tool)
+    ? HOSTED_ITEM[ctx.tool]
+    : undefined;
+
 const on = (ctx: EditorFeatureContext): boolean =>
-  (ctx.tool === 'electrical' || ctx.tool === 'devices') &&
+  (ctx.tool === 'electrical' || ctx.tool === 'devices' || hostedItemOf(ctx) !== undefined) &&
   ctx.ready !== undefined &&
   (ctx.own?.get('electrical') as ElectricalOwn | undefined)?.floor === true;
 
@@ -87,11 +98,14 @@ function deviceTools(ctx: EditorFeatureContext): ReactNode {
   const slot = ctx.page?.deviceSlot;
   if (ready === undefined || slot === undefined || !ready.canEditModel) return null;
   const placingOnly = !mode(ctx);
+  const hostedItem = hostedItemOf(ctx);
   return (
     <LazyDeviceTools
       // EZD-3040b: a new toolbar on each switch between the mode and the Devices tool, so no mode item stays armed.
-      key={placingOnly ? 'devices' : 'electrical'}
+      // EZD-3061: and on each switch to or between the Ceiling light and Floor and ceiling items tools.
+      key={hostedItem ?? (placingOnly ? 'devices' : 'electrical')}
       placingOnly={placingOnly}
+      {...(hostedItem === undefined ? {} : { hostedItem })}
       layers={ready.controllers.layers}
       slot={slot}
       paused={!ctx.mayEdit}

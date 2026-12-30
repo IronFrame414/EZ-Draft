@@ -60,7 +60,7 @@ test.describe('EZD-704 Sheet annotation tools', () => {
   test('EZD-704 AC-1 a keynote placed on a sheet persists after reload', async ({ page, signInAs }) => {
     const { ids, user } = await fixtureS();
     await signInAs(user.email);
-    await openSheet(page, ids.P1, 'A3.0');
+    await openSheet(page, ids.P1, 'A-2');
 
     await page.locator('[data-rail-tool="keynote"]').click();
     await expect(id(page, 'sheet-area')).toHaveAttribute('data-tool', 'keynote');
@@ -76,20 +76,20 @@ test.describe('EZD-704 Sheet annotation tools', () => {
     await page.reload();
     await expectEditorReady(page);
     await tab(page, 'Sheets').click();
-    await id(page, 'sheet-row-A3.0').click();
-    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A3.0');
+    await id(page, 'sheet-row-A-2').click();
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A-2');
     await expectKeynote(page);
 
     // Only on its sheet.
-    await id(page, 'sheet-row-A2.0').click();
-    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A2.0');
+    await id(page, 'sheet-row-D-1').click();
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'D-1');
     await expect(id(page, 'sheet-keynotes')).toHaveCount(0);
   });
 
   test('EZD-704 a manual cloud dragged on the sheet is kept; Select and Delete remove it', async ({ page, signInAs }) => {
     const { ids, user } = await fixtureS();
     await signInAs(user.email);
-    await openSheet(page, ids.P1, 'A3.0');
+    await openSheet(page, ids.P1, 'A-2');
 
     await page.locator('[data-rail-tool="cloud"]').click();
     const box = (await id(page, 'sheet-preview').boundingBox())!;

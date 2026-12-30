@@ -42,7 +42,7 @@ const SET: SheetSetSummary = {
   sheets: defaultSheetSet([]),
 };
 const passing: IssueFacts = {
-  sheets: ['A0.0', 'A1.0', 'A2.0', 'A3.0'],
+  sheets: ['A-0', 'A-1', 'A-2', 'D-1'],
   titleBlockMissing: [],
   codeCheck: { state: 'run', at: '2026-09-29T14:00:00Z', open: 0, accepted: 0 },
   orphans: [],
@@ -183,7 +183,7 @@ describe('EZD-722 Sheets states', () => {
       'Nothing drawn yet. Draw or import the plan first; the sheets fill in from it.',
     );
     // The default set is still listed and its first sheet open.
-    expect(attr(elements(canvas, 'sheet-preview')[0]!.attrs, 'data-sheet')).toBe('A0.0');
+    expect(attr(elements(canvas, 'sheet-preview')[0]!.attrs, 'data-sheet')).toBe('A-0');
     const panel = html(<SheetsPanel screen={screen} canEdit={false} />);
     for (const s of SET.sheets) expect(elements(panel, `sheet-row-${s.number}`)).toHaveLength(1);
 

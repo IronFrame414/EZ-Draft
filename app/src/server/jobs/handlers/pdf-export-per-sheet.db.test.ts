@@ -5,7 +5,7 @@
 // page each at 24x36 (2592 x 1728 pt), each named "<address> buildingplans <sheet> Rev 0.pdf". The project's profile
 // is set to "Version in file name" with a combined split, so the choice overrides the profile's split. Expected values:
 // the address typed at create, 08's "buildingplans", Rev 0 for a set never issued (S13 Validation "Numbering"), and
-// the 10 sheets of board S13Sheets (A0.0 to A6.0, E1.0, E2.0, R1.0): the EZD-701 default set with the Reflected ceiling
+// the 10 sheets of board S13Sheets (A-0 to A-6, E-1, E-2, R-1): the EZD-701 default set with the Reflected ceiling
 // plan box ticked, which adds A6.0. No new table or policy (job, project, submittal_profile and model_object keep their
 // own RLS tests).
 import { randomUUID } from 'node:crypto';
@@ -26,7 +26,7 @@ import { getHandlers } from '../handlers';
 import type { PdfExportPayload, PdfExportResult } from './pdf-export';
 
 const CREATED_AT = '2026-12-02T10:00:00.000Z';
-const TEN_SHEETS = ['A0.0', 'A1.0', 'A2.0', 'A3.0', 'A4.0', 'A5.0', 'A6.0', 'E1.0', 'E2.0', 'R1.0'];
+const TEN_SHEETS = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'A-6', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
 const ARCH_D = [0, 0, 2592, 1728];
 
 describe('EZD-723 Download one page at a time', () => {

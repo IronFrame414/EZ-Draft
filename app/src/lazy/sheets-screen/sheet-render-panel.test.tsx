@@ -1,6 +1,6 @@
-// EZD-708c (AC-EZD-708c-1 "E2.0 shows every panel schedule row and every load calc line"; AC-EZD-708c-2 "Update E2.0
-// refreshes after a circuit change"; AC-EZD-708c-3 "the EC note is on E1.0 and E2.0"; R7 the preview draws what the
-// PDF prints): through the real renderer and sheet worker job, the open panel sheet draws what Add to E2.0 placed and
+// EZD-708c (AC-EZD-708c-1 "E-2 shows every panel schedule row and every load calc line"; AC-EZD-708c-2 "Update E-2
+// refreshes after a circuit change"; AC-EZD-708c-3 "the EC note is on E-1 and E-2"; R7 the preview draws what the
+// PDF prints): through the real renderer and sheet worker job, the open panel sheet draws what Add to E-2 placed and
 // keeps it until Update. Expected numbers: the 09a worked example (35,868 VA, 149.5 A, 50.5 A spare) and the board
 // circuits of editor/electrical/test-fixture.ts.
 import { CURRENT_SCHEMA_VERSION } from '@ezdraft/geometry';
@@ -65,7 +65,7 @@ let n = 0;
 const newId = () => uid(960 + n++);
 
 describe('EZD-708c the panel sheet preview', () => {
-  it('draws the placed schedule and load calc on E2.0, keeps them after a circuit change, and Update refreshes', async () => {
+  it('draws the placed schedule and load calc on E-2, keeps them after a circuit change, and Update refreshes', async () => {
     const store = createModelStore({ objects: model() });
     const renderer = createSheetRenderer((input) => runSheetJob(input));
     const screen = createSheetsScreen(
@@ -76,11 +76,11 @@ describe('EZD-708c the panel sheet preview', () => {
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    screen.open('E2.0');
-    await drawn(screen, 'E2.0');
+    screen.open('E-2');
+    await drawn(screen, 'E-2');
     await settle();
     // Nothing placed yet: the EC note only.
-    expect(screen.get().drawing?.sheet).toBe('E2.0');
+    expect(screen.get().drawing?.sheet).toBe('E-2');
     expect(has(screen.get().drawing?.markup, EC_NOTE_TEXT)).toBe(true);
     expect(has(screen.get().drawing?.markup, '35,868 VA')).toBe(false);
 
@@ -101,7 +101,7 @@ describe('EZD-708c the panel sheet preview', () => {
     expect(has(markup, '12 Small appl. 1')).toBe(true);
     expect(has(markup, '15A')).toBe(true); // Kitchen lighting, space 24.
 
-    // A circuit change: Small appl. 1 renamed. E2.0 still shows what was placed.
+    // A circuit change: Small appl. 1 renamed. E-2 still shows what was placed.
     const rename = (id: string, name: string) => {
       const c = structuredClone(store.getState().objects.get(id)!);
       (c.data as { attributes: Record<string, unknown> }).attributes.name = name;
@@ -120,7 +120,7 @@ describe('EZD-708c the panel sheet preview', () => {
     expect(has(markup, '12 Island receptacles')).toBe(true);
     expect(has(markup, '12 Small appl. 1')).toBe(false);
 
-    // The panel is deleted: its schedule and load calc leave E2.0; the EC note stays.
+    // The panel is deleted: its schedule and load calc leave E-2; the EC note stays.
     store.applyEdit([{ id: PANEL_A, value: null }]);
     await settle();
     markup = screen.get().drawing?.markup;
@@ -129,16 +129,16 @@ describe('EZD-708c the panel sheet preview', () => {
     expect(has(markup, '35,868 VA')).toBe(false);
   });
 
-  it('E1.0 carries the EC note too, and the panel job is for the panel sheet only', async () => {
+  it('E-1 carries the EC note too, and the panel job is for the panel sheet only', async () => {
     const objects = model();
     objects.set(uid(950), {
       type: 'sheet_set',
       schemaVersion: CURRENT_SCHEMA_VERSION,
       data: panelSheetChange(objects, panelSheetFor(objects, PANEL_A, {})!, () => uid(950)).value!.data,
     });
-    expect(sheetPanelJobInput({ objects, size: '24x36', viewports: [], sheet: 'E2.0' })).not.toBeNull();
-    expect(sheetPanelJobInput({ objects, size: '24x36', viewports: [], sheet: 'E1.0' })).toBeNull();
-    expect(sheetPanelJobInput({ objects, size: '24x36', viewports: [], sheet: 'A1.0' })).toBeNull();
+    expect(sheetPanelJobInput({ objects, size: '24x36', viewports: [], sheet: 'E-2' })).not.toBeNull();
+    expect(sheetPanelJobInput({ objects, size: '24x36', viewports: [], sheet: 'E-1' })).toBeNull();
+    expect(sheetPanelJobInput({ objects, size: '24x36', viewports: [], sheet: 'A-1' })).toBeNull();
 
     const store = createModelStore({ objects });
     const renderer = createSheetRenderer((input) => runSheetJob(input));
@@ -150,10 +150,10 @@ describe('EZD-708c the panel sheet preview', () => {
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    screen.open('E1.0');
-    await drawn(screen, 'E1.0');
+    screen.open('E-1');
+    await drawn(screen, 'E-1');
     await settle();
-    expect(screen.get().drawing?.sheet).toBe('E1.0');
+    expect(screen.get().drawing?.sheet).toBe('E-1');
     expect(has(screen.get().drawing?.markup, EC_NOTE_TEXT)).toBe(true);
     expect(has(screen.get().drawing?.markup, '35,868 VA')).toBe(false);
   });

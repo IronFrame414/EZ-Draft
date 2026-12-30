@@ -14,6 +14,12 @@
 //   (architectural sheets keep decimals, Q-0763).
 // Plumbing and Mechanical follow Electrical in the sheet list; A7.0 follows the last architectural sheet. The client
 // set never holds them. Pure; no DOM.
+//
+// EZD-3075a (spec "Sheets and export" changed by audit decision 2; AC-EZD-3075a-1, -2): the new numbers. P-1 Plumbing
+// plan, P-2 ... per further floor, then the riser sheet; M-1 and on the same way (kept until EZD-3091 removes them);
+// A-5 Tile layout right after the A-4 Details series, A-5.1 ... for further floors; and K-1 Cabinet plan and K-2
+// Cabinet elevations after the trades, in the set while the model has a cabinet. The old numbers (P1.0, A7.0) are not
+// trade sheets.
 import {
   parseStoredObject,
   plumbingDiagram,
@@ -24,19 +30,24 @@ import {
 } from '@ezdraft/geometry';
 import type { Sheet, SheetFloor } from './sheet-set';
 
-export type TradeFacts = { plumbing: boolean; mechanical: boolean; tile: boolean };
-export const NO_TRADES: TradeFacts = { plumbing: false, mechanical: false, tile: false };
+export type TradeFacts = { plumbing: boolean; mechanical: boolean; tile: boolean; cabinet: boolean };
+export const NO_TRADES: TradeFacts = { plumbing: false, mechanical: false, tile: false, cabinet: false };
 
 export type Trade = 'plumbing' | 'mechanical';
 
 // Josh's wording (vault/build/assumptions/EZD-738.md Settled "Wording for Josh to confirm"). English only, like
 // everything printed on a permit sheet (S13 Decision 7).
-export const PLUMBING_SHEET_TITLE = 'Plumbing';
+export const PLUMBING_SHEET_TITLE = 'Plumbing plan';
 export const RISER_SHEET_TITLE = 'Riser diagram + fixture units';
 export const MECHANICAL_SHEET_TITLE = 'Mechanical';
 export const EQUIPMENT_SCHEDULE_TITLE = 'Equipment schedule';
-export const TILE_SHEET = 'A7.0';
+export const TILE_SHEET = 'A-5';
 export const TILE_SHEET_TITLE = 'Tile layout';
+export const CABINET_PLAN_SHEET = 'K-1';
+export const CABINET_PLAN_TITLE = 'Cabinet plan';
+export const CABINET_ELEVATIONS_SHEET = 'K-2';
+export const CABINET_ELEVATIONS_TITLE = 'Cabinet elevations';
+const CABINET_SHEETS: readonly string[] = [CABINET_PLAN_SHEET, CABINET_ELEVATIONS_SHEET];
 
 const PREFIX: Readonly<Record<Trade, string>> = { plumbing: 'P', mechanical: 'M' };
 const LAYOUT_TITLE: Readonly<Record<Trade, string>> = {
@@ -48,16 +59,17 @@ const LAST_TITLE: Readonly<Record<Trade, string>> = {
   mechanical: EQUIPMENT_SCHEDULE_TITLE,
 };
 
-/** The trade's first layout sheet: P1.0 or M1.0. */
-export const tradePlanSheet = (trade: Trade): string => `${PREFIX[trade]}1.0`;
+/** The trade's first layout sheet: P-1 or M-1. */
+export const tradePlanSheet = (trade: Trade): string => `${PREFIX[trade]}-1`;
 
-/** The sheet after the trade's last layout sheet (the riser or the equipment schedule): P2.0 with one floor. */
+/** The sheet after the trade's last layout sheet (the riser or the equipment schedule): P-2 with one floor. */
 export function tradeLastSheet(trade: Trade, floorCount: number): string {
-  return `${PREFIX[trade]}${Math.max(1, floorCount) + 1}.0`;
+  return `${PREFIX[trade]}-${Math.max(1, floorCount) + 1}`;
 }
 
-const TRADE_NUMBER = /^([PM])([1-9]\d*)\.0$/;
-const TILE_NUMBER = /^A7\.(\d+)$/;
+const TRADE_NUMBER = /^([PM])-([1-9]\d*)$/;
+// A-5 is the lowest floor's tile layout, A-5.1 the second floor's.
+const TILE_NUMBER = /^A-5(?:\.([1-9]\d*))?$/;
 
 function tradeOf(number: string): { trade: Trade; k: number } | null {
   const m = TRADE_NUMBER.exec(number);
@@ -65,9 +77,12 @@ function tradeOf(number: string): { trade: Trade; k: number } | null {
   return { trade: m[1] === 'P' ? 'plumbing' : 'mechanical', k: Number(m[2]) };
 }
 
-/** Whether a sheet number is one of this ticket's sheets (P*, M*, A7.x). */
+/** Whether a sheet number is one of this ticket's sheets (P-*, M-*, A-5 and its floor copies, K-1, K-2). */
 export function isTradeSheet(number: string | undefined): boolean {
-  return number !== undefined && (TRADE_NUMBER.test(number) || TILE_NUMBER.test(number));
+  return (
+    number !== undefined &&
+    (TRADE_NUMBER.test(number) || TILE_NUMBER.test(number) || CABINET_SHEETS.includes(number))
+  );
 }
 
 /**
@@ -91,10 +106,10 @@ export const isRiserSheet = (number: string | undefined, floorCount: number): bo
 export const isEquipmentScheduleSheet = (number: string | undefined, floorCount: number): boolean =>
   number !== undefined && number === tradeLastSheet('mechanical', floorCount);
 
-/** The floor (0 for the lowest) a tile layout sheet draws (A7.0, A7.1 ...), or null for any other sheet. */
+/** The floor (0 for the lowest) a tile layout sheet draws (A-5, A-5.1 ...), or null for any other sheet. */
 export function tileSheetFloor(number: string | undefined): number | null {
   const m = number === undefined ? null : TILE_NUMBER.exec(number);
-  return m === null || m === undefined ? null : Number(m[1]);
+  return m === null ? null : Number(m[1] ?? 0);
 }
 
 // The objects as the facts read them: a stored object or the editor's value (type, schemaVersion, data).
@@ -104,6 +119,7 @@ type FactObject = { id: string; type: string; schema_version: number; data: unkn
 export function tradeFacts(objects: Iterable<FactObject>): TradeFacts {
   let mechanical = false;
   let tile = false;
+  let cabinet = false;
   let plumbingFixture = false;
   const plumbingCandidates: { id: string; type: string; data: unknown }[] = [];
   for (const o of objects) {
@@ -111,6 +127,9 @@ export function tradeFacts(objects: Iterable<FactObject>): TradeFacts {
       if (parseStoredObject(o as StoredObject).ok) mechanical = true;
     } else if (o.type === 'tile_layout') {
       if (parseStoredObject(o as StoredObject).ok) tile = true;
+    } else if (o.type === 'cabinet_box') {
+      // EZD-3075a: "K sheets are in the set when the model has a cabinet".
+      if (!cabinet && parseStoredObject(o as StoredObject).ok) cabinet = true;
     } else if (o.type === 'fixture' || o.type === 'tile_shower') {
       const r = parseStoredObject(o as StoredObject);
       if (!r.ok) continue;
@@ -120,7 +139,7 @@ export function tradeFacts(objects: Iterable<FactObject>): TradeFacts {
     }
   }
   const plumbing = plumbingFixture || plumbingDiagram(plumbingCandidates).rows.length > 0;
-  return { plumbing, mechanical, tile };
+  return { plumbing, mechanical, tile, cabinet };
 }
 
 /** The editor's objects (id → type, schemaVersion, data) as fact objects. */
@@ -133,19 +152,28 @@ export function* factObjectsOf(
 function tradeSheets(trade: Trade, floors: readonly SheetFloor[]): Sheet[] {
   const p = PREFIX[trade];
   const title = LAYOUT_TITLE[trade];
-  const out: Sheet[] = [{ number: `${p}1.0`, title, group: trade, viewports: [] }];
+  const out: Sheet[] = [{ number: tradePlanSheet(trade), title, group: trade, viewports: [] }];
   floors.slice(1).forEach((f, i) =>
-    out.push({ number: `${p}${i + 2}.0`, title: `${title} · ${f.name}`, group: trade, viewports: [] }),
+    out.push({ number: `${p}-${i + 2}`, title: `${title} · ${f.name}`, group: trade, viewports: [] }),
   );
   out.push({ number: tradeLastSheet(trade, floors.length), title: LAST_TITLE[trade], group: trade, viewports: [] });
   return out;
+}
+
+const BEFORE_TILE = /^A-[0-4](?:\.[1-9]\d*)?$/;
+
+function cabinetSheets(): Sheet[] {
+  return [
+    { number: CABINET_PLAN_SHEET, title: CABINET_PLAN_TITLE, group: 'cabinets', viewports: [] },
+    { number: CABINET_ELEVATIONS_SHEET, title: CABINET_ELEVATIONS_TITLE, group: 'cabinets', viewports: [] },
+  ];
 }
 
 function tileSheets(floors: readonly SheetFloor[]): Sheet[] {
   const out: Sheet[] = [{ number: TILE_SHEET, title: TILE_SHEET_TITLE, group: 'architectural', viewports: [] }];
   floors.slice(1).forEach((f, i) =>
     out.push({
-      number: `A7.${i + 1}`,
+      number: `${TILE_SHEET}.${i + 1}`,
       title: `${TILE_SHEET_TITLE} · ${f.name}`,
       group: 'architectural',
       viewports: [],
@@ -167,18 +195,21 @@ export function withTradeSheets(
   const out = sheets.filter((s) => !isTradeSheet(s.number));
   if (kind !== 'permit') return out;
   if (facts.tile) {
+    // Right after the cover, A-1 to A-4 and their copies and continuations (A-4.1 ...), else at the start.
     let at = -1;
     out.forEach((s, i) => {
-      if (s.group === 'architectural') at = i;
+      if (BEFORE_TILE.test(s.number)) at = i;
     });
     out.splice(at + 1, 0, ...tileSheets(floors));
   }
   const trades: Sheet[] = [
     ...(facts.plumbing ? tradeSheets('plumbing', floors) : []),
     ...(facts.mechanical ? tradeSheets('mechanical', floors) : []),
+    ...(facts.cabinet ? cabinetSheets() : []),
   ];
   if (trades.length > 0) {
-    const at = out.findIndex((s) => s.group === 'renderings');
+    // Before R-1 and X-1, which stay last.
+    const at = out.findIndex((s) => s.group === 'renderings' || s.group === 'custom');
     out.splice(at < 0 ? out.length : at, 0, ...trades);
   }
   return out;

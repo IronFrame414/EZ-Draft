@@ -1,6 +1,6 @@
-// EZD-720 (AC-EZD-720-1; vault/build/assumptions/EZD-720.md Settled: A8.0 draws the pieces and the TOP SCHEDULE, A9.0
+// EZD-720 (AC-EZD-720-1; vault/build/assumptions/EZD-720.md Settled: A-8 draws the pieces and the TOP SCHEDULE, A-9
 // a section of each edge profile; Permit plan viewports draw no countertop seams, piece labels, edge tags or the
-// schedule). The renderer sends a countertop job only for A8.0 and A9.0 with pieces in the model, and the sheet worker
+// schedule). The renderer sends a countertop job only for A-8 and A-9 with pieces in the model, and the sheet worker
 // draws it. The pieces are EZD-418's board tops (editor/countertops/test-fixture.ts boardPiecesModel).
 import { describe, expect, it } from 'vitest';
 import { boardPiecesModel, CT_FLOOR } from '../../editor/countertops/test-fixture';
@@ -27,18 +27,18 @@ const req = (sheet: string, over: Partial<SheetRenderRequest> = {}): SheetRender
 });
 
 describe('EZD-720 countertop sheet jobs', () => {
-  it('A8.0 and A9.0 send one countertop job with the pieces; other sheets and a model without tops send none', () => {
-    const a8 = sheetCountertopsJobInput(req('A8.0'));
-    expect(a8?.countertops.sheet).toBe('A8.0');
+  it('A-8 and A-9 send one countertop job with the pieces; other sheets and a model without tops send none', () => {
+    const a8 = sheetCountertopsJobInput(req('A-8'));
+    expect(a8?.countertops.sheet).toBe('A-8');
     expect(a8?.countertops.pieces.map((p) => p.type)).toEqual(['countertop_piece', 'countertop_piece', 'countertop_piece']);
-    expect(sheetCountertopsJobInput(req('A9.0'))?.countertops.sheet).toBe('A9.0');
-    for (const sheet of ['A0.0', 'A3.0', 'A4.0', 'R1.0']) expect(sheetCountertopsJobInput(req(sheet))).toBeNull();
+    expect(sheetCountertopsJobInput(req('A-9'))?.countertops.sheet).toBe('A-9');
+    for (const sheet of ['A-0', 'A-2', 'A-3', 'R-1']) expect(sheetCountertopsJobInput(req(sheet))).toBeNull();
     const floorOnly = new Map([...boardPiecesModel()].filter(([id]) => id === CT_FLOOR));
-    expect(sheetCountertopsJobInput(req('A8.0', { objects: floorOnly }))).toBeNull();
+    expect(sheetCountertopsJobInput(req('A-8', { objects: floorOnly }))).toBeNull();
   });
 
-  it('the worker draws A8.0: piece labels, the dashed seam and the TOP SCHEDULE with the board values', () => {
-    const svg = sheetJob(sheetCountertopsJobInput(req('A8.0'))!);
+  it('the worker draws A-8: piece labels, the dashed seam and the TOP SCHEDULE with the board values', () => {
+    const svg = sheetJob(sheetCountertopsJobInput(req('A-8'))!);
     expect(svg.markup).toContain('TOP SCHEDULE');
     for (const cell of ['A - Back wall', 'B - Left return', 'C - Island', '25.1', '11.2', '19.9', '19.0'])
       expect(svg.markup).toContain(cell);
@@ -46,17 +46,17 @@ describe('EZD-720 countertop sheet jobs', () => {
   });
 
   it('the worker refuses a countertop job with bad names', () => {
-    const input = sheetCountertopsJobInput(req('A8.0'))!;
+    const input = sheetCountertopsJobInput(req('A-8'))!;
     expect(() => sheetJob({ countertops: { ...input.countertops, names: { materials: 1 } } })).toThrow('sheet_input');
   });
 
-  it('a permit plan viewport on A3.0 draws no countertop label, seam or schedule', () => {
-    const inputs = sheetJobInputs(req('A3.0', { viewports: [{ kind: 'plan', level: CT_FLOOR, view: 'proposed', scale: '1/4' }] }));
+  it('a permit plan viewport on A-2 draws no countertop label, seam or schedule', () => {
+    const inputs = sheetJobInputs(req('A-2', { viewports: [{ kind: 'plan', level: CT_FLOOR, view: 'proposed', scale: '1/4' }] }));
     expect(inputs).toHaveLength(1);
     const markup = sheetJob(inputs[0]!).markup;
     expect(markup).not.toContain('TOP SCHEDULE');
     expect(markup).not.toContain('Back wall');
-    expect(markup).not.toContain('A9.0');
+    expect(markup).not.toContain('A-9');
     expect(markup).not.toContain('data-role="hidden"');
   });
 
@@ -66,15 +66,15 @@ describe('EZD-720 countertop sheet jobs', () => {
       asked.push(input);
       return { markup: '<g/>', shown: [] };
     });
-    expect(await r.render(req('A8.0'))).toEqual({ markup: '<g/>', shown: [] });
+    expect(await r.render(req('A-8'))).toEqual({ markup: '<g/>', shown: [] });
     expect(asked).toHaveLength(1);
-    expect(await r.render(req('R1.0'))).toBeNull();
+    expect(await r.render(req('R-1'))).toBeNull();
   });
 });
 
-// EZD-810 (AC-EZD-810-1 "The detail appears on A5.0 with its callout after preview."; vault/build/assumptions/EZD-810.md
+// EZD-810 (AC-EZD-810-1 "The detail appears on A-4 with its callout after preview."; vault/build/assumptions/EZD-810.md
 // Settled "Placement; Sheet select", "Creates the callout"): a details sheet sends one details job with the details
-// placed on it, and the worker draws each with its title bubble. Expected: the bubble reads "3" over "A5.0", the title
+// placed on it, and the worker draws each with its title bubble. Expected: the bubble reads "3" over "A-4", the title
 // in capitals and `SCALE: 3" = 1'-0"`; the 12" × 6" profile at 3" is 3" × 1 1/2" on paper at its stored spot (0.5, 0.5).
 describe('EZD-810 details sheet job', () => {
   const D = 'd0000000-0000-4000-8000-000000000003';
@@ -92,25 +92,25 @@ describe('EZD-810 details sheet job', () => {
     new Map([...boardPiecesModel(), [D, { ...detail(placement), schemaVersion: CURRENT_SCHEMA_VERSION }]]);
 
   it('only the sheet a detail is placed on sends the job', () => {
-    const on = model({ sheet: 'A5.0', position: { x: 0.5, y: 0.5 } });
-    expect(sheetDetailsJobInput(req('A5.0', { objects: on, size: '24x36' }))?.details.details.map((o) => o.id)).toEqual([D]);
-    expect(sheetDetailsJobInput(req('A4.0', { objects: on, size: '24x36' }))).toBeNull();
-    expect(sheetDetailsJobInput(req('A5.0', { objects: model(null), size: '24x36' }))).toBeNull();
+    const on = model({ sheet: 'A-4', position: { x: 0.5, y: 0.5 } });
+    expect(sheetDetailsJobInput(req('A-4', { objects: on, size: '24x36' }))?.details.details.map((o) => o.id)).toEqual([D]);
+    expect(sheetDetailsJobInput(req('A-3', { objects: on, size: '24x36' }))).toBeNull();
+    expect(sheetDetailsJobInput(req('A-4', { objects: model(null), size: '24x36' }))).toBeNull();
   });
 
   it('the worker draws the detail at its spot with its title bubble', () => {
-    const on = model({ sheet: 'A5.0', position: { x: 0.5, y: 0.5 } });
-    const svg = sheetJob(sheetDetailsJobInput(req('A5.0', { objects: on, size: '24x36' }))!);
+    const on = model({ sheet: 'A-4', position: { x: 0.5, y: 0.5 } });
+    const svg = sheetJob(sheetDetailsJobInput(req('A-4', { objects: on, size: '24x36' }))!);
     expect(svg.shown).toEqual([D]);
     expect(svg.markup).toContain(`data-detail-id="${D}"`);
     const texts = [...svg.markup.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
-    expect(texts).toEqual(expect.arrayContaining(['3', 'A5.0', 'FLOATING SHELF AT RANGE WALL', 'SCALE: 3&quot; = 1&#39;-0&quot;']));
+    expect(texts).toEqual(expect.arrayContaining(['3', 'A-4', 'FLOATING SHELF AT RANGE WALL', 'SCALE: 3&quot; = 1&#39;-0&quot;']));
     expect(svg.markup).toMatch(/x1="(0\.5|3\.5)" y1="0\.5" x2="(3\.5|0\.5)" y2="0\.5"[^>]*data-object-id="d0000000-0000-4000-8000-0000000000bb"/);
   });
 
-  it('the renderer joins the details job into A5.0 even with no viewport there', async () => {
-    const on = model({ sheet: 'A5.0', position: { x: 0.5, y: 0.5 } });
-    const svg = await createSheetRenderer(async (input) => sheetJob(input)).render(req('A5.0', { objects: on, size: '24x36' }));
+  it('the renderer joins the details job into A-4 even with no viewport there', async () => {
+    const on = model({ sheet: 'A-4', position: { x: 0.5, y: 0.5 } });
+    const svg = await createSheetRenderer(async (input) => sheetJob(input)).render(req('A-4', { objects: on, size: '24x36' }));
     expect(svg?.markup).toContain(`data-detail-id="${D}"`);
   });
 });

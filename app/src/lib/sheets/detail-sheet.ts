@@ -239,8 +239,8 @@ export function detailsOnSheet(details: Iterable<PlacedDetail>, sheet: string): 
 }
 
 const SERIES_MAX = 50;
-/** The details series: A5.0 and its continuation sheets. */
-const DETAILS_SERIES = /^A5\.\d+$/;
+/** The details series: A-4 and its continuation sheets (A-4.1 ...; EZD-3075a). */
+const DETAILS_SERIES = /^A-4(?:\.\d+)?$/;
 
 /**
  * Settled "Placement": where placing detail `id` on `sheet` puts it on a sheet of `size`: the first free spot on that

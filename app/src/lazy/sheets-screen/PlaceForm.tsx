@@ -33,8 +33,8 @@ const TITLE_KEYS: Record<PlaceRequest['kind'], MessageKey> = {
   keynote: 'office.sheets.place.keynote',
   callout: 'office.sheets.place.callout',
 };
-// A detail callout points at the details sheet by default (S13 Decision 1: A5.0 Details).
-const DETAILS_SHEET = 'A5.0';
+// A detail callout points at the details sheet by default (S13 Decision 1: A5.0 Details; A-4 since EZD-3075a).
+const DETAILS_SHEET = 'A-4';
 
 /** The typed note as stored, or null when it cannot be placed (empty, too long, a character the sheet cannot print). */
 export function noteText(kind: 'text' | 'keynote', typed: string): string | null {

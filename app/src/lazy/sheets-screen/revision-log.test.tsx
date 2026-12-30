@@ -1,7 +1,7 @@
 // EZD-718 (AC-EZD-718-1; 09h Revision rules "Changed objects clouded with delta tag automatically; revision block and
 // log update on each sheet"; S13 Controls "Revision log row | Rev (or Version), date, description or sheets, status
 // (Issued/Draft). | Note line under draft rev.", "Rail: Revision cloud | Manual cloud. | Clouds on changed objects are
-// automatic."; Q-0200; board S13Sheets "Revision log | Rev 0 | 09/29/26 | Permit set | Issued", "Rev 1 | A3.0, A4.0 |
+// automatic."; Q-0200; board S13Sheets "Revision log | Rev 0 | 09/29/26 | Permit set | Issued", "Rev 1 | A-2, A-3 |
 // Draft", "Δ1", "Clouded in Rev 1", "Clouds {n}"; vault/build/assumptions/EZD-718.md Settled rows): the Sheets screen
 // driven by its store against a stubbed API and a model store: the log, the sheet rows' Δ tags, the canvas clouds and
 // the Clouds tool.
@@ -91,7 +91,7 @@ const until = (check: () => void) => vi.waitFor(check, { interval: 5 });
 const settled = (screen: ReturnType<typeof createSheetsScreen>) =>
   until(() => {
     expect(screen.get().issue.load).toBe('ready');
-    expect(screen.get().drawing?.sheet).toBe('A3.0');
+    expect(screen.get().drawing?.sheet).toBe('A-2');
   });
 let ids = 0;
 const newId = () => `aaaaaaaa-aaaa-4aaa-8aaa-${String(++ids).padStart(12, '0')}`;
@@ -122,7 +122,7 @@ async function ready(issueAnswer: unknown, extra: [string, ObjectValue][] = []) 
   await screen.load();
   screen.setModel(store);
   screen.setShown(true);
-  screen.open('A3.0');
+  screen.open('A-2');
   await settled(screen);
   return { screen, store };
 }
@@ -164,11 +164,11 @@ describe('EZD-718 revision log', () => {
     expect(text(h, 'version-1')).toBe('Version 109/10/26Sent');
     expect(elements(h, 'version-2')).toHaveLength(0);
     expect(text(h, 'revision-0')).toBe('Rev 009/29/26Permit setIssued');
-    // Rev 1 changed the existing wall, drawn on A1.0, A2.0, A3.0 (and A4.0's elevations, A6.0's RCP, E1.0 ...).
-    expect(text(h, 'revision-1')).toMatch(/^Rev 110\/05\/26A1\.0, A2\.0, A3\.0, A4\.0.*Sent$/);
+    // Rev 1 changed the existing wall, drawn on A-1, D-1, A-2 (and A-3's elevations, A-6's RCP, E-1 ...).
+    expect(text(h, 'revision-1')).toMatch(/^Rev 110\/05\/26A-1, A-2, A-3, D-1.*Sent$/);
     // The draft: the new wall shows only where Proposed is drawn.
-    expect(text(h, 'revision-draft-sheets')).toMatch(/^A3\.0, A4\.0/);
-    expect(text(h, 'revision-draft-sheets')).not.toContain('A1.0');
+    expect(text(h, 'revision-draft-sheets')).toMatch(/^A-2, A-3/);
+    expect(text(h, 'revision-draft-sheets')).not.toContain('A-1');
     expect(text(h, 'revision-draft')).toContain('Draft');
     expect(h).toContain('placeholder="Describe this revision"');
   });
@@ -217,8 +217,8 @@ describe('EZD-718 clouds on the sheet (AC-EZD-718-1: clouds on exactly the chang
   it('marks the sheets carrying a cloud with Δ and the legend', async () => {
     const { screen } = await ready(afterRev1);
     const h = html(<SheetsPanel screen={screen} canEdit={false} />);
-    expect(text(h, 'sheet-row-A3.0')).toContain('Δ2');
-    expect(text(h, 'sheet-row-A1.0')).not.toContain('Δ');
+    expect(text(h, 'sheet-row-A-2')).toContain('Δ2');
+    expect(text(h, 'sheet-row-A-1')).not.toContain('Δ');
     expect(h).toContain('Clouded in Rev 2');
   });
 
@@ -285,7 +285,7 @@ describe('EZD-718 the draft follows saved edits (09h "Changed objects get clouds
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    screen.open('A3.0');
+    screen.open('A-2');
     await settled(screen);
     expect(screen.get().revision.clouds).toEqual([]);
 
@@ -294,7 +294,7 @@ describe('EZD-718 the draft follows saved edits (09h "Changed objects get clouds
     setStatus('saving');
     setStatus('saved');
     await until(() => expect(screen.get().revision.clouds.map((c) => [c.id, c.rev])).toEqual([[NEW_WALL, 1]]));
-    expect(screen.get().revision.sheets[0]).toBe('A3.0');
+    expect(screen.get().revision.sheets[0]).toBe('A-2');
 
     // Sheets hidden, the existing wall edited and saved meanwhile, Sheets shown again: its cloud is there too.
     screen.setShown(false);

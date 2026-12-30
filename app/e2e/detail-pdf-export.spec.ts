@@ -1,4 +1,4 @@
-// EZD-815 (AC-EZD-815-1 "... and the entry is absent without Export"; 08 Exports "Detail | On sheet A5.0 and as PDF |
+// EZD-815 (AC-EZD-815-1 "... and the entry is absent without Export"; 08 Exports "Detail | On sheet A-4 and as PDF |
 // Print preview at 24×36, 11×17, phone | Export"; vault/build/assumptions/EZD-815.md Settled "Export entry and job":
 // "The Export menu gains 'Detail (PDF)' while a detail is open, with 24x36, 11x17 and Phone; hidden without Export ...
 // after the EZD-736 responsibility tick"). Local stack, real sign-in, desktop. A member without Export opens a detail

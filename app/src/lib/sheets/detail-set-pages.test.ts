@@ -1,6 +1,6 @@
 // EZD-810 (AC-EZD-810-1; R7 one drawing for the sheet and the PDF): the permit set PDF prints each detail placed on
-// A5.0 as the Sheets screen draws it, and A5.1 joins the set when a detail is placed there. The countertop names read
-// read is never made for a model without tops; EZD-1119: R1.0's client-ready render read is answered by an empty stub
+// A-4 as the Sheets screen draws it, and A-4.1 joins the set when a detail is placed there. The countertop names read
+// read is never made for a model without tops; EZD-1119: R-1's client-ready render read is answered by an empty stub
 // (`noRows`), as for a project with no renders.
 // Expected: the 12" × 6" profile at 3" fills a 3" × 1 1/2" area at the stored spot (0.5, 0.5); the bubble reads "3"
 // over the sheet.
@@ -36,28 +36,28 @@ const texts = (list: { items: { kind: string; text?: string }[] }) =>
   list.items.filter((i) => i.kind === 'text').map((i) => i.text);
 
 describe('EZD-810 placed details in the set PDF', () => {
-  it('A5.0 prints the detail and its bubble; A5.1 joins the permit set and prints its own', async () => {
+  it('A-4 prints the detail and its bubble; A-4.1 joins the permit set and prints its own', async () => {
     const set = await buildSetPages(noRows, {
       tenantId: id(90),
       projectId: id(91),
-      objects: [detail(3, 'A5.0'), detail(4, 'A5.1')],
+      objects: [detail(3, 'A-4'), detail(4, 'A-4.1')],
       scopeTrades: [],
       kind: 'permit',
     });
     const numbers = set.sheets.map((s) => s.number);
-    expect(numbers.slice(numbers.indexOf('A5.0'), numbers.indexOf('A5.0') + 2)).toEqual(['A5.0', 'A5.1']);
-    const a50 = set.pages.get('A5.0')!.viewports;
+    expect(numbers.slice(numbers.indexOf('A-4'), numbers.indexOf('A-4') + 2)).toEqual(['A-4', 'A-4.1']);
+    const a50 = set.pages.get('A-4')!.viewports;
     expect(a50).toHaveLength(2);
     expect(a50[0]).toMatchObject({ scale: 0.25, area: { x: 0.5, y: 0.5, width: 3, height: 1.5 }, marks: false });
-    expect(texts(a50[1]!.list)).toEqual(expect.arrayContaining(['3', 'A5.0', 'SHELF']));
-    expect(texts(set.pages.get('A5.1')!.viewports[1]!.list)).toEqual(expect.arrayContaining(['4', 'A5.1']));
+    expect(texts(a50[1]!.list)).toEqual(expect.arrayContaining(['3', 'A-4', 'SHELF']));
+    expect(texts(set.pages.get('A-4.1')!.viewports[1]!.list)).toEqual(expect.arrayContaining(['4', 'A-4.1']));
   });
 
   it('the client set prints no detail', async () => {
     const set = await buildSetPages(noRows, {
       tenantId: id(90),
       projectId: id(91),
-      objects: [detail(3, 'A5.0')],
+      objects: [detail(3, 'A-4')],
       scopeTrades: [],
       kind: 'client',
     });

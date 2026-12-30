@@ -43,6 +43,11 @@ const EDIT_TOOLS: ReadonlySet<string> = new Set([
   'cabinet',
   // EZD-3040b: the Plan's Devices tool (E).
   'devices',
+  // EZD-3060: the Plan's Room line tool (I).
+  'room-line',
+  // EZD-3061: the Plan's Ceiling light and Floor and ceiling items tools (Shift+G, Shift+F).
+  'ceiling-light',
+  'floor-ceiling-items',
 ]);
 // EZD-231 Measure, EZD-404 Cabinets, EZD-412 Countertops and EZD-601 Electrical work without Edit model.
 const VIEW_TOOLS: ReadonlySet<string> = new Set([

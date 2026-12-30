@@ -1,6 +1,6 @@
 // EZD-703 (S13 Rail: Viewport "Add or edit a viewport; set scale per viewport", "Plans 1/4\", elevations 1/2\"
-// default"; S13 Layout status bar "Scale"; 03b rule 3 "viewports ... are model objects"; AC-EZD-703-1 "A1.0 shows
-// existing only and A2.0 shows demo"): the Sheets screen asks the renderer for each sheet's viewports, and a viewport
+// default"; S13 Layout status bar "Scale"; 03b rule 3 "viewports ... are model objects"; AC-EZD-703-1 "A-1 shows
+// existing only and D-1 shows demo"): the Sheets screen asks the renderer for each sheet's viewports, and a viewport
 // edit is one model change on the set's sheet_set object, drawn again at once.
 import { CURRENT_SCHEMA_VERSION, parseStoredObject } from '@ezdraft/geometry';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -61,16 +61,16 @@ const html = (node: React.ReactElement) =>
   );
 
 describe('EZD-703 viewports on the Sheets screen', () => {
-  it('EZD-703 AC-1 A1.0 is drawn in the Existing view and A2.0 in the Demo view, each at 1/4"', async () => {
+  it('EZD-703 AC-1 A-1 is drawn in the Existing view and D-1 in the Demo view, each at 1/4"', async () => {
     const { store, screen, asked } = setup();
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    screen.open('A1.0');
+    screen.open('A-1');
     await flush();
-    screen.open('A2.0');
+    screen.open('D-1');
     await flush();
-    screen.open('A3.0');
+    screen.open('A-2');
     await flush();
     expect(asked.map((r) => r.viewports.map((v) => [v.kind, v.view, v.scale]))).toEqual([
       [['plan', 'existing', '1/4']],
@@ -79,15 +79,15 @@ describe('EZD-703 viewports on the Sheets screen', () => {
     ]);
   });
 
-  it('a sheet with no viewport is not drawn; A4.0 holds an elevation at 1/2", drawn since EZD-707', async () => {
+  it('a sheet with no viewport is not drawn; A-3 holds an elevation at 1/2", drawn since EZD-707', async () => {
     const { store, screen, asked } = setup();
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    screen.open('A4.0');
+    screen.open('A-3');
     await flush();
     expect(screen.get().viewports.map((v) => [v.kind, v.scale])).toEqual([['elevation', '1/2']]);
-    screen.open('A5.0');
+    screen.open('A-4');
     await flush();
     expect(screen.get().viewports).toEqual([]);
     expect(asked.map((r) => r.viewports.map((v) => v.kind))).toEqual([['elevation']]);
@@ -98,7 +98,7 @@ describe('EZD-703 viewports on the Sheets screen', () => {
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    screen.open('A1.0');
+    screen.open('A-1');
     await flush();
     expect(screen.editViewport({ kind: 'update', index: 0, patch: { scale: '1/2' } })).toBe(true);
     await flush();
@@ -110,13 +110,13 @@ describe('EZD-703 viewports on the Sheets screen', () => {
     if (!parsed.ok || parsed.object.type !== 'sheet_set') return;
     expect(parsed.object.data.kind).toBe('permit');
     expect(parsed.object.data.size).toBe('24x36');
-    expect(parsed.object.data.viewports?.map((v) => [v.sheet, v.view, v.scale])).toEqual([['A1.0', 'existing', '1/2']]);
-    expect(parsed.object.data.viewportSheets).toEqual(['A1.0']);
+    expect(parsed.object.data.viewports?.map((v) => [v.sheet, v.view, v.scale])).toEqual([['A-1', 'existing', '1/2']]);
+    expect(parsed.object.data.viewportSheets).toEqual(['A-1']);
     // The other sheets keep their defaults.
-    screen.open('A2.0');
+    screen.open('D-1');
     await flush();
     expect(screen.get().viewports.map((v) => [v.view, v.scale, v.id])).toEqual([['demo', '1/4', null]]);
-    screen.open('A1.0');
+    screen.open('A-1');
     await flush();
     expect(asked.at(-1)?.viewports.map((v) => v.scale)).toEqual(['1/2']);
     expect(screen.get().viewports.map((v) => v.scale)).toEqual(['1/2']);
@@ -138,31 +138,31 @@ describe('EZD-703 viewports on the Sheets screen', () => {
         submittalProfileId: null,
         lastIssuedVersionId: null,
         viewports: [
-          { id: newId(), sheet: 'A1.0', kind: 'plan', level: null, view: 'existing', scale: '3/8' },
+          { id: newId(), sheet: 'A-1', kind: 'plan', level: null, view: 'existing', scale: '3/8' },
         ],
-        viewportSheets: ['A1.0', 'A2.0'],
+        viewportSheets: ['A-1', 'D-1'],
       },
     };
     const { store, screen } = setup(set({ id: STORED_SET, keyPlacement: 'cover_only' }), [[STORED_SET, stored]]);
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    screen.open('A2.0');
+    screen.open('D-1');
     await flush();
-    // A2.0 was changed and has no viewport left: a removed default stays removed.
+    // D-1 was changed and has no viewport left: a removed default stays removed.
     expect(screen.get().viewports).toEqual([]);
     expect(screen.editViewport({ kind: 'remove', index: 0 })).toBe(false);
-    screen.editViewport({ kind: 'add', viewport: { sheet: 'A2.0', kind: 'plan', level: null, view: 'demo', scale: '1/4' } });
+    screen.editViewport({ kind: 'add', viewport: { sheet: 'D-1', kind: 'plan', level: null, view: 'demo', scale: '1/4' } });
     await flush();
     const sets = [...store.getState().objects].filter(([, v]) => v.type === 'sheet_set');
     expect(sets.map(([id]) => id)).toEqual([STORED_SET]);
     const data = sets[0]![1].data as { keyPlacement: string; viewports: { sheet: string }[] };
     expect(data.keyPlacement).toBe('cover_only');
-    expect(data.viewports.map((v) => v.sheet)).toEqual(['A1.0', 'A2.0']);
+    expect(data.viewports.map((v) => v.sheet)).toEqual(['A-1', 'D-1']);
     screen.editViewport({ kind: 'remove', index: 0 });
     await flush();
     expect(screen.get().viewports).toEqual([]);
-    screen.open('A1.0');
+    screen.open('A-1');
     expect(screen.get().viewports.map((v) => v.scale)).toEqual(['3/8']);
   });
 
@@ -171,7 +171,7 @@ describe('EZD-703 viewports on the Sheets screen', () => {
     await screen.load();
     screen.setModel({ getState: store.getState, subscribe: store.subscribe });
     screen.setShown(true);
-    screen.open('A1.0');
+    screen.open('A-1');
     expect(screen.editViewport({ kind: 'update', index: 0, patch: { scale: '1/2' } })).toBe(false);
   });
 
@@ -180,7 +180,7 @@ describe('EZD-703 viewports on the Sheets screen', () => {
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    screen.open('A1.0');
+    screen.open('A-1');
     await flush();
     expect(html(<SheetsStatusStart screen={screen} />)).toContain(`1/4&quot; = 1&#x27;-0&quot;`);
     const edit = html(<ViewportTool screen={screen} canEdit />);
@@ -191,7 +191,7 @@ describe('EZD-703 viewports on the Sheets screen', () => {
     expect(view).not.toContain('sheet-viewport-add');
     expect(view).not.toContain('sheet-viewport-0-remove');
     expect(view).toContain('disabled=""');
-    screen.open('A0.0');
+    screen.open('A-0');
     await flush();
     expect(html(<SheetsStatusStart screen={screen} />)).toContain('—');
   });
@@ -202,30 +202,30 @@ describe('EZD-703 viewports on the Sheets screen', () => {
     screen.setModel(store);
     screen.setShown(true);
     const numbers = () => screen.get().sets[0]!.sheets.map((s) => s.number);
-    expect(numbers()).toContain('A1.1');
-    screen.open('A1.1');
+    expect(numbers()).toContain('A-1.1');
+    screen.open('A-1.1');
     await flush();
-    expect(asked.at(-1)?.viewports).toEqual([{ id: null, sheet: 'A1.1', kind: 'plan', level: FLOOR2, view: 'existing', scale: '1/4' }]);
+    expect(asked.at(-1)?.viewports).toEqual([{ id: null, sheet: 'A-1.1', kind: 'plan', level: FLOOR2, view: 'existing', scale: '1/4' }]);
     store.applyEdit([{ id: FLOOR2, value: null }]);
     await flush();
-    expect(numbers()).not.toContain('A1.1');
-    expect(screen.get().open).toBe('A0.0');
+    expect(numbers()).not.toContain('A-1.1');
+    expect(screen.get().open).toBe('A-0');
   });
 
-  it('removing the only viewport of A1.0 clears its drawing; making it an elevation draws the elevation', async () => {
+  it('removing the only viewport of A-1 clears its drawing; making it an elevation draws the elevation', async () => {
     const { store, screen, asked } = setup();
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    screen.open('A1.0');
+    screen.open('A-1');
     await flush();
-    expect(screen.get().drawing?.sheet).toBe('A1.0');
+    expect(screen.get().drawing?.sheet).toBe('A-1');
     screen.editViewport({ kind: 'update', index: 0, patch: { kind: 'elevation' } });
     await flush();
     expect(asked.at(-1)?.viewports.map((v) => [v.kind, v.scale])).toEqual([['elevation', '1/2']]);
     store.undo();
     await flush();
-    expect(screen.get().drawing?.sheet).toBe('A1.0');
+    expect(screen.get().drawing?.sheet).toBe('A-1');
     screen.editViewport({ kind: 'remove', index: 0 });
     await flush();
     expect(screen.get().viewports).toEqual([]);
@@ -234,7 +234,7 @@ describe('EZD-703 viewports on the Sheets screen', () => {
 });
 
 // EZD-707 (R24 "any other wall is added with Add elevation"; AC-EZD-707-3 "Add elevation adds a wall that has no
-// cabinets"): on A4.0 the Add elevation picker lists the floor's walls not drawn yet, by their project number, and
+// cabinets"): on A-3 the Add elevation picker lists the floor's walls not drawn yet, by their project number, and
 // picking one stores it on the sheet's elevation viewport and draws the sheet again with it.
 describe('EZD-707 Add elevation on the Sheets screen', () => {
   const WALL_A = '44444444-4444-4444-8444-444444444441';
@@ -262,7 +262,7 @@ describe('EZD-707 Add elevation on the Sheets screen', () => {
     },
   });
 
-  it('AC-EZD-707-3: picking a wall with no cabinets adds its elevation to A4.0', async () => {
+  it('AC-EZD-707-3: picking a wall with no cabinets adds its elevation to A-3', async () => {
     const { store, screen, asked } = setup(set(), [
       [WALL_A, wallValue(0, 120, 1)],
       [WALL_B, wallValue(0, 120, 2)],
@@ -270,7 +270,7 @@ describe('EZD-707 Add elevation on the Sheets screen', () => {
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    screen.open('A4.0');
+    screen.open('A-3');
     await flush();
     expect(screen.get().elevationWalls).toEqual([
       { id: WALL_A, number: 1 },
@@ -292,7 +292,7 @@ describe('EZD-707 Add elevation on the Sheets screen', () => {
     expect(parsed.ok).toBe(true);
     if (!parsed.ok || parsed.object.type !== 'sheet_set') return;
     expect(parsed.object.data.viewports?.map((v) => [v.sheet, v.kind, v.scale, v.walls])).toEqual([
-      ['A4.0', 'elevation', '1/2', [WALL_B]],
+      ['A-3', 'elevation', '1/2', [WALL_B]],
     ]);
     expect(asked.at(-1)?.viewports.map((v) => v.walls)).toEqual([[WALL_B]]);
     expect(screen.get().elevationWalls.map((w) => w.id)).toEqual([WALL_A]);
@@ -300,8 +300,8 @@ describe('EZD-707 Add elevation on the Sheets screen', () => {
     expect(screen.addElevation(WALL_B)).toBe(false);
   });
 
-  // 40 codes overflow A4.0's table (36 codes on a 24x36 sheet), so the set gains A4.1, drawn with its sheet number.
-  it('a cabinet schedule too long for A4.0 adds A4.1 to the set; opening it asks for its table', async () => {
+  // 40 codes overflow A-3's table (36 codes on a 24x36 sheet), so the set gains A-3.1, drawn with its sheet number.
+  it('a cabinet schedule too long for A-3 adds A-3.1 to the set; opening it asks for its table', async () => {
     const RUN = '55555555-5555-4555-8555-555555555500';
     const boxId = (i: number) => `55555555-5555-4555-8555-${String(i + 1).padStart(12, '0')}`;
     const boxes: [string, ObjectValue][] = Array.from({ length: 40 }, (_, i) => [
@@ -345,10 +345,10 @@ describe('EZD-707 Add elevation on the Sheets screen', () => {
     screen.setShown(true);
     await flush();
     const numbers = screen.set()!.sheets.map((x) => x.number);
-    expect(numbers.slice(numbers.indexOf('A4.0'), numbers.indexOf('A4.0') + 3)).toEqual(['A4.0', 'A4.1', 'A5.0']);
-    screen.open('A4.1');
+    expect(numbers.slice(numbers.indexOf('A-3'), numbers.indexOf('A-3') + 3)).toEqual(['A-3', 'A-3.1', 'A-4']);
+    screen.open('A-3.1');
     await flush();
-    expect(asked.at(-1)?.sheet).toBe('A4.1');
+    expect(asked.at(-1)?.sheet).toBe('A-3.1');
     expect(asked.at(-1)?.viewports).toEqual([]);
   });
 });

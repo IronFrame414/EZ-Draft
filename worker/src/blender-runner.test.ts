@@ -157,11 +157,11 @@ describe('EZD-3140 AC-EZD-3140-3: the scene script, and no Blender file shipped'
     expect(s).toMatch(/file_format = 'PNG'/);
   });
 
-  it('imports only Blender and local standard modules, nothing from the network', async () => {
+  it('imports only Blender, its bundled bmesh and numpy, and local standard modules, nothing from the network', async () => {
     const s = code(await scriptText());
     const modules = [...s.matchAll(/^\s*(?:import\s+([\w.]+)|from\s+([\w.]+)\s+import)/gm)].map((m) => m[1] ?? m[2]);
     expect(modules.length).toBeGreaterThan(0);
-    for (const m of modules) expect(['bpy', 'mathutils', 'json', 'math', 'os', 'sys']).toContain(m);
+    for (const m of modules) expect(['bpy', 'bmesh', 'mathutils', 'numpy', 'json', 'math', 'os', 'sys']).toContain(m);
   });
 
   it('reads only files inside the job folder, under the names the runner and the loop use', async () => {

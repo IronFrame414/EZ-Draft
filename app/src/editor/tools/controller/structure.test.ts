@@ -36,6 +36,7 @@ const ALL_TOOLS: Record<DrawingToolId, true> = {
   window: true,
   'garage-door': true, // EZD-650: the Garage door tool joins DrawingToolId
   'cased-opening': true, // EZD-3062: the Cased opening tool joins DrawingToolId
+  'room-line': true, // EZD-3060: the Room line tool joins DrawingToolId
   move: true,
   fixtures: true,
   dimension: true,
@@ -50,6 +51,8 @@ const ALL_TOOLS: Record<DrawingToolId, true> = {
   duct: true,
   cabinet: true, // EZD-3057: the Plan's Cabinet tool joins DrawingToolId
   devices: true, // EZD-3040b: the Plan's Devices tool joins DrawingToolId
+  'ceiling-light': true, // EZD-3061: the Plan's Ceiling light tool joins DrawingToolId
+  'floor-ceiling-items': true, // EZD-3061: and the Floor and ceiling items tool
 };
 
 describe('EZD-1919 drawing controller split (AC-EZD-1919-1)', () => {

@@ -291,8 +291,8 @@ test.describe('EZD-3116 check markers on Plan', () => {
 
     // AC-3: the floor's sheet shows no marker (and no marker is drawn over another tab).
     await tab(page, 'Sheets').click();
-    await id(page, 'sheet-row-A1.0').click();
-    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A1.0');
+    await id(page, 'sheet-row-A-1').click();
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A-1');
     await expect(id(page, 'sheet-drawing').locator('line').first()).toBeAttached();
     await expect(id(page, 'sheet-drawing').locator('[data-testid="check-marker"]')).toHaveCount(0);
     await expect(markers(page)).toHaveCount(0);

@@ -1,5 +1,5 @@
 // EZD-720 (AC-EZD-720-1 "Switching to the Client set shows the countertop sheets"; AC-EZD-720-2 "the Permit set never
-// contains them"): the set selector query (loadProjectSheetSets) gives the client set A8.0 Countertop plan and A9.0
+// contains them"): the set selector query (loadProjectSheetSets) gives the client set A-8 Countertop plan and A-9
 // Edge details while the project has a live countertop piece and takes them away with the last one; the permit set
 // never has them. Expected sets: vault/build/assumptions/EZD-720.md Settled, S13 Decisions 1 and 10. The pieces are
 // EZD-418's board tops (editor/countertops/test-fixture.ts). No new table or policy: the pieces are read under
@@ -20,7 +20,7 @@ import {
 import { boardPiecesModel } from '../../editor/countertops/test-fixture';
 import { loadProjectSheetSets } from './sheets';
 
-const NINE = ['A0.0', 'A1.0', 'A2.0', 'A3.0', 'A4.0', 'A5.0', 'E1.0', 'E2.0', 'R1.0'];
+const NINE = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
 
 describe('EZD-720 client set countertop sheets', () => {
   let editor: Session;
@@ -89,7 +89,7 @@ describe('EZD-720 client set countertop sheets', () => {
     const p = await created(editor, 'Client set countertops');
     expect(await numbers(editor, p)).toEqual([
       ['permit', NINE],
-      ['client', ['R1.0']],
+      ['client', ['R-1']],
     ]);
 
     const epoch = await acquire(editor, p);
@@ -97,17 +97,17 @@ describe('EZD-720 client set countertop sheets', () => {
     const sets = await loadProjectSheetSets(editor.serverDb, p);
     expect(sets?.map((x) => [x.kind, x.sheets.map((y) => y.number)])).toEqual([
       ['permit', NINE],
-      ['client', ['A8.0', 'A9.0', 'R1.0']],
+      ['client', ['A-8', 'A-9', 'R-1']],
     ]);
     expect(sets?.[1].sheets.slice(0, 2).map((s) => [s.number, s.title])).toEqual([
-      ['A8.0', 'Countertop plan'],
-      ['A9.0', 'Edge details'],
+      ['A-8', 'Countertop plan'],
+      ['A-9', 'Edge details'],
     ]);
 
     await save(editor, p, epoch, true);
     expect(await numbers(editor, p)).toEqual([
       ['permit', NINE],
-      ['client', ['R1.0']],
+      ['client', ['R-1']],
     ]);
   });
 

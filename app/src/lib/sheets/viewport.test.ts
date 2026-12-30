@@ -1,5 +1,5 @@
 // EZD-703 (S13 Rail: Viewport; 09h "Scales per viewport: 1/4\" = 1'-0\" plans, 1/2\" = 1'-0\" elevations; details true
-// scale or NTS"; 09h numbering A1.0 Existing, A2.0 Demo, A3.0 Proposed; board S13Sheets "Scale 3/4\" = 1'-0\"";
+// scale or NTS"; 09h numbering A-1 Existing, D-1 Demo, A-2 Proposed; board S13Sheets "Scale 3/4\" = 1'-0\"";
 // AC-EZD-703-1): the viewport rules.
 import { CURRENT_SCHEMA_VERSION } from '@ezdraft/geometry';
 import { describe, expect, it } from 'vitest';
@@ -22,7 +22,7 @@ import {
 const F1 = '11111111-1111-4111-8111-111111111111';
 const F2 = '22222222-2222-4222-8222-222222222222';
 const GONE = '99999999-9999-4999-8999-999999999999';
-const SHEETS = ['A0.0', 'A1.0', 'A2.0', 'A3.0', 'A4.0', 'A5.0', 'E1.0', 'E2.0', 'R1.0'];
+const SHEETS = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
 let n = 0;
 const newId = () => `aaaaaaaa-aaaa-4aaa-8aaa-${String(++n).padStart(12, '0')}`;
 
@@ -58,54 +58,54 @@ describe('EZD-703 viewport rules', () => {
     expect(viewShows('proposed', 'new')).toBe(true);
     // An object with no status (a floor) is always shown.
     expect(viewShows('existing', undefined)).toBe(true);
-    expect(defaultViewports('A1.0')[0]!.view).toBe('existing');
-    expect(defaultViewports('A2.0')[0]!.view).toBe('demo');
-    expect(defaultViewports('A3.0')[0]!.view).toBe('proposed');
+    expect(defaultViewports('A-1')[0]!.view).toBe('existing');
+    expect(defaultViewports('D-1')[0]!.view).toBe('demo');
+    expect(defaultViewports('A-2')[0]!.view).toBe('proposed');
   });
 
   it('only the plan and elevation sheets have default viewports', () => {
     const all = setViewports(null, SHEETS);
-    expect(all.map((v) => v.sheet)).toEqual(['A1.0', 'A2.0', 'A3.0', 'A4.0', 'E1.0']);
-    expect(sheetDrawsPlan(defaultViewports('A4.0'))).toBe(false);
-    expect(sheetDrawsPlan(defaultViewports('A1.0'))).toBe(true);
+    expect(all.map((v) => v.sheet)).toEqual(['A-1', 'A-2', 'A-3', 'D-1', 'E-1']);
+    expect(sheetDrawsPlan(defaultViewports('A-3'))).toBe(false);
+    expect(sheetDrawsPlan(defaultViewports('A-1'))).toBe(true);
     expect(setViewports({ viewports: [] }, SHEETS)).toEqual(setViewports(null, SHEETS));
     expect(setViewports({ viewports: [], viewportSheets: SHEETS }, SHEETS)).toEqual([]);
   });
 
   it('a change writes out that sheet\'s defaults with ids; a kind change takes its default scale', () => {
-    const next = changeViewports(null, 'A4.0', { kind: 'update', index: 0, patch: { kind: 'plan' } }, newId)!;
-    expect(next.viewportSheets).toEqual(['A4.0']);
+    const next = changeViewports(null, 'A-3', { kind: 'update', index: 0, patch: { kind: 'plan' } }, newId)!;
+    expect(next.viewportSheets).toEqual(['A-3']);
     expect(next.viewports).toHaveLength(1);
-    expect(next.viewports[0]).toMatchObject({ sheet: 'A4.0', kind: 'plan', scale: '1/4' });
+    expect(next.viewports[0]).toMatchObject({ sheet: 'A-3', kind: 'plan', scale: '1/4' });
     expect(typeof next.viewports[0]!.id).toBe('string');
-    const back = changeViewports(next, 'A4.0', { kind: 'update', index: 0, patch: { kind: 'elevation' } }, newId)!;
+    const back = changeViewports(next, 'A-3', { kind: 'update', index: 0, patch: { kind: 'elevation' } }, newId)!;
     expect(back.viewports[0]).toMatchObject({ id: next.viewports[0]!.id, kind: 'elevation', scale: '1/2' });
-    expect(changeViewports(null, 'A5.0', { kind: 'remove', index: 0 }, newId)).toBeNull();
+    expect(changeViewports(null, 'A-4', { kind: 'remove', index: 0 }, newId)).toBeNull();
   });
 
-  it('a sheet never changed keeps its defaults: A6.0 ticked in after A1.0 was changed still draws its plan', () => {
-    const changed = changeViewports(null, 'A1.0', { kind: 'update', index: 0, patch: { scale: '1/2' } }, newId)!;
-    const withRcp = [...SHEETS.slice(0, 6), 'A6.0', ...SHEETS.slice(6)];
+  it('a sheet never changed keeps its defaults: A-6 ticked in after A-1 was changed still draws its plan', () => {
+    const changed = changeViewports(null, 'A-1', { kind: 'update', index: 0, patch: { scale: '1/2' } }, newId)!;
+    const withRcp = [...SHEETS.slice(0, 6), 'A-6', ...SHEETS.slice(6)];
     const all = setViewports(changed, withRcp);
-    expect(all.find((v) => v.sheet === 'A1.0')).toMatchObject({ scale: '1/2', view: 'existing' });
-    expect(all.find((v) => v.sheet === 'A6.0')).toMatchObject({ kind: 'plan', view: 'proposed', scale: '1/4', id: null });
+    expect(all.find((v) => v.sheet === 'A-1')).toMatchObject({ scale: '1/2', view: 'existing' });
+    expect(all.find((v) => v.sheet === 'A-6')).toMatchObject({ kind: 'plan', view: 'proposed', scale: '1/4', id: null });
     // A removed viewport stays removed.
-    const removed = changeViewports(changed, 'A2.0', { kind: 'remove', index: 0 }, newId)!;
-    expect(setViewports(removed, SHEETS).filter((v) => v.sheet === 'A2.0')).toEqual([]);
-    expect(removed.viewportSheets).toEqual(['A1.0', 'A2.0']);
+    const removed = changeViewports(changed, 'D-1', { kind: 'remove', index: 0 }, newId)!;
+    expect(setViewports(removed, SHEETS).filter((v) => v.sheet === 'D-1')).toEqual([]);
+    expect(removed.viewportSheets).toEqual(['A-1', 'D-1']);
   });
 
-  it('Q-0509 a floor copy (A1.1) draws its own floor; the lowest floor\'s sheet names none', () => {
+  it('Q-0509 a floor copy (A-1.1) draws its own floor; the lowest floor\'s sheet names none', () => {
     const floors = [
       { id: F1, name: 'Floor 1' },
       { id: F2, name: 'Floor 2' },
     ];
-    expect(defaultViewports('A1.1', floors)).toEqual([
-      { id: null, sheet: 'A1.1', kind: 'plan', level: F2, view: 'existing', scale: '1/4' },
+    expect(defaultViewports('A-1.1', floors)).toEqual([
+      { id: null, sheet: 'A-1.1', kind: 'plan', level: F2, view: 'existing', scale: '1/4' },
     ]);
-    expect(defaultViewports('A2.1', floors)[0]).toMatchObject({ level: F2, view: 'demo' });
-    expect(defaultViewports('A1.0', floors)[0]!.level).toBeNull();
-    expect(defaultViewports('A5.1', floors)).toEqual([]);
+    expect(defaultViewports('D-1.1', floors)[0]).toMatchObject({ level: F2, view: 'demo' });
+    expect(defaultViewports('A-1', floors)[0]!.level).toBeNull();
+    expect(defaultViewports('A-4.1', floors)).toEqual([]);
   });
 
   it('a sheet\'s viewports share its drawing area in equal columns', () => {
@@ -146,6 +146,6 @@ describe('EZD-703 viewport rules', () => {
     ]);
     expect(inputs[0]!.area.width).toBeCloseTo(area.width / 3, 9);
     expect(inputs[2]!.area.x).toBeCloseTo(area.x + (2 * area.width) / 3, 9);
-    expect(sheetJobInputs({ objects: new Map(), size: '24x36', viewports: defaultViewports('A1.0') })).toEqual([]);
+    expect(sheetJobInputs({ objects: new Map(), size: '24x36', viewports: defaultViewports('A-1') })).toEqual([]);
   });
 });

@@ -1,7 +1,7 @@
 // EZD-702a (AC-EZD-702a-1 "Sheets open from the list and the strip"; S13 Layout, Controls; board S13Sheets).
-// Expected sets: S13 Decision 1 (ten sheets with the Reflected ceiling plan box, A3.0 Proposed is 4th, A6.0 7th),
-// S13 Decision 10 (the Client set holds R1.0), the S13 size toggle (permit 24x36, client 11x17), S13 Numbering (a set
-// never issued drafts Rev 0) and the board's labels ("A3.0 Proposed 4 of 10", "Sheet A3.0 · 4 of 10", "Size 24 × 36",
+// Expected sets: S13 Decision 1 (ten sheets with the Reflected ceiling plan box, A-2 Proposed is 4th, A-6 7th),
+// S13 Decision 10 (the Client set holds R-1), the S13 size toggle (permit 24x36, client 11x17), S13 Numbering (a set
+// never issued drafts Rev 0) and the board's labels ("A-2 Proposed 4 of 10", "Sheet A-2 · 4 of 10", "Size 24 × 36",
 // "Rev 1 draft" for the board's Rev 1, so "Rev 0 draft" here).
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -42,7 +42,7 @@ const SETS: SheetSetSummary[] = [
     size: '11x17',
     keyPlacement: 'every_sheet',
     lastIssuedVersionId: null,
-    sheets: ALL.filter((s) => s.number === 'R1.0'),
+    sheets: ALL.filter((s) => s.number === 'R-1'),
   },
 ];
 
@@ -69,24 +69,24 @@ describe('EZD-702a Sheets screen', () => {
     const screen = createSheetsScreen(PROJECT, f);
     await screen.load();
     expect(f).toHaveBeenCalledWith(`/api/projects/${PROJECT}/sheet-sets`, { cache: 'no-store' });
-    expect(screen.get()).toMatchObject({ load: 'ready', kind: 'permit', open: 'A0.0' });
+    expect(screen.get()).toMatchObject({ load: 'ready', kind: 'permit', open: 'A-0' });
   });
 
   it('AC-1: a list row opens its sheet: label, position, status bar and the active row and thumbnail follow', async () => {
     const screen = await loaded();
     // The row's click handler is screen.open(number) (SheetsPanel); the markup carries one row per sheet.
     const before = html(<SheetsPanel screen={screen} canEdit={false} />);
-    expect(elements(before, 'sheet-row-A3.0')).toHaveLength(1);
-    screen.open('A3.0');
+    expect(elements(before, 'sheet-row-A-2')).toHaveLength(1);
+    screen.open('A-2');
     const panel = html(<SheetsPanel screen={screen} canEdit={false} />);
     const canvas = html(<SheetsCanvas screen={screen} />);
     const status = html(<SheetsStatusStart screen={screen} />);
-    expect(current(panel, 'sheet-row-A3.0')).toBe('page');
-    expect(current(panel, 'sheet-row-A0.0')).toBeNull();
-    expect(text(canvas, 'sheets-label')).toBe('A3.0Proposed4 of 10');
-    expect(current(canvas, 'sheet-thumb-A3.0')).toBe('page');
-    expect(attr(elements(canvas, 'sheet-preview')[0]!.attrs, 'data-sheet')).toBe('A3.0');
-    expect(text(status, 'status-sheet')).toBe('A3.0 · 4 of 10');
+    expect(current(panel, 'sheet-row-A-2')).toBe('page');
+    expect(current(panel, 'sheet-row-A-0')).toBeNull();
+    expect(text(canvas, 'sheets-label')).toBe('A-2Floor plan3 of 11');
+    expect(current(canvas, 'sheet-thumb-A-2')).toBe('page');
+    expect(attr(elements(canvas, 'sheet-preview')[0]!.attrs, 'data-sheet')).toBe('A-2');
+    expect(text(status, 'status-sheet')).toBe('A-2 · 3 of 11');
     expect(text(status, 'status-sheet-size')).toBe('24 × 36');
     expect(text(status, 'status-sheet-revision')).toBe('Rev 0 draft');
   });
@@ -96,41 +96,41 @@ describe('EZD-702a Sheets screen', () => {
     const strip = html(<SheetsCanvas screen={screen} />);
     expect(elements(strip, 'sheets-strip')).toHaveLength(1);
     expect(ALL.every((s) => elements(strip, `sheet-thumb-${s.number}`).length === 1)).toBe(true);
-    screen.open('A6.0');
+    screen.open('A-6');
     const canvas = html(<SheetsCanvas screen={screen} />);
-    expect(text(canvas, 'sheets-label')).toBe('A6.0RCP7 of 10');
-    expect(current(canvas, 'sheet-thumb-A6.0')).toBe('page');
-    expect(current(html(<SheetsPanel screen={screen} canEdit={false} />), 'sheet-row-A6.0')).toBe('page');
-    // Previous from A0.0 is off; Next from R1.0 is off.
-    screen.open('A0.0');
+    expect(text(canvas, 'sheets-label')).toBe('A-6RCP6 of 11');
+    expect(current(canvas, 'sheet-thumb-A-6')).toBe('page');
+    expect(current(html(<SheetsPanel screen={screen} canEdit={false} />), 'sheet-row-A-6')).toBe('page');
+    // Previous from A-0 is off; Next from X-1, the last sheet, is off.
+    screen.open('A-0');
     expect(attr(elements(html(<SheetsCanvas screen={screen} />), 'sheets-previous')[0]!.attrs, 'disabled')).not.toBeNull();
-    screen.open('R1.0');
+    screen.open('X-1');
     expect(attr(elements(html(<SheetsCanvas screen={screen} />), 'sheets-next')[0]!.attrs, 'disabled')).not.toBeNull();
   });
 
   it('a number not in the chosen set does not open', async () => {
     const screen = await loaded();
     screen.open('Z9.9');
-    expect(screen.get().open).toBe('A0.0');
+    expect(screen.get().open).toBe('A-0');
   });
 
-  it('the list groups Architectural, Electrical, Renderings and the set line shows count, size and revision', async () => {
+  it('the list groups Architectural, Demolition, Electrical, Renderings, Custom and the set line shows count, size and revision', async () => {
     const screen = await loaded();
     const panel = html(<SheetsPanel screen={screen} canEdit={false} />);
     const groups = [...panel.matchAll(/<h3[^>]*>([^<]*)<\/h3>/g)].map((m) => m[1]);
-    expect(groups).toEqual(['Architectural', 'Electrical', 'Renderings', 'Viewports']);
-    expect(text(panel, 'sheets-set-summary')).toBe('10 sheets · 24 × 36 · Rev 0 draft');
+    expect(groups).toEqual(['Architectural', 'Demolition', 'Electrical', 'Renderings', 'Custom', 'Viewports']);
+    expect(text(panel, 'sheets-set-summary')).toBe('11 sheets · 24 × 36 · Rev 0 draft');
     expect(panel).toContain('Ready to issue');
     expect(panel).toContain('Needs approval');
   });
 
-  it('the Client set holds R1.0 at 11 × 17 and opens it', async () => {
+  it('the Client set holds R-1 at 11 × 17 and opens it', async () => {
     const screen = await loaded();
     screen.chooseSet('client');
-    expect(screen.get().open).toBe('R1.0');
+    expect(screen.get().open).toBe('R-1');
     const panel = html(<SheetsPanel screen={screen} canEdit={false} />);
     expect(text(panel, 'sheets-set-summary')).toBe('1 sheet · 11 × 17 · Rev 0 draft');
-    expect(elements(panel, 'sheet-row-A0.0')).toHaveLength(0);
+    expect(elements(panel, 'sheet-row-A-0')).toHaveLength(0);
   });
 
   it('the draft sheet carries the English watermark', async () => {

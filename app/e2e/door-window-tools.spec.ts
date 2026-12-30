@@ -175,8 +175,9 @@ test.describe('EZD-211b door and window tools', () => {
     const wallId = await addW(page);
     await view(page);
     const tools = rail(page).locator('[data-rail-tool]');
-    await expect(tools.nth(4)).toHaveAttribute('data-rail-tool', 'door');
-    await expect(tools.nth(5)).toHaveAttribute('data-rail-tool', 'window');
+    // EZD-3060: the Room line tool sits after Wall, so Door and Window are one place later.
+    await expect(tools.nth(5)).toHaveAttribute('data-rail-tool', 'door');
+    await expect(tools.nth(6)).toHaveAttribute('data-rail-tool', 'window');
     await expect(tool(page, 'door')).toHaveAttribute('aria-label', 'Door');
     await expect(tool(page, 'door')).toHaveAttribute('aria-keyshortcuts', 'D');
     await expect(tool(page, 'window')).toHaveAttribute('aria-label', 'Window');

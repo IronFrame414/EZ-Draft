@@ -1,7 +1,7 @@
 // EZD-720 (AC-EZD-720-1, -2; vault/build/assumptions/EZD-720.md Settled): the export job writes the client set with the
-// countertop sheets (A8.0 Countertop plan with the TOP SCHEDULE, A9.0 Edge details) before R1.0 while the project has
+// countertop sheets (A-8 Countertop plan with the TOP SCHEDULE, A-9 Edge details) before R-1 while the project has
 // countertop pieces, and the permit set never holds them. Expected values: the default permit set (EZD-701), the
-// client set's R1.0 (S13 Decision 10), the 08 file names (EZD-715 test), the EZD-418 board tops' hand counts (A 25.1 sq
+// client set's R-1 (S13 Decision 10), the 08 file names (EZD-715 test), the EZD-418 board tops' hand counts (A 25.1 sq
 // ft). No new table or policy (pdf-export.db.test.ts proves another company's job finds nothing).
 import { CURRENT_SCHEMA_VERSION } from '@ezdraft/geometry';
 import { randomUUID } from 'node:crypto';
@@ -23,7 +23,7 @@ import { getHandlers } from '../handlers';
 import type { PdfExportPayload, PdfExportResult } from './pdf-export';
 import { boardPiecesModel } from '../../../editor/countertops/test-fixture';
 
-const DEFAULT_PERMIT_SHEETS = ['A0.0', 'A1.0', 'A2.0', 'A3.0', 'A4.0', 'A5.0', 'E1.0', 'E2.0', 'R1.0'];
+const DEFAULT_PERMIT_SHEETS = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
 const CREATED_AT = '2026-11-26T10:00:00.000Z';
 
 describe('EZD-720 client set PDF', () => {
@@ -126,11 +126,11 @@ describe('EZD-720 client set PDF', () => {
     return content.items.map((i) => ('str' in i ? i.str : '')).join(' ');
   };
 
-  it('AC-1: the client set prints A8.0 and A9.0 before R1.0, A8.0 with the top schedule', async () => {
+  it('AC-1: the client set prints A-8 and A-9 before R-1, A-8 with the top schedule', async () => {
     const id = await newJob({ set: 'client' });
     const result = await run({ set: 'client' }, { id, tenant_id: tA, project_id: pA });
     expect(result.files.map((f) => [f.name, f.sheets])).toEqual([
-      ['336 Golfview Rd clientset Rev 0.pdf', ['A8.0', 'A9.0', 'R1.0']],
+      ['336 Golfview Rd clientset Rev 0.pdf', ['A-8', 'A-9', 'R-1']],
     ]);
     const text = await pageText(result.files[0]!.path, 1);
     expect(text).toContain('TOP SCHEDULE');

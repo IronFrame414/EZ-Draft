@@ -24,7 +24,7 @@
 // EZD-810 (AC-EZD-810-1): on a details sheet the placed details are one more job (`details`), whatever its viewports.
 // EZD-1119 (AC-EZD-1119-1): R1.0 and its continuations are one job (`finishRenders`): the finish schedule rows and the
 // client-ready renders the Sheets screen read, with their signed links (lib/sheets/renders-sheet.ts).
-import type { SheetArea, SheetSize, SheetSvg, StoredObject } from '@ezdraft/geometry';
+import { newSheetNumber, type SheetArea, type SheetSize, type SheetSvg, type StoredObject } from '@ezdraft/geometry';
 import type { FinishScheduleRow } from '../../lib/sheets/finish-schedule';
 import { isFinishRendersSheet, type SheetRender } from '../../lib/sheets/renders-sheet';
 import { isCountertopSheet } from '../../lib/sheets/sheet-set';
@@ -140,7 +140,8 @@ export function sheetDetailsJobInput(request: SheetRenderRequest): SheetDetailsJ
   const details = [...storedOf(request.objects)].filter((o) => {
     if (o.type !== 'detail') return false;
     const placement = (o.data as { placement?: { sheet?: unknown } | null }).placement;
-    return placement?.sheet === request.sheet;
+    // EZD-3075b: a detail placed before the renumbering names the old sheet (A5.0), the worker reads it as A-4.
+    return typeof placement?.sheet === 'string' && newSheetNumber(placement.sheet) === request.sheet;
   });
   if (details.length === 0) return null;
   return { details: { sheet: request.sheet, size: request.size, details } };

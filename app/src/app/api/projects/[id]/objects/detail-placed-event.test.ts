@@ -3,7 +3,7 @@
 // log only)"): a saved detail whose placement is new or moved sends detail.placed after detail.updated; a later save
 // of the same placement sends none. Same sign-in and mocks as design-option-event.test.ts beside it.
 // Expected callout: the 12" × 6" profile at 3" is 1 1/2" high on paper, so its bubble centre is 1/4" in from the
-// block's left and 1 1/2 + 1/4 + 1/4 = 2" below its top: (0.5 + 0.25, 0.5 + 2) = (0.75, 2.5) on A5.0.
+// block's left and 1 1/2 + 1/4 + 1/4 = 2" below its top: (0.5 + 0.25, 0.5 + 2) = (0.75, 2.5) on A-4.
 import { CURRENT_SCHEMA_VERSION, newDetailData, type DetailData } from '@ezdraft/geometry';
 import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -91,7 +91,7 @@ const S = '00000000-0000-4000-8000-0000000000bb';
 const detailData = (placement: DetailData['placement']): DetailData => ({
   ...newDetailData({ number: 3, title: 'Floating shelf', scale: '3', start: 'blank', layerId: L, layerName: 'Layer 1' }),
   shapes: [{ id: S, kind: 'rectangle', role: 'cut', layer: L, a: { x: 0, y: 0 }, b: { x: 12, y: 6 } }],
-  sheet: placement?.sheet ?? 'A5.0',
+  sheet: placement?.sheet ?? 'A-4',
   placement,
 });
 
@@ -171,14 +171,14 @@ describe('EZD-810 detail.placed through the save route', () => {
     expect(made.res.status).toBe(200);
     expect(detailCalls().map((c) => c[0])).toEqual(['detail.created']);
 
-    const placement = { sheet: 'A5.0', position: { x: 0.5, y: 0.5 } };
+    const placement = { sheet: 'A-4', position: { x: 0.5, y: 0.5 } };
     const placed = await post({ lockEpoch: 0, changes: [detailChange(D, await seqOf(D), placement)] });
     expect(placed.res.status).toBe(200);
     expect(detailCalls().map((c) => [c[0], c[1]])).toEqual([
       ['detail.updated', { detailId: D, number: 3 }],
       [
         'detail.placed',
-        { detailId: D, number: 3, sheet: 'A5.0', callouts: [{ sheet: 'A5.0', x: 0.75, y: 2.5 }] },
+        { detailId: D, number: 3, sheet: 'A-4', callouts: [{ sheet: 'A-4', x: 0.75, y: 2.5 }] },
       ],
     ]);
     expect(detailCalls()[1]![2]).toMatchObject({ tenantId: tenant, projectId: project, actorId: editor.appUserId });
@@ -188,15 +188,15 @@ describe('EZD-810 detail.placed through the save route', () => {
     expect(again.res.status).toBe(200);
     expect(detailCalls().map((c) => c[0])).toEqual(['detail.updated']);
 
-    // Moved to A5.1: detail.placed again, on A5.1.
+    // Moved to A-4.1: detail.placed again, on A-4.1.
     const moved = await post({
       lockEpoch: 0,
-      changes: [detailChange(D, await seqOf(D), { sheet: 'A5.1', position: { x: 0.5, y: 0.5 } })],
+      changes: [detailChange(D, await seqOf(D), { sheet: 'A-4.1', position: { x: 0.5, y: 0.5 } })],
     });
     expect(moved.res.status).toBe(200);
     expect(detailCalls().map((c) => [c[0], (c[1] as { sheet?: string }).sheet])).toEqual([
       ['detail.updated', undefined],
-      ['detail.placed', 'A5.1'],
+      ['detail.placed', 'A-4.1'],
     ]);
     expect(reportMock).not.toHaveBeenCalled();
   }, 120000);

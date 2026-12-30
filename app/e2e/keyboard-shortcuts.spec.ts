@@ -55,6 +55,8 @@ test.describe('EZD-222 Keyboard shortcuts and Help', () => {
     await signInAs(member.email);
 
     // Before: the default key W.
+    // EZD-3060: the Room line tool adds one 42 px rail slot (40 px button, 2 px gap); 1000 + 42 keeps Ceiling shown.
+    await page.setViewportSize({ width: 1600, height: 1042 });
     await openEditor(page, ids.P1);
     await expect(tool(page, 'wall')).toHaveAttribute('aria-keyshortcuts', 'W');
 
@@ -117,7 +119,7 @@ test.describe('EZD-222 Keyboard shortcuts and Help', () => {
     // EZD-230: the full key map (04 rail tools, Pan, Look up, tabs 1 to 4, Undo, Redo, Copy, Paste, Save).
     // EZD-516 (S05 Decision 9): and the eleven ceiling rail tools, 34 + 11.
     // EZD-1003 (S07 "Movement keys are company settings"): and the four walk keys, 45 + 4.
-    await expect(page.locator('[data-testid="shortcut-row"]')).toHaveCount(58); // EZD-3040b: + Devices; EZD-1708: + Assistant, Garage door, Keynote; EZD-2146: + Viewport, Title block, Symbol key; EZD-3062: + Cased opening; EZD-3057: + Cabinet
+    await expect(page.locator('[data-testid="shortcut-row"]')).toHaveCount(61); // EZD-3061: + Ceiling light, Floor and ceiling items; EZD-3060: + Room line; EZD-3040b: + Devices; EZD-1708: + Assistant, Garage door, Keynote; EZD-2146: + Viewport, Title block, Symbol key; EZD-3062: + Cased opening; EZD-3057: + Cabinet
     await tid(page, 'shortcuts-filter-sheets').click();
     await expect(page.locator('[data-testid="shortcut-row"][data-command="sketch"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="shortcut-row"][data-command="wall"]')).toHaveCount(0);
@@ -144,13 +146,20 @@ const SPEC_KEYS: Record<string, string> = {
   cabinet: 'C',
   fixtures: 'F',
   // EZD-3040b: E is the Plan's Devices tool; Electrical mode moved to Shift+J.
-  devices: 'E', electrical: 'Shift+J', ceiling: 'G', catalog: 'P', dimension: 'L', text: 'T', sketch: 'S',
+  devices: 'E',
+  // EZD-3060: I is the Plan's Room line tool.
+  'room-line': 'I',
+  // EZD-3061: the Plan's Ceiling light and Floor and ceiling items tools (vault/build/assumptions/EZD-3061.md).
+  'ceiling-light': 'Shift+G', 'floor-ceiling-items': 'Shift+F',
+  electrical: 'Shift+J', ceiling: 'G', catalog: 'P', dimension: 'L', text: 'T', sketch: 'S',
   'detail-callout': 'X', 'revision-cloud': 'Q', reference: 'Shift+R', markup: 'Shift+M',
   'supplier-markup': 'Shift+S', measure: 'Shift+L', check: 'Shift+C', help: '?',
 };
 const NAMES: Record<string, string> = {
   select: 'Select', move: 'Move', wall: 'Wall', 'room-rect': 'Room rectangle', door: 'Door', window: 'Window',
   cabinet: 'Cabinet', cabinets: 'Cabinets', countertops: 'Countertops', fixtures: 'Fixtures', electrical: 'Electrical', devices: 'Devices', ceiling: 'Ceiling',
+  'room-line': 'Room line', // EZD-3060
+  'ceiling-light': 'Ceiling light', 'floor-ceiling-items': 'Floor and ceiling items', // EZD-3061
   sketch: 'Sketch', measure: 'Measure', help: 'Help',
 };
 
@@ -181,6 +190,8 @@ test.describe('EZD-230 Default key map and full rail', () => {
     const member = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
     await setPermissions(tenant, member.membershipId, PERMISSIONS as never);
     await signInAs(member.email);
+    // EZD-3060: the Room line tool adds one 42 px rail slot (40 px button, 2 px gap); 1000 + 42 keeps this layout.
+    await page.setViewportSize({ width: 1600, height: 1042 });
     await openEditor(page, ids.P1);
 
     const shown = (await page
@@ -308,7 +319,8 @@ test.describe('EZD-230 Default key map and full rail', () => {
     await signInAs(member.email);
     // EZD-1616: with Catalog the 18 top tools need a taller window than 1600 x 1000 to all fit.
     // EZD-3040b: with Devices the rail needs 1300 (as cased-opening and garage-door specs use).
-    await page.setViewportSize({ width: 1600, height: 1300 });
+    // EZD-3061: the Ceiling light and Floor and ceiling items tools add two 42 px rail slots, so 1300 + 84.
+    await page.setViewportSize({ width: 1600, height: 1384 });
     await openEditor(page, ids.P1);
     await expect(tool(page, 'more-tools')).toHaveCount(0);
 

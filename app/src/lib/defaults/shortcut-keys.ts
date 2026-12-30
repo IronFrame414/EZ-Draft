@@ -26,6 +26,10 @@ export const DEFAULT_KEYS = {
   // tool; Electrical mode moved to Shift+J, a key no command used (Shift+E is the 3D place on a face key;
   // vault/build/assumptions/EZD-3040b.md).
   devices: 'E',
+  // EZD-3061 (vault/build/assumptions/EZD-3061.md): the Plan's Ceiling light and Floor and ceiling items tools, Shift
+  // letters no command used, by Ceiling (G) and Fixtures (F); L stays Dimension until EZD-3069 moves it.
+  'ceiling-light': 'Shift+G',
+  'floor-ceiling-items': 'Shift+F',
   electrical: 'Shift+J',
   ceiling: 'G',
   catalog: 'P',
@@ -48,6 +52,9 @@ export const DEFAULT_KEYS = {
   'garage-door': 'Shift+D',
   // EZD-3062 (vault/build/assumptions/EZD-3062.md): Cased opening on the Plan rail, a Shift letter as Garage door.
   'cased-opening': 'Shift+O',
+  // EZD-3060 (vault/build/assumptions/EZD-3060.md): the Room line tool on the Plan rail, I, a letter no command used
+  // (Shift+I stays Title block on Sheets: an exact key wins).
+  'room-line': 'I',
   keynote: 'Shift+K',
   // EZD-2146 (Q-0932; S13 Rail: Viewport, Title block, Symbol key; EZD-1708 Settled "every rail tool has a default
   // key"): the sheet rail's three added buttons, Shift letters as Keynote (vault/build/assumptions/EZD-2146.md).

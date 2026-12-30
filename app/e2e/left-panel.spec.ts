@@ -149,6 +149,9 @@ test.describe('EZD-218 left panel: Layers and Rooms', () => {
     }
   });
 
+  // EZD-2226 AC-EZD-2226-3: every assertion and time limit of this test is as EZD-218 and EZD-3037a left it (the fix is
+  // in the app, edit-controller.ts). AC-EZD-2226-4: this test passed 20 runs in a row beside another lane's check
+  // (the results are in the EZD-2226 commit message).
   test('EZD-218 B1 tabs, eyes and the Rooms list; a click inside a room selects it; Delete leaves it', async ({
     page,
     signInAs,
@@ -359,5 +362,56 @@ test.describe('EZD-218 left panel: Layers and Rooms', () => {
 
     expect(await objects(page)).toEqual(before);
     expect(writes).toEqual([]);
+  });
+
+  // EZD-2226 (AC-EZD-2226-1, AC-EZD-2226-2): the cause of B1's now-and-then failure at lines 190 and 198. The edit menu module
+  // (Delete's changes, EZD-2212) is fetched once something is selected; a Delete pressed before it arrives waits for it.
+  // On a busy Mac it arrived after Esc and the click on the wall, and the late Delete removed that wall. Here its
+  // download is held (every chunk that carries it, found by its SaveGroupDialog) until the wall is selected, then let
+  // go; the context menu, drawn from the same module, shows it has arrived before the model is read.
+  test('EZD-2226 a Delete made before the edit menu has loaded never removes a wall clicked while it loads', async ({
+    page,
+    signInAs,
+  }) => {
+    const { ids, user } = await fixtureS();
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    const { room, walls } = await seedRoom(page);
+    await saved(page);
+
+    let release: () => void = () => {};
+    const gate = new Promise<void>((done) => {
+      release = done;
+    });
+    let held = 0;
+    await page.route(/\/_next\/static\/chunks\/[^/]+\.js(\?.*)?$/, async (route) => {
+      const response = await route.fetch();
+      const body = await response.text();
+      if (body.includes('SaveGroupDialog')) {
+        held += 1;
+        await gate;
+      }
+      await route.fulfill({ response, body });
+    });
+
+    await clickAt(page, INSIDE);
+    await expect.poll(() => selected(page)).toEqual([room]);
+    await expect.poll(() => held).toBeGreaterThan(0);
+    await page.keyboard.press('Delete');
+    await page.keyboard.press('Escape');
+    await clickAt(page, { x: 72, y: 2 });
+    await expect.poll(() => selected(page)).toEqual([walls[0]]);
+
+    release();
+    const wall = await screenOf(page, { x: 72, y: 2 });
+    await page.mouse.click(wall.x, wall.y, { button: 'right' });
+    await expect(id(page, 'context-menu')).toBeVisible();
+    const after = await objects(page);
+    const wallIds = after.filter((o) => o.type === 'wall').map((o) => o.id);
+    expect(wallIds.sort()).toEqual([...walls].sort());
+    expect(after.some((o) => o.id === room)).toBe(true);
+    expect(await selected(page)).toEqual([walls[0]]);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => wallAt(page, { x: 72, y: -2 })).toBe(walls[0]);
   });
 });

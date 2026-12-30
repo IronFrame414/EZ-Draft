@@ -33,18 +33,18 @@ const OLD_MANUAL = 'dddddddd-0000-4000-8000-0000000000d4';
 const OTHER_SHEET = 'eeeeeeee-0000-4000-8000-0000000000e5';
 const FLOOR = '0f000000-0000-4000-8000-000000002174';
 
-const keynote: SheetAnnotation = { id: KEYNOTE, sheet: 'A1.0', kind: 'keynote', at: { x: 10, y: 5 }, number: 1, text: 'New 2x10 header' };
-const text: SheetAnnotation = { id: TEXT, sheet: 'A1.0', kind: 'text', at: { x: 14, y: 8 }, text: 'VERIFY IN FIELD' };
+const keynote: SheetAnnotation = { id: KEYNOTE, sheet: 'A-1', kind: 'keynote', at: { x: 10, y: 5 }, number: 1, text: 'New 2x10 header' };
+const text: SheetAnnotation = { id: TEXT, sheet: 'A-1', kind: 'text', at: { x: 14, y: 8 }, text: 'VERIFY IN FIELD' };
 const MANUAL_BOUNDARY = [
   { x: 2, y: 2 },
   { x: 5, y: 2 },
   { x: 5, y: 4 },
   { x: 2, y: 4 },
 ];
-const manual: SheetAnnotation = { id: MANUAL, sheet: 'A1.0', kind: 'cloud', boundary: MANUAL_BOUNDARY, rev: 1 };
+const manual: SheetAnnotation = { id: MANUAL, sheet: 'A-1', kind: 'cloud', boundary: MANUAL_BOUNDARY, rev: 1 };
 const elsewhere: SheetAnnotation = {
   id: OTHER_SHEET,
-  sheet: 'A3.0',
+  sheet: 'A-2',
   kind: 'cloud',
   boundary: [
     { x: 20, y: 6 },
@@ -61,7 +61,7 @@ const KEYNOTE_CLOUD = [
   { x: 9.6, y: 5.4 },
 ];
 
-// The permit set: the keynote, the text note (its cloud hidden by hand for Rev 1), the Rev 1 manual cloud on A1.0 and
+// The permit set: the keynote, the text note (its cloud hidden by hand for Rev 1), the Rev 1 manual cloud on A-1 and
 // one on A3.0.
 const REV1_SET: SheetSetData = {
   ...defaultSheetSetData('permit'),
@@ -74,7 +74,7 @@ const objects = (data: SheetSetData): StoredObject[] => [
   { id: randomUUID(), type: 'sheet_set', schema_version: 1, data },
 ];
 
-// A database that answers every read with no rows (the permit set's pages read only R1.0's renders).
+// A database that answers every read with no rows (the permit set's pages read only R-1's renders).
 const noRows = (() => {
   const query: Record<string, unknown> = {};
   for (const m of ['select', 'eq', 'in', 'is', 'order', 'limit']) query[m] = () => query;
@@ -112,7 +112,7 @@ describe('EZD-2174 manual clouds and clouds on changed notes print', () => {
   it('AC-EZD-2174-1 a Rev 1 page carries the changed note cloud and the manual cloud as the preview places them', async () => {
     const { data, pages } = await pagesOf(REV1_SET);
     withRevisionClouds(pages, data, { revNo: 1, delta: [KEYNOTE, TEXT.toUpperCase()] });
-    const a1 = pages.get('A1.0')!.clouds!;
+    const a1 = pages.get('A-1')!.clouds!;
     expect(a1.map((c) => [c.id, c.source, c.rev])).toEqual([
       [KEYNOTE, 'auto', 1],
       [MANUAL, 'manual', 1],
@@ -122,42 +122,42 @@ describe('EZD-2174 manual clouds and clouds on changed notes print', () => {
     close(a1[1]!.boundary, MANUAL_BOUNDARY);
     close([a1[1]!.tag], [{ x: 5, y: 2 }]);
     // Each manual cloud prints on its own sheet only.
-    expect(pages.get('A3.0')!.clouds!.map((c) => c.id)).toEqual([OTHER_SHEET]);
-    expect(pages.get('A2.0')!.clouds).toBeUndefined();
+    expect(pages.get('A-2')!.clouds!.map((c) => c.id)).toEqual([OTHER_SHEET]);
+    expect(pages.get('D-1')!.clouds).toBeUndefined();
   });
 
   it('AC-EZD-2174-2 the permit set PDF prints both clouds with their delta 1', async () => {
     const { data, pages } = await pagesOf(REV1_SET);
     withRevisionClouds(pages, data, { revNo: 1, delta: [KEYNOTE, TEXT] });
-    expect(await cloudText(pages.get('A1.0')!)).toBe('11');
+    expect(await cloudText(pages.get('A-1')!)).toBe('11');
   });
 
   it('AC-EZD-2174-2 the client sheet image draws both clouds: two outlines and two delta tags', async () => {
     const { data, pages } = await pagesOf(REV1_SET);
-    const bare = pages.get('A1.0')!;
+    const bare = pages.get('A-1')!;
     withRevisionClouds(pages, data, { revNo: 1, delta: [KEYNOTE, TEXT] });
     const count = (svg: string, s: string) => svg.split(s).length - 1;
     const without = sheetPageSvg('24x36', bare, 2400);
-    const withClouds = sheetPageSvg('24x36', pages.get('A1.0')!, 2400);
+    const withClouds = sheetPageSvg('24x36', pages.get('A-1')!, 2400);
     // Each cloud is one stroked outline (no fill); each delta a white triangle.
     expect(count(withClouds, 'fill="none"') - count(without, 'fill="none"')).toBe(2);
     expect(count(withClouds, 'fill="#ffffff"') - count(without, 'fill="#ffffff"')).toBe(2);
   });
 
   it('a Rev 0 print carries no automatic cloud and no delta; a manual cloud drawn before Rev 0 prints bare', async () => {
-    const old: SheetAnnotation = { id: OLD_MANUAL, sheet: 'A1.0', kind: 'cloud', boundary: MANUAL_BOUNDARY };
+    const old: SheetAnnotation = { id: OLD_MANUAL, sheet: 'A-1', kind: 'cloud', boundary: MANUAL_BOUNDARY };
     const { data, pages } = await pagesOf({ ...defaultSheetSetData('permit'), annotations: [keynote, old] });
     withRevisionClouds(pages, data, { revNo: 0, delta: [KEYNOTE] });
-    const a1 = pages.get('A1.0')!;
+    const a1 = pages.get('A-1')!;
     expect(a1.clouds!.map((c) => [c.id, c.source, c.rev])).toEqual([[OLD_MANUAL, 'manual', null]]);
     expect(await cloudText(a1)).toBe('');
   });
 
   it('a manual cloud drawn before Rev 0 shows the revision printed (the preview\'s rule)', async () => {
-    const old: SheetAnnotation = { id: OLD_MANUAL, sheet: 'A1.0', kind: 'cloud', boundary: MANUAL_BOUNDARY };
+    const old: SheetAnnotation = { id: OLD_MANUAL, sheet: 'A-1', kind: 'cloud', boundary: MANUAL_BOUNDARY };
     const { data, pages } = await pagesOf({ ...defaultSheetSetData('permit'), annotations: [old] });
     withRevisionClouds(pages, data, { revNo: 2, delta: [] });
-    expect(pages.get('A1.0')!.clouds!.map((c) => c.rev)).toEqual([2]);
+    expect(pages.get('A-1')!.clouds!.map((c) => c.rev)).toEqual([2]);
   });
 
   describe('DXF', () => {
@@ -183,7 +183,7 @@ describe('EZD-2174 manual clouds and clouds on changed notes print', () => {
         level: null,
         draft: { rev: 1, changed: [KEYNOTE, TEXT] },
       });
-      const a1 = read(dxf).blocks![sheetBlockName('A1.0')]!.entities;
+      const a1 = read(dxf).blocks![sheetBlockName('A-1')]!.entities;
       expect(onRev(a1, 'ARC')).toHaveLength(8 + 26);
       expect(onRev(a1, 'LWPOLYLINE')).toHaveLength(2);
       expect(onRev(a1, 'TEXT').map((e) => e.text)).toEqual(['1', '1']);
@@ -199,11 +199,11 @@ describe('EZD-2174 manual clouds and clouds on changed notes print', () => {
         const inside = p.x > 2 + 1e-9 && p.x < 5 - 1e-9 && p.y > 20 + 1e-9 && p.y < 22 - 1e-9;
         expect(inside).toBe(false);
       }
-      expect(onRev(read(dxf).blocks![sheetBlockName('A2.0')]!.entities, 'ARC')).toHaveLength(0);
+      expect(onRev(read(dxf).blocks![sheetBlockName('D-1')]!.entities, 'ARC')).toHaveLength(0);
     });
 
     it('without a revision drafted, a manual cloud is written with no delta and a note is not clouded', async () => {
-      const old: SheetAnnotation = { id: OLD_MANUAL, sheet: 'A1.0', kind: 'cloud', boundary: MANUAL_BOUNDARY };
+      const old: SheetAnnotation = { id: OLD_MANUAL, sheet: 'A-1', kind: 'cloud', boundary: MANUAL_BOUNDARY };
       const { text: dxf } = await cadDxf(noRows, {
         tenantId: randomUUID(),
         projectId: randomUUID(),
@@ -211,7 +211,7 @@ describe('EZD-2174 manual clouds and clouds on changed notes print', () => {
         scopeTrades: [],
         level: null,
       });
-      const a1 = read(dxf).blocks![sheetBlockName('A1.0')]!.entities;
+      const a1 = read(dxf).blocks![sheetBlockName('A-1')]!.entities;
       expect(onRev(a1, 'ARC')).toHaveLength(26);
       expect(onRev(a1, 'TEXT')).toHaveLength(0);
     });

@@ -41,7 +41,8 @@
 }
 
 .step:focus-visible,
-.face:focus-visible {
+.face:focus-visible,
+.layer:focus-visible {
   outline: 2px solid var(--ez-cobalt);
   outline-offset: 2px;
 }
@@ -71,7 +72,17 @@
   text-align: center;
 }
 
+/* EZD-3048: the panel holds the Walls section and the Layers section, scrolling as one when they are taller than it. */
 .panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.section {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -96,6 +107,33 @@
 .face {
   width: 100%;
   text-align: left;
+}
+
+/* EZD-3048: a layer row, the layer's name and its eye; off reads quieter (the Plan panel's rows). */
+.layer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--ez-divider);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  font: inherit;
+  font-size: var(--ez-text-13);
+  text-align: left;
+  cursor: pointer;
+}
+
+.layer[aria-pressed='false'] {
+  color: var(--ez-slate-500);
+}
+
+.layerName {
+  flex: 1;
 }
 
 .face[aria-current='true'] {
@@ -124,6 +162,12 @@
   font-family: var(--ez-font-mono);
 }
 
+/* EZD-3048: the wall's fill, under the outline, shown while the Walls layer is on. */
+.wallFill {
+  fill: var(--ez-surface-sunken);
+  stroke: none;
+}
+
 /* EZD-3044: the floor line and the ceiling outline. */
 .floor {
   stroke: var(--ez-ink);
@@ -134,4 +178,16 @@
   fill: none;
   stroke: var(--ez-ink);
   stroke-width: 1;
+}
+
+/* EZD-3047: the face's dimensions, in the dimension pen. */
+.dimension {
+  fill: none;
+  stroke: var(--ez-ink);
+  stroke-width: 0.75;
+}
+
+.dimensionText {
+  fill: var(--ez-ink);
+  font-family: var(--ez-font-mono);
 }

@@ -33,6 +33,9 @@ const FLOOR_RAIL = [
   'garage-door', // EZD-650: the last tool
   'reference', // EZD-922a: on every plan (S11 States "Empty")
   'devices', // EZD-3040b: the Plan's device tools, last on the rail
+  'room-line', // EZD-3060: the Plan's Room line tool, next to Wall
+  'ceiling-light', // EZD-3061: the Plan's Ceiling light tool, after Devices
+  'floor-ceiling-items', // EZD-3061: the Plan's Floor and ceiling items tool, last on the rail
 ];
 // Section 2.6 dev hooks and their members.
 const HOOKS: Record<string, string[]> = {
@@ -56,13 +59,17 @@ test.describe('EZD-1901 editor feature contract', () => {
     const m = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
     await setPermissions(tenant, m.membershipId, ['view_projects', 'edit_model'] as never);
     await signInAs(m.email);
+    // EZD-3060: the Room line tool adds one 42 px rail slot (40 px button, 2 px gap), so 1000 + 42 keeps the layout below.
+    await page.setViewportSize({ width: 1600, height: 1042 });
     await page.goto(`/projects/${ids.P1}`);
     await expectEditorReady(page);
     await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
+    // EZD-3060: Ceiling, the last tool shown at this size, joins once the plan's surface is read; the rail is read after.
+    await expect(page.locator('[data-rail="top"] [data-rail-tool="ceiling"]')).toHaveCount(1);
 
     // EZD-1616: plus Catalog, so at 1600 x 1000 the rail shows 16 tools and More tools (Q-0038 (b)), whose flyout holds
     // the other two; the rail's tools are the shown ones and the flyout's.
-    await expect(rail(page, 'top')).toHaveCount(17); // EZD-216: plus Dimension, Text; EZD-232: plus Revision cloud; EZD-801: plus Detail
+    await expect(rail(page, 'top')).toHaveCount(18); // EZD-3060: plus Room line (at 1042); EZD-216: plus Dimension, Text; EZD-232: plus Revision cloud; EZD-801: plus Detail
     const shownTop = await rail(page, 'top').evaluateAll((els) =>
       els.map((e) => e.getAttribute('data-rail-tool') ?? ''),
     );
@@ -73,7 +80,8 @@ test.describe('EZD-1901 editor feature contract', () => {
     await page.keyboard.press('Escape');
     // EZD-650: and the Garage door tool, the last tool; EZD-922a: and Reference; EZD-3062: and the Cased opening tool;
     // EZD-3057: and the Cabinet tool; EZD-3040b: and the Devices tool.
-    expect(more).toHaveLength(7);
+    // EZD-3061: and the Ceiling light and Floor and ceiling items tools.
+    expect(more).toHaveLength(9);
     const top = [...shownTop.filter((t) => t !== 'more-tools'), ...more];
     expect([...top].sort()).toEqual([...FLOOR_RAIL].sort());
     await expect(rail(page, 'bottom')).toHaveCount(2);

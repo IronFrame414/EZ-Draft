@@ -486,11 +486,11 @@ async function openElectrical(page: Page, project: string) {
   await page.goto(`/projects/${project}`);
   await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
-  await page.locator('[data-rail-tool="electrical"]').click();
-  await expect(page.locator('[data-rail-tool="electrical"]')).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  // EZD-3060: with the Room line tool after Wall, Electrical is past the last tool an iPad's rail shows, so it opens
+  // from More tools (Q-0038 (b)); More tools then shows pressed for it.
+  await page.locator('[data-rail-tool="more-tools"]').click();
+  await page.locator('[data-rail-more] [data-rail-tool="electrical"]').click();
+  await expect(page.locator('[data-rail-tool="more-tools"]')).toHaveAttribute('aria-pressed', 'true');
   await seedElectrical(page);
   await expect(tid(page, 'save-state')).toHaveText('Saved just now', { timeout: 15_000 });
 }
@@ -517,7 +517,7 @@ async function newDetail(page: Page, project: string) {
   await expect(tid(page, 'detail-drawing')).toBeVisible();
 }
 
-// ---- Sheets: a project issued as Rev 0 and edited after, so Rev 1 is a draft with two clouds on A3.0 (a copy of
+// ---- Sheets: a project issued as Rev 0 and edited after, so Rev 1 is a draft with two clouds on A-2 (a copy of
 // revisions.spec.ts). The seed's edit lock is then released, so the browser takes it.
 async function sheetsCompany() {
   const tenant = await createTenant();
@@ -922,7 +922,7 @@ test.describe('EZD-2132 office panels: touch targets of at least 44 px on iPad',
       await expect(tid(page, 'sheets-add-picker')).toBeVisible();
       await expectAllTouchTargets(page, tid(page, 'sheets-add-picker'));
       await tid(page, 'sheets-add').click();
-      await tid(page, 'sheet-row-A3.0').click();
+      await tid(page, 'sheet-row-A-2').click();
       await openLeftPanel(page, false);
 
       // The Clouds tool on the canvas bar: the button and each cloud's Remove.
@@ -1057,7 +1057,7 @@ test.describe('EZD-2132 office panels: touch targets of at least 44 px on iPad',
     const item = page.getByRole('menu', { name: 'Sheet set' }).getByRole('menuitemradio').first();
     expect((await sizeOf(item)).height).toBe(36);
     await tid(page, 'sheets-set-selector').click();
-    await tid(page, 'sheet-row-A3.0').click();
+    await tid(page, 'sheet-row-A-2').click();
     await expect(tid(page, 'sheet-clouds-tool')).toHaveText('Clouds 2');
     expect((await sizeOf(tid(page, 'sheet-clouds-tool'))).height).toBe(32);
     expect((await sizeOf(tid(page, 'revision-note'))).height).toBe(34);

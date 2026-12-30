@@ -3,7 +3,7 @@
 // from the same handler) to the exports bucket under the job's folder, and names each file from the address and the
 // description with the version kept. Expected values: the address typed at create, 08's "buildingplans", Rev 0 for a
 // set never issued (S13 Validation "Numbering"), the default permit set of a project with no Reflected ceiling plan
-// box (EZD-701: A0.0 A1.0 A2.0 A3.0 A4.0 A5.0 E1.0 E2.0 R1.0), 24x36 = 2592 x 1728 pt. A job of another company that
+// box (EZD-701: A-0 A-1 D-1 A-2 A-3 A-4 E-1 E-2 R-1), 24x36 = 2592 x 1728 pt. A job of another company that
 // names this project finds nothing and writes nothing. No new table or policy (the job and model_object tables keep
 // their own RLS tests); the exports bucket has no client policy, so only the secret key reads the files.
 import { randomUUID } from 'node:crypto';
@@ -25,7 +25,7 @@ import {
 import { getHandlers } from '../handlers';
 import type { PdfExportPayload, PdfExportResult } from './pdf-export';
 
-const DEFAULT_PERMIT_SHEETS = ['A0.0', 'A1.0', 'A2.0', 'A3.0', 'A4.0', 'A5.0', 'E1.0', 'E2.0', 'R1.0'];
+const DEFAULT_PERMIT_SHEETS = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
 const CREATED_AT = '2026-11-26T10:00:00.000Z';
 
 describe('EZD-715 PDF export job', () => {
@@ -152,7 +152,7 @@ describe('EZD-715 PDF export job', () => {
     const outline = await pdf.getOutline();
     expect(outline.map((o) => o.title.split(' ')[0])).toEqual(DEFAULT_PERMIT_SHEETS);
     expect(await pdf.getPermissions()).toBeNull();
-    // A1.0 (page 2) draws the existing wall, so it carries the scale bar and check dimension.
+    // A-1 (page 2) draws the existing wall, so it carries the scale bar and check dimension.
     const page = await pdf.getPage(2);
     expect(page.view).toEqual([0, 0, 2592, 1728]);
     const text = (await page.getTextContent()).items
@@ -160,7 +160,7 @@ describe('EZD-715 PDF export job', () => {
       .join(' ')
       .replace(/\s+/g, ' ');
     expect(text).toContain('CHECK DIMENSION');
-    expect(text).toContain('A1.0');
+    expect(text).toContain('A-1');
   });
 
   it('one PDF per sheet from the same handler, each named with its sheet and the version', async () => {
@@ -177,7 +177,7 @@ describe('EZD-715 PDF export job', () => {
   it('the client set is 11x17 and named as the client set', async () => {
     const id = await newJob({ set: 'client' });
     const result = await run({ set: 'client' }, { id, tenant_id: tA, project_id: pA });
-    expect(result.files.map((f) => [f.name, f.sheets])).toEqual([['336 Golfview Rd clientset Rev 0.pdf', ['R1.0']]]);
+    expect(result.files.map((f) => [f.name, f.sheets])).toEqual([['336 Golfview Rd clientset Rev 0.pdf', ['R-1']]]);
     const pdf = await pdfAt(result.files[0]!.path);
     expect((await pdf.getPage(1)).view).toEqual([0, 0, 1224, 792]);
   });

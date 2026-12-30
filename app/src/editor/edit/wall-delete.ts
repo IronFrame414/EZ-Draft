@@ -8,6 +8,7 @@ import type { Change, Objects } from '../model/patches';
 import { deleteChanges } from './edit-changes';
 import type { EditDeps } from './edit-controller';
 import { wallCascade } from './wall-hosted';
+import { sameIds } from '../shared/ids';
 
 // The selected ids Delete removes itself: those `base` (deleteChanges' output) deletes.
 function targetsOf(base: readonly Change[], ids: readonly string[]): string[] {
@@ -105,8 +106,11 @@ export function deleteWalls(
       if (now === null) return;
       const changes = wallDeleteChanges(now.objects, now.level, ids, newId, newStatus());
       if (changes.length === 0) return;
+      // EZD-2226: a selection made since the press (a Delete that waited for this module) stays. Read before the edit:
+      // the selection drops the ids it removes at once.
+      const same = sameIds(selection.getUi().ids, ids);
       store.applyEdit(changes);
-      selection.clear();
+      if (same) selection.clear();
     });
     return true;
   }
@@ -118,8 +122,11 @@ export function deleteWalls(
       if (now === null) return;
       const changes = wallDeleteChanges(now.objects, now.level, ids, newId, newStatus());
       if (changes.length === 0) return;
+      // EZD-2226: a selection made since the press (a Delete that waited for this module) stays. Read before the edit:
+      // the selection drops the ids it removes at once.
+      const same = sameIds(selection.getUi().ids, ids);
       store.applyEdit(changes);
-      selection.clear();
+      if (same) selection.clear();
     });
   if (deps.confirm === undefined) {
     go();

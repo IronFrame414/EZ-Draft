@@ -5,8 +5,13 @@ import type { SheetSetKind } from '@ezdraft/geometry';
 import type { Sheet } from './sheet-set';
 
 /** S10 Sheet select "Default A5.0"; S13 Decision 1: A5.0 Details. */
-export const DETAILS_SHEET = 'A5.0';
+// EZD-3075a: A-4 Details, continued on A-4.1, A-4.2 ...
+export const DETAILS_SHEET = 'A-4';
+const CONTINUATION = /^A-4\.([1-9]\d*)$/;
 export const DETAILS_SHEET_TITLE = 'Details';
+
+/** Whether a sheet is one of A-4's continuation sheets (A-4.1 ...). */
+export const isDetailsContinuation = (number: string): boolean => CONTINUATION.test(number);
 
 /** The sheets the placed details name, from stored objects (type `detail`, data.placement.sheet). */
 export function placedDetailSheets(objects: Iterable<{ type: string; data: unknown }>): string[] {
@@ -23,7 +28,7 @@ export function placedDetailSheets(objects: Iterable<{ type: string; data: unkno
 export function detailSeriesSheets(placedSheets: Iterable<string>): number {
   let max = 0;
   for (const s of placedSheets) {
-    const m = /^A5\.(\d+)$/.exec(s);
+    const m = CONTINUATION.exec(s);
     if (m !== null) max = Math.max(max, Number(m[1]));
   }
   return max;
@@ -43,10 +48,10 @@ export function withDetailSheets(
   const more = detailSeriesSheets(placedSheets);
   const out: Sheet[] = [];
   for (const s of sheets) {
-    if (/^A5\.[1-9]\d*$/.test(s.number)) continue;
+    if (CONTINUATION.test(s.number)) continue;
     out.push(s);
     if (s.number !== DETAILS_SHEET) continue;
-    for (let n = 1; n <= more; n++) out.push({ ...s, number: `A5.${n}`, title: DETAILS_SHEET_TITLE, viewports: [] });
+    for (let n = 1; n <= more; n++) out.push({ ...s, number: `${DETAILS_SHEET}.${n}`, title: DETAILS_SHEET_TITLE, viewports: [] });
   }
   return out;
 }

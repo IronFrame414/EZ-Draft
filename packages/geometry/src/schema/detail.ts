@@ -14,6 +14,7 @@
 import * as z from 'zod/mini';
 import { pointSchema } from './common';
 import { PAPER_SIZES } from './text';
+import { newSheetNumber } from './sheet-set';
 
 /** S10 Decision 2: 3/4", 1", 1 1/2", 3", 6" = 1'-0" and full size; NTS is the other scale value. */
 export const DETAIL_SCALES = ['3/4', '1', '1-1/2', '3', '6', 'full'] as const;
@@ -55,8 +56,8 @@ export const DETAIL_HATCHES = [
 ] as const;
 export type DetailHatch = (typeof DETAIL_HATCHES)[number];
 
-/** S10 Inspector Sheet select: "Default A5.0". */
-export const DEFAULT_DETAIL_SHEET = 'A5.0';
+/** S10 Inspector Sheet select: "Default A5.0"; A-4 Details since EZD-3075a. */
+export const DEFAULT_DETAIL_SHEET = 'A-4';
 
 export const DETAIL_TITLE_MAX = 120;
 export const DETAIL_TEXT_MAX = 500;
@@ -247,7 +248,18 @@ export const detailDataSchema = z.strictObject({
   extrusions: items(detailExtrusionSchema),
   underlay: z.nullable(detailUnderlaySchema),
 });
+
 export type DetailData = z.infer<typeof detailDataSchema>;
+
+// EZD-3075b (audit decision 2; AC-EZD-3075b-1): a detail saved with the old numbers (sheet A5.0, placed on A5.1)
+// reads on the new ones (A-4, A-4.1), so it stays on the matching sheet (schema/sheet-set.ts newSheetNumber). The
+// detail as it is when it names no old number.
+export function detailOnNewSheetNumbers<T extends DetailData>(d: T): T {
+  const sheet = newSheetNumber(d.sheet);
+  const placed = d.placement === null ? null : newSheetNumber(d.placement.sheet);
+  if (sheet === d.sheet && (d.placement === null || placed === d.placement.sheet)) return d;
+  return { ...d, sheet, placement: d.placement === null ? null : { ...d.placement, sheet: placed! } };
+}
 
 /** The source file kinds an underlay may name: a photo or a PDF (S10 "photo or PDF underlay"). */
 export const DETAIL_UNDERLAY_KINDS = ['photo', 'image', 'pdf'] as const;

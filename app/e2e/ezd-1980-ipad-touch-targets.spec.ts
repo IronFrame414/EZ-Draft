@@ -268,10 +268,10 @@ test.describe('EZD-1980 touch targets of at least 44 px on iPad', () => {
         .click();
       // EZD-2029 (Q-0909): on a touch screen the left panel starts folded; its control opens it.
       await tid(page, 'left-panel-toggle').click();
-      await expect(tid(page, 'sheet-row-A1.0')).toBeVisible();
-      await tid(page, 'sheet-row-A1.0').click();
-      await expect(tid(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A1.0');
-      // A0.0 to E2.0 (audit S13 row): eight sheet rows, the set selector, Add sheet and the property import button.
+      await expect(tid(page, 'sheet-row-A-1')).toBeVisible();
+      await tid(page, 'sheet-row-A-1').click();
+      await expect(tid(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A-1');
+      // A-0 to E-2 (audit S13 row): eight sheet rows, the set selector, Add sheet and the property import button.
       expect(await expectAllTouchTargets(page, tid(page, 'sheets-panel'))).toBeGreaterThanOrEqual(
         11,
       );

@@ -131,7 +131,7 @@ describe('EZD-614 AC-EZD-614-1 the calc uses the default when an item has no rat
 
   it('Sheets screen: the checklist row passes once the company rows are read with the checklist', async () => {
     const facts: IssueFacts = {
-      sheets: ['A0.0', 'E2.0'],
+      sheets: ['A-0', 'E-2'],
       titleBlockMissing: [],
       codeCheck: { state: 'run', at: '2026-11-26T15:41:00Z', open: 0, accepted: 0 },
       orphans: [],
@@ -162,7 +162,7 @@ describe('EZD-614 AC-EZD-614-1 the calc uses the default when an item has no rat
     screen.dispose();
   });
 
-  it('Add to E2.0: the printed load calc uses the defaults', () => {
+  it('Add to E-2: the printed load calc uses the defaults', () => {
     const cells = panelSheetFor(house(), PANEL_A, DEFAULTS)!.loadCalc;
     expect(cells.flat()).toContain('149.5 A');
     expect(cells.flat()).toContain('35,868 VA');

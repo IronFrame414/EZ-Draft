@@ -85,7 +85,7 @@ describe('EZD-815 detail PDF job run', () => {
     expect(file).toEqual({
       name: '336 Golfview Rd Detail 2 11x17.pdf',
       key: 'detail',
-      sheets: ['A5.0'],
+      sheets: ['A-4'],
       bucket: 'exports',
       path: `${dir}/detail.pdf`,
     });

@@ -1,7 +1,7 @@
 // EZD-3095 (spec additions 2026-12-19-model-2-5d-build-spec.md "Export": "A 3D line drawing can be placed on a sheet as
 // true vector lines with hidden lines removed"; AC-EZD-3095-2, -4). Desktop 1600 x 1000, untagged. Fixture S (P1 starts
 // with "Floor 1") in its own company with a member who may edit the model. One 120 in wall is added through the editor
-// test hook and one saved 3D view looking at it is made through the camera-views route. On A2.0, Add 3D line drawing
+// test hook and one saved 3D view looking at it is made through the camera-views route. On D-1, Add 3D line drawing
 // is reached and pressed with the keyboard, the saved view picker takes the focus, and Enter places the drawing: the
 // hidden-line worker's lines are drawn on the sheet.
 import { CURRENT_SCHEMA_VERSION, createWallData } from '@ezdraft/geometry';
@@ -45,7 +45,7 @@ test.describe('EZD-3095 3D line drawing on a sheet', () => {
     }
   });
 
-  test('AC-EZD-3095-4 Add 3D line drawing has a keyboard path; Enter places the drawing on A2.0', async ({
+  test('AC-EZD-3095-4 Add 3D line drawing has a keyboard path; Enter places the drawing on D-1', async ({
     page,
     signInAs,
   }) => {
@@ -80,8 +80,8 @@ test.describe('EZD-3095 3D line drawing on a sheet', () => {
     const viewId = ((await saved.json()) as { view: { id: string } }).view.id;
 
     await tab(page, 'Sheets').click();
-    await id(page, 'sheet-row-A2.0').click();
-    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A2.0');
+    await id(page, 'sheet-row-D-1').click();
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'D-1');
 
     // Tab from Add viewport reaches Add 3D line drawing, a button named by its text.
     const add3d = page.getByRole('button', { name: 'Add 3D line drawing', exact: true });

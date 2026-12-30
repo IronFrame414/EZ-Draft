@@ -46,6 +46,8 @@ describe('EZD-222 Keyboard shortcuts table', () => {
       'countertops',
       'fixtures',
       'devices', // EZD-3040b: the Plan's Devices tool, before Electrical
+      'ceiling-light', // EZD-3061: the Plan's Ceiling light tool, after Devices
+      'floor-ceiling-items', // EZD-3061: and the Floor and ceiling items tool
       'electrical',
       'ceiling',
       'catalog',
@@ -64,6 +66,7 @@ describe('EZD-222 Keyboard shortcuts table', () => {
       'assistant',
       'garage-door',
       'cased-opening', // EZD-3062
+      'room-line', // EZD-3060
       'keynote',
       // EZD-2146: the sheet rail's Viewport, Title block and Symbol key.
       'viewport',
@@ -111,8 +114,9 @@ describe('EZD-222 Keyboard shortcuts table', () => {
     // Board S15dDefaults: subtitle with the command count, the view filter, the note.
     // EZD-1003: 45 + the four walk keys. EZD-2146: + Viewport, Title block, Symbol key. EZD-3062: + Cased opening.
     // EZD-3057: + the Plan's Cabinet tool.
-    // EZD-3040b: 58 with the Plan's Devices tool.
-    expect(html).toContain('Click a key, then press the new one · 58 commands');
+    // EZD-3040b: 58 with the Plan's Devices tool. EZD-3060: 59 with the Room line tool.
+    // EZD-3061: 61 with the Ceiling light and Floor and ceiling items tools.
+    expect(html).toContain('Click a key, then press the new one · 61 commands');
     const filter = [...html.matchAll(/data-testid="shortcuts-filter-([a-z0-9]+)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]]);
     expect(filter).toEqual([
       ['all', 'All'],

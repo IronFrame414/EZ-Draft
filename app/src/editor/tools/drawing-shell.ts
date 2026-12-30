@@ -233,6 +233,9 @@ export function createDrawingShell(deps: DrawingDeps, opts: ShellOptions): Drawi
       id !== null &&
       id !== 'electrical' &&
       id !== 'devices' &&
+      // EZD-3061: and so do the Ceiling light and Floor and ceiling items tools.
+      id !== 'ceiling-light' &&
+      id !== 'floor-ceiling-items' &&
       (canEdit() || id === 'measure' || id === 'detail-callout');
     if (wantsPresses && !holding) {
       holding = true;

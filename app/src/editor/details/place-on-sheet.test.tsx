@@ -1,9 +1,9 @@
-// EZD-810 (AC-EZD-810-1 "The detail appears on A5.0 with its callout after preview."; S10 Place on sheet; vault/build/
+// EZD-810 (AC-EZD-810-1 "The detail appears on A-4 with its callout after preview."; S10 Place on sheet; vault/build/
 // assumptions/EZD-810.md Settled "Print preview": "the page at true paper size at 100% (96 CSS px per paper inch), zoom,
 // size tabs 24x36, 11x17, Phone, and Place"; "Phone page size": 390 × 844 pt; "Placement; Sheet select": "Sheet
-// select lists every permit set sheet, A5.0 first and default"). Markup in the real office catalog, English.
+// select lists every permit set sheet, A-4 first and default"). Markup in the real office catalog, English.
 // Expected sizes: 24x36 landscape is 36 × 96 = 3456 by 24 × 96 = 2304 px; 11x17 is 1632 by 1056; the phone page is
-// 390/72 × 96 = 520 by 844/72 × 96 = 1125.33 px. The click-through (preview, Place, A5.0) is e2e/detail-place-on-sheet.
+// 390/72 × 96 = 520 by 844/72 × 96 = 1125.33 px. The click-through (preview, Place, A-4) is e2e/detail-place-on-sheet.
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -44,10 +44,10 @@ describe('EZD-810 Place on sheet button', () => {
     expect(placeButton(render(<DetailInspector detail={detail()} />))).toContain('disabled');
   });
 
-  it('the Sheet select lists the sheets given, A5.0 first', () => {
-    const html = render(<DetailInspector detail={detail()} edit={() => {}} sheets={['A5.0', 'A0.0', 'A1.0']} />);
+  it('the Sheet select lists the sheets given, A-4 first', () => {
+    const html = render(<DetailInspector detail={detail()} edit={() => {}} sheets={['A-4', 'A-0', 'A-1']} />);
     const select = /<select[^>]*data-testid="detail-sheet"[^>]*>(.*?)<\/select>/.exec(html)![1]!;
-    expect([...select.matchAll(/<option[^>]*>([^<]*)</g)].map((m) => m[1])).toEqual(['A5.0', 'A0.0', 'A1.0']);
+    expect([...select.matchAll(/<option[^>]*>([^<]*)</g)].map((m) => m[1])).toEqual(['A-4', 'A-0', 'A-1']);
   });
 });
 
@@ -58,7 +58,7 @@ describe('EZD-810 print preview', () => {
         id={D}
         detail={detail()}
         details={[]}
-        sheet="A5.0"
+        sheet="A-4"
         setSize="24x36"
         canPlace={canPlace}
         onPlace={() => {}}
@@ -76,7 +76,7 @@ describe('EZD-810 print preview', () => {
     expect(page).toContain('viewBox="0 0 36 24"');
     expect([...html.matchAll(/role="tab"[^>]*>([^<]*)</g)].map((m) => m[1])).toEqual(['24x36', '11x17', 'Phone']);
     expect(html).toMatch(/data-testid="place-preview-zoom">100%</);
-    expect(html).toContain('Places on A5.0');
+    expect(html).toContain('Places on A-4');
     expect(html).toMatch(/data-testid="place-preview-place"[^>]*>Place</);
   });
 
@@ -91,36 +91,36 @@ describe('EZD-810 print preview', () => {
   it('draws the detail and its title bubble on the page', () => {
     const html = preview();
     expect(html).toContain(`data-object-id="${S}"`);
-    for (const text of ['>3<', '>A5.0<', '>FLOATING SHELF AT RANGE WALL<']) expect(html).toContain(text);
+    for (const text of ['>3<', '>A-4<', '>FLOATING SHELF AT RANGE WALL<']) expect(html).toContain(text);
   });
 });
 
 describe('EZD-810 detail-model helpers', () => {
-  it('the Sheet select offers the permit set, A5.0 first, then the set in order (no A6.0 without the RCP box)', () => {
-    expect(detailSheetChoices(new Map())).toEqual(['A5.0', 'A0.0', 'A1.0', 'A2.0', 'A3.0', 'A4.0', 'E1.0', 'E2.0', 'R1.0']);
+  it('the Sheet select offers the permit set, A-4 first, then the set in order (no A-6 without the RCP box)', () => {
+    expect(detailSheetChoices(new Map())).toEqual(['A-4', 'A-0', 'A-1', 'A-2', 'A-3', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1']);
     const placed: Objects = new Map([
       [
         D,
         {
           type: 'detail',
           schemaVersion: CURRENT_SCHEMA_VERSION,
-          data: { ...detail(), sheet: 'A5.1', placement: { sheet: 'A5.1', position: { x: 0.5, y: 0.5 } } },
+          data: { ...detail(), sheet: 'A-4.1', placement: { sheet: 'A-4.1', position: { x: 0.5, y: 0.5 } } },
         },
       ],
     ]);
-    expect(detailSheetChoices(placed).slice(0, 3)).toEqual(['A5.0', 'A5.1', 'A0.0']);
+    expect(detailSheetChoices(placed).slice(0, 3)).toEqual(['A-4', 'A-4.1', 'A-0']);
   });
 
   it('the Sheet select offers the trade sheets the model calls for, as the Sheets screen does (Settled "every permit set sheet")', () => {
-    // EZD-738/Q-0763: a mechanical item brings M1.0 and M2.0; a tile layout brings A7.0.
+    // EZD-738/Q-0763: a mechanical item brings M-1 and M-2; a tile layout brings A7.0.
     const stored = [...base, airHandler(), floorTile()];
     const objects: Objects = new Map(
       stored.map((o) => [o.id, { type: o.type, schemaVersion: o.schema_version, data: o.data as Record<string, unknown> }]),
     );
     const choices = detailSheetChoices(objects);
-    expect(choices[0]).toBe('A5.0');
-    for (const n of ['M1.0', 'M2.0', 'A7.0']) expect(choices).toContain(n);
-    expect(choices.filter((n) => n === 'A5.0')).toHaveLength(1);
+    expect(choices[0]).toBe('A-4');
+    for (const n of ['M-1', 'M-2', 'A-5']) expect(choices).toContain(n);
+    expect(choices.filter((n) => n === 'A-4')).toHaveLength(1);
   });
 
   it('the permit set paper is its stored size, else 24x36', () => {
@@ -145,14 +145,14 @@ describe('EZD-810 Place is one undo step (Settled "Print preview")', () => {
     store.applyEdit([detailChange(D, detail())]);
     const before = store.getState().objects.get(D)!.data as DetailData;
     expect(before.placement).toBeNull();
-    const placed = withPlacement(before, { sheet: 'A5.1', position: { x: 0.5, y: 0.5 } });
+    const placed = withPlacement(before, { sheet: 'A-4.1', position: { x: 0.5, y: 0.5 } });
     store.applyEdit([detailEdit(D, placed)!]);
     const after = store.getState().objects.get(D)!.data as DetailData;
-    expect(after.placement).toEqual({ sheet: 'A5.1', position: { x: 0.5, y: 0.5 } });
-    expect(after.sheet).toBe('A5.1');
+    expect(after.placement).toEqual({ sheet: 'A-4.1', position: { x: 0.5, y: 0.5 } });
+    expect(after.sheet).toBe('A-4.1');
     store.undo();
     const undone = store.getState().objects.get(D)!.data as DetailData;
     expect(undone.placement).toBeNull();
-    expect(undone.sheet).toBe('A5.0');
+    expect(undone.sheet).toBe('A-4');
   });
 });

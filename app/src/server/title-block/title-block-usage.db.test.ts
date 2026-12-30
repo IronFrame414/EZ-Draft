@@ -69,17 +69,17 @@ describe('EZD-1991 loadTitleBlockUsage', () => {
     expect(await loadTitleBlockUsage(ownerEmpty.serverDb)).toEqual({ sheets: 0, projectId: null });
   });
 
-  it('a company with one project: that project, 10 sheets with the reflected ceiling plan', async () => {
-    expect(await loadTitleBlockUsage(ownerB.serverDb)).toEqual({ sheets: 10, projectId: ids.B1 });
+  it('a company with one project: that project, 11 sheets with the reflected ceiling plan (EZD-3075a adds D-1 and X-1)', async () => {
+    expect(await loadTitleBlockUsage(ownerB.serverDb)).toEqual({ sheets: 11, projectId: ids.B1 });
   });
 
-  it("several projects: 9 + 10, archived and benchmark left out, never another company's", async () => {
-    expect(await loadTitleBlockUsage(ownerA.serverDb)).toEqual({ sheets: 19, projectId: ids.A2 });
+  it("several projects: 10 + 11, archived and benchmark left out, never another company's", async () => {
+    expect(await loadTitleBlockUsage(ownerA.serverDb)).toEqual({ sheets: 21, projectId: ids.A2 });
   });
 
   it('a project changed later becomes the one Open Sheets opens', async () => {
     await harnessSql()`update public.project set scope_trades = '{rcp}' where id = ${ids.A1}::uuid`;
     // The update trigger stamps updated_at now; A1 now has the reflected ceiling plan too.
-    expect(await loadTitleBlockUsage(ownerA.serverDb)).toEqual({ sheets: 20, projectId: ids.A1 });
+    expect(await loadTitleBlockUsage(ownerA.serverDb)).toEqual({ sheets: 22, projectId: ids.A1 });
   });
 });

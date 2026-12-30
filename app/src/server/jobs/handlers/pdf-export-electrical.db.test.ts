@@ -1,7 +1,7 @@
 // EZD-708b on the local stack (AC-EZD-708b-1; R7 "the PDF draws exactly what the sheet preview draws"; S06/09a "Every
 // electrical sheet carries the note that the electrical contractor of record verifies the design"): with the Reflected
-// ceiling plan box ticked, a recessed light on circuit 14 of Panel A prints on A6.0 and on E1.0, where it carries its
-// circuit's tag and home run "A-14" (board S06Electrical); E1.0 and E2.0 carry the EC verification note, A3.0 neither.
+// ceiling plan box ticked, a recessed light on circuit 14 of Panel A prints on A-6 and on E-1, where it carries its
+// circuit's tag and home run "A-14" (board S06Electrical); E-1 and E-2 carry the EC verification note, A-2 neither.
 // No new table or policy (the job and model_object tables keep their own RLS tests).
 import { randomUUID } from 'node:crypto';
 import { CURRENT_SCHEMA_VERSION } from '@ezdraft/geometry';
@@ -23,9 +23,9 @@ import type { PdfExportPayload, PdfExportResult } from './pdf-export';
 import { EC_NOTE_TEXT } from '../../../lib/sheets/electrical-kinds';
 
 const CREATED_AT = '2026-11-26T10:00:00.000Z';
-const WITH_RCP = ['A0.0', 'A1.0', 'A2.0', 'A3.0', 'A4.0', 'A5.0', 'A6.0', 'E1.0', 'E2.0', 'R1.0'];
+const WITH_RCP = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'A-6', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
 
-describe('EZD-708b E1.0 in the permit PDF', () => {
+describe('EZD-708b E-1 in the permit PDF', () => {
   let release: () => Promise<void>;
   let tA = '';
   let pA = '';
@@ -173,18 +173,18 @@ describe('EZD-708b E1.0 in the permit PDF', () => {
     }
   });
 
-  it('prints the light on E1.0 with circuit 14 and the EC note on E1.0 and E2.0', async () => {
+  it('prints the light on E-1 with circuit 14 and the EC note on E-1 and E-2', async () => {
     const result = await run({ set: 'permit' });
     expect(result.files[0]!.sheets).toEqual(WITH_RCP);
     const page = (n: string) => pageText(result.files[0]!.path, WITH_RCP.indexOf(n) + 1);
-    const e1 = await page('E1.0');
+    const e1 = await page('E-1');
     expect(e1).toContain('A-14');
     expect(e1).toContain(EC_NOTE_TEXT);
-    const a6 = await page('A6.0');
+    const a6 = await page('A-6');
     expect(a6).toContain('A Recessed light 650 1');
     expect(a6).not.toContain('A-14');
-    expect(await page('E2.0')).toContain(EC_NOTE_TEXT);
-    const a3 = await page('A3.0');
+    expect(await page('E-2')).toContain(EC_NOTE_TEXT);
+    const a3 = await page('A-2');
     expect(a3).not.toContain('A-14');
     expect(a3).not.toContain(EC_NOTE_TEXT);
   });

@@ -4,6 +4,7 @@ import { SCHEDULE_OBJECT_TYPES, scheduleRowsOf, withScheduleSheets } from '../..
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isScopeTrade } from '../../lib/projects/new-project';
 import {
+  newSheetNumber,
   parseStoredObject,
   SHEET_SET_KINDS,
   type SheetSetData,
@@ -94,7 +95,8 @@ export async function loadProjectSheetSets(
       .eq('deleted', false),
   ]);
   if (placedRows.error) throw placedRows.error;
-  const placed = placedRows.data.flatMap((r) => (typeof r.sheet === 'string' ? [r.sheet] : []));
+  // EZD-3075b: a detail placed before the renumbering names the old sheet (A5.1), read as the new one (A-4.1).
+  const placed = placedRows.data.flatMap((r) => (typeof r.sheet === 'string' ? [newSheetNumber(r.sheet)] : []));
   // EZD-703 (Q-0509): the project's floors, by order then id (as the editor lists them), for the floor-plan copies.
   const floorRows: (SheetFloor & { order: number })[] = [];
   const stored = new Map<SheetSetKind, { id: string; data: SheetSetData }>();
