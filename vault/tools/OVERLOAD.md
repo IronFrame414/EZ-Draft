@@ -32,8 +32,8 @@ This is a standing instruction. The overwatch acts without asking and reports af
 ## Compressed pages (2026-12-30: the cause of the panics of 12-24, 12-27 and 12-29)
 
 - Every panic report says `Compressor Info: 100% of compressed pages limit (BAD)`. Now: `sysctl vm.compressor_segment_pages_compressed` against `..._limit` (26.8 million).
-- Cause found: Playwright traces filmed WebKit (iPad and phone tests); each filmed frame left an `IOSurface` in the kernel until restart. `app/playwright.config.ts` turns the filming off for WebKit. `ioclasscount IOSurface` should stay flat over a browser-test run.
-- If it climbs again: write `vault/build/STOP` (no new starts), find what raises `ioclasscount IOSurface`, fix that, then remove STOP. Only a Mac restart empties what has leaked, and that is Josh's (login screen).
+- Cause found: Playwright traces filmed WebKit (iPad and phone tests); each filmed frame left an `IOSurface` in the kernel for hours after the run. `app/playwright.config.ts` turns the filming off for WebKit. `ioclasscount IOSurface` should stay flat over a browser-test run.
+- If it climbs again: write `vault/build/STOP` (no new starts), find what raises `ioclasscount IOSurface`, fix that, then remove STOP. A Mac restart empties what has leaked, and that is Josh's (login screen). It can also clear without one: on 2026-12-30 between 09:57:38Z and 09:58:38Z it went from 86% to 2% (IOSurface 48,417 to 116, swap 6.4 to 1.3 GB) with the Mac, Docker and the loop still up. What released it was not found.
 
 ## Not allowed, overload or not
 
