@@ -7834,7 +7834,7 @@
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -9080,30 +9080,6 @@
     }
   },
   "running": {
-    "EZD-3088a": {
-      "lane": 2,
-      "title": "Letter size in the schema, 11x17 default, permit sets no longer forced to 24x36",
-      "started": "2026-12-30T17:39:28Z",
-      "develop": "f9ed00310",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 41068,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 84201,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 70179,
-          "boot": "2026-12-29T01:52:03Z"
-        }
-      ],
-      "merge_turn_taken": true,
-      "counted": true,
-      "carry": false
-    },
     "EZD-3053": {
       "lane": 1,
       "title": "Elevations for each side of an island or peninsula",
@@ -9538,32 +9514,5 @@
   ],
   "backups_checked_at": "2026-12-29T21:20:29Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-3088a",
-    "since": "2026-12-30T19:34:25Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-3051 merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3051",
-        "ts": "2026-12-30T19:34:30Z"
-      },
-      {
-        "msg": "docs(build): assumptions index after EZD-3051",
-        "files": [
-          "vault/build/assumptions.md"
-        ],
-        "owner": "EZD-3051",
-        "ts": "2026-12-30T19:34:31Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
