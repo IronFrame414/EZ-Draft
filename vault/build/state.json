@@ -1150,7 +1150,8 @@
     "EZD-3075a",
     "EZD-3045",
     "EZD-3075b",
-    "EZD-432"
+    "EZD-432",
+    "EZD-3047"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7749,6 +7750,14 @@
       "ts": "2026-12-30T07:22:24Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3047",
+      "title": "Elevation dimensions",
+      "commit": "6c8eae06e",
+      "ts": "2026-12-30T08:28:22Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -8992,15 +9001,19 @@
     }
   },
   "running": {
-    "EZD-3047": {
-      "lane": 1,
-      "title": "Elevation dimensions",
-      "started": "2026-12-30T06:51:38Z",
-      "develop": "04709e9b6",
+    "EZD-3061": {
+      "lane": 2,
+      "title": "Ceiling light, ceiling and floor item tools on the Plan",
+      "started": "2026-12-30T07:22:32Z",
+      "develop": "60fd1899d",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 42964,
+          "pgid": 2037,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 69426,
           "boot": "2026-12-29T01:52:03Z"
         }
       ]
