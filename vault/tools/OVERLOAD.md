@@ -29,6 +29,12 @@ This is a standing instruction. The overwatch acts without asking and reports af
 5. A cause in the code or tests (a test that leaves programs running, a build that needs more memory): file a fix ticket first in `priority` (see `vault/handoff/new-build/HANDOFF.md`), and apply a stopgap in the tooling when there is one.
 6. Retry tickets that lost a try or were set aside because of the overload: `node scripts/loop.mjs --retry <T>`.
 
+## Compressed pages (2026-12-30: the cause of the panics of 12-24, 12-27 and 12-29)
+
+- Every panic report says `Compressor Info: 100% of compressed pages limit (BAD)`. Now: `sysctl vm.compressor_segment_pages_compressed` against `..._limit` (26.8 million).
+- Cause found: Playwright traces filmed WebKit (iPad and phone tests); each filmed frame left an `IOSurface` in the kernel until restart. `app/playwright.config.ts` turns the filming off for WebKit. `ioclasscount IOSurface` should stay flat over a browser-test run.
+- If it climbs again: write `vault/build/STOP` (no new starts), find what raises `ioclasscount IOSurface`, fix that, then remove STOP. Only a Mac restart empties what has leaked, and that is Josh's (login screen).
+
 ## Not allowed, overload or not
 
 - Stopping anything by name, or anything that is not this project's: the Command Center app (`/Users/josh/command-center`, port 3000) and its services, other apps, Docker itself, the Claude app.

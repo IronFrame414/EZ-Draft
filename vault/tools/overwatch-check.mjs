@@ -48,6 +48,16 @@ if (load5 > 25 || load1 > 40 || (hb.swap_mb || 0) > 12000) {
   needs.push(`OVERLOAD load ${load1.toFixed(1)} (5 min ${load5.toFixed(1)}), swap ${hb.swap_mb ?? '?'} MB, avail ${hb.avail_mb ?? '?'} MB: follow vault/tools/OVERLOAD.md. Top CPU: ${top}`);
 }
 
+// 2c. the kernel's compressed-page limit (2026-12-30): at 100% the Mac freezes and restarts (panics of 12-24, 12-27 and
+// 12-29). Load, free memory and swap can all look fine on the way there. Only a Mac restart empties leaked pages.
+const cp = Number(sh('sysctl', ['-n', 'vm.compressor_segment_pages_compressed']));
+const cpMax = Number(sh('sysctl', ['-n', 'vm.compressor_segment_pages_compressed_limit']));
+if (cp > 0 && cpMax > 0) {
+  const pct = Math.round((cp / cpMax) * 100);
+  info.push(`compressed pages ${pct}% of the limit, IOSurface ${sh('ioclasscount', ['IOSurface']).split('= ').pop()}`);
+  if (pct >= 85) needs.push(`COMPRESSED PAGES ${pct}% of the limit (the Mac panics at 100%): follow vault/tools/OVERLOAD.md, Compressed pages`);
+}
+
 // 3, 5, 6. log scan since last check
 const log = readFileSync(path.join(B, 'loop.log'), 'utf8').split('\n');
 const sf = path.join(process.env.HOME, 'Library/Logs/ezdraft/overwatch-check.json');
