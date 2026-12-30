@@ -1155,7 +1155,8 @@
     "EZD-3061",
     "EZD-3076",
     "EZD-3077",
-    "EZD-3049"
+    "EZD-3049",
+    "EZD-3079"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7794,6 +7795,14 @@
       "ts": "2026-12-30T14:07:18Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3079",
+      "title": "P-1 Plumbing plan on a gray base",
+      "commit": "75cce8f67",
+      "ts": "2026-12-30T15:17:34Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -9037,15 +9046,19 @@
     }
   },
   "running": {
-    "EZD-3079": {
-      "lane": 2,
-      "title": "P-1 Plumbing plan on a gray base",
-      "started": "2026-12-30T13:13:56Z",
-      "develop": "88741b27b",
+    "EZD-3050": {
+      "lane": 1,
+      "title": "Place wall lights and plumbing in elevation",
+      "started": "2026-12-30T14:07:59Z",
+      "develop": "b364e8c30",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 92670,
+          "pgid": 91705,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 56977,
           "boot": "2026-12-29T01:52:03Z"
         }
       ]
