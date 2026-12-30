@@ -33,7 +33,7 @@ import { createWorkerPool, type WorkerPool } from '../../editor/workers/worker-p
 import { resolveOpenFloor } from '../../editor/floors/floors';
 import type { Objects } from '../../editor/model/patches';
 import { sheetDrawingArea } from '../../lib/sheets/sheet-set';
-import { viewportAreas, viewportScaleFactor, type SheetViewport } from '../../lib/sheets/viewport';
+import { planSheetKind, viewportAreas, viewportScaleFactor, type SheetViewport } from '../../lib/sheets/viewport';
 import { schedulePage, schedulePlan, scheduleRowsOf } from '../../lib/sheets/cabinet-schedule-table';
 import {
   SHEET_JOB,
@@ -268,7 +268,11 @@ export function sheetJobInputs(request: SheetRenderRequest): SheetJobInput[] {
     else if (electrical) input.electrical = true;
     else if (trade === 'plumbing') input.plumbing = true;
     else if (trade === 'mechanical') input.mechanical = true;
-    else if (request.removed !== undefined && request.removed.length > 0) input.removed = [...request.removed];
+    else {
+      // EZD-3076: A-1 and A-2 print their plans through the layer table (workers/sheet-job.ts viewportDrawingList).
+      if (planSheetKind(request.sheet) !== null) input.sheet = request.sheet;
+      if (request.removed !== undefined && request.removed.length > 0) input.removed = [...request.removed];
+    }
     out.push(input);
   });
   return out;

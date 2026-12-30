@@ -33,6 +33,11 @@
 // (`equipment`) are jobs of their own (lib/sheets/trade-tables.ts); a tile sheet's tiled wall elevations (`tileWalls`)
 // are drawn by lazy/tile-sheet.
 // EZD-810 (AC-EZD-810-1): the details placed on a details sheet (A5.0, A5.1 ...) are a job of their own (`details`).
+// EZD-3076 (spec "Sheets and export" row A1; audit decision 2; AC-EZD-3076-1 to -4): a plan viewport on A-1 Existing
+// layout or A-2 Floor plan (`sheet` names it; lib/sheets/viewport.ts planSheetKind) draws the working plan's hosted
+// cabinets (cabinet-plan.ts: wall cabinets dashed, tall and appliance with an X) and prints through the EZD-3074 layer
+// table (sheet-layers.ts): A-1 leaves out every New object and draws Existing and Demo objects as existing, A-2 leaves
+// out the demo layer and hatches New walls (newWallHatch). The PDF export calls the same viewportDrawingList.
 // EZD-1119 (AC-EZD-1119-1): R1.0 and its continuations are a job of their own (`finishRenders`): the finish schedule
 // table and the renders with their captions (lib/sheets/renders-sheet.ts), each render an <image> of its signed link.
 import { finishRendersSheetFor, type SheetRender } from '../lib/sheets/renders-sheet';
@@ -40,7 +45,7 @@ import type { FinishScheduleRow } from '../lib/sheets/finish-schedule';
 import { countertopSheetFor, type CountertopSheetNames, type CountertopSheetPiece } from '../lib/sheets/countertop-sheet';
 import { equipmentSheetFor, riserSheetFor } from '../lib/sheets/trade-tables';
 import type { SheetFloor } from '../lib/sheets/sheet-set';
-import { viewDrawsAs, viewShows } from '../lib/sheets/viewport';
+import { planSheetKind, viewDrawsAs, viewShows, type PlanSheetKind } from '../lib/sheets/viewport';
 import { catalogNames, fixtureTableFor } from '../lib/sheets/fixture-schedule-table';
 import { isSheetRcpChecks, type SheetRcpChecks } from '../lib/sheets/rcp-checks';
 import { ecNoteFor } from '../lib/sheets/electrical-kinds';
@@ -54,6 +59,9 @@ import {
   SHEET_SIZES,
   SHEET_VIEWS,
   buildDrawingList,
+  cabinetPlanItems,
+  newWallHatch,
+  sheetLayerDrawing,
   SHEET_ANNOTATION_SCALE,
   valvePlanItems,
   drawingListBounds,
@@ -98,6 +106,8 @@ export type SheetJobInput = {
   area: SheetArea;
   // The statuses shown; absent draws every status.
   view?: SheetView;
+  // EZD-3076: the sheet number of a plan viewport; A-1 and A-2 (and their floor copies) print through the layer table.
+  sheet?: string;
   // EZD-707: an elevation viewport, with the walls added to it; absent for a plan.
   elevation?: { walls: string[] };
   // EZD-708a: a plan viewport on the RCP sheet draws the reflected ceiling plan.
@@ -187,6 +197,7 @@ export function readInput(input: unknown): SheetJobInput {
     typeof i.level !== 'string' ||
     !(i.scale === null || (finite(i.scale) && i.scale > 0)) ||
     (i.view !== undefined && !(SHEET_VIEWS as readonly unknown[]).includes(i.view)) ||
+    (i.sheet !== undefined && typeof i.sheet !== 'string') ||
     (i.rcp !== undefined && typeof i.rcp !== 'boolean') ||
     (i.rcpChecks !== undefined && !isSheetRcpChecks(i.rcpChecks)) ||
     (i.removed !== undefined && !Array.isArray(i.removed)) ||
@@ -209,14 +220,24 @@ export function readInput(input: unknown): SheetJobInput {
 }
 
 // EZD-715: the drawing list of one viewport (its floor, its view), shared with the PDF export job so the PDF draws
-// exactly what the sheet preview draws (R7).
+// exactly what the sheet preview draws (R7). EZD-3076: `sheet` is the plan sheet it prints on (planSheetKind), absent
+// for a drawing that is not on A-1 or A-2 (DXF, the Scope PDF, the other sheets).
 export function viewportDrawingList(
   objects: readonly StoredObject[],
   level: string,
   view?: SheetView,
+  sheet?: PlanSheetKind | null,
 ): DrawingList {
-  const shown = viewObjects(objects, view);
-  return buildDrawingList(
+  // EZD-3076 (ticket "A-1 ... every Existing and Demo object drawn as existing ... nothing New"; "A-2 ... Demo objects
+  // left out"): on A-1 and A-2 the sheet, not the viewport's view, sets what is shown: A-1 the Existing view without
+  // New objects, A-2 the Proposed view, whatever view the viewport was set to.
+  const viewed = viewObjects(
+    objects,
+    sheet === 'existing_layout' ? 'existing' : sheet === 'floor_plan' ? 'proposed' : view,
+  );
+  const shown =
+    sheet === 'existing_layout' ? viewed.filter((o) => (o.data as { status?: unknown }).status !== 'new') : viewed;
+  const list = buildDrawingList(
     { objects: shown },
     { level, dimensionTextPt: SHEET_LABEL_PT, roomHatch: null, roomLabelPt: SHEET_LABEL_PT },
     [],
@@ -230,9 +251,14 @@ export function viewportDrawingList(
           SHEET_ANNOTATION_SCALE,
         ),
         ...valvePlanItems(onFloor, SHEET_ANNOTATION_SCALE),
+        // EZD-3076 (spec row A1 "all cabinets"): the hosted cabinets as the working plan draws them (EZD-3039).
+        ...(sheet == null ? [] : cabinetPlanItems(onFloor, level, shown)),
       ],
     },
   );
+  if (sheet == null) return list;
+  const printed = sheetLayerDrawing(list, sheet, objects);
+  return sheet === 'floor_plan' ? newWallHatch(printed, objects) : printed;
 }
 
 // The stored objects a view shows, parsed; what is marked Demo is drawn as existing in the Existing view.
@@ -321,10 +347,11 @@ export function removedDrawingList(
   removed: readonly StoredObject[],
   level: string,
   view?: SheetView,
+  sheet?: PlanSheetKind | null,
 ): DrawingList | undefined {
   if (removed.length === 0) return undefined;
   const ids = new Set(removed.map((o) => o.id.toLowerCase()));
-  const list = viewportDrawingList([...objects, ...removed], level, view);
+  const list = viewportDrawingList([...objects, ...removed], level, view, sheet);
   return { ...list, items: list.items.filter((i) => ids.has(i.objectId.toLowerCase())) };
 }
 
@@ -523,7 +550,7 @@ export function sheetJob(input: unknown): SheetSvg {
     if (typeof ecNote !== 'object' || ecNote === null) throw new Error('sheet_input');
     return ecNoteJob(ecNote);
   }
-  const { objects, level, scale, area, view, elevation, rcp, electrical, plumbing, mechanical, removed } =
+  const { objects, level, scale, area, view, sheet, elevation, rcp, electrical, plumbing, mechanical, removed } =
     readInput(input);
   // EZD-708a: an RCP viewport is drawn by the lazy RCP module (runSheetJob).
   if (rcp === true) throw new Error('sheet_rcp_lazy');
@@ -532,13 +559,15 @@ export function sheetJob(input: unknown): SheetSvg {
   // EZD-738: a plumbing or mechanical viewport is drawn by its lazy module (runSheetJob).
   if (plumbing === true) throw new Error('sheet_plumbing_lazy');
   if (mechanical === true) throw new Error('sheet_mechanical_lazy');
-  if (elevation === undefined)
+  if (elevation === undefined) {
+    const kind = planSheetKind(sheet);
     return drawInArea(
-      viewportDrawingList(objects, level, view),
+      viewportDrawingList(objects, level, view, kind),
       scale,
       area,
-      removedDrawingList(objects, removed ?? [], level, view),
+      removedDrawingList(objects, removed ?? [], level, view, kind),
     );
+  }
   const svgs = elevationViewportLists(objects, level, view, elevation.walls, area, scale).map((c) => {
     const svg = drawInArea(c.list, scale, c.area);
     return c.face === null || c.frame === null

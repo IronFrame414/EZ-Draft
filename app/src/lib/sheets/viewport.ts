@@ -16,7 +16,7 @@ import type {
   ViewportKind,
   ViewportScale,
 } from '@ezdraft/geometry';
-import type { SheetArea } from '@ezdraft/geometry';
+import type { SheetArea, SheetKind } from '@ezdraft/geometry';
 import {
   DEMOLITION_SHEET,
   ELECTRICAL_PLAN_SHEET,
@@ -95,6 +95,20 @@ export function viewShows(view: SheetView, status: unknown): boolean {
   if (status === 'existing' || status === 'demo' || status === 'new')
     return VIEW_STATUSES[view].includes(status);
   return true;
+}
+
+// EZD-3076 (spec "Sheets and export" row A1; audit decision 2 "the original layout ... will be A-1"): the plan
+// sheets whose plan viewports print through the EZD-3074 layer table (packages/geometry drawing/sheet-layers.ts):
+// A-1 Existing layout and A-2 Floor plan, and their floor copies (A-1.1, A-2.1 ...). Null for any other sheet.
+export type PlanSheetKind = Extract<SheetKind, 'existing_layout' | 'floor_plan'>;
+const PLAN_SHEET_KINDS: Readonly<Record<string, PlanSheetKind>> = {
+  [EXISTING_LAYOUT_SHEET]: 'existing_layout',
+  [FLOOR_PLAN_SHEET]: 'floor_plan',
+};
+export function planSheetKind(sheet: string | undefined): PlanSheetKind | null {
+  if (sheet === undefined) return null;
+  const base = floorCopyOf(sheet)?.base;
+  return base === undefined ? null : (PLAN_SHEET_KINDS[base] ?? null);
 }
 
 // The default set's viewports (EZD-701 sheets): the plan sheets draw the lowest floor at 1/4"; A6.0's proposed plan

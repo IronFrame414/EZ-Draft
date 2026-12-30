@@ -45,6 +45,7 @@ import {
   sheetViewports,
   viewportAreas,
   viewportScaleFactor,
+  planSheetKind,
 } from '../../../lib/sheets/viewport';
 import { AS_NOTED } from '../../../lib/title-block/sheet-title-block';
 import { elevationViewportLists, removedDrawingList, viewportDrawingList } from '../../../workers/sheet-job';
@@ -346,6 +347,8 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
       ),
       vps.length,
     );
+    // EZD-3076: A-1 and A-2 print their plans through the layer table, as the preview draws them.
+    const planKind = planSheetKind(sheet.number);
     const viewports: PdfViewport[] = [];
     vps.forEach((vp, i) => {
       if (vp.kind !== 'plan' && vp.kind !== 'elevation') return;
@@ -368,12 +371,12 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
                 ? plumbingSheet.plumbingViewportDrawingList(input.objects, level, vp.view)
                 : trade === 'mechanical' && mechanicalSheet !== null
                   ? mechanicalSheet.mechanicalViewportDrawingList(input.objects, level, vp.view)
-                  : viewportDrawingList(input.objects, level, vp.view),
+                  : viewportDrawingList(input.objects, level, vp.view, planKind),
         scale: viewportScaleFactor(vp.scale),
         area: areas[i]!,
         ...(rcp || electrical || trade === 'plumbing' || trade === 'mechanical'
           ? {}
-          : removedOf(removedDrawingList(input.objects, input.removed ?? [], level, vp.view))),
+          : removedOf(removedDrawingList(input.objects, input.removed ?? [], level, vp.view, planKind))),
       });
     });
     // EZD-3096: the sheet's 3D line drawings, each in its viewport's column.
