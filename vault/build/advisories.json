@@ -48,6 +48,12 @@
       "module": "vite",
       "severity": "critical",
       "since": "2026-12-16"
+    },
+    "GHSA-p9q2-3w37-w9wr": {
+      "ticket": "EZD-432",
+      "module": "minimatch",
+      "severity": "moderate",
+      "since": "2026-12-30"
     }
   }
 }
