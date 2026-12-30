@@ -1160,7 +1160,8 @@
     "EZD-3050",
     "EZD-3080",
     "EZD-3051",
-    "EZD-3088a"
+    "EZD-3088a",
+    "EZD-3053"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7839,6 +7840,14 @@
       "ts": "2026-12-30T22:41:40Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3053",
+      "title": "Elevations for each side of an island or peninsula",
+      "commit": "bda25cece",
+      "ts": "2026-12-30T23:32:26Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -9089,23 +9098,15 @@
     }
   },
   "running": {
-    "EZD-3053": {
-      "lane": 1,
-      "title": "Elevations for each side of an island or peninsula",
-      "started": "2026-12-30T19:35:06Z",
-      "develop": "9811c943b",
+    "EZD-3088b": {
+      "lane": 2,
+      "title": "Letter pages in the preview, title block and PDF",
+      "started": "2026-12-30T23:02:59Z",
+      "develop": "c5f5365b7",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 98294,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 8122,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 55519,
+          "pgid": 36565,
           "boot": "2026-12-29T01:52:03Z"
         }
       ]
@@ -9113,7 +9114,7 @@
   },
   "advisories_checked_at": "2026-12-30T21:22:34Z",
   "hold": {},
-  "perf_trend_at": "2026-12-29T21:20:32Z",
+  "perf_trend_at": "2026-12-30T22:41:50Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
