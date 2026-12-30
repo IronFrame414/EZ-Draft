@@ -1157,7 +1157,8 @@
     "EZD-3077",
     "EZD-3049",
     "EZD-3079",
-    "EZD-3050"
+    "EZD-3050",
+    "EZD-3080"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7812,11 +7813,19 @@
       "ts": "2026-12-30T17:07:08Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3080",
+      "title": "K-1 Cabinet plan with codes",
+      "commit": "fb3ebeaf1",
+      "ts": "2026-12-30T17:39:19Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -9055,24 +9064,6 @@
     }
   },
   "running": {
-    "EZD-3080": {
-      "lane": 2,
-      "title": "K-1 Cabinet plan with codes",
-      "started": "2026-12-30T15:17:42Z",
-      "develop": "0dd6cf7dc",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 98954,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 45112,
-          "boot": "2026-12-29T01:52:03Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
     "EZD-3051": {
       "lane": 1,
       "title": "Select and drag devices in elevation in 1\" steps",
@@ -9507,33 +9498,5 @@
   ],
   "backups_checked_at": "2026-12-29T21:20:29Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-3080",
-    "since": "2026-12-30T17:07:08Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-3050 merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3050",
-        "ts": "2026-12-30T17:07:13Z"
-      },
-      {
-        "msg": "docs(build): assumptions index after EZD-3050",
-        "files": [
-          "vault/build/assumptions.md",
-          "vault/build/wording-for-josh.md"
-        ],
-        "owner": "EZD-3050",
-        "ts": "2026-12-30T17:07:13Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
