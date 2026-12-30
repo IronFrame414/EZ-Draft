@@ -124,6 +124,8 @@ export type SheetJobInput = {
   // EZD-738: a plan viewport on a plumbing or a mechanical layout sheet draws that trade's layout.
   plumbing?: boolean;
   mechanical?: boolean;
+  // EZD-3080: a plan viewport on K-1 draws the cabinet plan with its codes (lazy/cabinet-sheet).
+  cabinet?: boolean;
   // EZD-718: objects removed since the last sent revision, as stored there; a plan viewport marks where each was
   // (sheet-svg `removed`) so the Sheets screen can cloud it.
   removed?: StoredObject[];
@@ -209,6 +211,7 @@ export function readInput(input: unknown): SheetJobInput {
     (i.electrical !== undefined && typeof i.electrical !== 'boolean') ||
     (i.plumbing !== undefined && typeof i.plumbing !== 'boolean') ||
     (i.mechanical !== undefined && typeof i.mechanical !== 'boolean') ||
+    (i.cabinet !== undefined && typeof i.cabinet !== 'boolean') ||
     (i.elevation !== undefined &&
       (typeof i.elevation !== 'object' ||
         i.elevation === null ||
@@ -562,7 +565,7 @@ export function sheetJob(input: unknown): SheetSvg {
     if (typeof ecNote !== 'object' || ecNote === null) throw new Error('sheet_input');
     return ecNoteJob(ecNote);
   }
-  const { objects, level, scale, area, view, sheet, elevation, rcp, electrical, plumbing, mechanical, removed } =
+  const { objects, level, scale, area, view, sheet, elevation, rcp, electrical, plumbing, mechanical, cabinet, removed } =
     readInput(input);
   // EZD-708a: an RCP viewport is drawn by the lazy RCP module (runSheetJob).
   if (rcp === true) throw new Error('sheet_rcp_lazy');
@@ -571,6 +574,8 @@ export function sheetJob(input: unknown): SheetSvg {
   // EZD-738: a plumbing or mechanical viewport is drawn by its lazy module (runSheetJob).
   if (plumbing === true) throw new Error('sheet_plumbing_lazy');
   if (mechanical === true) throw new Error('sheet_mechanical_lazy');
+  // EZD-3080: a K-1 viewport is drawn by the lazy cabinet plan module (runSheetJob).
+  if (cabinet === true) throw new Error('sheet_cabinet_lazy');
   if (elevation === undefined) {
     const kind = planSheetKind(sheet);
     return drawInArea(
@@ -608,6 +613,11 @@ export async function runSheetJob(input: unknown): Promise<SheetSvg> {
   if (typeof input === 'object' && input !== null && (input as { mechanical?: unknown }).mechanical === true) {
     const { mechanicalSheetJob } = await import('../lazy/mechanical-sheet');
     return mechanicalSheetJob(input);
+  }
+  // EZD-3080: the K-1 cabinet plan through its lazy module.
+  if (typeof input === 'object' && input !== null && (input as { cabinet?: unknown }).cabinet === true) {
+    const { cabinetSheetJob } = await import('../lazy/cabinet-sheet');
+    return cabinetSheetJob(input);
   }
   if (typeof input === 'object' && input !== null && 'tileWalls' in input) {
     const { tileWallsSheetJob } = await import('../lazy/tile-sheet');
