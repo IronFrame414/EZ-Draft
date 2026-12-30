@@ -130,7 +130,7 @@ describe('EZD-801 detail (database)', () => {
     expect(found?.data).toEqual(data);
     // An edit saves over it and reopens changed.
     const seq = saved.ok ? saved.objects[0].updatedSeq : 0;
-    const edited: DetailData = { ...data, title: 'D-1 Floating shelf', scale: '3', sheet: 'A4.0' };
+    const edited: DetailData = { ...data, title: 'D-1 Floating shelf', scale: '3', sheet: 'A-3' };
     const again = await saveObjects(
       db(sa),
       project,

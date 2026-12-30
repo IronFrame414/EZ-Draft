@@ -33,13 +33,15 @@ import { loadTitleBlockPrint, revisionNoOfVersion, withTitleBlocks } from '../pd
 import { readAbbreviations, readSetNotes, withCoverSheet } from '../pdf-export/cover-print';
 import { clientSheetFiles, clientSheetsDir, type ClientSheetImage } from '../client-sheet-images/paths';
 import { readVersionObjects } from './pdf-export';
+import { newSheetNumber } from '@ezdraft/geometry';
 
 export { clientSheetFiles, clientSheetsDir, type ClientSheetImage };
 
 function tickedSheets(shared: unknown): Set<string> | null {
   const list = shared !== null && typeof shared === 'object' ? (shared as { sheets?: unknown }).sheets : undefined;
   if (!Array.isArray(list)) return null;
-  return new Set(list.filter((n): n is string => typeof n === 'string'));
+  // EZD-3075b: a send made before the renumbering ticked the old numbers (A3.0), read as the new ones (A-2).
+  return new Set(list.filter((n): n is string => typeof n === 'string').map(newSheetNumber));
 }
 
 export type ClientSheetImagesPayload = { sentPackageId: string };

@@ -346,7 +346,7 @@ export const es = {
   'field.offline_icon.queued': 'Sin conexión. Cambios esperando sincronizar: {n}',
   'field.pack.label': 'Paquete de obra',
   'field.pack.issued': 'emitido {date}',
-  'field.pack.sheet_default': 'A3.0 Plano propuesto',
+  'field.pack.sheet_default': 'A-2 Plano de planta',
   'field.pack.version': 'Versión {n}',
   'field.pack.rev': 'Rev {n}',
   'field.pack.revision_issued': 'Emitido {date}',

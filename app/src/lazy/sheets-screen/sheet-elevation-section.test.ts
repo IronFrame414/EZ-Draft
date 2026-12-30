@@ -52,7 +52,7 @@ const objects = (placed: boolean): StoredObject[] => [
       layerId: '83333333-3333-4333-8333-333333333333',
       layerName: 'Layer 1',
     }),
-    placement: placed ? { sheet: 'A5.0', position: { x: 1, y: 1 } } : null,
+    placement: placed ? { sheet: 'A-4', position: { x: 1, y: 1 } } : null,
   }),
   stored(CALLOUT, 'detail_callout', {
     geometry: {
@@ -87,7 +87,7 @@ const texts = (markup: string, id: string) =>
 describe('EZD-2035 section from an Elevations sheet view', () => {
   it('draws the wall face\'s section callout, "{n}" before placement and "{n} / {sheet}" after', () => {
     expect(texts(sheetJob(input(false)).markup, CALLOUT)).toEqual(['3']);
-    expect(texts(sheetJob(input(true)).markup, CALLOUT)).toEqual(['3', 'A5.0']);
+    expect(texts(sheetJob(input(true)).markup, CALLOUT)).toEqual(['3', 'A-4']);
   });
 
   it('maps a sheet point back to the distance along the wall and the height', () => {

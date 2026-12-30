@@ -80,7 +80,7 @@ test.describe('EZD-1215 Send to client composer', () => {
     await id(page, 'header-share').click();
     await expect(id(page, 'send-composer')).toHaveAttribute('data-state', 'ready');
 
-    // Opened from the Sheets tab: the permit set's sheets, all ticked. Keep A-1 and A3.0.
+    // Opened from the Sheets tab: the permit set's sheets, all ticked. Keep A-1 and A-2.
     const sheets = id(page, 'send-sheet');
     const count = await sheets.count();
     expect(count).toBeGreaterThan(2);

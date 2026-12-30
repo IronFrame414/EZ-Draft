@@ -158,7 +158,7 @@ describe('EZD-1109 the Quality cards', () => {
     expect(out).toContain('Quality');
     expect(out).toContain('Quick check · ~30 s');
     expect(out).toContain('Client review · 2K · ~2 min');
-    expect(out).toContain('Sheets R1.0 · 4K · ~6 min');
+    expect(out).toContain('Sheets R-1 · 4K · ~6 min');
     expect(out).toContain('$0.03');
     expect(out).toContain('$0.06');
     expect(out).toContain('$0.14');

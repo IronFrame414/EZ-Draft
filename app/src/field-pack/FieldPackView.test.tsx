@@ -52,7 +52,7 @@ describe('EZD-1404 field pack shell', () => {
   it('header: title, subtitle, Version badge and room chips with All first', () => {
     const html = render(DATA);
     expect(html).toContain('>Kitchen remodel · Hendricks</h1>');
-    expect(text(html)).toContain('Field pack · issued Oct 8 · A3.0 Proposed plan');
+    expect(text(html)).toContain('Field pack · issued Oct 8 · A-2 Floor plan');
     expect(html).toMatch(/data-testid="revision-badge"[^>]*>Version 3</);
     const chips = [...html.matchAll(/data-room="[^"]+"[^>]*>([^<]+)</g)].map((m) => m[1]);
     expect(chips).toEqual(['All', 'Kitchen', 'Pantry']);

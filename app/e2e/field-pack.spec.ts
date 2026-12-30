@@ -81,7 +81,7 @@ test.describe('EZD-1404 field pack shell', () => {
       await page.goto(`/projects/${project}/field`);
       await expect(page.getByTestId('field-pack')).toHaveAttribute('data-state', 'ready');
       await expect(title(page)).toBeVisible();
-      await expect(page.getByText(/^Field pack · issued .+ · A3\.0 Proposed plan$/)).toBeVisible();
+      await expect(page.getByText(/^Field pack · issued .+ · A-2 Floor plan$/)).toBeVisible();
       await expect(page.getByText('EZ Binder')).toHaveCount(0);
 
       // Revision badge: a tap shows the note and date.
