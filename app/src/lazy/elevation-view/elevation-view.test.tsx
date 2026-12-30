@@ -26,6 +26,7 @@ import {
   ElevationPart,
   elevationItemShown,
   elevationLayerIndex,
+  selectWhenPickable,
   stepIndex,
   toggleElevationLayer,
 } from './ElevationView';
@@ -507,5 +508,135 @@ describe('EZD-3048 Walls and layers panel in Elevation', () => {
     expect(css).toMatch(
       /\.face:focus-visible,\s*\.layer:focus-visible\s*\{\s*outline: 2px solid var\(--ez-cobalt\)/,
     );
+  });
+});
+
+// EZD-3053 (decision "Spec Q9"; AC-EZD-3053-4): the picker lists the five wall faces, then the island's four sides
+// (front, back, left end, right end; labels in vault/build/assumptions/EZD-3053.md), and the canvas draws a run side.
+describe('EZD-3053 island sides in the Elevation picker', () => {
+  const runSides = (html: string) =>
+    [...html.matchAll(/data-testid="elevation-run-side"[^>]*>([^<]*)</g)].map((m) => m[1]);
+  const entries = (html: string) =>
+    [...html.matchAll(/data-testid="elevation-(?:face|run-side)"[^>]*>([^<]*)</g)].map((m) => m[1]);
+  const islandId = (objects: Objects) =>
+    [...objects].find(
+      ([, v]) =>
+        v.type === 'cabinet_run' && (v.data as { attributes: { name: string } }).attributes.name === 'Island',
+    )![0];
+  const NINE = [
+    'Wall 1 · Kitchen',
+    'Wall 2 · Kitchen',
+    'Wall 3 · Kitchen',
+    'Wall 4 · Kitchen',
+    'Wall 5 · Kitchen',
+    'Island · Front',
+    'Island · Back',
+    'Island · Left end',
+    'Island · Right end',
+  ];
+
+  it('AC-EZD-3053-4: five wall faces and then the island\'s four sides, as buttons in the one list', () => {
+    const { ctx } = ctxOver(kitchenObjects());
+    const panel = draw(ctx, 'panel');
+    expect(entries(panel)).toEqual(NINE);
+    expect(runSides(panel)).toEqual(NINE.slice(5));
+    expect(panel.match(/<button type="button"[^>]*data-testid="elevation-run-side"/g)).toHaveLength(4);
+  });
+
+  it('AC-EZD-3053-4: Next steps from wall 5 to the island front and from the right end back to wall 1', () => {
+    expect(stepIndex(4, 1, 9)).toBe(5);
+    expect(stepIndex(8, 1, 9)).toBe(0);
+    expect(stepIndex(0, -1, 9)).toBe(8);
+    const objects = kitchenObjects();
+    const { ctx, page } = ctxOver(objects);
+    const run = islandId(objects);
+    for (const [side, label] of [
+      ['front', 'Island · Front'],
+      ['back', 'Island · Back'],
+      ['left', 'Island · Left end'],
+      ['right', 'Island · Right end'],
+    ] as const) {
+      page.elevationFace.set({ runId: run.toUpperCase(), side });
+      expect(draw(ctx, 'canvas')).toContain(`>${label}</h2>`);
+      expect(draw(ctx, 'panel')).toMatch(new RegExp(`aria-current="true"[^>]*>${label}<`));
+    }
+  });
+
+  it('AC-EZD-3053-1: the island front draws 72" wide with its three boxes to 34 1/2" and the counter to 36"', () => {
+    const objects = kitchenObjects();
+    const { ctx, page } = ctxOver(objects);
+    page.elevationFace.set({ runId: islandId(objects), side: 'front' });
+    const canvas = draw(ctx, 'canvas');
+    expect(attr(canvas, 'elevation-drawing', 'data-width')).toBe('72');
+    expect(canvas.match(/data-testid="elevation-cabinet"/g)).toHaveLength(3);
+    const codes = [...canvas.matchAll(/data-testid="elevation-cabinet"[^>]*data-code="([^"]*)"/g)].map((m) => m[1]);
+    expect(codes).toEqual(['B24', 'DB24', 'B24']);
+    expect([...canvas.matchAll(/data-testid="elevation-cabinet"[^>]*data-y1="([^"]*)"/g)].map((m) => m[1])).toEqual([
+      '34.5',
+      '34.5',
+      '34.5',
+    ]);
+    expect(attr(canvas, 'elevation-counter', 'data-y1')).toBe('36');
+    expect(attr(canvas, 'elevation-counter', 'data-x1')).toBe('72');
+    expect(canvas).toContain('data-testid="elevation-floor"');
+  });
+});
+
+// EZD-3053: a press on a device the plan's pick index does not hold yet (its pick point waits for a lazy part) selects
+// it again until the index holds it, unless the selection changed meanwhile, for at most 50 tries (selectWhenPickable).
+describe('EZD-3053 selectWhenPickable', () => {
+  const selectionOver = (ids: string[], holds: () => boolean) => {
+    let ui = { ids };
+    let calls = 0;
+    return {
+      getUi: () => ui,
+      select: (next: readonly string[]) => {
+        calls += 1;
+        ui = { ids: next.filter(holds) };
+      },
+      set: (next: string[]) => {
+        ui = { ids: next };
+      },
+      calls: () => calls,
+    };
+  };
+  // A queue of the scheduled retries, run one at a time.
+  const queue = () => {
+    const q: (() => void)[] = [];
+    return { later: (f: () => void) => void q.push(f), step: () => q.shift()?.(), size: () => q.length };
+  };
+
+  it('selects the device once the index holds it, then stops', () => {
+    let held = false;
+    const s = selectionOver([], () => held);
+    const t = queue();
+    selectWhenPickable(s, 'D1', t.later);
+    t.step();
+    expect(s.getUi().ids).toEqual([]);
+    held = true;
+    t.step();
+    expect(s.getUi().ids).toEqual(['D1']);
+    expect(t.size()).toBe(0);
+  });
+
+  it('leaves a selection made meanwhile, gives up after 50 tries, and does nothing when already selected', () => {
+    const s = selectionOver([], () => false);
+    const t = queue();
+    selectWhenPickable(s, 'D1', t.later);
+    s.set(['W1']);
+    t.step();
+    expect(s.getUi().ids).toEqual(['W1']);
+    expect(s.calls()).toBe(0);
+
+    const never = selectionOver([], () => false);
+    const n = queue();
+    selectWhenPickable(never, 'D1', n.later);
+    while (n.size() > 0) n.step();
+    expect(never.calls()).toBe(50);
+
+    const already = selectionOver(['d1'], () => true);
+    const a = queue();
+    selectWhenPickable(already, 'D1', a.later);
+    expect(a.size()).toBe(0);
   });
 });

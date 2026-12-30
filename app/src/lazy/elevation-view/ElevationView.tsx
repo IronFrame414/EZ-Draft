@@ -45,6 +45,13 @@
 //   lights tool (L) places a wall sconce at mounting_wall_sconce, the Plumbing tool an ice maker box at
 //   mounting_ice_maker_box or a shower head or handle at its set height, the same way (the click gives the offset,
 //   the kind the height). Placing turns on the placed kind's layer if it was off.
+// - EZD-3053 (decision "Spec Q9": every side of an island or peninsula run gets its own elevation, "in the Elevation
+//   tab's picker with the wall faces"; AC-EZD-3053-4): the picker lists the wall faces, then each island and
+//   peninsula run's sides (runSideFaces: front, back, left end, right end, less a peninsula's attached end), and
+//   Previous and Next step through the one list. A run side draws runSideElevation: the floor line, the boxes on
+//   their toe kick (doors and drawers on the front, plain panels elsewhere), the counter slab in front and the
+//   dimensions. Placing and dragging devices stay on wall faces (run side devices are EZD-3054). Labels are in
+//   vault/build/assumptions/EZD-3053.md.
 import {
   isWallFixtureKind,
   parseStoredObject,
@@ -64,12 +71,16 @@ import {
   faceOffsetAt,
   faceCabinets,
   faceDevices,
+  runSideElevation,
+  runSideFaces,
   wallFaceElevation,
   type ElevationDimension,
   type ElevationFace,
   type FaceElevation,
   type FaceCabinets,
   type FaceDevice,
+  type RunSideElevation,
+  type RunSideFace,
 } from '@ezdraft/geometry/elevations';
 import {
   useEffect,
@@ -120,6 +131,40 @@ import touch from '../../styles/touch.module.css';
 import styles from './ElevationView.module.css';
 import { createDeviceDrag, previewModel, type DeviceDragPreview } from './elevation-drag';
 
+// EZD-3053: the plan's pick index works out a wall device's pick point with a part it loads on the first hosted
+// device it meets (editor/selection/pick-index.ts, EZD-3013), and holds the device only once that part has arrived.
+// A device placed here is the first one on a fresh project, and on a busy machine a press on it came before then, so
+// the selection dropped it (the AC-EZD-3051 e2e test). selectWhenPickable selects it again until the index holds it.
+// It polls instead of importing that part here: a second importer re-split the editor's first-load chunks past their
+// download budget (CLAUDE.md rule 11).
+const PICKABLE_RETRY_MS = 100;
+const PICKABLE_RETRIES = 50;
+
+/**
+ * EZD-3053: a device a press hit and selected, which the selection dropped because the plan's pick index does not
+ * hold it yet: selected again every 100 ms for up to 5 s, until it is selected or the selection changes otherwise.
+ */
+export function selectWhenPickable(
+  selection: {
+    getUi(): { readonly ids: readonly string[] };
+    select(ids: readonly string[]): void;
+  },
+  id: string,
+  later: (f: () => void, ms: number) => void = (f, ms) => void setTimeout(f, ms),
+): void {
+  const key = () => selection.getUi().ids.map((x) => x.toLowerCase()).join(' ');
+  const has = () => key().split(' ').includes(id.toLowerCase());
+  if (has()) return;
+  const now = key();
+  let left = PICKABLE_RETRIES;
+  const retry = () => {
+    if (key() !== now) return;
+    selection.select([id]);
+    if (!has() && --left > 0) later(retry, PICKABLE_RETRY_MS);
+  };
+  later(retry, PICKABLE_RETRY_MS);
+}
+
 export type ElevationPartName = 'panel' | 'canvas' | 'inspector';
 
 /** The feature's props: the part and the feature context (the feature draws a part only once ready, with a page). */
@@ -148,12 +193,31 @@ function modelObjects(objects: Objects): ModelObject[] {
   return out;
 }
 
-const sameFace = (f: ElevationFace, ref: ElevationFaceRef) =>
-  f.side === ref.side && f.wallId.toLowerCase() === ref.wallId.toLowerCase();
+/** EZD-3053: one entry of the picker: a wall face or a side of an island or peninsula run. */
+export type ElevationEntry = ElevationFace | RunSideFace;
+export const isRunSide = (e: ElevationEntry): e is RunSideFace => 'runId' in e;
 
-/** The faces of the open floor, the index of the one shown (0 when none is held or the held one is gone), and the model. */
+const sameFace = (f: ElevationEntry, ref: ElevationFaceRef) =>
+  f.side === ref.side &&
+  (isRunSide(f)
+    ? 'runId' in ref && f.runId.toLowerCase() === ref.runId.toLowerCase()
+    : 'wallId' in ref && f.wallId.toLowerCase() === ref.wallId.toLowerCase());
+
+const entryKey = (f: ElevationEntry) =>
+  isRunSide(f) ? `run:${f.runId}:${f.side}` : `wall:${f.wallId}:${f.side}`;
+
+// The project's island_base_height (EZD-3003), or undefined for geometry's own default.
+function islandBaseHeightOf(ctx: EditorFeatureContext): number | undefined {
+  const v = ctx.defaults?.get()?.['island_base_height'];
+  return typeof v === 'number' ? v : undefined;
+}
+
+/**
+ * The picker's entries of the open floor (wall faces, then run sides), the index of the one shown (0 when none is held
+ * or the held one is gone), and the model.
+ */
 function useFaces(ctx: EditorFeatureContext): {
-  faces: ElevationFace[];
+  faces: ElevationEntry[];
   at: number;
   model: readonly ModelObject[];
 } {
@@ -161,20 +225,27 @@ function useFaces(ctx: EditorFeatureContext): {
   const objects = useStoreValue(store, (s) => s.getState().objects, null);
   const chosenFloor = useStoreValue(ctx.floors, (f) => f.getState().chosenId, null);
   const held = useStoreValue(ctx.page?.elevationFace, (v) => v.get(), null);
+  const islandBase = islandBaseHeightOf(ctx);
   const { faces, model } = useMemo(() => {
     if (objects === null) return { faces: [], model: [] };
     const all = modelObjects(objects);
     const level = resolveOpenFloor(objects, chosenFloor);
-    return { faces: level === null ? [] : elevationFaces(all, level), model: all };
-  }, [objects, chosenFloor]);
+    const faces: ElevationEntry[] =
+      level === null
+        ? []
+        : [...elevationFaces(all, level), ...runSideFaces(all, level, islandBase)];
+    return { faces, model: all };
+  }, [objects, chosenFloor, islandBase]);
   const found = held === null ? -1 : faces.findIndex((f) => sameFace(f, held));
   return { faces, at: found < 0 ? 0 : found, model };
 }
 
-function useFaceLabel(): (face: ElevationFace) => string {
+function useFaceLabel(): (face: ElevationEntry) => string {
   const t = useT();
   return (face) =>
-    face.number === null
+    isRunSide(face)
+      ? t(`office.elevation_view.run_${face.side}`, { run: face.runName })
+      : face.number === null
       ? t('office.elevation_view.face_unnumbered', { room: face.roomName })
       : t('office.elevation_view.face', { number: face.number, room: face.roomName });
 }
@@ -225,8 +296,12 @@ function useModelLayers(ctx: EditorFeatureContext): { layers: ModelLayerState; b
 /** The index `by` steps from `at` in a list of `n`, wrapping at both ends. */
 export const stepIndex = (at: number, by: 1 | -1, n: number): number => (at + by + n) % n;
 
-const choose = (ctx: EditorFeatureContext, face: ElevationFace) =>
-  ctx.page?.elevationFace.set({ wallId: face.wallId, side: face.side });
+const choose = (ctx: EditorFeatureContext, face: ElevationEntry) =>
+  ctx.page?.elevationFace.set(
+    isRunSide(face)
+      ? { runId: face.runId, side: face.side }
+      : { wallId: face.wallId, side: face.side },
+  );
 
 // Model inches per point of a symbol's letters (the symbol library's default).
 const MODEL_IN_PER_PT = 0.5;
@@ -560,13 +635,14 @@ function ElevationPanel({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
         </h2>
         <ul className={styles.list}>
           {faces.map((f, i) => (
-            <li key={`${f.wallId}:${f.side}`}>
+            <li key={entryKey(f)}>
               <button
                 type="button"
                 className={styles.face}
                 aria-current={i === at ? 'true' : undefined}
-                data-testid="elevation-face"
-                data-wall-id={f.wallId}
+                data-testid={isRunSide(f) ? 'elevation-run-side' : 'elevation-face'}
+                data-wall-id={isRunSide(f) ? undefined : f.wallId}
+                data-run-id={isRunSide(f) ? f.runId : undefined}
                 data-side={f.side}
                 onClick={() => choose(ctx, f)}
               >
@@ -838,16 +914,118 @@ export const elevationDeleteKey = (
   !e.metaKey &&
   !e.altKey;
 
+/** The Previous and Next buttons with the shown entry's name between them. */
+function StepHead({ name, step }: { name: string; step: (by: 1 | -1) => void }): ReactElement {
+  const t = useT();
+  return (
+    <div className={styles.head}>
+      <button
+        type="button"
+        className={styles.step}
+        data-testid="elevation-previous"
+        onClick={() => step(-1)}
+      >
+        {t('office.elevation_view.previous')}
+      </button>
+      <h2 className={styles.title} data-testid="elevation-title" aria-live="polite">
+        {name}
+      </h2>
+      <button
+        type="button"
+        className={styles.step}
+        data-testid="elevation-next"
+        onClick={() => step(1)}
+      >
+        {t('office.elevation_view.next')}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * EZD-3053: one side of an island or peninsula run: the floor line, the boxes and the counter slab (Base or Tall
+ * cabinets, or Demo, by each one's layer), and the dimensions under the Dimensions layer.
+ */
+function RunSideCanvas({
+  name,
+  side,
+  drawing,
+  step,
+  shown,
+}: {
+  name: string;
+  side: RunSideFace;
+  drawing: RunSideElevation | null;
+  step: (by: 1 | -1) => void;
+  shown: (layer: ModelLayer) => boolean;
+}): ReactElement {
+  const t = useT();
+  const W = drawing?.width ?? side.width;
+  const H = Math.max(drawing?.top ?? side.height, side.height);
+  const db = dimensionsBox(drawing?.dimensions ?? []);
+  const minX = Math.min(0, db?.minX ?? 0) - MARGIN_IN;
+  const maxX = Math.max(W, db?.maxX ?? W) + MARGIN_IN;
+  const minY = Math.min(0, db?.minY ?? 0) - MARGIN_IN;
+  const maxY = Math.max(H, db?.maxY ?? H) + MARGIN_IN;
+  return (
+    <section className={styles.screen} data-testid="elevation-screen" data-state="run-side">
+      <StepHead name={name} step={step} />
+      <div className={styles.drawing}>
+        <svg
+          className={styles.svg}
+          role="img"
+          aria-label={t('office.elevation_view.drawing', { face: name })}
+          viewBox={`${minX} ${H - maxY} ${maxX - minX} ${maxY - minY}`}
+          preserveAspectRatio="xMidYMid meet"
+          data-testid="elevation-drawing"
+          data-run-id={side.runId}
+          data-side={side.side}
+          data-width={W}
+        >
+          <g transform={`translate(0 ${H}) scale(1 -1)`}>
+            {drawing === null ? null : (
+              <>
+                <line
+                  className={styles.floor}
+                  x1={drawing.floorLine.from.x}
+                  y1={drawing.floorLine.from.y}
+                  x2={drawing.floorLine.to.x}
+                  y2={drawing.floorLine.to.y}
+                  vectorEffect="non-scaling-stroke"
+                  data-testid="elevation-floor"
+                />
+                <Cabinets drawn={drawing} shown={shown} />
+                {shown('dimensions') ? <Dimensions dims={drawing.dimensions} /> : null}
+              </>
+            )}
+          </g>
+        </svg>
+      </div>
+    </section>
+  );
+}
+
 function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
   const t = useT();
   const label = useFaceLabel();
   const { faces, at, model } = useFaces(ctx);
+  const entry = faces[at];
+  // EZD-3053: a run side draws its own elevation; the wall face reads below stay on wall faces only.
+  const runSide = entry !== undefined && isRunSide(entry) ? entry : undefined;
+  const islandBase = islandBaseHeightOf(ctx);
+  const runDrawing = useMemo(
+    () =>
+      runSide === undefined
+        ? null
+        : runSideElevation(model, runSide.runId, runSide.side, islandBase),
+    [model, runSide, islandBase],
+  );
   // Read on each render: useModelLayers re-renders the canvas when an eye changes.
   const { layers } = useModelLayers(ctx);
   const shownLayer = (layer: ModelLayer) => layerShown(layers, layer);
   const layerOfId = useMemo(() => elevationLayerIndex(model), [model]);
   const shownObject = (objectId: string) => elevationItemShown(layerOfId, objectId, layers);
-  const face = faces[at];
+  const face = entry !== undefined && !isRunSide(entry) ? entry : undefined;
   // EZD-3049: the Electrical tool, its keys, and the inner group a click is read in.
   const toolStore = ctx.page?.elevationTool;
   const tool = useStoreValue(toolStore, (v) => v.get(), NO_TOOL);
@@ -911,7 +1089,8 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
     () => (face === undefined ? [] : elevationDimensions(model, face.wallId, face.side)),
     [model, face],
   );
-  if (face === undefined) {
+  const step = (by: 1 | -1) => choose(ctx, faces[stepIndex(at, by, faces.length)]!);
+  if (entry === undefined) {
     return (
       <section className={styles.screen} data-testid="elevation-screen" data-state="empty">
         <p className={styles.empty} data-testid="elevation-empty">
@@ -920,7 +1099,16 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
       </section>
     );
   }
-  const step = (by: 1 | -1) => choose(ctx, faces[stepIndex(at, by, faces.length)]!);
+  if (face === undefined)
+    return (
+      <RunSideCanvas
+        name={label(entry)}
+        side={entry as RunSideFace}
+        drawing={runDrawing}
+        step={step}
+        shown={shownLayer}
+      />
+    );
   const placing = tool.on && mayEdit;
   // The pointer's point in elevation inches (the inner group's y-up frame); null before the drawing is laid out.
   const atPointer = (e: { clientX: number; clientY: number }) => {
@@ -943,8 +1131,10 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
     const p = atPointer(e);
     if (placing || drag === null || p === null || e.button !== 0) return;
     const screen = { x: e.clientX, y: e.clientY };
-    if (drag.press(face, pickable, { x: p.x, y: p.y }, screen, mayEdit) !== null)
-      e.currentTarget.setPointerCapture?.(e.pointerId);
+    const hit = drag.press(face, pickable, { x: p.x, y: p.y }, screen, mayEdit);
+    if (hit === null) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    if (selection !== undefined) selectWhenPickable(selection, hit);
   };
   const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
     const p = atPointer(e);
@@ -974,27 +1164,7 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
   const maxY = Math.max(H, db?.maxY ?? H) + MARGIN_IN;
   return (
     <section className={styles.screen} data-testid="elevation-screen" data-state="face">
-      <div className={styles.head}>
-        <button
-          type="button"
-          className={styles.step}
-          data-testid="elevation-previous"
-          onClick={() => step(-1)}
-        >
-          {t('office.elevation_view.previous')}
-        </button>
-        <h2 className={styles.title} data-testid="elevation-title" aria-live="polite">
-          {name}
-        </h2>
-        <button
-          type="button"
-          className={styles.step}
-          data-testid="elevation-next"
-          onClick={() => step(1)}
-        >
-          {t('office.elevation_view.next')}
-        </button>
-      </div>
+      <StepHead name={name} step={step} />
       <div className={styles.drawing}>
         <svg
           className={placing ? `${styles.svg} ${styles.placing}` : styles.svg}

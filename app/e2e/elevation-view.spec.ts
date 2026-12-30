@@ -63,7 +63,8 @@ async function openReady(page: Page, projectId: string, query = '') {
 
 // The sample kitchen's five walls and its room on the project's floor, numbered, in one edit; returns once saved.
 // EZD-3046: with `devices`, its devices too (wall hosts pointed at the new wall ids). EZD-3044: always its openings.
-async function seedKitchen(page: Page, devices = false): Promise<void> {
+// EZD-3053: with `island`, the island run and its three base boxes (run and box ids remapped together).
+async function seedKitchen(page: Page, devices = false, island = false): Promise<void> {
   const level = await page.evaluate(() => {
     const floor = (window as unknown as Win).__ezdraftEditor
       .objects()
@@ -93,6 +94,27 @@ async function seedKitchen(page: Page, devices = false): Promise<void> {
       const data: Record<string, unknown> = { ...(o.data as Record<string, unknown>), level };
       const g = data.geometry as { hostWallId: string };
       data.geometry = { ...g, hostWallId: newId.get(g.hostWallId)! };
+      changes.push({
+        id: newId.get(o.id)!,
+        value: { type: o.type, schemaVersion: o.schema_version, data },
+      });
+      continue;
+    }
+    const islandBox =
+      o.type === 'cabinet_box' &&
+      (o.data as { geometry?: { host?: { kind: string } } }).geometry?.host?.kind === 'run';
+    const islandRun =
+      o.type === 'cabinet_run' &&
+      (o.data as { attributes: { kind?: string } }).attributes.kind === 'island';
+    if (island && (islandBox || islandRun)) {
+      const data: Record<string, unknown> = { ...(o.data as Record<string, unknown>), level };
+      if (islandRun) {
+        const a = data.attributes as { base: string[] };
+        data.attributes = { ...a, base: a.base.map((m) => newId.get(m)!) };
+      } else {
+        const g = data.geometry as { host: { kind: string; runId: string } };
+        data.geometry = { ...g, host: { ...g.host, runId: newId.get(g.host.runId)! } };
+      }
       changes.push({
         id: newId.get(o.id)!,
         value: { type: o.type, schemaVersion: o.schema_version, data },
@@ -570,5 +592,41 @@ test.describe('EZD-3043 Elevation screen', () => {
     await page.keyboard.press('Delete');
     await expect(device).toHaveCount(0, slow);
     expect(await hostOfDevice()).toEqual([]);
+  });
+
+  test('AC-EZD-3053-4: the picker lists the five wall faces then the island\'s four sides, and Next steps through all nine', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const { ids, user } = await fixtureS();
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    await seedKitchen(page, false, true);
+    await openReady(page, ids.P1, '?view=elevation');
+
+    const SIDES = ['Island · Front', 'Island · Back', 'Island · Left end', 'Island · Right end'];
+    const NINE = [...LABELS, ...SIDES];
+    await expect(page.locator('[data-testid="elevation-face"], [data-testid="elevation-run-side"]')).toHaveText(
+      NINE,
+      slow,
+    );
+    await expect(id(page, 'elevation-title')).toHaveText(NINE[0]!);
+    const next = id(page, 'elevation-next');
+    for (let i = 1; i <= 9; i++) {
+      await next.click();
+      await expect(id(page, 'elevation-title')).toHaveText(NINE[i % 9]!);
+    }
+    // The island front: 72" wide, three boxes to 34 1/2" and the counter to 36".
+    await id(page, 'elevation-run-side').nth(0).click();
+    await expect(id(page, 'elevation-title')).toHaveText(SIDES[0]!);
+    await expect(id(page, 'elevation-drawing')).toHaveAttribute('data-width', '72');
+    const boxes = id(page, 'elevation-cabinet');
+    await expect(boxes).toHaveCount(3, slow);
+    for (let i = 0; i < 3; i++) await expect(boxes.nth(i)).toHaveAttribute('data-y1', '34.5');
+    await expect(id(page, 'elevation-counter')).toHaveAttribute('data-y1', '36');
+    // An end is 24" wide.
+    await id(page, 'elevation-run-side').nth(3).click();
+    await expect(id(page, 'elevation-drawing')).toHaveAttribute('data-width', '24');
   });
 });

@@ -79,7 +79,8 @@ function readingDeg(d: Point): number {
 }
 
 // The items of a dimension measuring from -> to, its line `offset` inches out along `normal` (a unit vector).
-function dimension(
+// EZD-3053: exported as elevationDimension for the run side elevations (run-side-elevation.ts).
+export function elevationDimension(
   kind: ElevationDimensionKind,
   objectId: string,
   from: Point,
@@ -168,7 +169,7 @@ export function elevationDimensions(
   };
 
   push(
-    dimension(
+    elevationDimension(
       'wall_height',
       e.wallId,
       { x: 0, y: 0 },
@@ -179,7 +180,7 @@ export function elevationDimensions(
     ),
   );
   push(
-    dimension(
+    elevationDimension(
       'inside_length',
       e.wallId,
       { x: 0, y: 0 },
@@ -209,7 +210,7 @@ export function elevationDimensions(
   let lane = 1;
   for (const c of bases)
     push(
-      dimension(
+      elevationDimension(
         'base_cabinet_height',
         c.objectId,
         { x: c.x1, y: 0 },
@@ -221,7 +222,7 @@ export function elevationDimensions(
     );
   for (const c of tops)
     push(
-      dimension(
+      elevationDimension(
         'counter_height',
         c.objectId,
         { x: c.x1, y: 0 },
@@ -233,7 +234,7 @@ export function elevationDimensions(
     );
   upperHeights.forEach((c, i) =>
     push(
-      dimension(
+      elevationDimension(
         'wall_cabinet_height',
         c.objectId,
         { x: c.x1, y: c.bottom },
@@ -246,7 +247,7 @@ export function elevationDimensions(
   );
   for (const c of upperTops)
     push(
-      dimension(
+      elevationDimension(
         'wall_cabinet_top',
         c.objectId,
         { x: c.x1, y: 0 },
@@ -264,7 +265,7 @@ export function elevationDimensions(
     const stacked = placed.filter((p) => Math.abs(p - x) < ELEVATION_DEVICE_OFFSET_IN).length;
     placed.push(x);
     push(
-      dimension(
+      elevationDimension(
         'device_height',
         d.objectId,
         { x, y: 0 },
