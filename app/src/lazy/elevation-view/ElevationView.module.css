@@ -179,3 +179,15 @@
   stroke: var(--ez-ink);
   stroke-width: 1;
 }
+
+/* EZD-3047: the face's dimensions, in the dimension pen. */
+.dimension {
+  fill: none;
+  stroke: var(--ez-ink);
+  stroke-width: 0.75;
+}
+
+.dimensionText {
+  fill: var(--ez-ink);
+  font-family: var(--ez-font-mono);
+}

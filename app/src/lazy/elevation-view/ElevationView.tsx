@@ -28,6 +28,10 @@
 //   faces, the toe kick under base and tall boxes, appliance spaces outlined with their code) and its counter slabs,
 //   grouped under their model layer (Base, Wall and Tall cabinets; Demo for a demo cabinet, dashed), drawn over the
 //   wall and under the devices. Counters are on Base cabinets (vault/build/assumptions/EZD-3045.md).
+// - EZD-3047 (Dimensions: wall height, base cabinet and counter height, wall cabinet height and top, height to centre
+//   of each device, overall inside length; AC-EZD-3047-4): the face's dimensions (elevationDimensions), drawn over
+//   everything in one group under the Dimensions layer, so turning that layer off hides them all and leaves the rest.
+//   Their text turns with its line. The drawing's box grows to hold them.
 import { parseStoredObject, type ModelObject, type StoredObject } from '@ezdraft/geometry';
 import {
   MODEL_LAYERS,
@@ -36,10 +40,12 @@ import {
   type ModelLayer,
 } from '@ezdraft/geometry/drawing';
 import {
+  elevationDimensions,
   elevationFaces,
   faceCabinets,
   faceDevices,
   wallFaceElevation,
+  type ElevationDimension,
   type ElevationFace,
   type FaceElevation,
   type FaceCabinets,
@@ -322,6 +328,79 @@ function Cabinets({
   );
 }
 
+/** The box of the dimensions' lines and text, elevation inches; null when there are none. */
+export function dimensionsBox(
+  dims: readonly ElevationDimension[],
+): { minX: number; minY: number; maxX: number; maxY: number } | null {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const d of dims)
+    for (const i of d.items) {
+      if (i.kind === 'line') {
+        xs.push(i.from.x, i.to.x);
+        ys.push(i.from.y, i.to.y);
+      } else if (i.kind === 'text') {
+        // Text reaches half its width (or half its height) each way from its point, whichever way it turns.
+        const r = (Math.max(i.widthPt, i.sizePt) * MODEL_IN_PER_PT) / 2;
+        xs.push(i.at.x - r, i.at.x + r);
+        ys.push(i.at.y - r, i.at.y + r);
+      }
+    }
+  if (xs.length === 0) return null;
+  return {
+    minX: Math.min(...xs),
+    minY: Math.min(...ys),
+    maxX: Math.max(...xs),
+    maxY: Math.max(...ys),
+  };
+}
+
+// The face's dimensions under the Dimensions layer. Text is turned back upright about its point, then along its line.
+function Dimensions({ dims }: { dims: readonly ElevationDimension[] }): ReactElement | null {
+  if (dims.length === 0) return null;
+  return (
+    <g data-testid="elevation-dimensions" data-layer="dimensions">
+      {dims.map((d, n) => (
+        <g
+          key={`${d.kind}:${d.objectId}:${n}`}
+          data-testid="elevation-dimension"
+          data-kind={d.kind}
+          data-object-id={d.objectId}
+          data-length={d.length}
+          data-text={d.text}
+        >
+          {d.items.map((item, i) =>
+            item.kind === 'line' ? (
+              <line
+                key={i}
+                className={styles.dimension}
+                x1={item.from.x}
+                y1={item.from.y}
+                x2={item.to.x}
+                y2={item.to.y}
+                vectorEffect="non-scaling-stroke"
+              />
+            ) : item.kind === 'text' ? (
+              <text
+                key={i}
+                className={styles.dimensionText}
+                x={item.at.x}
+                y={-item.at.y}
+                transform={`scale(1 -1) rotate(${-item.rotationDeg} ${item.at.x} ${-item.at.y})`}
+                fontSize={item.sizePt * MODEL_IN_PER_PT}
+                textAnchor="middle"
+                dominantBaseline="central"
+              >
+                {item.text}
+              </text>
+            ) : null,
+          )}
+        </g>
+      ))}
+    </g>
+  );
+}
+
 const pointsOf = (pts: readonly { x: number; y: number }[]) =>
   pts.map((p) => `${p.x},${p.y}`).join(' ');
 
@@ -490,6 +569,10 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
     () => (face === undefined ? null : wallFaceElevation(model, face.wallId, face.side)),
     [model, face],
   );
+  const dims = useMemo(
+    () => (face === undefined ? [] : elevationDimensions(model, face.wallId, face.side)),
+    [model, face],
+  );
   if (face === undefined) {
     return (
       <section className={styles.screen} data-testid="elevation-screen" data-state="empty">
@@ -504,6 +587,12 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
   const L = face.insideLength;
   // The drawing's top: the highest point drawn (a tray or a vault rises over the wall's height).
   const H = Math.max(face.height, drawing?.top ?? 0);
+  // The box drawn: the wall and ceiling, and the dimensions round them (shown or not, so the view keeps its place).
+  const db = dimensionsBox(dims);
+  const minX = Math.min(0, db?.minX ?? 0) - MARGIN_IN;
+  const maxX = Math.max(L, db?.maxX ?? L) + MARGIN_IN;
+  const minY = Math.min(0, db?.minY ?? 0) - MARGIN_IN;
+  const maxY = Math.max(H, db?.maxY ?? H) + MARGIN_IN;
   return (
     <section className={styles.screen} data-testid="elevation-screen" data-state="face">
       <div className={styles.head}>
@@ -532,7 +621,7 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
           className={styles.svg}
           role="img"
           aria-label={t('office.elevation_view.drawing', { face: name })}
-          viewBox={`${-MARGIN_IN} ${-MARGIN_IN} ${L + 2 * MARGIN_IN} ${H + 2 * MARGIN_IN}`}
+          viewBox={`${minX} ${H - maxY} ${maxX - minX} ${maxY - minY}`}
           preserveAspectRatio="xMidYMid meet"
           data-testid="elevation-drawing"
           data-wall-id={face.wallId}
@@ -543,6 +632,7 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
             {drawing === null ? null : <FaceDrawing e={drawing} shown={shownObject} />}
             {cabinets === null ? null : <Cabinets drawn={cabinets} shown={shownLayer} />}
             <Devices devices={devices} shown={shownLayer} />
+            {shownLayer('dimensions') ? <Dimensions dims={dims} /> : null}
           </g>
         </svg>
       </div>

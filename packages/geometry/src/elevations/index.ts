@@ -5,3 +5,4 @@ export * from './faces';
 export * from './face-devices';
 export * from './face-elevation';
 export * from './face-cabinets';
+export * from './face-dimensions';
