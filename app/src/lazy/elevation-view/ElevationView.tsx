@@ -23,6 +23,11 @@
 //   (devices by their layer, openings by modelLayerOf, so a demo door follows Demo); nothing drawn can be picked. The
 //   Walls layer hides only the wall's fill: the outline and the floor line always stay, so the view is never blank
 //   (vault/build/assumptions/EZD-3048.md). The ceiling outline and soffits are on no layer and always draw.
+// - EZD-3045 ("Shows ... cabinets with doors, drawers and toe kick, counters"; AC-EZD-3045-1 to -4): the face's
+//   cabinets (faceCabinets: each box at its offset for the viewer from its bottom to its top, its door and drawer
+//   faces, the toe kick under base and tall boxes, appliance spaces outlined with their code) and its counter slabs,
+//   grouped under their model layer (Base, Wall and Tall cabinets; Demo for a demo cabinet, dashed), drawn over the
+//   wall and under the devices. Counters are on Base cabinets (vault/build/assumptions/EZD-3045.md).
 import { parseStoredObject, type ModelObject, type StoredObject } from '@ezdraft/geometry';
 import {
   MODEL_LAYERS,
@@ -32,10 +37,12 @@ import {
 } from '@ezdraft/geometry/drawing';
 import {
   elevationFaces,
+  faceCabinets,
   faceDevices,
   wallFaceElevation,
   type ElevationFace,
   type FaceElevation,
+  type FaceCabinets,
   type FaceDevice,
 } from '@ezdraft/geometry/elevations';
 import { useMemo, useSyncExternalStore, type ReactElement } from 'react';
@@ -249,6 +256,72 @@ function Devices({
   );
 }
 
+// The layers cabinets and counters fall under, in the spec's order.
+const CABINET_LAYERS: readonly ModelLayer[] = [
+  'demo',
+  'base_cabinets',
+  'wall_cabinets',
+  'tall_cabinets',
+];
+
+function Cabinets({
+  drawn,
+  shown,
+}: {
+  drawn: FaceCabinets;
+  shown: (layer: ModelLayer) => boolean;
+}): ReactElement {
+  return (
+    <>
+      {CABINET_LAYERS.map((layer) => {
+        if (!shown(layer)) return null;
+        const cabinets = drawn.cabinets.filter((c) => c.layer === layer);
+        const counters = drawn.counters.filter((c) => c.layer === layer);
+        if (cabinets.length === 0 && counters.length === 0) return null;
+        return (
+          <g key={layer} data-testid="elevation-layer" data-layer={layer}>
+            {cabinets.map((c) => (
+              <g
+                key={c.objectId}
+                data-testid="elevation-cabinet"
+                data-object-id={c.objectId}
+                data-code={c.code}
+                data-group={c.group}
+                data-status={c.status}
+                data-x0={c.x0}
+                data-x1={c.x1}
+                data-y0={c.bottom}
+                data-y1={c.top}
+                data-toe-kick={c.toeKick}
+                data-faces={c.faces.map((f) => f.kind).join(' ')}
+              >
+                {c.items.map((item, i) => (
+                  <Item key={i} item={item} />
+                ))}
+              </g>
+            ))}
+            {counters.map((c) => (
+              <g
+                key={c.cabinetIds.join(' ')}
+                data-testid="elevation-counter"
+                data-status={c.status}
+                data-x0={c.x0}
+                data-x1={c.x1}
+                data-y0={c.bottom}
+                data-y1={c.top}
+              >
+                {c.items.map((item, i) => (
+                  <Item key={i} item={item} />
+                ))}
+              </g>
+            ))}
+          </g>
+        );
+      })}
+    </>
+  );
+}
+
 const pointsOf = (pts: readonly { x: number; y: number }[]) =>
   pts.map((p) => `${p.x},${p.y}`).join(' ');
 
@@ -409,6 +482,10 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
     () => (face === undefined ? [] : faceDevices(model, face)),
     [model, face],
   );
+  const cabinets = useMemo(
+    () => (face === undefined ? null : faceCabinets(model, face)),
+    [model, face],
+  );
   const drawing = useMemo(
     () => (face === undefined ? null : wallFaceElevation(model, face.wallId, face.side)),
     [model, face],
@@ -464,6 +541,7 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
           {/* Elevation inches with y up from the floor. */}
           <g transform={`translate(0 ${H}) scale(1 -1)`}>
             {drawing === null ? null : <FaceDrawing e={drawing} shown={shownObject} />}
+            {cabinets === null ? null : <Cabinets drawn={cabinets} shown={shownLayer} />}
             <Devices devices={devices} shown={shownLayer} />
           </g>
         </svg>
