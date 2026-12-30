@@ -79,7 +79,8 @@ test.describe('EZD-1616 Catalog on the standard rail', () => {
     await expect(tid(page, 'catalog-status-products')).toHaveCount(0);
 
     // At 1600 x 1000 Ceiling is the last tool shown; Catalog leads the More tools flyout and opens the drawer from it.
-    await page.setViewportSize({ width: 1600, height: 1000 });
+    // EZD-3060: the Room line tool adds one 42 px rail slot (40 px button, 2 px gap), so 1000 + 42 keeps this layout.
+    await page.setViewportSize({ width: 1600, height: 1042 });
     const more = railTool(page, 'more-tools');
     await expect(more).toBeVisible();
     const shown = await topIds(page);

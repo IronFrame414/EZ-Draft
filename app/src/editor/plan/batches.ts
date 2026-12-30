@@ -26,6 +26,7 @@ import {
   type FixtureObject,
   type DrawingListOptions,
   parseStoredObject,
+  type DrawingItem,
   type DrawingLayer,
   type DrawingList,
   type LineWeightRole,
@@ -149,8 +150,31 @@ export function planDrawingList(
   // are not in `shown`), each in its phase colour; wall cabinets last so their dashes show over the base cabinets. Their
   // walls and runs are read from the whole model, so a hidden Walls layer leaves them drawn.
   const cabinets = cabinetPlanItems(shown, level, parsed);
+  // EZD-3060 (ticket "It never prints as a wall and has no thickness"): each shown room line of the open floor, one
+  // dashed thin line on the Rooms layer, on the working plan only (the sheets' drawing list leaves it out).
+  const roomLines = shown.flatMap((o): DrawingItem[] =>
+    o.type === 'room_line' && o.data.level.toLowerCase() === level.toLowerCase()
+      ? [
+          {
+            kind: 'line',
+            role: 'hidden',
+            layer: 'rooms',
+            objectId: o.id,
+            from: o.data.geometry.start,
+            to: o.data.geometry.end,
+            dash: true,
+          },
+        ]
+      : [],
+  );
   // EZD-3021 (AC-EZD-3021-3): the corner conflict flags of the shown cabinets, on the working plan only.
-  const extra = [...cabinets, ...plumbing, ...pins, ...cornerConflictMarkerItems(shown, level)];
+  const extra = [
+    ...roomLines,
+    ...cabinets,
+    ...plumbing,
+    ...pins,
+    ...cornerConflictMarkerItems(shown, level),
+  ];
   return extra.length === 0 ? list : { ...list, items: [...list.items, ...extra] };
 }
 

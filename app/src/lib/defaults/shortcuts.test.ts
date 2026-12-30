@@ -64,6 +64,8 @@ describe('EZD-222 default key map', () => {
       'garage-door': 'Shift+D',
       // EZD-3062: the Cased opening tool.
       'cased-opening': 'Shift+O',
+      // EZD-3060: the Room line tool.
+      'room-line': 'I',
       keynote: 'Shift+K',
       // EZD-2146: the sheet rail's Viewport, Title block and Symbol key.
       viewport: 'Shift+V',

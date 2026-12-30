@@ -486,11 +486,11 @@ async function openElectrical(page: Page, project: string) {
   await page.goto(`/projects/${project}`);
   await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
-  await page.locator('[data-rail-tool="electrical"]').click();
-  await expect(page.locator('[data-rail-tool="electrical"]')).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  // EZD-3060: with the Room line tool after Wall, Electrical is past the last tool an iPad's rail shows, so it opens
+  // from More tools (Q-0038 (b)); More tools then shows pressed for it.
+  await page.locator('[data-rail-tool="more-tools"]').click();
+  await page.locator('[data-rail-more] [data-rail-tool="electrical"]').click();
+  await expect(page.locator('[data-rail-tool="more-tools"]')).toHaveAttribute('aria-pressed', 'true');
   await seedElectrical(page);
   await expect(tid(page, 'save-state')).toHaveText('Saved just now', { timeout: 15_000 });
 }

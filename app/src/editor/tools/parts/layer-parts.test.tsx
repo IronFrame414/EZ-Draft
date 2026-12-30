@@ -81,6 +81,7 @@ const ORDER = [
   'select',
   'move',
   'wall',
+  'room-line', // EZD-3060: the Plan's Room line tool, next to Wall
   'room-rect',
   'door',
   'window',

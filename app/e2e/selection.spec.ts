@@ -360,10 +360,12 @@ test.describe('EZD-208b selection', () => {
     await expect(topTools.nth(0)).toHaveAttribute('data-rail-tool', 'select');
     await expect(topTools.nth(1)).toHaveAttribute('data-rail-tool', 'move');
     await expect(topTools.nth(2)).toHaveAttribute('data-rail-tool', 'wall');
-    await expect(topTools.nth(3)).toHaveAttribute('data-rail-tool', 'room-rect');
-    await expect(topTools.nth(4)).toHaveAttribute('data-rail-tool', 'door');
-    await expect(topTools.nth(5)).toHaveAttribute('data-rail-tool', 'window');
-    await expect(topTools.nth(6)).toHaveAttribute('data-rail-tool', 'cabinets');
+    // EZD-3060: the Room line tool, next to Wall.
+    await expect(topTools.nth(3)).toHaveAttribute('data-rail-tool', 'room-line');
+    await expect(topTools.nth(4)).toHaveAttribute('data-rail-tool', 'room-rect');
+    await expect(topTools.nth(5)).toHaveAttribute('data-rail-tool', 'door');
+    await expect(topTools.nth(6)).toHaveAttribute('data-rail-tool', 'window');
+    await expect(topTools.nth(7)).toHaveAttribute('data-rail-tool', 'cabinets');
     await expect(tool(page, 'select')).toHaveAttribute('aria-label', 'Select');
     await expect(tool(page, 'select')).toHaveAttribute('aria-keyshortcuts', 'V');
     await expect(tool(page, 'select')).toHaveAttribute('aria-pressed', 'true');

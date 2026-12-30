@@ -44,6 +44,7 @@ describe('EZD-222 rail keys', () => {
     expect(plain.map((t) => [t.id, t.shortcut])).toEqual([
       ['move', 'M'],
       ['wall', 'W'],
+      ['room-line', 'I'], // EZD-3060: the Room line tool, next to Wall
       ['room-rect', 'R'],
       ['door', 'D'],
       ['window', 'N'],
@@ -106,7 +107,9 @@ describe('EZD-222 Help', () => {
     // EZD-3040b: + the Plan's Devices tool (E); Electrical moved to Shift+J.
     expect(rows).toContainEqual(['devices', 'Devices', 'E']);
     expect(rows).toContainEqual(['electrical', 'Electrical', 'Shift+J']);
-    expect(rows).toHaveLength(58);
+    // EZD-3060: + the Plan's Room line tool (I).
+    expect(rows).toContainEqual(['room-line', 'Room line', 'I']);
+    expect(rows).toHaveLength(59);
   });
 });
 
@@ -119,6 +122,8 @@ describe('EZD-230 full rail', () => {
     cabinet: 'C',
     // EZD-3040b: E is the Plan's Devices tool; Electrical moved to Shift+J.
     devices: 'E',
+    // EZD-3060: I is the Plan's Room line tool (vault/build/assumptions/EZD-3060.md).
+    'room-line': 'I',
     fixtures: 'F', electrical: 'Shift+J', ceiling: 'G', catalog: 'P', dimension: 'L', text: 'T', sketch: 'S',
     'detail-callout': 'X', 'revision-cloud': 'Q', reference: 'Shift+R', markup: 'Shift+M',
     'supplier-markup': 'Shift+S', measure: 'Shift+L', check: 'Shift+C', help: '?',

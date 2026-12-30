@@ -15,6 +15,7 @@ import { ductDriver } from './duct';
 import { measureDriver } from './measure';
 import { devicesDriver, electricalDriver, screenToolDriver } from './view-tools';
 import { cabinetDriver } from './cabinet';
+import { roomLineDriver } from './room-line';
 
 export const DRIVERS: ToolDrivers = {
   wall: wallDriver,
@@ -40,6 +41,8 @@ export const DRIVERS: ToolDrivers = {
   cabinet: cabinetDriver,
   // EZD-3040b: the Plan's Devices tool.
   devices: devicesDriver,
+  // EZD-3060: the Plan's Room line tool.
+  'room-line': roomLineDriver,
 };
 
 // The driver of a tool id, for its flags.

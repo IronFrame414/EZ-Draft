@@ -33,6 +33,14 @@ type Box = { x: number; y: number; width: number; height: number };
 
 const id = (page: Page, testId: string): Locator => page.getByTestId(testId);
 
+// EZD-3060: with the Room line tool after Wall, Electrical is past the last tool an iPad's rail shows, so it opens
+// from More tools (Q-0038 (b)); More tools then shows pressed for it.
+async function tapElectrical(page: Page): Promise<Locator> {
+  await page.locator('[data-rail-tool="more-tools"]').tap();
+  await page.locator('[data-rail-more] [data-rail-tool="electrical"]').tap();
+  return page.locator('[data-rail-tool="more-tools"]');
+}
+
 async function fixtureS() {
   const tenant = await createTenant();
   const ids = await seedFixtureS(tenant);
@@ -170,11 +178,7 @@ test.describe('EZD-1979 iPad editor controls are not covered', () => {
     async ({ page, signInAs }) => {
       test.setTimeout(90_000);
       await seeded(page, signInAs);
-      await page.locator('[data-rail-tool="electrical"]').tap();
-      await expect(page.locator('[data-rail-tool="electrical"]')).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
+      await expect(await tapElectrical(page)).toHaveAttribute('aria-pressed', 'true');
       const strip = id(page, 'device-toolbar').getByRole('toolbar');
       await expect(strip).toBeVisible();
       const stripBox = await box(strip);
@@ -195,7 +199,7 @@ test.describe('EZD-1979 iPad editor controls are not covered', () => {
     async ({ page, signInAs }) => {
       test.setTimeout(90_000);
       await seeded(page, signInAs);
-      await page.locator('[data-rail-tool="electrical"]').tap();
+      await tapElectrical(page);
       const strip = id(page, 'device-toolbar').getByRole('toolbar');
       await expect(strip).toBeVisible();
       await id(page, 'select-more').tap();

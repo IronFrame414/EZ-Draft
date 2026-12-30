@@ -87,6 +87,7 @@ const DELETE_TYPES: ReadonlySet<string> = new Set([
   'loft',
   'fireplace', // EZD-653 (AC-EZD-653-3): deletes like a fixture
   'duct_run', // EZD-2114 (AC-EZD-2114-2): its equipment and register stay
+  'room_line', // EZD-3060 (AC-EZD-3060-1): the rooms it split or closed are found again without it
 ]);
 
 // EZD-3038b: a stored object's status, and the same object marked demo.
@@ -206,7 +207,10 @@ export function deleteChanges(
   if (removed.length === 0) return demo.map((id) => demoChange(objects, id));
   const gone = new Set(removed.map((id) => id.toLowerCase()));
   const before = toModelObjects(objects, level);
-  const next = before.filter((o) => !(o.type === 'wall' && gone.has(o.id.toLowerCase())));
+  // EZD-3060: a deleted room line no longer bounds a room, as a deleted wall does not.
+  const next = before.filter(
+    (o) => !((o.type === 'wall' || o.type === 'room_line') && gone.has(o.id.toLowerCase())),
+  );
   const rooms = roomChanges(reconcileRooms(next, level, newId, roomStatus));
   const host = openingHostUpdates({
     level,

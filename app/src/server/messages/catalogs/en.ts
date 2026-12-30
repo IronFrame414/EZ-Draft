@@ -3864,6 +3864,8 @@ export const en = {
   'office.tool.cased_opening': 'Cased opening',
   // EZD-3040b: wording for Josh (vault/build/assumptions/EZD-3040b.md).
   'office.tool.devices': 'Devices',
+  // EZD-3060: wording for Josh (vault/build/assumptions/EZD-3060.md).
+  'office.tool.room_line': 'Room line',
   // EZD-1708 (11 Accessibility "keyboard shortcuts for rail tools"): the sheet rail's Keynote tool's row in the key map
   // and Help, named as the sheet rail names it (office.sheets.tool.keynote).
   'office.tool.keynote': 'Keynote',

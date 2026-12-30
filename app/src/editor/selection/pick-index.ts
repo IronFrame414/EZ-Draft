@@ -142,9 +142,10 @@ type LooseObject =
   | PinObject
   | Extract<ModelObject, { type: 'duct_run' }> // EZD-2114
   | DetailObject
-  | NoteObject;
+  | NoteObject
+  | Extract<ModelObject, { type: 'room_line' }>; // EZD-3060
 const isLoose = (o: ModelObject): o is LooseObject =>
-  /^(fixture|utility_point|tile_shower|pool|stair|guard|ramp|loft|skylight|fireplace|valve|pin|duct_run|hvac|access|device|soffit|chase|engineer_note|ceiling_shape|ceiling_tag)$/.test(o.type);
+  /^(fixture|utility_point|tile_shower|pool|stair|guard|ramp|loft|skylight|fireplace|valve|pin|duct_run|hvac|access|device|soffit|chase|engineer_note|ceiling_shape|ceiling_tag|room_line)$/.test(o.type);
 
 /** EZD-511: the start mark's pick box half size, in model inches. */
 export const ACT_START_PICK_IN = 6;
@@ -477,6 +478,8 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
           ? fireplacePickShape(free)
           : free.type === 'duct_run'
           ? ductRunPickShape(free)
+          : free.type === 'room_line' // EZD-3060: a room line by its line, as a wall's bar
+          ? ({ kind: 'bar', from: free.data.geometry.start, to: free.data.geometry.end, area: 0 } as const)
           : free.type === 'pin'
             ? pinPickShape(free)
             : g.boundary

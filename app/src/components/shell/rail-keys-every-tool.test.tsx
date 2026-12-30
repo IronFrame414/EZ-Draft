@@ -70,6 +70,8 @@ const PLAN_KEYS: Record<string, string> = {
   'garage-door': 'Shift+D',
   // EZD-3062 (vault/build/assumptions/EZD-3062.md): the Cased opening tool.
   'cased-opening': 'Shift+O',
+  // EZD-3060 (vault/build/assumptions/EZD-3060.md): the Room line tool.
+  'room-line': 'I',
 };
 
 const ev = (key: string, shift = false) => ({

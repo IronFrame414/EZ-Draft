@@ -45,7 +45,9 @@ export type DrawingToolId =
   // EZD-3057: the Plan's Cabinet tool (C): pick a standard configuration, click near a wall.
   | 'cabinet'
   // EZD-3040b: the Plan's Devices tool (E): the device toolbar's placing items, without Electrical mode.
-  | 'devices';
+  | 'devices'
+  // EZD-3060: the Plan's Room line tool (I): a non-wall line that closes or splits rooms.
+  | 'room-line';
 export type TypedDrawingToolId = Exclude<
   DrawingToolId,
   | 'fixtures'
@@ -152,6 +154,13 @@ export const DUCT_TOOL: TypedTool = {
   fields: [WALL_LENGTH_FIELD, TURN_ANGLE_FIELD],
 };
 
+// EZD-3060 (AC-EZD-3060-3 "the keyboard path the Wall tool has"): a room line's typed bar is the wall tool's.
+export const ROOM_LINE_TOOL: TypedTool = {
+  id: 'room-line',
+  icon: 'remove',
+  fields: [WALL_LENGTH_FIELD, TURN_ANGLE_FIELD],
+};
+
 export const DRAWING_TOOLS: Readonly<Record<TypedDrawingToolId, TypedTool>> = {
   wall: WALL_TOOL,
   'room-rect': ROOM_RECT_TOOL,
@@ -161,6 +170,7 @@ export const DRAWING_TOOLS: Readonly<Record<TypedDrawingToolId, TypedTool>> = {
   'cased-opening': CASED_OPENING_TOOL,
   move: MOVE_TOOL,
   duct: DUCT_TOOL,
+  'room-line': ROOM_LINE_TOOL,
 };
 
 // EZD-3057: the Plan's Cabinet tool. Its key is C; the Cabinets screen (below) moved to Y.
@@ -185,6 +195,15 @@ export const DEVICES_RAIL_TOOL: RailTool = {
 export const DRAWING_RAIL_TOOLS: readonly RailTool[] = [
   MOVE_RAIL_TOOL,
   { kind: 'tool', id: 'wall', icon: 'view_column_2', label: 'office.tool.wall', shortcut: 'W' },
+  // EZD-3060 (ticket "a Room line tool to the Plan rail next to Wall"; vault/build/assumptions/EZD-3060.md): right
+  // after Wall; Plan only (the 3D and Render rails leave it out).
+  {
+    kind: 'tool',
+    id: 'room-line',
+    icon: 'remove',
+    label: 'office.tool.room_line',
+    shortcut: 'I',
+  },
   {
     kind: 'tool',
     id: 'room-rect',
