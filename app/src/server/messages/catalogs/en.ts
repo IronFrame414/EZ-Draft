@@ -294,6 +294,8 @@ export const en = {
   'office.elevation_view.empty': 'No elevations yet. Draw walls around a room on the Plan to see them here.',
   // EZD-3048: the Elevation panel's Layers heading; wording in vault/build/assumptions/EZD-3048.md.
   'office.elevation_view.layers': 'Layers',
+  // EZD-3049: the Electrical tool's card hint; wording in vault/build/assumptions/EZD-3049.md.
+  'office.elevation_view.electrical_hint': 'Click the wall to place at its default height',
   'office.header.share': 'Share',
   'office.header.export': 'Export',
   'office.header.issue_set': 'Issue set',

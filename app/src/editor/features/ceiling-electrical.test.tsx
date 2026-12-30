@@ -352,10 +352,12 @@ describe('EZD-1913b useFeaturePages', () => {
     renderToStaticMarkup(<Host />);
     // EZD-1106: the Render tab's page hook (its setup store) joins the list. EZD-1413: so does the Field measurements
     // review's (its open state). EZD-1414: and the Field conflicts list's (its open state). EZD-3113: and the
-    // Takeoff's (its live takeoff start, which returns nothing).
+    // Takeoff's (its live takeoff start, which returns nothing). EZD-3049: and the Elevation's (its Electrical tool's
+    // subscription, which returns nothing).
     expect(spy).toHaveBeenCalledWith([
       'ceiling',
       'electrical',
+      'elevation',
       'field-conflicts',
       'field-measurements',
       'reference',

@@ -68,6 +68,8 @@ export const SCREEN_MESSAGES = {
     'office.elevation_view.',
     // EZD-3048: the ten model layers' names, the Elevation panel's Layers rows (editor/layers/model-layer-names.ts).
     'office.model_layers.',
+    // EZD-3049: the Electrical tool's kind chooser names the kinds as the device inspector does.
+    'office.fixtures.detail.',
   ],
   'export-menu': [
     'office.export_menu.',

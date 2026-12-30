@@ -191,3 +191,45 @@
   fill: var(--ez-ink);
   font-family: var(--ez-font-mono);
 }
+
+/* EZD-3049: the Electrical tool. The wall takes a crosshair while a click places; its card (kind chooser and hint)
+   sits at the canvas's bottom left, in the 3D place tool's white card style. */
+.drawing {
+  position: relative;
+}
+
+.placing {
+  cursor: crosshair;
+}
+
+.toolCard {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--ez-surface);
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-12);
+  box-shadow: var(--ez-shadow-card);
+  font: 400 var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-ink);
+}
+
+.toolLabel,
+.toolHint {
+  color: var(--ez-ink-2);
+}
+
+.toolSelect {
+  font: inherit;
+  min-height: 32px;
+}
+
+.toolSelect:focus-visible {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 2px;
+}

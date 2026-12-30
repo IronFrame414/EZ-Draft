@@ -12,12 +12,15 @@
 // - EZD-5604b: what createControllers takes from the page (the surface, the Assistant loader).
 // - EZD-3155 (AC-EZD-3155-1): the tool the page opens on (`?tool=wall`, Trace by hand), taken once by the first open.
 // - EZD-3043: the wall face the Elevation screen shows (openElevation sets it; null: the first face).
+// - EZD-3049: the Elevation screen's Electrical tool, on or off, and the kind it places: the rail (in the editor entry)
+//   and the canvas (lazy) both read it.
 import type { EditorView } from '../../components/shell/editor-views';
 import type { ToolBase } from '../electrical';
 import { createReceiverSlot, type ReceiverSlot } from '../electrical/receiver-slot';
 import { createSurfaceSetting, type SurfaceSetting } from '../ceiling/surface';
 import type { CreateControllersDeps } from '../session/create-controllers';
 import { createDeviceChoice, type DeviceChoice } from '../tools/ceiling-device-tool';
+import type { ElevationDeviceKind } from '../tools/tool-defs';
 import { assistantPanelModule } from './assistant-module';
 import { createListeners, createValueStore, type Listeners, type ValueStore } from './value-store';
 
@@ -43,7 +46,12 @@ export type FeaturePage = {
   takeFirstTool(): 'wall' | null;
   /** EZD-3043: the wall face the Elevation screen shows; null shows the first face. */
   readonly elevationFace: ValueStore<ElevationFaceRef | null>;
+  /** EZD-3049: the Elevation screen's Electrical tool (off, a duplex receptacle, until the rail or E turns it on). */
+  readonly elevationTool: ValueStore<ElevationTool>;
 };
+
+/** EZD-3049: the Elevation's Electrical tool: on (Select when off) and the wall device kind a click places. */
+export type ElevationTool = { readonly on: boolean; readonly kind: ElevationDeviceKind };
 
 /** EZD-3043: one wall face, as the Elevation screen names it. */
 export type ElevationFaceRef = { readonly wallId: string; readonly side: 'left' | 'right' };
@@ -66,6 +74,10 @@ export function createFeaturePage(
     filesChanged: createListeners(),
     controllerDeps: { surface, loadAssistant: () => assistantPanelModule.load() },
     elevationFace: createValueStore<ElevationFaceRef | null>(null),
+    elevationTool: createValueStore<ElevationTool>(
+      { on: false, kind: 'receptacle_duplex' },
+      (a, b) => a.on === b.on && a.kind === b.kind,
+    ),
     takeFirstTool() {
       const tool = firstTool;
       firstTool = null;

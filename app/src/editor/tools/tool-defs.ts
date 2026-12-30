@@ -364,3 +364,27 @@ export type ToolStep<S> = {
   message: MessageKey | null;
   exit: boolean;
 };
+
+// EZD-3049 (2.5D build spec "Tools by view", Elevation "Select, Electrical"; ticket "the wall device kinds (receptacle,
+// GFCI, dedicated receptacle, switch, 3-way, dimmer). E selects the tool"; vault/build/assumptions/EZD-3049.md): the
+// Elevation screen's Electrical tool. Its own id, since `electrical` is Electrical mode (Shift+J); its key is the key
+// map's Devices key (E), the Plan's device placing tool, so a company's change to it carries over.
+export const ELEVATION_ELECTRICAL_RAIL_TOOL: RailTool = {
+  kind: 'tool',
+  id: 'elevation-electrical',
+  icon: 'bolt',
+  label: 'office.tool.electrical',
+  shortcut: 'E',
+};
+/** The key map command whose key turns the Elevation's Electrical tool on. */
+export const ELEVATION_ELECTRICAL_COMMAND = 'devices';
+/** The kinds the Elevation's Electrical tool places, in the ticket's order (a duplex receptacle first). */
+export const ELEVATION_DEVICE_KINDS = [
+  'receptacle_duplex',
+  'receptacle_gfci',
+  'receptacle_dedicated',
+  'switch_single',
+  'switch_3way',
+  'switch_dimmer',
+] as const;
+export type ElevationDeviceKind = (typeof ELEVATION_DEVICE_KINDS)[number];
