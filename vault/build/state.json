@@ -1144,7 +1144,8 @@
     "EZD-3059",
     "EZD-3048",
     "EZD-3110",
-    "EZD-3060"
+    "EZD-3060",
+    "EZD-3141"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7695,6 +7696,14 @@
       "ts": "2026-12-30T00:04:59Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3141",
+      "title": "Blender materials at true scale: color, image, tile and plank, slab",
+      "commit": "a9ecd616d",
+      "ts": "2026-12-30T00:58:24Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -8938,19 +8947,19 @@
     }
   },
   "running": {
-    "EZD-3141": {
-      "lane": 1,
-      "title": "Blender materials at true scale: color, image, tile and plank, slab",
-      "started": "2026-12-29T21:22:53Z",
-      "develop": "04b2641eb",
+    "EZD-2226": {
+      "lane": 2,
+      "title": "Fix: the left panel browser test now and then loses the click that selects a wall",
+      "started": "2026-12-30T00:05:08Z",
+      "develop": "97c784113",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 4261,
+          "pgid": 86457,
           "boot": "2026-12-29T01:52:03Z"
         },
         {
-          "pgid": 629,
+          "pgid": 26179,
           "boot": "2026-12-29T01:52:03Z"
         }
       ]
