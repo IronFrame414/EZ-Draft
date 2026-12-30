@@ -13,6 +13,10 @@
 // choosing another kind while it is armed, turns that kind's model layer (Electrical or Lighting, geometry
 // modelLayerOf) on; only the change does it, so the eye can be turned off again while the item stays armed. With
 // `placingOnly` (the Plan's Devices tool) the toolbar shows the device placing items only.
+// EZD-3061 (2.5D build spec "Tools by view" Plan "Ceiling light, Floor and ceiling items"; AC-EZD-3061-1 to -3): with
+// `hostedItem` (the Plan's Ceiling light or Floor and ceiling items tool) the toolbar shows that one item, armed when
+// the tool turns on (so its layer comes on), and its clicks place ceiling- or floor-hosted devices
+// (tools/hosted-item-tool.ts).
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { CURRENT_SCHEMA_VERSION, type Point } from '@ezdraft/geometry';
 import { modelLayerOf, type ModelLayer } from '@ezdraft/geometry/drawing';
@@ -26,13 +30,16 @@ import { panelToolReceiver } from './panel-tool';
 import { servesPick } from './serves-pick';
 import { switchLegToolReceiver } from './switch-leg-tool';
 import type { ReceiverSlot } from './receiver-slot';
+import { hostedItemReceiver } from '../tools/hosted-item-tool';
 import {
   chosenKind,
   CIRCUIT_TOOL,
   PANEL_TOOL,
   SWITCH_LEG_TOOL,
   TOOLBAR_KINDS,
+  isHostedToolbarItem,
   type DeviceToolbarItem,
+  type HostedToolbarItem,
 } from './toolbar-items';
 import { createElectricalToolbar, type ElectricalToolbar } from './toolbar-state';
 
@@ -52,6 +59,8 @@ export type DeviceToolsProps = {
   layers?: LayerEyes | null;
   // EZD-3040b: the Plan's Devices tool: only the device placing items (no Panel, Switch leg or Circuit).
   placingOnly?: boolean;
+  // EZD-3061: the Plan's Ceiling light or Floor and ceiling items tool: only this item, armed from the start.
+  hostedItem?: HostedToolbarItem;
 };
 
 /** EZD-3040b: the session's layer setting, whose model layers (read at each arming) hold the eyes. */
@@ -104,6 +113,7 @@ export function DeviceTools({
   defaults,
   layers,
   placingOnly = false,
+  hostedItem,
 }: DeviceToolsProps): ReactElement {
   const [toolbar] = useState(createElectricalToolbar);
   // EZD-3040b: arming a device item turns its layer on.
@@ -111,11 +121,16 @@ export function DeviceTools({
     () => (layers ? layerOnWithArmedDevice(toolbar, layers) : undefined),
     [toolbar, layers],
   );
+  // EZD-3061: the hosted item is armed as the tool turns on, after the layer rule above listens, so its layer comes on.
+  useEffect(() => {
+    if (hostedItem !== undefined) toolbar.set({ armed: hostedItem });
+  }, [toolbar, hostedItem]);
   // EZD-604: 'circuit' is the Circuit tool; any other armed item places devices.
   const readArmed = () => {
     const a = toolbar.get().armed;
     if (a === null) return 'none';
     if (a === PANEL_TOOL) return 'panel';
+    if (isHostedToolbarItem(a)) return 'hosted';
     return a === CIRCUIT_TOOL ? 'circuit' : a === SWITCH_LEG_TOOL ? 'switch-leg' : 'device';
   };
   const armed = useSyncExternalStore(toolbar.subscribe, readArmed, () => 'none' as const);
@@ -171,7 +186,9 @@ export function DeviceTools({
                 select: base.select,
                 onMessage: base.onMessage,
               })
-            : armed === 'panel'
+            : armed === 'hosted'
+              ? hostedItemReceiver({ ...base, toolbar })
+              : armed === 'panel'
               ? panelToolReceiver({
                   store: base.store,
                   chosenFloor: base.chosenFloor,
@@ -200,7 +217,12 @@ export function DeviceTools({
 
   return (
     <>
-      <DeviceToolbar toolbar={toolbar} paused={paused} placingOnly={placingOnly} />
+      <DeviceToolbar
+        toolbar={toolbar}
+        paused={paused}
+        placingOnly={placingOnly}
+        {...(hostedItem === undefined ? {} : { only: hostedItem })}
+      />
       {menu !== null && !paused && base !== null ? (
         <DeviceMenu request={menu} store={base.store} onClose={close} onMessage={base.onMessage} />
       ) : null}

@@ -388,10 +388,9 @@ export function createDrawingController(deps: DrawingDeps): DrawingController {
       command === 'text' ||
       command === 'sketch' ||
       command === 'revision-cloud' ||
-      // EZD-3057: the Cabinet tool's key (C).
-      command === 'cabinet' ||
-      // EZD-3040b: the Devices tool's key (E); EZD-3060: the Room line tool's (I).
-      command === 'devices' || command === 'room-line'
+      command === 'cabinet' || // EZD-3057: the Cabinet tool's key (C).
+      // EZD-3040b: Devices (E); EZD-3060: Room line (I); EZD-3061: Ceiling light, Floor and ceiling items.
+      command === 'devices' || command === 'room-line' || command === 'ceiling-light' || command === 'floor-ceiling-items'
     ) {
       selectTool(command);
       return true;

@@ -57,7 +57,8 @@ test.describe('EZD-1616 Catalog on the standard rail', () => {
   }) => {
     // 18 top tools fit a 1200 px tall window; at 1000 px the last two are in More tools (Q-0038 (b)).
     // EZD-3040b: with Devices the rail needs 1300 (as the cased-opening and garage-door specs use).
-    await page.setViewportSize({ width: 1600, height: 1300 });
+    // EZD-3061: the Ceiling light and Floor and ceiling items tools add two 42 px rail slots, so 1300 + 84.
+    await page.setViewportSize({ width: 1600, height: 1384 });
     await openP1(page, signInAs);
     const button = railTool(page, 'catalog');
     await expect(button).toHaveAttribute('aria-pressed', 'false');
@@ -87,7 +88,8 @@ test.describe('EZD-1616 Catalog on the standard rail', () => {
     expect(shown.indexOf('ceiling')).toBe(shown.indexOf('more-tools') - 1);
     await more.click();
     const flyout = page.locator('[data-rail-more] [data-rail-tool]');
-    await expect(flyout).toHaveCount(7); // EZD-3040b: and Devices; EZD-650: Catalog, Detail and the Garage door tool, the last tool; EZD-922a: and Reference; EZD-3062: and Cased opening; EZD-3057: and Cabinet
+    // EZD-3061: and the Ceiling light and Floor and ceiling items tools, after Devices.
+    await expect(flyout).toHaveCount(9); // EZD-3040b: and Devices; EZD-650: Catalog, Detail and the Garage door tool, the last tool; EZD-922a: and Reference; EZD-3062: and Cased opening; EZD-3057: and Cabinet
     await expect(flyout.nth(0)).toHaveAttribute('data-rail-tool', 'catalog');
     await expect(flyout.nth(0)).toHaveText('CatalogP');
     await flyout.nth(0).click();

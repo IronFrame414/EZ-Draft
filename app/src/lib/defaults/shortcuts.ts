@@ -115,6 +115,9 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   cmd('fixtures', 'office.tool.fixtures', PLAN_3D),
   // EZD-3040b: the Plan's Devices tool, on Plan only (2.5D build spec "Tools by view": 3D places on a face).
   cmd('devices', 'office.tool.devices', PLAN),
+  // EZD-3061: the Plan's Ceiling light and Floor and ceiling items tools, on Plan only (2.5D build spec "Tools by view").
+  cmd('ceiling-light', 'office.tool.ceiling_light', PLAN),
+  cmd('floor-ceiling-items', 'office.tool.floor_ceiling_items', PLAN),
   cmd('electrical', 'office.tool.electrical', PLAN_3D),
   cmd('ceiling', 'office.tool.ceiling', PLAN_3D),
   cmd('catalog', 'office.tool.catalog', CATALOG_VIEWS),

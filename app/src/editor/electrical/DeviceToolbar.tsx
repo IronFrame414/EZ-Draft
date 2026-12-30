@@ -18,6 +18,8 @@
 // EZD-3040b (ticket "the device placing tools ... are chosen from the Plan's rail and tool options without entering a
 // mode"): with `placingOnly` (the Plan's Devices tool) only the device items show; Panel, Switch leg and Circuit stay
 // in Electrical mode.
+// EZD-3061: with `only` (the Plan's Ceiling light or Floor and ceiling items tool) the toolbar shows that one item and
+// its kinds.
 import { useSyncExternalStore, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import type { IconName } from '../../components/icon/icon-names.generated';
@@ -33,6 +35,7 @@ import {
   SWITCH_LEG_TOOL,
   TOOLBAR_KINDS,
   type DeviceToolbarItem,
+  type HostedToolbarItem,
 } from './toolbar-items';
 import type { ElectricalToolbar, ToolbarProtection } from './toolbar-state';
 import styles from './DeviceToolbar.module.css';
@@ -42,6 +45,8 @@ export type DeviceToolbarProps = {
   paused: boolean;
   // EZD-3040b: only the device placing items.
   placingOnly?: boolean;
+  // EZD-3061: only this item (the Plan's Ceiling light or Floor and ceiling items tool).
+  only?: HostedToolbarItem;
 };
 
 const ICON: Readonly<Record<DeviceToolbarItem, IconName>> = {
@@ -56,6 +61,9 @@ const ICON: Readonly<Record<DeviceToolbarItem, IconName>> = {
   // EZD-671: the icon set has no car or charging station; a charger is power (vault/build/assumptions/EZD-671.md Open
   // "EV charger icon").
   'ev-charger': 'bolt',
+  // EZD-3061: the rail icons of the Ceiling light and Floor and ceiling items tools.
+  'ceiling-light': 'light',
+  'floor-ceiling': 'mode_fan',
 };
 
 const itemKey = (item: DeviceToolbarItem) =>
@@ -73,7 +81,9 @@ export function DeviceToolbar({
   toolbar,
   paused,
   placingOnly = false,
+  only,
 }: DeviceToolbarProps): ReactElement {
+  const items: readonly DeviceToolbarItem[] = only === undefined ? DEVICE_TOOLBAR_ITEMS : [only];
   const t = useT();
   const s = useSyncExternalStore(toolbar.subscribe, toolbar.get, toolbar.get);
   // EZD-604: the Circuit tool needs a circuit chosen in the left panel; without one it is disabled.
@@ -90,7 +100,7 @@ export function DeviceToolbar({
     <div className={styles.bar} data-testid="device-toolbar">
       <div className={styles.row}>
         <div className={styles.tools} role="toolbar" aria-label={t('office.electrical.toolbar')}>
-          {DEVICE_TOOLBAR_ITEMS.map((item) => (
+          {items.map((item) => (
             <button
               key={item}
               type="button"
@@ -104,7 +114,7 @@ export function DeviceToolbar({
               <span>{t(itemKey(item))}</span>
             </button>
           ))}
-          {placingOnly ? null : (
+          {placingOnly || only !== undefined ? null : (
             <>
               <button
                 type="button"

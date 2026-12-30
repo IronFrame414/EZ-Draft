@@ -3864,6 +3864,9 @@ export const en = {
   'office.tool.cased_opening': 'Cased opening',
   // EZD-3040b: wording for Josh (vault/build/assumptions/EZD-3040b.md).
   'office.tool.devices': 'Devices',
+  // EZD-3061: wording for Josh (vault/build/assumptions/EZD-3061.md); the rail names are the spec's ("Tools by view").
+  'office.tool.ceiling_light': 'Ceiling light',
+  'office.tool.floor_ceiling_items': 'Floor and ceiling items',
   // EZD-3060: wording for Josh (vault/build/assumptions/EZD-3060.md).
   'office.tool.room_line': 'Room line',
   // EZD-1708 (11 Accessibility "keyboard shortcuts for rail tools"): the sheet rail's Keynote tool's row in the key map
@@ -5721,6 +5724,9 @@ export const en = {
   'office.electrical.tool.low_voltage': 'Low voltage',
   'office.electrical.tool.detector': 'Smoke/CO',
   'office.electrical.tool.fan': 'Fan',
+  // EZD-3061: the Plan's Ceiling light and Floor and ceiling items tools' one toolbar item each.
+  'office.electrical.tool.ceiling_light': 'Ceiling light',
+  'office.electrical.tool.floor_ceiling': 'Floor and ceiling items',
   'office.electrical.protection.label': 'GFCI/AFCI',
   'office.electrical.protection.none': 'None',
   'office.electrical.menu.assign': 'Assign to circuit',

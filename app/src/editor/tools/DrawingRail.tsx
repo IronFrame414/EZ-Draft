@@ -172,7 +172,13 @@ export function DrawingRail({
   // EZD-3057: the Cabinet tool joins them, first of the three (vault/build/assumptions/EZD-3057.md).
   // EZD-3040b: and the Devices tool, last of all (vault/build/assumptions/EZD-3040b.md).
   const atEnd = (id: string) =>
-    id === 'cabinet' || id === 'cased-opening' || id === 'garage-door' || id === 'devices';
+    id === 'cabinet' ||
+    id === 'cased-opening' ||
+    id === 'garage-door' ||
+    id === 'devices' ||
+    // EZD-3061: and the Ceiling light and Floor and ceiling items tools after it.
+    id === 'ceiling-light' ||
+    id === 'floor-ceiling-items';
   const garage = rail.tools.filter((t) => atEnd(t.id));
   const floorTools = [
     ...rail.tools.filter((t) => !atEnd(t.id)),

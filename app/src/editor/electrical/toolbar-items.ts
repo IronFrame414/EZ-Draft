@@ -15,7 +15,16 @@ export const DEVICE_TOOLBAR_ITEMS = [
   // EZD-668 (phase-58 EZD-668 "A Disconnect item on the S06 device toolbar beside Panel"): last, so beside Panel.
   'disconnect',
 ] as const;
-export type DeviceToolbarItem = (typeof DEVICE_TOOLBAR_ITEMS)[number];
+// EZD-3061 (2.5D build spec "Tools by view" Plan "Ceiling light, Floor and ceiling items"; audit decision "Devices
+// (reversal 3)"; vault/build/assumptions/EZD-3061.md): the one item each of the Plan's Ceiling light and Floor and
+// ceiling items tools shows. Not on Electrical mode's or the Devices tool's toolbar. Each kind takes a ceiling or a
+// floor host (geometry deviceHostKinds), with no height of its own.
+export const HOSTED_TOOLBAR_ITEMS = ['ceiling-light', 'floor-ceiling'] as const;
+export type HostedToolbarItem = (typeof HOSTED_TOOLBAR_ITEMS)[number];
+export const isHostedToolbarItem = (item: string | null): item is HostedToolbarItem =>
+  item === 'ceiling-light' || item === 'floor-ceiling';
+
+export type DeviceToolbarItem = (typeof DEVICE_TOOLBAR_ITEMS)[number] | HostedToolbarItem;
 
 export const TOOLBAR_KINDS: Readonly<Record<DeviceToolbarItem, readonly string[]>> = {
   receptacle: ['receptacle_duplex', 'receptacle_240v'],
@@ -26,6 +35,18 @@ export const TOOLBAR_KINDS: Readonly<Record<DeviceToolbarItem, readonly string[]
   fan: ['ceiling_fan'],
   'ev-charger': ['ev_charger'],
   disconnect: ['disconnect'],
+  // EZD-3061: ceiling lights; floor items first, then the ceiling items that are not lights.
+  'ceiling-light': ['recessed_light', 'pendant'],
+  'floor-ceiling': [
+    'receptacle_floor',
+    'ceiling_fan',
+    'smoke_detector',
+    'co_detector',
+    'smoke_co_detector',
+    'speaker',
+    'camera',
+    'wifi_ap',
+  ],
 };
 
 /** The kind the item places next: the page's choice, else the item's first kind. */

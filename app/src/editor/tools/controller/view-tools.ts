@@ -9,7 +9,10 @@ export type ViewTool =
   | { id: 'countertops'; state: null }
   | { id: 'electrical'; state: null }
   // EZD-3040b: the Plan's Devices tool, an Edit model tool that, like Electrical, leaves the plan's presses to selection.
-  | { id: 'devices'; state: null };
+  | { id: 'devices'; state: null }
+  // EZD-3061: the Plan's Ceiling light and Floor and ceiling items tools, placing as Devices does.
+  | { id: 'ceiling-light'; state: null }
+  | { id: 'floor-ceiling-items'; state: null };
 
 const off = (c: DrawingCore) => c.selectTool(null);
 
@@ -34,9 +37,17 @@ export const electricalDriver: ToolDriver<Extract<ViewTool, { id: 'electrical' }
 // EZD-3040b (ticket "Placing on the Plan uses the existing click behaviour"): the Plan's Devices tool. The device
 // toolbar's armed item takes the plan's clicks through the tool route (features/electrical.tsx); with none armed a
 // press selects, as in Electrical mode. Unlike Electrical it needs Edit model, so it is paused, not kept, in view only.
-export const devicesDriver: ToolDriver<Extract<ViewTool, { id: 'devices' }>> = {
+const placingDriver = <T extends ViewTool>(): ToolDriver<T> => ({
   leavesPresses: true,
   hoverSelect: true,
   init: () => null,
   escape: off,
-};
+});
+export const devicesDriver = placingDriver<Extract<ViewTool, { id: 'devices' }>>();
+
+// EZD-3061 (2.5D build spec "Tools by view" Plan "Ceiling light, Floor and ceiling items"): the Plan's Ceiling light
+// and Floor and ceiling items tools drive as Devices does: their one toolbar item is armed when they turn on and takes
+// the plan's clicks through the tool route (features/electrical.tsx); disarmed, a press selects.
+export const ceilingLightDriver = placingDriver<Extract<ViewTool, { id: 'ceiling-light' }>>();
+export const floorCeilingItemsDriver =
+  placingDriver<Extract<ViewTool, { id: 'floor-ceiling-items' }>>();

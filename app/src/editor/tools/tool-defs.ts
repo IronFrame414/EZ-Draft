@@ -47,7 +47,10 @@ export type DrawingToolId =
   // EZD-3040b: the Plan's Devices tool (E): the device toolbar's placing items, without Electrical mode.
   | 'devices'
   // EZD-3060: the Plan's Room line tool (I): a non-wall line that closes or splits rooms.
-  | 'room-line';
+  | 'room-line'
+  // EZD-3061: the Plan's Ceiling light tool and Floor and ceiling items tool: ceiling- and floor-hosted devices.
+  | 'ceiling-light'
+  | 'floor-ceiling-items';
 export type TypedDrawingToolId = Exclude<
   DrawingToolId,
   | 'fixtures'
@@ -62,6 +65,8 @@ export type TypedDrawingToolId = Exclude<
   | 'detail-callout'
   | 'cabinet'
   | 'devices'
+  | 'ceiling-light'
+  | 'floor-ceiling-items'
 >;
 
 export const WIDTH_FIELD: TypedLengthField = {
@@ -192,6 +197,25 @@ export const DEVICES_RAIL_TOOL: RailTool = {
   shortcut: 'E',
 };
 
+// EZD-3061 (2.5D build spec "Tools by view" Plan "Ceiling light, Floor and ceiling items"; "Placement behavior"
+// "Ceiling item: clicking in plan places it at the room's ceiling height"): the Plan's tools that place ceiling-hosted
+// lights, and floor- or ceiling-hosted items, at the click. Keys Shift+G and Shift+F (vault/build/assumptions/
+// EZD-3061.md; L stays Dimension until EZD-3069).
+export const CEILING_LIGHT_RAIL_TOOL: RailTool = {
+  kind: 'tool',
+  id: 'ceiling-light',
+  icon: 'light',
+  label: 'office.tool.ceiling_light',
+  shortcut: 'Shift+G',
+};
+export const FLOOR_CEILING_ITEMS_RAIL_TOOL: RailTool = {
+  kind: 'tool',
+  id: 'floor-ceiling-items',
+  icon: 'mode_fan',
+  label: 'office.tool.floor_ceiling_items',
+  shortcut: 'Shift+F',
+};
+
 export const DRAWING_RAIL_TOOLS: readonly RailTool[] = [
   MOVE_RAIL_TOOL,
   { kind: 'tool', id: 'wall', icon: 'view_column_2', label: 'office.tool.wall', shortcut: 'W' },
@@ -251,6 +275,10 @@ export const DRAWING_RAIL_TOOLS: readonly RailTool[] = [
   // EZD-3040b.md): the device placing tools on the Plan, without Electrical mode. Last, after Garage door, so the rail
   // on board S03Plan keeps its order; Plan only (the 3D and Render rails leave it out).
   DEVICES_RAIL_TOOL,
+  // EZD-3061 (2.5D build spec "Tools by view" Plan "Ceiling light, Floor and ceiling items"; vault/build/assumptions/
+  // EZD-3061.md): after Devices, so the rail on board S03Plan keeps its order; Plan only.
+  CEILING_LIGHT_RAIL_TOOL,
+  FLOOR_CEILING_ITEMS_RAIL_TOOL,
 ];
 
 // EZD-231 (04 Tool rail Measure; S06 Measure "Allowed in view only"): on every viewer's rail, after the drawing tools.

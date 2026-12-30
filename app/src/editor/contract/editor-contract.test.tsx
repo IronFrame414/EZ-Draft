@@ -98,6 +98,9 @@ const FLOOR_RAIL: Readonly<Record<string, string>> = {
   countertops: 'K',
   // EZD-3040b (AC-EZD-3040b-1): E is the Plan's Devices tool; Electrical moved to Shift+J.
   devices: 'E',
+  // EZD-3061: the Plan's Ceiling light (Shift+G) and Floor and ceiling items (Shift+F) tools.
+  'ceiling-light': 'Shift+G',
+  'floor-ceiling-items': 'Shift+F',
   electrical: 'Shift+J',
   ceiling: 'G',
   dimension: 'L',
@@ -167,7 +170,8 @@ describe('EZD-1901 contract: rail tools and keys (section 2.2, 2.3)', () => {
     for (const [id, key] of Object.entries(FLOOR_RAIL)) expect(got[id], id).toBe(key);
     // EZD-650: and the Garage door tool; EZD-3062: and the Cased opening tool; EZD-3057: and the Cabinet tool.
     // EZD-3040b: Devices is one of FLOOR_RAIL's tools now. EZD-3060: and the Room line tool.
-    expect(top).toHaveLength(21);
+    // EZD-3061: and the Ceiling light and Floor and ceiling items tools (FLOOR_RAIL lists them).
+    expect(top).toHaveLength(23);
     expect(got['room-line']).toBe('I'); // EZD-3060
     // EZD-1708 (Settled "AC added": every rail tool has a default key): Garage door's is Shift+D.
     expect(got['garage-door']).toBe('Shift+D');

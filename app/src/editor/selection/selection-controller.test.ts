@@ -415,7 +415,9 @@ describe('EZD-208a selection controller', () => {
       'cabinet', // EZD-3057: the Plan's Cabinet tool, first of the end group
       'cased-opening', // EZD-3062: before Garage door
       'garage-door', // EZD-650
-      'devices', // EZD-3040b: the Plan's Devices tool, last of the drawing tools
+      'devices', // EZD-3040b: the Plan's Devices tool
+      'ceiling-light', // EZD-3061: the Plan's Ceiling light tool
+      'floor-ceiling-items', // EZD-3061: the Floor and ceiling items tool, last of the drawing tools
       'measure',
     ]);
     expect(edit?.disabled).toBe(false);

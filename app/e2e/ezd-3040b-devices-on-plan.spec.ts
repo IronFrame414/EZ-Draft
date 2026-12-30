@@ -110,7 +110,8 @@ test.describe('EZD-3040b device tools on the Plan rail', () => {
     await setPermissions(tenant, user.membershipId, EDITOR as never);
     await signInAs(user.email);
     // Devices is last on the rail; a window tall enough for the whole rail shows it on the rail, not under More tools.
-    await page.setViewportSize({ width: 1600, height: 1300 });
+    // EZD-3061: the Ceiling light and Floor and ceiling items tools add two 42 px rail slots, so 1300 + 84.
+    await page.setViewportSize({ width: 1600, height: 1384 });
     await openWithRoom(page, ids.P1);
 
     // E: the Devices tool, pressed on the rail; its toolbar over the plan with the placing items only.

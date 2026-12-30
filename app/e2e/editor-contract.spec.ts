@@ -34,6 +34,8 @@ const FLOOR_RAIL = [
   'reference', // EZD-922a: on every plan (S11 States "Empty")
   'devices', // EZD-3040b: the Plan's device tools, last on the rail
   'room-line', // EZD-3060: the Plan's Room line tool, next to Wall
+  'ceiling-light', // EZD-3061: the Plan's Ceiling light tool, after Devices
+  'floor-ceiling-items', // EZD-3061: the Plan's Floor and ceiling items tool, last on the rail
 ];
 // Section 2.6 dev hooks and their members.
 const HOOKS: Record<string, string[]> = {
@@ -78,7 +80,8 @@ test.describe('EZD-1901 editor feature contract', () => {
     await page.keyboard.press('Escape');
     // EZD-650: and the Garage door tool, the last tool; EZD-922a: and Reference; EZD-3062: and the Cased opening tool;
     // EZD-3057: and the Cabinet tool; EZD-3040b: and the Devices tool.
-    expect(more).toHaveLength(7);
+    // EZD-3061: and the Ceiling light and Floor and ceiling items tools.
+    expect(more).toHaveLength(9);
     const top = [...shownTop.filter((t) => t !== 'more-tools'), ...more];
     expect([...top].sort()).toEqual([...FLOOR_RAIL].sort());
     await expect(rail(page, 'bottom')).toHaveCount(2);

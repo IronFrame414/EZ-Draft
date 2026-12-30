@@ -54,6 +54,9 @@ const PLAN_KEYS: Record<string, string> = {
   fixtures: 'F',
   // EZD-3040b (vault/build/assumptions/EZD-3040b.md): E is the Plan's Devices tool; Electrical moved to Shift+J.
   devices: 'E',
+  // EZD-3061: the Plan's Ceiling light (Shift+G) and Floor and ceiling items (Shift+F) tools.
+  'ceiling-light': 'Shift+G',
+  'floor-ceiling-items': 'Shift+F',
   electrical: 'Shift+J',
   ceiling: 'G',
   catalog: 'P',

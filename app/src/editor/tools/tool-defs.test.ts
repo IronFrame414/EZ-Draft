@@ -158,6 +158,22 @@ describe('EZD-210a tool definitions', () => {
         label: 'office.tool.devices',
         shortcut: 'E',
       },
+      // EZD-3061: the Plan's Ceiling light and Floor and ceiling items tools, after Devices
+      // (vault/build/assumptions/EZD-3061.md).
+      {
+        kind: 'tool',
+        id: 'ceiling-light',
+        icon: 'light',
+        label: 'office.tool.ceiling_light',
+        shortcut: 'Shift+G',
+      },
+      {
+        kind: 'tool',
+        id: 'floor-ceiling-items',
+        icon: 'mode_fan',
+        label: 'office.tool.floor_ceiling_items',
+        shortcut: 'Shift+F',
+      },
     ]);
     expect(GARAGE_DOOR_TOOL).toEqual({ ...WINDOW_TOOL, id: 'garage-door', icon: 'home_work' });
     const names: readonly string[] = ICON_NAMES;
