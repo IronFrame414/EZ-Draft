@@ -340,3 +340,75 @@ test('AC-EZD-431-2 the vitest and Sentry path vite is patched and keeps behaviou
     });
   }
 });
+
+// EZD-432: GHSA-p9q2-3w37-w9wr, minimatch affected >=11.0.0 <11.0.25, fixed in 11.0.25 (ticket spec_ref, 2026-12-30).
+// minimatch 11 still comes in only through glob and @typescript-eslint/typescript-estree; the EZD-429 override
+// (same key, so its tests still hold) now targets a version at or past 11.0.25.
+const minimatch432Affected = (v) => cmp(v, '11.0.0') >= 0 && cmp(v, '11.0.25') < 0;
+
+// AC-EZD-432-1: what pnpm audit reads, the lockfile, holds no minimatch in GHSA-p9q2-3w37-w9wr's range.
+test('AC-EZD-432-1 no minimatch in the advisory range is locked or depended on anywhere in the workspace', () => {
+  const packages = lockedVersions('minimatch');
+  assert.ok(packages.length > 0, 'minimatch is in pnpm-lock.yaml');
+  const deps = [...lock.matchAll(/^ +minimatch: '?(\d+\.\d+\.\d+)/gm)].map((m) => m[1]);
+  const imports = [...lock.matchAll(/^ +minimatch:\n +specifier: [^\n]*\n +version: (\d+\.\d+\.\d+)/gm)].map((m) => m[1]);
+  const overridden = [...lock.matchAll(/^  minimatch@[^\n:]*: (\d+\.\d+\.\d+)$/gm)].map((m) => m[1]);
+  assert.ok(deps.some((v) => v.startsWith('11.')), 'a package depends on minimatch 11');
+  for (const v of [...packages, ...deps, ...imports, ...overridden]) assert.ok(!minimatch432Affected(v), `minimatch ${v} in pnpm-lock.yaml`);
+});
+
+// AC-EZD-432-1: minimatch is in no package.json, so it moves by the one pnpm override, to a patched 11.x.
+test('AC-EZD-432-1 the minimatch override targets a version patched for GHSA-p9q2-3w37-w9wr', () => {
+  const entries = workspaceYaml.split('\n').filter((l) => l.startsWith('  minimatch@'));
+  assert.equal(entries.length, 1, 'one minimatch override');
+  const m = MINIMATCH_OVERRIDE.exec(workspaceYaml);
+  assert.ok(m, 'pnpm-workspace.yaml overrides minimatch@>=7.0.0 <11.0.10');
+  assert.ok(cmp(m[1], '11.0.25') >= 0, `override target ${m[1]}`);
+  assert.equal(Number(m[1].split('.')[0]), 11, `override target ${m[1]} stays on 11.x`);
+  const rootPkg = JSON.parse(readFileSync(fileURLToPath(new URL('../../package.json', import.meta.url)), 'utf8'));
+  for (const pkg of [rootPkg, appPkg]) {
+    assert.equal(pkg.dependencies?.minimatch, undefined);
+    assert.equal(pkg.devDependencies?.minimatch, undefined);
+  }
+});
+
+// AC-EZD-432-3: the Dependencies table lists the override at its new version with the advisory it now answers.
+test('AC-EZD-432-3 docs/architecture.md Dependencies lists the minimatch override and GHSA-p9q2-3w37-w9wr', () => {
+  const target = MINIMATCH_OVERRIDE.exec(workspaceYaml)[1];
+  const row = architecture.split('\n').find((l) => l.startsWith('| `minimatch` |'));
+  assert.ok(row, 'minimatch row in Dependencies');
+  assert.ok(row.includes(`| \`${target}\` |`), `row version is ${target}`);
+  assert.ok(row.includes('minimatch@>=7.0.0 <11.0.10'), 'row names the override');
+  assert.ok(row.includes('GHSA-p9q2-3w37-w9wr'), 'row names the advisory');
+  assert.ok(row.includes('EZD-432'), 'row names the ticket');
+});
+
+// AC-EZD-432-2: the minimatch on both paths (lint: typescript-estree; PWA build: workbox-build's glob) is the
+// patched one and still matches, compiles and escapes the same way.
+test('AC-EZD-432-2 the lint and build path minimatch is patched and keeps behaviour', async () => {
+  const fromApp = createRequire(fileURLToPath(new URL('../../app/package.json', import.meta.url)));
+  const fromWorkbox = createRequire(fromApp.resolve('workbox-build/package.json'));
+  const fromGlob = createRequire(fromWorkbox.resolve('glob'));
+  const fromConfigNext = createRequire(fromApp.resolve('eslint-config-next'));
+  const fromTsEslint = createRequire(fromConfigNext.resolve('typescript-eslint'));
+  const fromEstree = createRequire(fromTsEslint.resolve('@typescript-eslint/typescript-estree'));
+  for (const entry of [fromGlob.resolve('minimatch'), fromEstree.resolve('minimatch')]) {
+    const v = /minimatch@(\d+\.\d+\.\d+)/.exec(entry);
+    assert.ok(v, entry);
+    assert.ok(!minimatch432Affected(v[1]) && cmp(v[1], '11.0.25') >= 0, `minimatch ${v[1]} at ${entry}`);
+    const { minimatch, Minimatch } = await import(entry);
+    assert.equal(minimatch('src/a/b.ts', 'src/**/*.ts'), true);
+    assert.equal(minimatch('src/a/b.js', 'src/**/*.ts'), false);
+    assert.equal(minimatch('a.jpg', '*.{png,jpg}'), true);
+    assert.equal(minimatch('a.gif', '*.{png,jpg}'), false);
+    assert.equal(minimatch('.hidden', '*'), false);
+    assert.equal(minimatch('.hidden', '*', { dot: true }), true);
+    assert.equal(minimatch('a/b/c', '!a/**'), false);
+    assert.equal(minimatch('x/b/c', '!a/**'), true);
+    assert.equal(minimatch('file3.txt', 'file[0-9].txt'), true);
+    assert.equal(minimatch('A.TS', '*.ts', { nocase: true }), true);
+    // A large pattern (200 globstar segments) still compiles and matches.
+    const many = Array.from({ length: 200 }, () => '**').join('/') + '/*.ts';
+    assert.equal(new Minimatch(many).match('a/b/c.ts'), true);
+  }
+});
