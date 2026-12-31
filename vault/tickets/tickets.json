@@ -37170,6 +37170,30 @@
     "AC-EZD-433-3"
    ],
    "acs_source": "loop-advisories-2026-12-31"
+  },
+  {
+   "id": "EZD-2227",
+   "phase": 10,
+   "title": "Fix: the editor first load is back at its 480,000-byte limit, so each ticket that adds a little editor code loses a try",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-31 (vault/build/loop.log; Attempt 1 note in vault/plans/EZD-3081.md). EZD-2212 freed room on 2026-12-22 and develop has used it up. e2e/ezd-2080-editor-room.spec.ts:54 (EZD-2080 R1: 480,000 compressed bytes before any input) failed on EZD-3055 at 01:13Z and on EZD-3081 at 03:41Z: 480,002 bytes, 2 over, after taking in EZD-3055 (404a11cb1); EZD-3081's own code is not in the editor first load, and the other 1,534 browser tests passed. It also failed on EZD-3050 on 2026-12-30 at 14:55Z. The size does not vary between runs, so this is not a flaky test. The limit is right and stays (Josh, Q-0814; CLAUDE.md rule 11; docs/architecture.md, Machine checks, Page size and loading rules). The fix is room under it, as in EZD-2212 (bc8009099). Files: the editor route and its first-load imports (app/src/editor/, app/src/lazy/), scripts/perf/js-contents.mjs, e2e/ezd-2080-editor-room.spec.ts (not to be edited).",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2227-1",
+    "AC-EZD-2227-2",
+    "AC-EZD-2227-3",
+    "AC-EZD-2227-4",
+    "AC-EZD-2227-5",
+    "AC-EZD-2227-6"
+   ],
+   "acs_source": "overwatch 2026-12-31 (EZD-3055 and EZD-3081 hit the editor first-load limit)"
   }
  ],
  "recut_applied": "2026-10-20"
