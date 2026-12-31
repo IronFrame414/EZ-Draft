@@ -629,4 +629,47 @@ test.describe('EZD-3043 Elevation screen', () => {
     await id(page, 'elevation-run-side').nth(3).click();
     await expect(id(page, 'elevation-drawing')).toHaveAttribute('data-width', '24');
   });
+
+  // EZD-3054 (decision "Spec Q9"; AC-EZD-3054-1, -2): on the island's front, E and a click at 36" along and 25" up
+  // place a duplex receptacle hosted on the run's front at offset 36 (the island has no overhang, so the elevation x
+  // is the offset from the viewer's left end of the cabinets) and 16" to centre, drawn there at once; read to half an
+  // inch, as a page point gives a fraction.
+  test('AC-EZD-3054-1, AC-EZD-3054-2: E, then a click on the island front at x 36, places a duplex on that run side at 16"', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const { ids, user } = await fixtureS();
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    await seedKitchen(page, false, true);
+    await openReady(page, ids.P1, '?view=elevation');
+    await id(page, 'elevation-run-side').nth(0).click();
+    await expect(id(page, 'elevation-title')).toHaveText('Island · Front', slow);
+    await page.locator('body').press('e');
+    await expect(id(page, 'elevation-drawing')).toHaveAttribute('data-placing', 'true', slow);
+    const at = await page.evaluate(() => {
+      const g = document.querySelector('[data-testid="elevation-drawing"] > g') as SVGGElement;
+      const p = new DOMPoint(36, 25).matrixTransform(g.getScreenCTM()!);
+      return { x: p.x, y: p.y };
+    });
+    await page.mouse.click(at.x, at.y);
+    const device = id(page, 'elevation-device');
+    await expect(device).toHaveCount(1, slow);
+    await expect(device).toHaveAttribute('data-y', '16');
+    expect(Math.abs(Number(await device.getAttribute('data-x')) - 36)).toBeLessThanOrEqual(0.5);
+    const placed = await page.evaluate(() =>
+      (window as unknown as Win).__ezdraftEditor.objects().filter((o) => o.type === 'device'),
+    );
+    expect(placed).toHaveLength(1);
+    const host = (placed[0]!.data.geometry as { host: { kind: string; side: string; offset: number; height: number } })
+      .host;
+    expect(host).toMatchObject({ kind: 'run_side', side: 'front', height: 16 });
+    expect(Math.abs(host.offset - 36)).toBeLessThanOrEqual(0.5);
+    expect(placed[0]!.data.attributes).toMatchObject({ kind: 'receptacle_duplex' });
+    // The back shows none.
+    await id(page, 'elevation-run-side').nth(1).click();
+    await expect(id(page, 'elevation-title')).toHaveText('Island · Back');
+    await expect(id(page, 'elevation-device')).toHaveCount(0);
+  });
 });

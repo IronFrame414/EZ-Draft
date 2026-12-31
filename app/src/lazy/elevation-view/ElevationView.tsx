@@ -52,7 +52,13 @@
 //   their toe kick (doors and drawers on the front, plain panels elsewhere), the counter slab in front and the
 //   dimensions. Placing and dragging devices stay on wall faces (run side devices are EZD-3054). Labels are in
 //   vault/build/assumptions/EZD-3053.md.
+// - EZD-3054 (decision "Spec Q9": devices are placed on an island or peninsula side "the same way as on a wall"; AC-
+//   EZD-3054-1, -2): on a run side the Electrical and Wall lights tools place a device hosted on the run and side
+//   (placeOnRunSide: the click's x less the side's cabinetStart is the offset from the viewer's left end of the
+//   cabinets, the height the kind's mounting default, no over-counter rule), as one change. The side's devices draw at
+//   their true height (runSideDevices) and Select picks and drags them as on a wall face (runSideDragFace).
 import {
+  CURRENT_SCHEMA_VERSION,
   isWallFixtureKind,
   parseStoredObject,
   type ModelObject,
@@ -71,8 +77,12 @@ import {
   faceOffsetAt,
   faceCabinets,
   faceDevices,
+  runSideDevicePlacement,
+  runSideDevices,
+  runSideDragFace,
   runSideElevation,
   runSideFaces,
+  runSideOffsetAt,
   wallFaceElevation,
   type ElevationDimension,
   type ElevationFace,
@@ -93,6 +103,7 @@ import {
   type PointerEvent,
   type ReactElement,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import type { ToolBase } from '../../editor/electrical/DeviceTools';
@@ -748,6 +759,63 @@ export function placeInElevation(
   return placed.change.id;
 }
 
+/**
+ * EZD-3054: a click at elevation x on a run side's drawing with the Electrical or Wall lights tool on: the device of
+ * `kind` hosted on the run and side at the offset under x (face-offset.ts runSideDevicePlacement: from the viewer's left
+ * end of the cabinets, at the kind's mounting default, no over-counter rule), made as one change. The new device is
+ * selected and its layer turned on if it was off. Returns its id; null when nothing was placed (no tool base yet, x
+ * off the cabinets, or a refused placement, which says so).
+ */
+export function placeOnRunSide(
+  side: RunSideElevation,
+  x: number,
+  kind: ElevationPlaceKind,
+  deps: ElevationPlaceDeps,
+): string | null {
+  const base = deps.base;
+  if (base === null) return null;
+  const offset = runSideOffsetAt(side, x);
+  if (offset === null) return null;
+  const objects = base.store.getState().objects;
+  const model: ModelObject[] = [];
+  for (const [id, v] of objects) {
+    const r = parseStoredObject({ id, type: v.type, schema_version: v.schemaVersion, data: v.data });
+    if (r.ok) model.push(r.object);
+  }
+  const data = isWallFixtureKind(kind)
+    ? null
+    : runSideDevicePlacement({
+        objects: model,
+        host: { runId: side.runId, side: side.side },
+        offset,
+        kind,
+        defaults: deps.mounting,
+        status: base.newStatus(),
+      });
+  const id = base.newId();
+  const ok =
+    data !== null &&
+    parseStoredObject({ id, type: 'device', schema_version: CURRENT_SCHEMA_VERSION, data }).ok;
+  if (data === null || !ok) {
+    base.onMessage('office.ceiling.device.place_failed');
+    return null;
+  }
+  base.store.applyEdit([
+    {
+      id,
+      value: {
+        type: 'device',
+        schemaVersion: CURRENT_SCHEMA_VERSION,
+        data: data as unknown as Record<string, unknown>,
+      },
+    },
+  ]);
+  const layer = placedLayer(kind);
+  if (deps.layers && !deps.layers.get(layer).visible) deps.layers.set(layer, { visible: true });
+  base.select([id]);
+  return id;
+}
+
 /** EZD-3050: the key event is exactly the key `command` has in `bindings`. */
 const isKeyOf = (bindings: ShortcutBindings, command: string, e: KeyEventLike): boolean => {
   const key = keyOfEvent(e);
@@ -942,9 +1010,24 @@ function StepHead({ name, step }: { name: string; step: (by: 1 | -1) => void }):
   );
 }
 
+/** EZD-3054: what a run side's drawing does with the pointer: the canvas's placing click and Select's drag. */
+type RunSideInput = {
+  readonly placing: boolean;
+  readonly dragging: boolean;
+  readonly onClick: (e: MouseEvent<SVGSVGElement>) => void;
+  readonly onPointerDown: (e: PointerEvent<SVGSVGElement>) => void;
+  readonly onPointerMove: (e: PointerEvent<SVGSVGElement>) => void;
+  readonly onPointerUp: () => void;
+  readonly onPointerCancel: () => void;
+  readonly devices: readonly FaceDevice[];
+  readonly selected: ReadonlySet<string>;
+  readonly card: ReactNode;
+};
+
 /**
  * EZD-3053: one side of an island or peninsula run: the floor line, the boxes and the counter slab (Base or Tall
- * cabinets, or Demo, by each one's layer), and the dimensions under the Dimensions layer.
+ * cabinets, or Demo, by each one's layer), and the dimensions under the Dimensions layer. EZD-3054: and the side's
+ * devices over the cabinets, a placing click and Select's drag, as on a wall face.
  */
 function RunSideCanvas({
   name,
@@ -952,12 +1035,16 @@ function RunSideCanvas({
   drawing,
   step,
   shown,
+  inner,
+  input,
 }: {
   name: string;
   side: RunSideFace;
   drawing: RunSideElevation | null;
   step: (by: 1 | -1) => void;
   shown: (layer: ModelLayer) => boolean;
+  inner: RefObject<SVGGElement | null>;
+  input: RunSideInput;
 }): ReactElement {
   const t = useT();
   const W = drawing?.width ?? side.width;
@@ -967,12 +1054,18 @@ function RunSideCanvas({
   const maxX = Math.max(W, db?.maxX ?? W) + MARGIN_IN;
   const minY = Math.min(0, db?.minY ?? 0) - MARGIN_IN;
   const maxY = Math.max(H, db?.maxY ?? H) + MARGIN_IN;
+  const { placing } = input;
   return (
     <section className={styles.screen} data-testid="elevation-screen" data-state="run-side">
       <StepHead name={name} step={step} />
       <div className={styles.drawing}>
         <svg
-          className={styles.svg}
+          className={placing ? `${styles.svg} ${styles.placing}` : styles.svg}
+          onClick={placing ? input.onClick : undefined}
+          onPointerDown={placing ? undefined : input.onPointerDown}
+          onPointerMove={placing ? undefined : input.onPointerMove}
+          onPointerUp={placing ? undefined : input.onPointerUp}
+          onPointerCancel={placing ? undefined : input.onPointerCancel}
           role="img"
           aria-label={t('office.elevation_view.drawing', { face: name })}
           viewBox={`${minX} ${H - maxY} ${maxX - minX} ${maxY - minY}`}
@@ -981,8 +1074,10 @@ function RunSideCanvas({
           data-run-id={side.runId}
           data-side={side.side}
           data-width={W}
+          data-placing={placing ? 'true' : undefined}
+          data-dragging={input.dragging ? 'true' : undefined}
         >
-          <g transform={`translate(0 ${H}) scale(1 -1)`}>
+          <g ref={inner} transform={`translate(0 ${H}) scale(1 -1)`}>
             {drawing === null ? null : (
               <>
                 <line
@@ -995,11 +1090,13 @@ function RunSideCanvas({
                   data-testid="elevation-floor"
                 />
                 <Cabinets drawn={drawing} shown={shown} />
+                <Devices devices={input.devices} shown={shown} selected={input.selected} />
                 {shown('dimensions') ? <Dimensions dims={drawing.dimensions} /> : null}
               </>
             )}
           </g>
         </svg>
+        {input.card}
       </div>
     </section>
   );
@@ -1077,6 +1174,11 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
     () => (face === undefined ? [] : faceDevices(shownModel, face)),
     [shownModel, face],
   );
+  // EZD-3054: the run side's devices, drawn from the drag's preview while one is on.
+  const runDevices = useMemo(
+    () => (runDrawing === null ? [] : runSideDevices(shownModel, runDrawing)),
+    [shownModel, runDrawing],
+  );
   const cabinets = useMemo(
     () => (face === undefined ? null : faceCabinets(model, face)),
     [model, face],
@@ -1099,16 +1201,6 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
       </section>
     );
   }
-  if (face === undefined)
-    return (
-      <RunSideCanvas
-        name={label(entry)}
-        side={entry as RunSideFace}
-        drawing={runDrawing}
-        step={step}
-        shown={shownLayer}
-      />
-    );
   const placing = tool.on && mayEdit;
   // The pointer's point in elevation inches (the inner group's y-up frame); null before the drawing is laid out.
   const atPointer = (e: { clientX: number; clientY: number }) => {
@@ -1118,20 +1210,24 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
   const onClick = (e: MouseEvent<SVGSVGElement>) => {
     const p = atPointer(e);
     if (!placing || p === null || toolStore === undefined) return;
-    placeInElevation(face, p.x, kindToPlace(tool), {
+    const deps = {
       base: ctx.page?.deviceSlot.getState().base ?? null,
       mounting: ctx.defaults?.get() ?? null,
       layers,
-    });
+    };
+    if (face !== undefined) placeInElevation(face, p.x, kindToPlace(tool), deps);
+    else if (runDrawing !== null) placeOnRunSide(runDrawing, p.x, kindToPlace(tool), deps);
   };
+  // EZD-3054: a drag on a run side moves in the side's frame.
+  const dragFace = face ?? (runDrawing === null ? null : runSideDragFace(runDrawing));
   // EZD-3051: Select (no placing tool on): a press picks and starts a drag, a move drags, the release writes once.
   // Only the shown layers' devices can be picked.
-  const pickable = devices.filter((d) => shownLayer(d.layer));
+  const pickable = (face === undefined ? runDevices : devices).filter((d) => shownLayer(d.layer));
   const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
     const p = atPointer(e);
-    if (placing || drag === null || p === null || e.button !== 0) return;
+    if (placing || drag === null || dragFace === null || p === null || e.button !== 0) return;
     const screen = { x: e.clientX, y: e.clientY };
-    const hit = drag.press(face, pickable, { x: p.x, y: p.y }, screen, mayEdit);
+    const hit = drag.press(dragFace, pickable, { x: p.x, y: p.y }, screen, mayEdit);
     if (hit === null) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     if (selection !== undefined) selectWhenPickable(selection, hit);
@@ -1152,6 +1248,39 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
     drag?.cancel();
     setPreview(null);
   };
+  const card =
+    tool.on && toolStore !== undefined ? (
+      (tool.tool ?? 'electrical') === 'wall-lights' ? (
+        <WallLightsCard />
+      ) : tool.tool === 'plumbing' ? (
+        <PlumbingCard tool={toolStore} />
+      ) : (
+        <ElectricalCard tool={toolStore} />
+      )
+    ) : null;
+  if (face === undefined)
+    return (
+      <RunSideCanvas
+        name={label(entry)}
+        side={entry as RunSideFace}
+        drawing={runDrawing}
+        step={step}
+        shown={shownLayer}
+        inner={inner}
+        input={{
+          placing,
+          dragging: preview !== null,
+          onClick,
+          onPointerDown,
+          onPointerMove,
+          onPointerUp,
+          onPointerCancel,
+          devices: runDevices,
+          selected,
+          card,
+        }}
+      />
+    );
   const name = label(face);
   const L = face.insideLength;
   // The drawing's top: the highest point drawn (a tray or a vault rises over the wall's height).
@@ -1191,15 +1320,7 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
             {shownLayer('dimensions') ? <Dimensions dims={dims} /> : null}
           </g>
         </svg>
-        {tool.on && toolStore !== undefined ? (
-          (tool.tool ?? 'electrical') === 'wall-lights' ? (
-            <WallLightsCard />
-          ) : tool.tool === 'plumbing' ? (
-            <PlumbingCard tool={toolStore} />
-          ) : (
-            <ElectricalCard tool={toolStore} />
-          )
-        ) : null}
+        {card}
       </div>
     </section>
   );

@@ -9,9 +9,12 @@
 // Dimension text is the length formatter's shape (face-dimensions.test.ts): 34 1/2" is 2' 10 1/2", 36" is 3' 0", 72" is 6' 0".
 import { describe, expect, it } from 'vitest';
 import { sampleKitchenModel } from '../fixtures/sample-kitchen';
-import { parseStoredObject, type CabinetRunOverhang, type ModelObject } from '../schema';
+import { devicePlanPoint } from '../electrical/device-place';
+import { CURRENT_SCHEMA_VERSION, parseStoredObject, type CabinetRunOverhang, type ModelObject } from '../schema';
 import type { WallObject } from '../walls/wall';
 import { runSideFaces } from './faces';
+import { runSideDevices } from './face-devices';
+import { faceDragPlace, runSideDevicePlacement, runSideDragFace, runSideOffsetAt } from './face-offset';
 import { runSideElevation, type RunSideElevation } from './run-side-elevation';
 
 function kitchen(): ModelObject[] {
@@ -226,5 +229,172 @@ describe('EZD-3053 runSideElevation', () => {
     const north = objects.find((o) => o.type === 'cabinet_run' && o.data.attributes.name === 'North wall')!;
     expect(runSideElevation(objects, north.id, 'front')).toBeNull();
     expect(runSideElevation(objects, '00000000-0000-4000-8000-00000000ffff', 'front')).toBeNull();
+  });
+});
+
+// EZD-3054 (decision "Spec Q9"; ticket record: a run side device's offset is "measured along that side from the
+// viewer's left end of the cabinets", height to centre, the receptacle default 16" from the mounting defaults, no
+// over-counter rule; AC-EZD-3054-1, -2, -4). Hand figures: the island's boxes run x 37.75 to 109.75 (start 49.75 - 12,
+// 72 long) and y 81.75 (back, D - 75.75 - 12 with D 169.5) to 105.75 (front). From the front (north) the viewer's left
+// is the far (east) end, from the back the start (west) end, from the left (start) end the front edge, from the right
+// (far) end the back edge (the frame above).
+describe('EZD-3054 devices on a run side', () => {
+  const D = 169.5;
+  const X0 = 49.75 - 12;
+  const BACK = D - 75.75 - 12;
+  const DEV = 'd0000000-0000-4000-8000-00000000f001';
+  const device = (side: 'front' | 'back' | 'left' | 'right', offset: number, height = 16): ModelObject => {
+    const run = islandOf(kitchen());
+    const r = parseStoredObject({
+      id: DEV,
+      type: 'device',
+      schema_version: CURRENT_SCHEMA_VERSION,
+      data: {
+        geometry: { host: { kind: 'run_side', runId: run.id, side, offset, height } },
+        status: 'new',
+        level: (run.data as { level: string }).level,
+        attributes: { kind: 'receptacle_duplex' },
+      },
+    });
+    if (!r.ok) throw new Error(r.issue.issue);
+    return r.object;
+  };
+  const drawn = (objects: ModelObject[], side: 'front' | 'back' | 'left' | 'right') =>
+    runSideElevation(objects, islandOf(objects).id, side)!;
+
+  it('the cabinets frame: no overhang, each side starts at 0; front and back 72" long, the ends 24"', () => {
+    const objects = kitchen();
+    expect(['front', 'back', 'left', 'right'].map((s) => {
+      const e = drawn(objects, s as 'front');
+      return [e.cabinetStart, e.cabinetLength];
+    })).toEqual([[0, 72], [0, 72], [0, 24], [0, 24]]);
+  });
+
+  it('the cabinets frame starts past the overhang at the viewer\'s left: right 10 on the front, left 6 on the back', () => {
+    const objects = withIsland((a) => ({ ...a, overhang: overhang({ left: 6, right: 10, front: 12, back: 3 }) }));
+    expect(['front', 'back', 'left', 'right'].map((s) => {
+      const e = drawn(objects, s as 'front');
+      return [e.cabinetStart, e.cabinetLength];
+    })).toEqual([[10, 72], [6, 72], [12, 24], [3, 24]]);
+  });
+
+  it('AC-EZD-3054-1: x 36 on the front is offset 36; the placement is a duplex at 16" with no over-counter change', () => {
+    const objects = kitchen();
+    const run = islandOf(objects);
+    const front = drawn(objects, 'front');
+    expect(runSideOffsetAt(front, 36)).toBe(36);
+    expect(
+      runSideDevicePlacement({
+        objects,
+        host: { runId: run.id.toUpperCase(), side: 'front' },
+        offset: 36,
+        kind: 'receptacle_duplex',
+        defaults: null,
+        status: 'new',
+      }),
+    ).toEqual({
+      geometry: { host: { kind: 'run_side', runId: run.id, side: 'front', offset: 36, height: 16 } },
+      status: 'new',
+      level: (run.data as { level: string }).level,
+      attributes: { kind: 'receptacle_duplex' },
+    });
+    // A GFCI stays a GFCI at the receptacle default; a project's own receptacle height is used.
+    const gfci = runSideDevicePlacement({
+      objects,
+      host: { runId: run.id, side: 'back' },
+      offset: 10,
+      kind: 'receptacle_gfci',
+      defaults: { mounting_receptacle: 18 },
+      status: 'existing',
+    });
+    expect(gfci?.geometry.host).toEqual({ kind: 'run_side', runId: run.id, side: 'back', offset: 10, height: 18 });
+    expect(gfci?.attributes.kind).toBe('receptacle_gfci');
+  });
+
+  it('a click in an overhang or past the cabinets gives no offset; the ends of the cabinets are included', () => {
+    const objects = withIsland((a) => ({ ...a, overhang: overhang({ left: 6, right: 10 }) }));
+    const front = drawn(objects, 'front');
+    expect(runSideOffsetAt(front, 22)).toBe(12);
+    expect(runSideOffsetAt(front, 10)).toBe(0);
+    expect(runSideOffsetAt(front, 82)).toBe(72);
+    expect(runSideOffsetAt(front, 5)).toBeNull();
+    expect(runSideOffsetAt(front, 82.5)).toBeNull();
+    expect(runSideOffsetAt(front, Number.NaN)).toBeNull();
+  });
+
+  it('AC-EZD-3054-2: the front device draws at (36, 16) on the front only; on the plan it is on the front edge', () => {
+    const objects = [...kitchen(), device('front', 36)];
+    const sides = (['front', 'back', 'left', 'right'] as const).map((s) =>
+      runSideDevices(objects, drawn(objects, s)).map((d) => [d.objectId, d.center.x, d.center.y, d.layer]),
+    );
+    expect(sides).toEqual([[[DEV, 36, 16, 'electrical']], [], [], []]);
+    expect(devicePlanPoint(objects.at(-1) as never, objects)).toEqual({ x: X0 + 36, y: BACK + 24 });
+  });
+
+  it('a front device at offset 12 is 12" from the east end on the plan and draws 12" right of the front overhang', () => {
+    const objects = [
+      ...withIsland((a) => ({ ...a, overhang: overhang({ right: 10 }) })),
+      device('front', 12),
+    ];
+    expect(runSideDevices(objects, drawn(objects, 'front'))[0]!.center).toEqual({ x: 22, y: 16 });
+    expect(devicePlanPoint(objects.at(-1) as never, objects)).toEqual({ x: X0 + 72 - 12, y: BACK + 24 });
+  });
+
+  it('a back device is measured from the west end; an end device draws on its own end only', () => {
+    const back = [...kitchen(), device('back', 12)];
+    expect(devicePlanPoint(back.at(-1) as never, back)).toEqual({ x: X0 + 12, y: BACK });
+    expect(runSideDevices(back, drawn(back, 'back'))[0]!.center).toEqual({ x: 12, y: 16 });
+    const left = [...kitchen(), device('left', 6, 20)];
+    expect(devicePlanPoint(left.at(-1) as never, left)).toEqual({ x: X0, y: BACK + 18 });
+    expect(runSideDevices(left, drawn(left, 'left')).map((d) => d.center)).toEqual([{ x: 6, y: 20 }]);
+    expect(runSideDevices(left, drawn(left, 'right'))).toEqual([]);
+  });
+
+  it('AC-EZD-3054-4: a peninsula\'s attached end has no elevation and a device naming it is refused', () => {
+    const west = wallAt(kitchen(), 'west');
+    const objects = withIsland((a) => ({ ...a, kind: 'peninsula', attachedWallId: west.id }));
+    const run = islandOf(objects);
+    expect(runSideElevation(objects, run.id, 'left')).toBeNull();
+    const place = (side: 'front' | 'back' | 'left' | 'right') =>
+      runSideDevicePlacement({
+        objects,
+        host: { runId: run.id, side },
+        offset: 12,
+        kind: 'receptacle_duplex',
+        defaults: null,
+        status: 'new',
+      });
+    expect(place('left')).toBeNull();
+    expect(place('right')?.geometry.host).toEqual({
+      kind: 'run_side',
+      runId: run.id,
+      side: 'right',
+      offset: 12,
+      height: 16,
+    });
+  });
+
+  it('refused: a wall run, a missing run, an offset off the cabinets, and kinds that may not sit on a run side', () => {
+    const objects = kitchen();
+    const island = islandOf(objects).id;
+    const wallRun = objects.find((o) => o.type === 'cabinet_run' && o.id !== island)!.id;
+    const place = (runId: string, offset: number, kind: 'receptacle_duplex' | 'ice_maker_box' | 'receptacle_floor') =>
+      runSideDevicePlacement({ objects, host: { runId, side: 'front' }, offset, kind, defaults: null, status: 'new' });
+    expect(place(wallRun, 12, 'receptacle_duplex')).toBeNull();
+    expect(place('d0000000-0000-4000-8000-00000000ffff', 12, 'receptacle_duplex')).toBeNull();
+    expect(place(island, 72.5, 'receptacle_duplex')).toBeNull();
+    expect(place(island, -1, 'receptacle_duplex')).toBeNull();
+    expect(place(island, 12, 'ice_maker_box')).toBeNull();
+    expect(place(island, 12, 'receptacle_floor')).toBeNull();
+    expect(place(island, 72, 'receptacle_duplex')).not.toBeNull();
+  });
+
+  it('a drag on a run side moves in its frame, the offset held to the cabinets and the height under the counter', () => {
+    const objects = withIsland((a) => ({ ...a, overhang: overhang({ right: 10 }) }));
+    const face = runSideDragFace(drawn(objects, 'front'));
+    expect(face).toEqual({ frame: { offset: 10, along: 1 }, insideLength: 72, height: 34.5 });
+    expect(faceDragPlace(face, { offset: 36, height: 16 }, 5.4, 2.6)).toEqual({ offset: 41, height: 19 });
+    expect(faceDragPlace(face, { offset: 36, height: 16 }, 100, 30)).toEqual({ offset: 72, height: 34 });
+    expect(faceDragPlace(face, { offset: 36, height: 16 }, -100, -30)).toEqual({ offset: 0, height: 1 });
   });
 });

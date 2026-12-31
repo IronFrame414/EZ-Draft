@@ -13,6 +13,7 @@ import {
   parseStoredObject,
   type DeviceData,
   type ModelObject,
+  type Point,
   type StoredObject,
 } from '../schema';
 import v1 from '../schema/samples/v1.json';
@@ -112,14 +113,16 @@ describe('EZD-3013 devicePlanPoint on a run side (the sample kitchen island)', (
       objects,
     );
 
-  it('front and back are measured along the run from its start; the front is 24" north of the back', () => {
+  // EZD-3054: offsets run from the viewer's left end of the cabinets, the viewer outside the side facing the run
+  // (assumptions/EZD-3053.md): the front (north) from the far (east) end, the back from the start (west) end.
+  it('the back is measured from the start end, the front from the far end; the front is 24" north of the back', () => {
     expect(on('back', 10)).toEqual({ x: x0 + 10, y: back });
-    expect(on('front', 10)).toEqual({ x: x0 + 10, y: back + 24 });
+    expect(on('front', 10)).toEqual({ x: x0 + 72 - 10, y: back + 24 });
   });
 
-  it('seen from the front the left end is the far (east) end, the right end the start; offsets run back to front', () => {
-    expect(on('left', 6)).toEqual({ x: x0 + 72, y: back + 6 });
-    expect(on('right', 6)).toEqual({ x: x0, y: back + 6 });
+  it('the left end is the start (west) end, from front to back; the right end the far end, from back to front', () => {
+    expect(on('left', 6)).toEqual({ x: x0, y: back + 24 - 6 });
+    expect(on('right', 6)).toEqual({ x: x0 + 72, y: back + 6 });
   });
 });
 
@@ -232,5 +235,30 @@ describe('EZD-3013 moveSelection with a wall-hosted device', () => {
     expect(both.changed.map((o) => o.id)).toEqual([WALL_ID]);
     const moved = [both.changed[0]!, d];
     expect(devicePlanPoint(d, moved)).toEqual({ x: 30, y: 10 });
+  });
+});
+
+// EZD-3054: a run side device moved on the plan slides along its side in its elevation's frame (offsets from the
+// viewer's left end of the cabinets): on the sample island's front (north) the viewer's left is the east end, so a
+// move east shortens the offset; the right (east) end runs back (south) to front, the left (west) end front to back.
+describe('EZD-3054 moveDevicePlace on a run side', () => {
+  const objects = sampleKitchenModel().map((o) => {
+    const r = parseStoredObject(o);
+    if (!r.ok) throw new Error(`${o.id} ${o.type}`);
+    return r.object;
+  });
+  const island = objects.find((o) => o.type === 'cabinet_run' && o.data.attributes.kind === 'island')!;
+  const moved = (side: 'front' | 'back' | 'left' | 'right', offset: number, delta: Point) => {
+    const host = { kind: 'run_side' as const, runId: island.id, side, offset, height: 16 };
+    const m = moveDevicePlace(device({ host }), objects, delta);
+    return m === null ? null : (m.data.geometry.host as { offset: number }).offset;
+  };
+
+  it('front: east 5 takes 5 off; back: east 5 adds 5; right end: north 4 adds 4; left end: north 4 takes 4 off', () => {
+    expect(moved('front', 10, { x: 5, y: 0 })).toBe(5);
+    expect(moved('back', 10, { x: 5, y: 0 })).toBe(15);
+    expect(moved('right', 6, { x: 0, y: 4 })).toBe(10);
+    expect(moved('left', 6, { x: 0, y: 4 })).toBe(2);
+    expect(moved('front', 3, { x: 5, y: 0 })).toBe(0);
   });
 });

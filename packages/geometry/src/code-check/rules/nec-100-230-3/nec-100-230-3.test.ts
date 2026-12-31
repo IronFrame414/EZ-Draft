@@ -807,15 +807,16 @@ describe('EZD-3115 AC-EZD-3115-3: countertops (NE2-100 to 106) with hosted cabin
 
   it('NE2-103 (8th): a hosted peninsula needs a receptacle within 2 ft of its outer end', () => {
     // Peninsula boxes along y from the north wall (y 120) south to y 40, x 100 to 130: the run starts at (100, 120)
-    // with axis (0, -1), so its front (the axis's left) faces east, x 130. A front receptacle at offset t is at
-    // (130, 120 - t): offsets 10 and 20 are 70 and 60 in. from the outer end y 40; offset 56 (y 64) is 24 in.
+    // with axis (0, -1), so its front (the axis's left) faces east, x 130. A front receptacle's offset runs from the
+    // viewer's left end of the cabinets (EZD-3054), here the outer end, so offset t is at (130, 40 + t): offsets 70 and
+    // 60 are 70 and 60 in. from the outer end y 40; offset 24 (y 64) is 24 in.
     const pen = [
       ...islandRun(uid(50), at(100, 120), { x: 0, y: -1 }, [{ id: uid(51), offset: 0, width: 80, depth: 30 }], 'peninsula'),
       piece(P1, rect(100, 40, 130, 120), ['exposed', 'exposed', 'wall', 'exposed']),
     ];
     const front = (id: string, offset: number) => onRun(id, uid(50), 'front', offset, { height: 26 });
-    failsOn('NE2-103', P1, [...KITCHEN, ...pen, front(D1, 10), front(D2, 20)], FBC8);
-    none('NE2-103', [...KITCHEN, ...pen, front(D1, 10), front(D2, 56)], FBC8);
+    failsOn('NE2-103', P1, [...KITCHEN, ...pen, front(D1, 70), front(D2, 60)], FBC8);
+    none('NE2-103', [...KITCHEN, ...pen, front(D1, 70), front(D2, 24)], FBC8);
   });
 
   it('NE2-100 (9th): a hosted island may have no receptacle; at the 8th it warns', () => {
@@ -829,8 +830,8 @@ describe('EZD-3115 AC-EZD-3115-3: countertops (NE2-100 to 106) with hosted cabin
 
   it('NE2-104: a receptacle on the island\'s end 10 in. below its top with 6 in. overhang passes at 8th and warns at 9th', () => {
     // Boxes x 106 to 134, y 36 to 60 under a top grown 6 in. each way (x 100 to 140, y 30 to 66). The run starts at
-    // (106, 36); its right end (its start end) is x 106, and a receptacle there at offset 12 from the back is at
-    // (106, 48), 6 in. in from the top's edge x 100, as before.
+    // (106, 36); its left end (its start end, EZD-3054) is x 106, and a receptacle there at offset 12 from the front is
+    // at (106, 48), 6 in. in from the top's edge x 100, as before.
     const island = (overhang: number) => {
       const x0 = 100 + overhang;
       return [
@@ -838,7 +839,7 @@ describe('EZD-3115 AC-EZD-3115-3: countertops (NE2-100 to 106) with hosted cabin
         piece(P1, rect(100, 30, 140, 66), ['exposed', 'exposed', 'exposed', 'exposed'], { overhang }),
       ];
     };
-    const end = (h: number, overhang = 6) => onRun(D1, uid(50), 'right', 18 - overhang, { height: h });
+    const end = (h: number, overhang = 6) => onRun(D1, uid(50), 'left', 18 - overhang, { height: h });
     none('NE2-104', [...KITCHEN, ...island(6), end(26)], FBC8);
     failsOn('NE2-104', D1, [...KITCHEN, ...island(6), end(26)], FBC9);
     failsOn('NE2-104', D1, [...KITCHEN, ...island(6), end(23)], FBC8);
@@ -852,8 +853,8 @@ describe('EZD-3115 AC-EZD-3115-3: countertops (NE2-100 to 106) with hosted cabin
       ...islandRun(uid(50), at(102, 36), { x: 1, y: 0 }, [{ id: uid(51), offset: 0, width: 36, depth: 24, height: 30, heightOverride: 30 }]),
       piece(P1, rect(100, 30, 140, 66), ['exposed', 'exposed', 'exposed', 'exposed'], { overhang: 6 }),
     ];
-    none('NE2-104', [...KITCHEN, ...island, onRun(D1, uid(50), 'right', 12, { height: 19.5 })], FBC8);
-    failsOn('NE2-104', D1, [...KITCHEN, ...island, onRun(D1, uid(50), 'right', 12, { height: 19.4375 })], FBC8);
+    none('NE2-104', [...KITCHEN, ...island, onRun(D1, uid(50), 'left', 12, { height: 19.5 })], FBC8);
+    failsOn('NE2-104', D1, [...KITCHEN, ...island, onRun(D1, uid(50), 'left', 12, { height: 19.4375 })], FBC8);
   });
 
   it('NE2-106: a receptacle hosted on the bath wall 36 in. from the basin passes; 36 1/16 in. warns', () => {

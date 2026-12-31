@@ -18,6 +18,9 @@
 //   loads that module when the Elevation screen makes it (the index's own load of it then resolves at once), and a
 //   press before the load lands selects again once it has, unless another press came after, so a device placed a
 //   moment earlier is still selected. The load lives here, not in pick-index, which is in the editor's first download.
+// - EZD-3054 (ticket record: select and drag "work the same on a run side"): a device on a side of an island or
+//   peninsula run drags the same way, in the side's frame (face-offset.ts runSideDragFace: offsets from the viewer's
+//   left end of the cabinets, held to their length, the height held under the counter).
 import type { ModelObject, Point } from '@ezdraft/geometry';
 import {
   faceDragPlace,
@@ -59,22 +62,29 @@ export function pickFaceDevice(
   return best;
 }
 
-type WallHost = { kind: 'wall'; offset: number; height: number } & Record<string, unknown>;
+type WallHost = { kind: 'wall' | 'run_side'; offset: number; height: number } & Record<string, unknown>;
 
-/** The model's key for `id` (ids match without case) and its wall host; null when it is not a wall-hosted device. */
+/**
+ * The model's key for `id` (ids match without case) and its wall or run side host (EZD-3054); null when it is not a
+ * wall or run side device.
+ */
 function wallDevice(objects: Objects, id: string): { key: string; host: WallHost } | null {
   for (const [key, v] of objects) {
     if (key.toLowerCase() !== id.toLowerCase()) continue;
     if (v.type !== 'device') return null;
     const host = (v.data.geometry as { host?: unknown } | undefined)?.host as WallHost | undefined;
-    if (host?.kind !== 'wall' || typeof host.offset !== 'number' || typeof host.height !== 'number')
+    if (
+      (host?.kind !== 'wall' && host?.kind !== 'run_side') ||
+      typeof host.offset !== 'number' ||
+      typeof host.height !== 'number'
+    )
       return null;
     return { key, host };
   }
   return null;
 }
 
-/** The one change that moves device `id` to `place`; null when it is not a wall device or is already there. */
+/** The one change that moves device `id` to `place`; null when it is not a wall or run side device or is there. */
 export function dragChange(objects: Objects, id: string, place: FacePlace): Change | null {
   const found = wallDevice(objects, id);
   if (found === null) return null;
@@ -100,7 +110,7 @@ export function previewModel(
   return model.map((o) => {
     if (o.type !== 'device' || o.id.toLowerCase() !== id.toLowerCase()) return o;
     const host = o.data.geometry.host;
-    if (host?.kind !== 'wall') return o;
+    if (host?.kind !== 'wall' && host?.kind !== 'run_side') return o;
     return {
       ...o,
       data: { ...o.data, geometry: { ...o.data.geometry, host: { ...host, ...place } } },
@@ -122,7 +132,7 @@ export type DeviceDrag = {
    * (or clears the selection) and, when `mayEdit` and it is a wall device, starts a drag. Returns the id it hit.
    */
   press(
-    face: ElevationFace,
+    face: DragFace,
     devices: readonly FaceDevice[],
     p: Point,
     screen: Point,
@@ -138,8 +148,11 @@ export type DeviceDrag = {
   preview(): DeviceDragPreview | null;
 };
 
+/** EZD-3054: what a drag reads of the face it is on: a wall face, or a run side's frame (runSideDragFace). */
+export type DragFace = Pick<ElevationFace, 'frame' | 'insideLength' | 'height'>;
+
 type Press = {
-  readonly face: ElevationFace;
+  readonly face: DragFace;
   readonly id: string;
   readonly start: FacePlace;
   readonly p0: Point;

@@ -98,10 +98,12 @@ export function runFootprint(
 
 /**
  * The device's place in plan, model inches. A wall host: the point `offset` inches from the wall's start on its
- * `side` face. A run side: on that side of the run's base footprint; front and back `offset` inches along the axis
- * from the footprint's start end (as a cabinet hosted on the run is placed), the left end (the axis's far end, seen
- * from the front) and the right end (the run's start end) `offset` inches from the back toward the front. Floor, ceiling and unhosted: the stored point. A device whose host wall or run is not in
- * `objects` reads its stored point if it has one, else null.
+ * `side` face. A run side: on that side of the run's base footprint, `offset` inches from the end of the cabinets at
+ * the left of a viewer standing outside that side facing the run (EZD-3054, the run side elevation's frame, EZD-3053):
+ * the front from the axis's far end toward its start, the back from the start toward the far end, the left end (the
+ * run's start end) from the front toward the back, the right end (the far end) from the back toward the front. Floor,
+ * ceiling and unhosted: the stored point. A device whose host wall or run is not in `objects` reads its stored point
+ * if it has one, else null.
  */
 export function devicePlanPoint(device: HasDeviceData, objects: readonly ModelObject[]): Point | null {
   const { point, host } = device.data.geometry;
@@ -118,15 +120,15 @@ export function devicePlanPoint(device: HasDeviceData, objects: readonly ModelOb
   const fp = runFootprint(run, objects);
   const at = (u: number, v: number) => add(add(start, axis, u), fp.front, v);
   switch (host.side) {
+    case 'front':
+      return at(fp.u1 - host.offset, fp.depth);
     case 'back':
       return at(fp.u0 + host.offset, 0);
-    case 'front':
-      return at(fp.u0 + host.offset, fp.depth);
-    // Seen from the front (facing the run), the left end is the axis's far end (assumptions/EZD-3008.md).
+    // EZD-3054 (assumptions/EZD-3053.md): the left end is the run's start end, named as its stored overhang is.
     case 'left':
-      return at(fp.u1, host.offset);
+      return at(fp.u0, fp.depth - host.offset);
     case 'right':
-      return at(fp.u0, host.offset);
+      return at(fp.u1, host.offset);
   }
 }
 

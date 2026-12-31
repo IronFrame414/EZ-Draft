@@ -18,6 +18,10 @@
 //   It is drawn after the cabinets (in front of them), and carries how far it stands toward the viewer (the side's
 //   own overhang). An appliance space has no toe kick, as on a wall face.
 // - Dimensions: the base height and the counter height right of the drawing, the overall length under the floor line.
+// - EZD-3054 (decision "Spec Q9": devices are placed on a run side as on a wall): the cabinets' frame for devices on
+//   this side: cabinetStart is the x of the cabinets' end at the viewer's left (past the overhang on that end) and
+//   cabinetLength how far they run to the right, so a run side device at offset t draws at x = cabinetStart + t
+//   (electrical/device-place.ts devicePlanPoint reads the same offset on the plan).
 import { cabinetFaces, type CabinetFace } from '../cabinets/elevation';
 import {
   CABINET_COUNTERTOP_THICKNESS,
@@ -61,6 +65,10 @@ export type RunSideElevation = {
   readonly width: number;
   /** The highest point drawn (the counter top, or a tall box's top). */
   readonly top: number;
+  /** EZD-3054: the x of the cabinets' end at the viewer's left; a run side device's offset is measured from it. */
+  readonly cabinetStart: number;
+  /** EZD-3054: the cabinets' length along this side from cabinetStart, inches: the offsets a device may take. */
+  readonly cabinetLength: number;
   readonly floorLine: { readonly from: Point; readonly to: Point };
   /** The members seen from this side, left to right for the viewer. */
   readonly cabinets: FaceCabinet[];
@@ -279,6 +287,12 @@ export function runSideElevation(
     };
   });
 
+  // EZD-3054: the base row runs from its first member's start to L along the axis (0 when it is empty).
+  const u0 = placed.length === 0 ? 0 : Math.min(...placed.map((p) => p.u0));
+  const cabinetStart =
+    side === 'front' ? xOfU(L) : side === 'back' ? xOfU(u0) : side === 'left' ? xOfV(D) : xOfV(0);
+  const cabinetLength = along ? Math.max(L - u0, 0) : D;
+
   const floorLine = {
     from: { x: -FLOOR_LINE_OVERHANG_IN, y: 0 },
     to: { x: width + FLOOR_LINE_OVERHANG_IN, y: 0 },
@@ -350,6 +364,8 @@ export function runSideElevation(
     side,
     width,
     top,
+    cabinetStart,
+    cabinetLength,
     floorLine,
     cabinets,
     counters,

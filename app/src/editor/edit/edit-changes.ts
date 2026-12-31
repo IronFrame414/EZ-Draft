@@ -16,6 +16,7 @@
 // offset, as Move shifts it (moveBeamSet); its centre for the paste rule is the middle of the box around its beams. A
 // set whose room is not on the paste floor is skipped.
 // EZD-2114 (AC-EZD-2114-2): Delete removes selected duct runs too.
+// EZD-3054 (AC-EZD-3054-3): Delete of a cabinet run removes its members and the devices on its sides with it.
 import {
   CURRENT_SCHEMA_VERSION,
   beamSetPickShape,
@@ -88,7 +89,43 @@ const DELETE_TYPES: ReadonlySet<string> = new Set([
   'fireplace', // EZD-653 (AC-EZD-653-3): deletes like a fixture
   'duct_run', // EZD-2114 (AC-EZD-2114-2): its equipment and register stay
   'room_line', // EZD-3060 (AC-EZD-3060-1): the rooms it split or closed are found again without it
+  'cabinet_run', // EZD-3054 (AC-EZD-3054-3): its members and run side devices go with it (runHostedIds)
 ]);
+
+type HostRef = { kind?: unknown; runId?: unknown };
+const hostRefOf = (v: ObjectValue): HostRef | null => {
+  const h = (v.data.geometry as { host?: unknown } | undefined)?.host;
+  return typeof h === 'object' && h !== null ? (h as HostRef) : null;
+};
+
+/**
+ * EZD-3054 (ticket record "Moving or rotating the run carries the device with it"; AC-EZD-3054-3): what a deleted
+ * cabinet run takes with it in the same change set: the members in its base and upper rows or hosted on it, and the
+ * devices hosted on one of its sides (run_side). Ids not already among `gone`.
+ */
+function runHostedIds(objects: Objects, runIds: readonly string[], gone: ReadonlySet<string>): string[] {
+  const runs = new Set(runIds.map((id) => id.toLowerCase()));
+  if (runs.size === 0) return [];
+  const listed = new Set<string>();
+  for (const id of runIds) {
+    const a = (objects.get(id)?.data.attributes ?? {}) as { base?: unknown; upper?: unknown };
+    for (const row of [a.base, a.upper])
+      if (Array.isArray(row)) for (const m of row) if (typeof m === 'string') listed.add(m.toLowerCase());
+  }
+  const out: string[] = [];
+  for (const [id, v] of objects) {
+    const key = id.toLowerCase();
+    if (gone.has(key)) continue;
+    const h = hostRefOf(v);
+    const onRun =
+      h !== null &&
+      typeof h.runId === 'string' &&
+      runs.has(h.runId.toLowerCase()) &&
+      ((v.type === 'device' && h.kind === 'run_side') || (v.type !== 'device' && h.kind === 'run'));
+    if (onRun || (v.type !== 'device' && listed.has(key))) out.push(id);
+  }
+  return out;
+}
 
 // EZD-3038b: a stored object's status, and the same object marked demo.
 const statusOf = (objects: Objects, id: string): unknown =>
@@ -204,6 +241,14 @@ export function deleteChanges(
   const demo = roomStatus === 'new' ? targets.filter((id) => statusOf(objects, id) === 'existing') : [];
   const demoed = new Set(demo.map((id) => id.toLowerCase()));
   const removed = targets.filter((id) => !demoed.has(id.toLowerCase()));
+  // EZD-3054: a removed run's members and run side devices go in the same change set (one undo step).
+  removed.push(
+    ...runHostedIds(
+      objects,
+      removed.filter((id) => objects.get(id)?.type === 'cabinet_run'),
+      new Set(targets.map((id) => id.toLowerCase())),
+    ),
+  );
   if (removed.length === 0) return demo.map((id) => demoChange(objects, id));
   const gone = new Set(removed.map((id) => id.toLowerCase()));
   const before = toModelObjects(objects, level);
