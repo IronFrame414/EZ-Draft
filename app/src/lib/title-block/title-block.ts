@@ -76,12 +76,14 @@ export function missingTitleBlockFields(
 
 export const fieldLabel = (f: TitleBlockField): MessageKey => `office.title_block.field.${f}`;
 
-// S15b Layout: preview at 24x36 (ARCH D, permit sets, R24 #48) and 11x17.
-export const PREVIEW_SIZES = ['24x36', '11x17'] as const;
+// S15b Layout: preview at 24x36 (ARCH D, permit sets, R24 #48) and 11x17. EZD-3088b (spec additions
+// 2026-12-19-model-2-5d-build-spec.md "Scale and paper", audit spec Q1): and letter, 11" x 8 1/2" landscape.
+export const PREVIEW_SIZES = ['24x36', '11x17', '8.5x11'] as const;
 export type PreviewSize = (typeof PREVIEW_SIZES)[number];
 export const SHEET_INCHES: Record<PreviewSize, { width: number; height: number }> = {
   '24x36': { width: 36, height: 24 },
   '11x17': { width: 17, height: 11 },
+  '8.5x11': { width: 11, height: 8.5 },
 };
 
 // The company block's contact line: name, license, then phone, email and website as filled.
@@ -166,7 +168,8 @@ export function sheetsScreenHref(projectId: string): string {
 // (TitleBlockForm draws the column at this width), and the zoom that frames it: the sheet scaled so the column
 // fills the preview's width, shifted so the column's left edge sits at the preview's left edge. The rest of the
 // column is reached by scrolling the preview down.
-export const TITLE_BLOCK_COLUMN: Record<PreviewSize, number> = { '24x36': 0.22, '11x17': 0.3 };
+// EZD-3088b: letter draws its column as 11x17 does (vault/build/assumptions/EZD-3088b.md).
+export const TITLE_BLOCK_COLUMN: Record<PreviewSize, number> = { '24x36': 0.22, '11x17': 0.3, '8.5x11': 0.3 };
 
 export function titleBlockZoom(size: PreviewSize): { scale: number; shift: number } {
   const w = TITLE_BLOCK_COLUMN[size];

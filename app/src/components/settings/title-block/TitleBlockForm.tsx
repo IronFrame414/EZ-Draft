@@ -3,8 +3,8 @@
 // EZD-709 (S15b; board S15bTitleBlock; R24 #7, #26; Q-0182; AC-EZD-709-1, AC-EZD-709-2; ARCH Settings shell and
 // Unsaved edits page contracts): the Settings > Title block page body. Left: the six numbered parts of the fixed
 // layout; only the company block has a switch (S15b Decision 1). The completeness box lists missing company
-// fields (S15b Validation). Right: the live preview at 24x36 or 11x17 with sample project values; it re-renders
-// from the form on every change, before Save. Offline: read-only.
+// fields (S15b Validation). Right: the live preview at 24x36, 11x17 or letter (EZD-3088b) with sample project values;
+// it re-renders from the form on every change, before Save. Offline: read-only.
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { editionLabel } from '../../../lib/code-edition/editions';
@@ -105,7 +105,7 @@ export function TitleBlockPreviewView({
       </div>
       <div
         data-testid="title-block-preview-column"
-        className={`${styles.tb} ${preview.size === '11x17' ? styles.tbSmall : ''}`}
+        className={`${styles.tb} ${preview.size === '24x36' ? '' : styles.tbSmall}`}
         style={{ width: `${TITLE_BLOCK_COLUMN[preview.size] * 100}%` }}
       >
         <section className={styles.tbCell} data-testid="title-block-preview-company">

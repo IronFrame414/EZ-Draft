@@ -36,7 +36,7 @@ import {
   printMarks,
   splitPrintMarkBand,
   titleBlockItems,
-  TITLE_BLOCK_DESIGN,
+  titleBlockScale,
   type DrawingItem,
   type DrawingLayer,
   type DrawingList,
@@ -58,7 +58,8 @@ import { drawSheetNotes, type PdfSheetNotes } from './sheet-notes-pdf';
 
 export const PT_PER_IN = 72;
 
-// The PDF page of a set size in points, landscape: 24x36 is 2592 x 1728 pt, 11x17 is 1224 x 792 pt
+// The PDF page of a set size in points, landscape: 24x36 is 2592 x 1728 pt, 11x17 is 1224 x 792 pt, letter
+// (EZD-3088b) 792 x 612 pt
 // (vault/build/assumptions/EZD-715.md).
 export function pagePoints(size: SheetSize): { width: number; height: number } {
   const { width, height } = paperInches(size);
@@ -440,7 +441,7 @@ function drawFrame(doc: Doc, size: SheetSize, sheet: PdfSheet): void {
   const custom = sheet.stampAreas && sheet.stampBox != null ? sheet.stampBox : null;
   if (custom !== null)
     tagged(doc, 'stamp', () => {
-      const k = column.height / TITLE_BLOCK_DESIGN.height;
+      const k = titleBlockScale(column);
       doc.lineWidth(pt(BOX_PEN_IN)).dash(pt(0.06 * k), { space: pt(0.04 * k) });
       doc.rect(pt(custom.x), pt(custom.y), pt(custom.width), pt(custom.height)).stroke();
       doc.undash();

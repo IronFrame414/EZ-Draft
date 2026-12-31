@@ -19,7 +19,8 @@ import type { TitleBlockSettings } from '../../../lib/title-block/title-block';
 import { catalogFor } from '../../../server/messages/catalog';
 import { StateHost } from '../../states/StateHost';
 import { UnsavedChangesProvider } from '../unsaved-changes';
-import { TitleBlockLoadError, TitleBlockPage, changesOf } from './TitleBlockForm';
+import { TitleBlockLoadError, TitleBlockPage, TitleBlockPreviewView, changesOf } from './TitleBlockForm';
+import { SHEET_INCHES, titleBlockPreview } from '../../../lib/title-block/title-block';
 import Loading from '../../../app/(office)/settings/title-block/loading';
 
 const render = (el: ReactElement) =>
@@ -118,5 +119,33 @@ describe('EZD-709 Title block page markup', () => {
     const err = render(<TitleBlockLoadError />);
     expect(err).toContain('data-testid="title-block-load-error"');
     expect(text(err)).toContain("Couldn't load title block settings.");
+  });
+});
+
+// EZD-3088b (spec additions 2026-12-19-model-2-5d-build-spec.md "Scale and paper"; audit spec Q1; ticket EZD-3088a's
+// row passing the settings preview to this ticket): the preview offers letter after 24x36 and 11x17, and at letter
+// draws an 11" x 8.5" sheet with the small-text column.
+describe('EZD-3088b Title block preview at letter', () => {
+  it('the size toggle offers 24x36, 11x17 and 8.5x11, 24x36 chosen', () => {
+    const html = render(<TitleBlockPage initial={SETTINGS} />);
+    expect([...html.matchAll(/data-testid="title-block-size-([^"]+)"/g)].map((m) => m[1])).toEqual([
+      '24x36',
+      '11x17',
+      '8.5x11',
+    ]);
+    expect(openTag(html, 'title-block-size-8.5x11')).toContain('aria-checked="false"');
+    expect(text(html)).toContain('8.5x11');
+  });
+
+  it('at letter the preview is an 11 x 8.5 sheet with every part of the block', () => {
+    expect(SHEET_INCHES['8.5x11']).toEqual({ width: 11, height: 8.5 });
+    const preview = titleBlockPreview(SETTINGS, SETTINGS.config, '8.5x11');
+    const html = render(<TitleBlockPreviewView preview={preview} companyName={SETTINGS.company.name} />);
+    expect(openTag(html, 'title-block-preview')).toContain('data-size="8.5x11"');
+    expect(openTag(html, 'title-block-preview')).toContain('aspect-ratio:11 / 8.5');
+    expect(openTag(html, 'title-block-preview-column')).toContain('width:30%');
+    for (const part of ['company-block', 'seal', 'stamp'])
+      expect(html).toContain(`data-testid="title-block-preview-${part}"`);
+    expect(text(html)).toContain('Acme Remodeling');
   });
 });

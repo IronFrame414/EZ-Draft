@@ -453,7 +453,8 @@ export type SheetsScreen = {
   setKeyPlacement(placement: KeyPlacement): boolean;
   // EZD-2175 (S13 Controls "Sheet size toggle 24x36 / 11x17 | Inspector | Sets PDF sheet size"; 03d sheet_set "the
   // permit set is always 24x36"): writes the open set's size (Edit model, plus the lock). The set's sheets are laid out
-  // again at the new size (continuation sheets, the drawing). False when nothing was changed, or 11x17 on the permit set.
+  // again at the new size (continuation sheets, the drawing). False when nothing was changed. EZD-3088a/b: either set
+  // takes any of the three sizes (letter, 11x17, 24x36).
   setSheetSize(size: SheetSize): boolean;
   startViewportTool(): void;
   // EZD-3095: Add 3D line drawing opens its form (and reads the saved views); Cancel closes it; Place adds the saved
