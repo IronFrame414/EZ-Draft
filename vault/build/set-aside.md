@@ -3,7 +3,33 @@
 Tickets set aside after a failed try. A failed try is assessed and retried on Fable; a ticket is set aside only when its assessment says it needs a fact nobody in the repo can supply or a design decision only Josh can make (needs Josh), or after its third failed try (for overwatch: fix the blocker and retry). Each keeps its branch and worktree.
 To retry one, run `node scripts/loop.mjs --retry <ticket>` (the loop picks it up again).
 
-None.
+## EZD-2227 · Fix: the editor first load is back at its 480,000-byte limit, so each ticket that adds a little editor code loses a try
+- When: 2026-12-31T11:32:58Z
+- Reason: check red after merging newer develop (try 3 of 3, claude-opus-5-5; earlier: review still failing after 2 fix rounds; for overwatch: fix the blocker and retry)
+- For: for overwatch: fix the blocker and retry
+- Assessment (needs a fact or a design decision only Josh has?): no · vault/plans/EZD-2227.md, Attempt 3
+- Branch: t/EZD-2227 · worktree: .claude/worktrees/EZD-2227
+- Last output:
+```
+g injection.
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+(node:64460) [THREE_CJS_DEPRECATED] DeprecationWarning: `require("three")` is deprecated and will be removed.
+Replace `const THREE = require("three")` with `import * as THREE from "three"`.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+EZD-423 editor route compressed JavaScript: 470519 bytes
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+EZD-2080 editor route compressed download: 470519 bytes
+(node:64458) [THREE_CJS_DEPRECATED] DeprecationWarning: `require("three")` is deprecated and will be removed.
+Replace `const THREE = require("three")` with `import * as THREE from "three"`.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+EZD-2157 Projects page: 223664 JavaScript and CSS + 67551 HTML bytes
+EZD-2212 largest parts before any input (minified bytes): [["pkg:three",560190],["pkg:react-dom",207485],["pkg:next",206963],["pkg:zod",74927],["app:editor/plan",62575],["geometry:schema",42274],["app:editor/features",33047],["pkg:react-server-dom-turbopack",24174],["geometry:drawing",18353],["app:editor/tools",17327],["app:components/shell",15913],["app:lib/outbox",15558],["app:editor/selection",15444],["app:editor/layers",14876],["geometry:fixtures",13434],["app:editor/status",12443],["other:turbopack:",11189],["geometry:rooms",9530],["pkg:react",8305],["app:editor/shared",8296]]
+EZD-2212 editor route compressed download: 470519 bytes
+EZD-2227 largest parts before any input (minified bytes): [["pkg:three",560190],["pkg:react-dom",207485],["pkg:next",206963],["pkg:zod",74927],["app:editor/plan",62575],["geometry:schema",42274],["app:editor/features",33047],["pkg:react-server-dom-turbopack",24174],["geometry:drawing",18353],["app:editor/tools",17327],["app:components/shell",15913],["app:lib/outbox",15558],["app:editor/selection",15444],["app:editor/layers",14876],["geometry:fixtures",13434],["app:editor/status",12443],["other:turbopack:",11189],["geometry:rooms",9530],["pkg:react",8305],["app:editor/shared",8296]]
+EZD-2227 edit
+```
 
 ## History (last 20 retries)
 
