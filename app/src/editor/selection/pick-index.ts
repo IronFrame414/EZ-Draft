@@ -47,13 +47,11 @@ import {
   type DimensionObject,
   type TextObject,
   type RevisionCloudObject,
-  beamSetPickShape,
   blockingPickShape,
   type BlockingObject,
   type BeamData,
   type SwitchZoneData,
   type ActGridData,
-  actGridLayout,
   createSpatialIndex,
   engineerMark,
   engineerMarkCenter,
@@ -150,23 +148,18 @@ const isLoose = (o: ModelObject): o is LooseObject =>
 /** EZD-511: the start mark's pick box half size, in model inches. */
 export const ACT_START_PICK_IN = 6;
 
-// EZD-511: the box around the grid's start mark. The mark's place depends on the Defaults minimum border, which the
-// index does not read, so the box holds the start at each of the three choices (1/4, 1/3, 1/2), plus 6".
-const ACT_SHARES = [1 / 4, 1 / 3, 1 / 2];
-function actStartPickShape(grid: ActGridData, room: RoomObject['data']): PickShape {
-  const starts = ACT_SHARES.map((share) => actGridLayout(grid, room, share).start);
-  const h = ACT_START_PICK_IN;
-  const x0 = Math.min(...starts.map((p) => p.x)) - h;
-  const x1 = Math.max(...starts.map((p) => p.x)) + h;
-  const y0 = Math.min(...starts.map((p) => p.y)) - h;
-  const y1 = Math.max(...starts.map((p) => p.y)) + h;
-  const points: [Point, Point, Point, Point] = [
-    { x: x0, y: y0 },
-    { x: x1, y: y0 },
-    { x: x1, y: y1 },
-    { x: x0, y: y1 },
-  ];
-  return { kind: 'quad', points, area: (x1 - x0) * (y1 - y0) };
+// EZD-2227 (CLAUDE.md rule 11): a beam set's and an ACT grid's start mark's pick shapes are worked out by a module
+// loaded on first need (selection/ceiling-pick.ts), as EZD-3013's hosted devices are below, so the ceiling layout
+// code stays out of the editor's first download. Until it loads, they pick by their room's outline (so a set the
+// tool has just placed is selected); once it is in, they are placed again with their own shapes.
+let ceilingPick: typeof import('./ceiling-pick') | null = null;
+let ceilingLoad: Promise<void> | null = null;
+
+/** EZD-2227: loads the beam set and ACT grid pick shapes, once; the index asks on first need (a test may first). */
+export function loadCeilingPick(): Promise<void> {
+  return (ceilingLoad ??= import('./ceiling-pick').then((m) => {
+    ceilingPick = m;
+  }));
 }
 
 export type PickIndex = {
@@ -335,6 +328,7 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
   let lastObjects: Objects = new Map();
   let lastPhase: PhaseFilter | null = null;
   let waiting = false;
+  let ceilingWaiting = false;
 
   const dropOpening = (key: string) => {
     const old = hostOf.get(key);
@@ -492,15 +486,26 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
     const beam = beams.get(key);
     if (beam !== undefined) {
       const room = rooms.get(beam.data.geometry.roomId.toLowerCase());
+      const pick = ceilingPick;
+      if (pick === null && beam.type !== 'switch_zone' && !ceilingWaiting) {
+        // EZD-2227: the beam set or ACT grid picks once its module is in.
+        ceilingWaiting = true;
+        void loadCeilingPick().then(() => {
+          for (const k of beams.keys()) place(k);
+        });
+      }
       // EZD-510: a zone's outline picks as a room's does (a ring with area).
       const shape =
         room === undefined
           ? null
-          : beam.type === 'beam'
-            ? beamSetPickShape(beam.data, room.data)
-            : beam.type === 'act_grid'
-              ? actStartPickShape(beam.data, room.data)
-              : roomPickShape(beam as unknown as RoomObject);
+          : beam.type === 'switch_zone'
+            ? roomPickShape(beam as unknown as RoomObject)
+            : pick === null
+              ? // EZD-2227: until the module is in, by its room's outline, so a set just placed is selected.
+                roomPickShape(room)
+              : beam.type === 'beam'
+                ? pick.beamSetPickShape(beam.data, room.data)
+                : pick.actStartPickShape(beam.data, room.data, ACT_START_PICK_IN);
       return shape === null ? null : { id: beam.id, shape, hosted: false };
     }
     const opening = openings.get(key);

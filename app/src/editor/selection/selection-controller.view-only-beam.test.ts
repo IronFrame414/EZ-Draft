@@ -6,13 +6,18 @@
 // records the drags it is handed. The family room is 240" x 192"; its centred beam set covers the room's middle
 // (120, 96). The real editor is proved in app/e2e/ceiling-beam-finish.spec.ts.
 import { CURRENT_SCHEMA_VERSION, type BeamData, type Point } from '@ezdraft/geometry';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import { createModelStore } from '../model/model-store';
 import type { PlanPointerEvent, PlanPointerReceiver } from '../plan/input';
 import type { DrawingUi } from '../tools/drawing-controller';
 import { baseObjects, F1, roomValue, uid, withWalls } from '../tools/test-utils/fixtures';
 import { createSelectionController, type SelectionDeps } from './selection-controller';
+import { loadCeilingPick } from './pick-index';
+
+// EZD-2227: a beam set's and an ACT grid's pick shapes load on first need (selection/ceiling-pick.ts); these tests pick
+// them at once, so the module is loaded first, as it is in the editor by the time a user clicks.
+beforeAll(() => loadCeilingPick());
 
 const P = (x: number, y: number): Point => ({ x, y });
 const ROOM_ID = uid(60);

@@ -16,3 +16,13 @@ export { revertVersion, saveCleanupChoices, snapshotVersion, versionErrorKey } f
 // EZD-2212 (CLAUDE.md rule 11): the version compare, which the version view (editor/versions/version-view.ts) loads
 // beside the version it opens.
 export { compareVersions } from '../../editor/versions/version-diff';
+// EZD-2227 (CLAUDE.md rule 11): the read-only copy a version opens into and the routing, with the compare.
+export { changedIds, readOnlyStore, routeVersion, versionObjects } from '../../editor/versions/version-open';
+// EZD-2227 (CLAUDE.md rule 11): the feature's slot parts with their props (editor/features/versions.tsx).
+export {
+  VersionSlot,
+  nameSnapshotIn,
+  revertIn,
+  saveCleanupIn,
+  type VersionSlotProps,
+} from '../../editor/versions/version-slots';

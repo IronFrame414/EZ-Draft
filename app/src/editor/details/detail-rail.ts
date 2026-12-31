@@ -9,15 +9,12 @@ import {
   ELECTRICAL_RAIL_TOOL,
   MEASURE_RAIL_TOOL,
 } from '../tools/tool-defs';
+import { DETAIL_RAIL_TOOL, detailHref } from './detail-link';
 
-/** The Detail tool: the shortcut command `detail-callout` (lib/defaults/shortcuts.ts), so the rail shows its key. */
-export const DETAIL_RAIL_TOOL: RailTool = {
-  kind: 'tool',
-  id: 'detail-callout',
-  icon: 'frame_inspect',
-  label: 'office.tool.detail_callout',
-  shortcut: 'X',
-};
+// EZD-2227 (CLAUDE.md rule 11): the Detail tool and the detail page links, which the plan's rail reads, are in
+// detail-link.ts, so the rest of this file (the detail editor's rail and the callout address) stays out of the
+// editor's first download.
+export { DETAIL_RAIL_TOOL, detailHref, readLastDetail, writeLastDetail } from './detail-link';
 
 // The plan editor's Select tool (selection-controller.ts SELECT_RAIL_TOOL), named here so this page does not load
 // the selection controller.
@@ -63,30 +60,6 @@ export function detailRailBottom(keys: { check?: string; help?: string }): RailT
 export function railTarget(projectId: string, id: string): string | null {
   if (id === DETAIL_RAIL_TOOL.id) return null;
   return `/projects/${projectId}?tool=${encodeURIComponent(id)}`;
-}
-
-/** The detail page of a detail, or the detail editor's Empty state (`new`). */
-export function detailHref(projectId: string, detailId: string | null): string {
-  return `/projects/${projectId}/details/${detailId ?? 'new'}`;
-}
-
-// The last detail opened on this device, per project (Settled "X opens Detail mode on the last opened detail").
-const LAST_KEY = (projectId: string) => `ezdraft.detail.last.${projectId}`;
-
-export function readLastDetail(projectId: string): string | null {
-  try {
-    return globalThis.localStorage?.getItem(LAST_KEY(projectId)) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-export function writeLastDetail(projectId: string, detailId: string): void {
-  try {
-    globalThis.localStorage?.setItem(LAST_KEY(projectId), detailId);
-  } catch {
-    /* storage refused (private mode): X opens the Empty state */
-  }
 }
 
 /**

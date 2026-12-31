@@ -4,11 +4,13 @@
 // EZD-1013 (S07 Layout phone; vault/build/assumptions/EZD-1013.md Settled "Where the phone opens the viewer"): the
 // phone notice's View in 3D opens the phone 3D viewer, its own lazy module (lazy/phone-3d) with its own messages,
 // loaded on that press: `three` reaches a phone only through app/src/lazy/.
-import { useState, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactElement, type ReactNode } from 'react';
 import type { EditorPhoneNoticeProps } from '../../components/phone/EditorPhoneNotice';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
 import type { ConflictBannerProps } from '../conflicts/ConflictBanner';
+import type { EditorSession } from '../editor-session';
+import type { ImportedCounts } from '../plan/imported';
 import type { EditorOpenState } from '../session/use-editor-open';
 import { lazyPart } from './lazy-part';
 
@@ -73,6 +75,45 @@ export function PhoneNotice({
           onClose={() => setOpen(false)}
         />
       ) : null}
+    </>
+  );
+}
+
+// EZD-3153 (AC-EZD-3153-2): `?heights=1` shows the Wall heights step over the open plan, beside the editor (it is the
+// step after a layout import's Confirm). EZD-2227 (CLAUDE.md rule 11): its wrapper (plan/WallHeightsEditor.tsx) loads
+// only when the page asks for it, as part of the one editor component of the page.
+const LazyWallHeights = lazy(() =>
+  import('../plan/WallHeightsEditor').then((m) => ({ default: m.WallHeights })),
+);
+
+// EZD-313: the notice of the counts imported, once after Finish import (`?imported=`). EZD-2227 (CLAUDE.md rule 11):
+// it loads only when the page has counts, as part of the one editor component of the page; before, it was a second
+// client component of the page and its chunk was in every editor first load.
+const LazyImportedNotice = lazy(() =>
+  import('../plan/ImportedNotice').then((m) => ({ default: m.ImportedNotice })),
+);
+
+/** The editor, with the Wall heights step beside it once the session is open when `on`, and the imported notice. */
+export function withWallHeights(
+  on: boolean | undefined,
+  session: EditorSession | null,
+  editor: ReactElement,
+  imported?: ImportedCounts,
+): ReactElement {
+  if (on !== true && imported === undefined) return editor;
+  return (
+    <>
+      {editor}
+      {imported === undefined ? null : (
+        <Suspense fallback={null}>
+          <LazyImportedNotice counts={imported} />
+        </Suspense>
+      )}
+      {on !== true || session === null ? null : (
+        <Suspense fallback={null}>
+          <LazyWallHeights session={session} />
+        </Suspense>
+      )}
     </>
   );
 }

@@ -5,7 +5,7 @@
 // Q-0630 view-only inspector. Markup through renderToStaticMarkup in the real office catalog, English. No browser.
 import { CURRENT_SCHEMA_VERSION, type BeamData, type Point } from '@ezdraft/geometry';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { attr, elements, textOf } from '../../../test-harness/projects-markup';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import { MessagesProvider } from '../../lib/messages';
@@ -15,7 +15,7 @@ import { InspectorPanel } from '../inspector/InspectorPanel';
 import { createModelStore } from '../model/model-store';
 import type { Objects } from '../model/patches';
 import type { PlanPointerEvent } from '../plan/input';
-import { createPickIndex } from '../selection/pick-index';
+import { createPickIndex, loadCeilingPick } from '../selection/pick-index';
 import { beamEdit, beamOf, beamPillAnchor, beamView, placeBeamSet } from './beam-edits';
 import { BeamSpacingPill } from './BeamSpacingPill';
 import { beamToolReceiver } from './beam-receiver';
@@ -23,6 +23,10 @@ import { ceilingAware, receiverRouter, wireBeamTool } from './beam-tool';
 import { beamsOn, moveEditChanges, toModelObjects } from './model-changes';
 import { clickOutcome } from './move-tool';
 import { baseObjects, F1, roomValue, uid, withWalls } from './test-utils/fixtures';
+
+// EZD-2227: a beam set's and an ACT grid's pick shapes load on first need (selection/ceiling-pick.ts); these tests pick
+// them at once, so the module is loaded first, as it is in the editor by the time a user clicks.
+beforeAll(() => loadCeilingPick());
 
 const P = (x: number, y: number): Point => ({ x, y });
 const ROOM_ID = uid(60);

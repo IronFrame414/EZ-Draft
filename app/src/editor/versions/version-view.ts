@@ -8,8 +8,7 @@
 // EZD-3092 (AC-EZD-3092-1 to -3): the diff is the version compare (added, removed, moved and changed), and the state
 // carries the working copy too, so added and moved items can be drawn and named from it.
 import { fetchVersion, type VersionRow } from '../../lib/versions/versions';
-import type { ObjectValue } from '../../lib/outbox/model-api';
-import { createModelStore, type ModelState, type ModelStore } from '../model/model-store';
+import type { ModelState, ModelStore } from '../model/model-store';
 import type { RoutedStore } from '../model/routed-store';
 import type { VersionCompare } from './version-diff';
 import { lazyModule } from '../../lib/lazy/lazy-module';
@@ -25,6 +24,8 @@ const versionsCode = lazyModule(() =>
   ),
 );
 import { createListeners } from '../shared/value-store';
+
+type VersionsCode = NonNullable<ReturnType<typeof versionsCode.peek>>;
 
 export type VersionViewState = {
   viewing: VersionRow | null;
@@ -58,28 +59,6 @@ const IDLE: VersionViewState = {
   showChanges: true,
 };
 
-// A model store that takes no edits: every edit path answers no changed ids.
-export function readOnlyStore(objects: Map<string, ObjectValue>, base: ModelState): ModelStore {
-  const inner = createModelStore({ objects, numberHighs: base.numberHighs });
-  return {
-    ...inner,
-    setState: () => {},
-    applyEdit: () => [],
-    undo: () => [],
-    redo: () => [],
-    applySavedNumbers: () => [],
-    applyRemote: () => [],
-  };
-}
-
-// The ids whose value differs between two object maps.
-export function changedIds(a: ModelState['objects'], b: ModelState['objects']): string[] {
-  const out: string[] = [];
-  for (const [id, v] of a) if (b.get(id) !== v) out.push(id);
-  for (const id of b.keys()) if (!a.has(id)) out.push(id);
-  return out;
-}
-
 export function createVersionView(o: {
   projectId: string;
   routed: RoutedStore;
@@ -97,12 +76,9 @@ export function createVersionView(o: {
     state = next;
     listeners.notify();
   };
-  const route = (target: ModelStore | null) => {
-    const from = o.routed.getState().objects;
-    const to = (target ?? o.base).getState();
-    o.reset();
-    o.routed.route(target, { ...to, lastChangedIds: changedIds(from, to.objects) });
-  };
+  // EZD-2227 (CLAUDE.md rule 11): the read-only copy and the routing load with the compare (version-open.ts); a
+  // version shows only once that module is in, so Back finds it loaded.
+  const route = (code: VersionsCode, target: ModelStore | null) => code.routeVersion(o, target);
   return {
     getState: () => state,
     subscribe(l) {
@@ -122,10 +98,8 @@ export function createVersionView(o: {
         return;
       }
       const { compareVersions } = code;
-      const objects = new Map<string, ObjectValue>();
-      for (const obj of r.body.objects)
-        objects.set(obj.id, { type: obj.type, schemaVersion: obj.schemaVersion, data: obj.data });
-      route(readOnlyStore(objects, o.base.getState()));
+      const objects = code.versionObjects(r.body.objects);
+      route(code, code.readOnlyStore(objects, o.base.getState()));
       // The working copy can still change (a remote edit): the diff follows it.
       unwatch?.();
       let seen = o.base.getState().objects;
@@ -148,7 +122,8 @@ export function createVersionView(o: {
       ask++;
       unwatch?.();
       unwatch = null;
-      if (state.viewing !== null) route(null);
+      const code = versionsCode.peek();
+      if (state.viewing !== null && code) route(code, null);
       set(IDLE);
     },
     setShowChanges(on) {

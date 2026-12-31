@@ -43,7 +43,7 @@ import {
 import type { SelectionController } from '../selection/selection-controller';
 import type { DrawingController, DrawingUi } from './drawing-controller';
 import type { DrawingToolId } from './tool-defs';
-import { DETAIL_RAIL_TOOL } from '../details/detail-rail';
+import { DETAIL_RAIL_TOOL } from '../details/detail-link';
 import { elevationSection } from '../details/elevation-section';
 import { useDetailTool } from '../details/use-detail-tool';
 import { useStoreValue } from '../shared/use-store-value';

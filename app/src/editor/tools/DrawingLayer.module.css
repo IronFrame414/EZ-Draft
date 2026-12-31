@@ -1,0 +1,9 @@
+/* EZD-2227 (CLAUDE.md rule 11): the drawing layer's box over the canvas region (DrawingLayer.tsx), the one rule the
+   editor's first download needs; the overlay, chips and tool parts keep theirs in DrawingTools.module.css, which
+   loads with the layer's body (lazy/drawing-layer). Same rule as DrawingTools.module.css .layer (EZD-210b). */
+
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}

@@ -9,7 +9,7 @@
 // the rule, never from running the code. Markup through renderToStaticMarkup in the real office catalog, English.
 import { CURRENT_SCHEMA_VERSION, parseStoredObject, type Point } from '@ezdraft/geometry';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { elements, textOf } from '../../../test-harness/projects-markup';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import { MessagesProvider } from '../../lib/messages';
@@ -23,7 +23,7 @@ import { createModelStore } from '../model/model-store';
 import type { Objects } from '../model/patches';
 import { planDrawingList } from '../plan/batches';
 import type { PlanPointerEvent } from '../plan/input';
-import { createPickIndex } from '../selection/pick-index';
+import { createPickIndex, loadCeilingPick } from '../selection/pick-index';
 import {
   actGridEdit,
   actGridOf,
@@ -37,6 +37,10 @@ import { ceilingAware } from './beam-tool';
 import { deviceToolReceiver } from './ceiling-device-receiver';
 import { placeCeilingDevice } from './fixture-tool';
 import { DOOR, F1, roomValue, uid } from './test-utils/fixtures';
+
+// EZD-2227: a beam set's and an ACT grid's pick shapes load on first need (selection/ceiling-pick.ts); these tests pick
+// them at once, so the module is loaded first, as it is in the editor by the time a user clicks.
+beforeAll(() => loadCeilingPick());
 
 const P = (x: number, y: number): Point => ({ x, y });
 const ROOM_ID = uid(60);

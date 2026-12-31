@@ -4,16 +4,15 @@
 // store with its storage, sync and fetch passed in. No React.
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Change } from '../../editor/model/patches';
-import { fetchModel, type ObjectValue } from '../outbox/model-api';
 import type {
   ConflictKey,
   DeviceConflict,
   DeviceConflictReason,
-  OutboxEntry,
   OutboxStorage,
 } from '../outbox/outbox';
 import type { OutboxSync } from '../outbox/outbox-sync';
-import { getConflicts, removeServerConflict } from './conflict-api';
+import { lazyModule } from '../lazy/lazy-module';
+import { getConflicts } from './conflict-api';
 import type { MineChange, SavedValue, SyncConflictItem } from './conflicts';
 
 export type ConflictAction = 'keep_mine' | 'keep_theirs' | 'remove';
@@ -144,19 +143,32 @@ export function mergeConflicts(
   return { rows, resolvedElsewhere };
 }
 
-const mineValue = (mine: MineChange | null): ObjectValue | null =>
-  mine === null || mine.deleted
-    ? null
-    : { type: mine.type, schemaVersion: mine.schemaVersion, data: mine.data };
-
 async function reportStorage(error: unknown): Promise<void> {
   const { captureBrowserError } = await import('../errors/capture');
   captureBrowserError(error, 'outbox.storage');
 }
 
-const NOT_FOUND: ResolveResult = { ok: false, reason: 'not_found' };
-const NOT_ALLOWED: ResolveResult = { ok: false, reason: 'not_allowed' };
 const FAILED: ResolveResult = { ok: false, reason: 'failed' };
+
+/** What the conflict list gives its actions (editor/conflicts/conflict-resolve.ts, loaded with the panel). */
+export type ConflictResolveContext = {
+  readonly storage: OutboxStorage;
+  readonly sync: OutboxSync | null;
+  readonly editor: ConflictListOptions['editor'];
+  readonly fetchImpl: typeof fetch;
+  find(key: string): ConflictRow | undefined;
+  dropRow(key: string): void;
+  isOpen(projectId: string): boolean;
+  refresh(): Promise<void>;
+  /** The list changed (Decided D-Stale `rev`). */
+  changed(): void;
+  reportStorage(error: unknown): Promise<void>;
+};
+
+type ConflictResolveModule = typeof import('../../editor/conflicts/conflict-resolve');
+
+// EZD-2227: the actions' code, fetched on the first action (the conflict panel, lazy/conflict-panel, is open then).
+const resolveModule = lazyModule(() => import('../../editor/conflicts/conflict-resolve'));
 
 export function createConflictList(o: ConflictListOptions): ConflictList {
   const storage = o.storage;
@@ -223,44 +235,23 @@ export function createConflictList(o: ConflictListOptions): ConflictList {
     store.setState({ rows: merged.rows, server: server === null ? 'failed' : 'ok' });
   }
 
-  // Decided D-Guard: the device row at the key now (and, for Keep mine, the queued entry); a newer refusal,
-  // or a device row at a server-only row, since the list was read → refresh and null (failed).
-  async function guard(
-    row: ConflictRow,
-    readQueue: boolean,
-  ): Promise<{ device: DeviceConflict | undefined; queued: OutboxEntry | undefined } | null> {
-    let device: DeviceConflict | undefined;
-    let queued: OutboxEntry | undefined;
-    try {
-      device = (await storage.listConflicts()).find(
-        (d) => d.projectId === row.projectId && d.objectId === row.objectId,
-      );
-      if (readQueue) {
-        queued = (await storage.list()).find(
-          (e) => e.projectId === row.projectId && e.id === row.objectId,
-        );
-      }
-    } catch (error) {
-      await reportStorage(error);
-      return null;
-    }
-    if ((device?.refusedAt ?? null) !== row.refusedAt) {
-      void refresh();
-      return null;
-    }
-    return { device, queued };
-  }
-
-  // Decided D-Guard: the device row is deleted only at the refusal the list showed; a newer refusal stored
-  // during the network call is kept → refresh and false. Storage errors are thrown to the caller.
-  async function deleteAtRefusal(row: ConflictRow): Promise<boolean> {
-    const kept = await storage.deleteConflicts([
-      { projectId: row.projectId, objectId: row.objectId, refusedAt: row.refusedAt },
-    ]);
-    if (kept.length === 0) return true;
-    void refresh();
-    return false;
-  }
+  // What the actions read and change (editor/conflicts/conflict-resolve.ts).
+  const resolve: ConflictResolveContext = {
+    storage,
+    sync,
+    editor,
+    fetchImpl,
+    find,
+    dropRow,
+    isOpen,
+    refresh,
+    changed: () => {
+      rev += 1;
+    },
+    reportStorage,
+  };
+  const act = (run: (m: ConflictResolveModule) => Promise<ResolveResult>) =>
+    resolveModule.load().then(run, () => FAILED);
 
   const unsubscribe =
     sync === null
@@ -275,109 +266,12 @@ export function createConflictList(o: ConflictListOptions): ConflictList {
     ...store,
     refresh,
 
-    // Decided D-KeepMine (list).
-    async keepMine(key) {
-      const row = find(key);
-      if (row === undefined) return NOT_FOUND;
-      if (row.reason !== 'conflict' || sync === null) return NOT_ALLOWED;
-      const now = await guard(row, true);
-      if (now === null) return FAILED;
-      const { device, queued } = now;
-      const lockEpoch = isOpen(row.projectId) ? (editor?.lockEpoch ?? 0) : (device?.lockEpoch ?? 0);
-      const passed: DeviceConflict =
-        device !== undefined
-          ? { ...device, lockEpoch }
-          : {
-              projectId: row.projectId,
-              objectId: row.objectId,
-              reason: 'conflict',
-              baseSeq: row.baseSeq,
-              serverSeq: row.saved?.updatedSeq ?? null,
-              lockEpoch,
-              value: mineValue(row.mine),
-              refusedAt: row.at,
-              state: 'listed',
-              server: 'recorded',
-              serverId: row.serverId,
-            };
-      const baseSeq = row.saved?.updatedSeq ?? row.serverSeq ?? 0;
-      let result: { kept: boolean };
-      try {
-        result = await sync.keepMine(passed, baseSeq);
-      } catch {
-        return FAILED;
-      }
-      // Q-0648 (b): a newer refusal at the key kept the row.
-      if (result.kept) {
-        void refresh();
-        return FAILED;
-      }
-      // D-Requeue: the value Keep mine sends, a later queued edit's when there is one.
-      const value = queued !== undefined ? queued.value : passed.value;
-      if (isOpen(row.projectId)) editor?.applyRemote([{ id: row.objectId, value }]);
-      rev += 1;
-      return { ok: true };
-    },
-
-    // Decided D-KeepTheirs.
-    async keepTheirs(key) {
-      const row = find(key);
-      if (row === undefined) return NOT_FOUND;
-      const now = await guard(row, false);
-      if (now === null) return FAILED;
-      const serverId = now.device?.serverId ?? row.serverId;
-      let value: ObjectValue | null;
-      let updatedSeq: number;
-      if (row.saved !== null) {
-        const saved = row.saved;
-        value = saved.deleted
-          ? null
-          : { type: saved.type, schemaVersion: saved.schemaVersion, data: saved.data };
-        updatedSeq = saved.updatedSeq;
-      } else {
-        const loaded = await fetchModel(row.projectId, { fetchImpl });
-        if (!loaded.ok) return FAILED;
-        const found = loaded.model.objects.find((x) => x.id === row.objectId);
-        value =
-          found === undefined
-            ? null
-            : { type: found.type, schemaVersion: found.schemaVersion, data: found.data };
-        updatedSeq = found?.updatedSeq ?? 0;
-      }
-      if (serverId !== null) {
-        if ((await removeServerConflict(fetchImpl, serverId)) !== 'removed') return FAILED;
-      }
-      try {
-        if (!(await deleteAtRefusal(row))) return FAILED;
-        await storage.setMirror(row.projectId, row.objectId, value, updatedSeq);
-      } catch (error) {
-        await reportStorage(error);
-        return FAILED;
-      }
-      if (isOpen(row.projectId)) editor?.applyRemote([{ id: row.objectId, value }]);
-      dropRow(key);
-      return { ok: true };
-    },
-
-    // Decided D-Remove.
-    async remove(key) {
-      const row = find(key);
-      if (row === undefined) return NOT_FOUND;
-      const now = await guard(row, false);
-      if (now === null) return FAILED;
-      const serverId = now.device?.serverId ?? row.serverId;
-      if (serverId !== null) {
-        if ((await removeServerConflict(fetchImpl, serverId)) !== 'removed') return FAILED;
-      }
-      try {
-        if (!(await deleteAtRefusal(row))) return FAILED;
-      } catch (error) {
-        await reportStorage(error);
-        return FAILED;
-      }
-      dropRow(key);
-      return { ok: true };
-    },
+    // EZD-2227 (CLAUDE.md rule 11): the three actions load with the conflict panel's lazy module, which is the only
+    // caller (editor/conflicts/ConflictPanel.tsx), so they stay out of the editor's first download. A failed load
+    // reads as a failed action.
+    keepMine: (key) => act((m) => m.keepMine(resolve, key)),
+    keepTheirs: (key) => act((m) => m.keepTheirs(resolve, key)),
+    remove: (key) => act((m) => m.removeConflict(resolve, key)),
 
     dispose() {
       disposed = true;
