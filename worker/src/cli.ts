@@ -3,20 +3,26 @@
 //   connect <token> --url <app origin> [--name <name>]  trade the one-time token from Settings > Render models for
 //                                                        this computer's key; the name defaults to the host name
 //   run                                                  heartbeat, claim and render until stopped (Ctrl+C)
+// EZD-3142: `connect ... --blender <path>` saves the Blender program's full path (kept on a later connect without it).
+// With a path, `run` first asks that program for its version; when it is not the pinned one (blender-version.ts), or
+// there is no program there, it logs why and stops before any heartbeat or claim. Without a path it runs the stub.
 // The key is saved in the home folder with owner-only permissions and never printed.
 import { hostname } from 'node:os';
 import { parseArgs } from 'node:util';
 import { createWorkerClient, WorkerHttpError, type Fetch } from './client.ts';
-import { appOrigin, configPath, loadConfig, saveConfig } from './config.ts';
+import { createBlenderRunner } from './blender-runner.ts';
+import { checkBlender } from './blender-version.ts';
+import { appOrigin, BLENDER_EXAMPLE_PATH, blenderPath, configPath, loadConfig, saveConfig } from './config.ts';
 import { WORKER_VERSION } from './index.ts';
 import { consoleLogger, say, sayError, type Logger } from './logger.ts';
 import { createWorkerLoop } from './loop.ts';
 import { flushWorkerSentry, initWorkerSentry, reportWorkerError } from './sentry.ts';
+import type { Runner } from './runner.ts';
 import { createStubRunner } from './stub-runner.ts';
 
 export const USAGE = [
   'Usage:',
-  '  connect <token> --url <app address> [--name <name>]',
+  '  connect <token> --url <app address> [--name <name>] [--blender <path>]',
   '  run',
 ].join('\n');
 
@@ -30,11 +36,21 @@ export const MESSAGES = {
     'This computer is not connected. Run connect with the token from Settings > Render models.',
   running: (name: string, runner: string) => `Worker ${name} is running (runner ${runner}). Press Ctrl+C to stop.`,
   stopped: 'Worker stopped.',
+  badBlender: `Enter the full path of the Blender program, for example ${BLENDER_EXAMPLE_PATH}`,
+  badBlenderSetting: `The Blender path in the worker's settings is not a full path. Connect again with --blender ${BLENDER_EXAMPLE_PATH} (or where Blender is). The worker did not start.`,
 } as const;
 
 const NAME_MAX = 80;
 
-export type CliDeps = { home?: string; fetch?: Fetch; log?: Logger };
+export type CliDeps = {
+  home?: string;
+  fetch?: Fetch;
+  log?: Logger;
+  /** Stops a running worker when aborted, as Ctrl+C does (tests). */
+  signal?: AbortSignal;
+};
+
+const VALUE_OPTIONS = new Set(['--url', '--name', '--blender']);
 
 // EZD-2080: a token is 43 characters of A-Z a-z 0-9 _ - (app/src/server/renders/worker.ts), so one token in 64
 // starts with '-', which parseArgs reads as an option and throws on. A word shaped like a token that is not the value
@@ -44,7 +60,7 @@ const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/;
 export function splitToken(args: string[]): { token: string | null; rest: string[] } {
   for (let i = 0; i < args.length; i++) {
     const word = args[i]!;
-    if (word === '--url' || word === '--name') {
+    if (VALUE_OPTIONS.has(word)) {
       i++;
       continue;
     }
@@ -60,7 +76,7 @@ export async function connect(args: string[], deps: CliDeps = {}): Promise<numbe
     parsed = parseArgs({
       args: split.rest,
       allowPositionals: true,
-      options: { url: { type: 'string' }, name: { type: 'string' } },
+      options: { url: { type: 'string' }, name: { type: 'string' }, blender: { type: 'string' } },
     });
   } catch {
     sayError(USAGE);
@@ -78,6 +94,11 @@ export async function connect(args: string[], deps: CliDeps = {}): Promise<numbe
     sayError(MESSAGES.badUrl);
     return 2;
   }
+  const blender = values.blender === undefined ? undefined : blenderPath(values.blender);
+  if (blender === null) {
+    sayError(MESSAGES.badBlender);
+    return 2;
+  }
   const name = (values.name ?? hostname()).trim().slice(0, NAME_MAX) || 'Render worker';
   const client = createWorkerClient({ url, fetch: deps.fetch });
   let key: string;
@@ -89,7 +110,9 @@ export async function connect(args: string[], deps: CliDeps = {}): Promise<numbe
     else sayError(MESSAGES.unreachable);
     return 1;
   }
-  await saveConfig({ url, name, key }, configPath(deps.home));
+  // A Blender path saved by an earlier connect stays unless a new one is given.
+  const kept = blender ?? (await loadConfig(configPath(deps.home)))?.blender;
+  await saveConfig({ url, name, key, ...(kept !== undefined ? { blender: kept } : {}) }, configPath(deps.home));
   say(MESSAGES.connected(name));
   return 0;
 }
@@ -101,8 +124,23 @@ export async function run(deps: CliDeps = {}): Promise<number> {
     return 1;
   }
   const log = deps.log ?? consoleLogger;
+  let runner: Runner;
+  if (config.blender === undefined) {
+    runner = createStubRunner();
+  } else {
+    const program = blenderPath(config.blender);
+    if (program === null) {
+      log.error(MESSAGES.badBlenderSetting);
+      return 1;
+    }
+    const check = await checkBlender(program);
+    if (!check.ok) {
+      log.error(check.message);
+      return 1;
+    }
+    runner = createBlenderRunner({ program, log });
+  }
   initWorkerSentry(config.url, WORKER_VERSION);
-  const runner = createStubRunner();
   const loop = createWorkerLoop({
     client: createWorkerClient({ url: config.url, key: config.key, fetch: deps.fetch }),
     runner,
@@ -113,8 +151,11 @@ export async function run(deps: CliDeps = {}): Promise<number> {
   const stop = () => loop.stop();
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
+  deps.signal?.addEventListener('abort', stop, { once: true });
   log.info(MESSAGES.running(config.name, runner.name));
-  const reason = await loop.run();
+  const reason = await (deps.signal?.aborted ? Promise.resolve('stopped' as const) : loop.run());
+  process.off('SIGINT', stop);
+  process.off('SIGTERM', stop);
   await loop.idle();
   await flushWorkerSentry();
   log.info(MESSAGES.stopped);

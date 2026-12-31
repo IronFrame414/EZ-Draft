@@ -3,7 +3,8 @@
 export const WORKER_VERSION = '1.0.0';
 
 export { createWorkerClient, WorkerHttpError, type Claim, type ClaimBundle, type WorkerClient } from './client.ts';
-export { appOrigin, configPath, loadConfig, saveConfig, type WorkerConfig } from './config.ts';
+export { appOrigin, blenderPath, configPath, loadConfig, saveConfig, type WorkerConfig } from './config.ts';
+export { BLENDER_DEVICE, BLENDER_VERSION, checkBlender, metalGpuLabel, type BlenderCheck } from './blender-version.ts';
 export { createWorkerLoop, HEARTBEAT_MS, WorkerJobError, type WorkerLoop } from './loop.ts';
 export { JOB_FILES, RENDER_TIERS, type RenderTier, type Runner, type RunInputs } from './runner.ts';
 export { createStubRunner } from './stub-runner.ts';

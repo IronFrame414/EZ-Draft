@@ -4,11 +4,23 @@
 import { chmod, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
+// EZD-3142 ("Render worker": "Runs on the Mac to start"): the file may also hold `blender`, the Blender program's path,
+// set by `connect --blender <path>`. A worker with no Blender path runs the stub runner (which the server never sends
+// a production render to, server/renders/worker.ts); one with a path runs Blender after checking its version.
 
 export const CONFIG_FILE = '.ezdraft-worker.json';
 export const CONFIG_MODE = 0o600;
 
-export type WorkerConfig = { url: string; name: string; key: string };
+export type WorkerConfig = { url: string; name: string; key: string; blender?: string };
+
+/** Where Blender's program sits in the Mac app, the example the messages give. */
+export const BLENDER_EXAMPLE_PATH = '/Applications/Blender.app/Contents/MacOS/Blender';
+
+/** The Blender program's path, or null when it is empty or not a full (absolute) path. */
+export function blenderPath(value: unknown): string | null {
+  if (typeof value !== 'string' || value.trim() !== value || value === '') return null;
+  return path.isAbsolute(value) ? path.normalize(value) : null;
+}
 
 export function configPath(home: string = homedir()): string {
   return path.join(home, CONFIG_FILE);
@@ -49,9 +61,11 @@ export async function loadConfig(file: string = configPath()): Promise<WorkerCon
     return null;
   }
   if (!raw || typeof raw !== 'object') return null;
-  const { url, name, key } = raw as Record<string, unknown>;
+  const { url, name, key, blender } = raw as Record<string, unknown>;
   if (typeof url !== 'string' || appOrigin(url) !== url) return null;
   if (typeof name !== 'string' || name.trim() === '') return null;
   if (typeof key !== 'string' || !KEY.test(key)) return null;
+  // A Blender path that is not text is kept as an empty one, which the worker refuses with its own message.
+  if (blender !== undefined) return { url, name, key, blender: typeof blender === 'string' ? blender : '' };
   return { url, name, key };
 }

@@ -11,10 +11,13 @@
 // EZD-3141: before Blender starts, the runner writes the job folder's material plan (material-plan.ts) from its
 // model.glb and materials.json; each image the materials file names but the folder lacks is a warning in the worker's
 // log (the surface is drawn neutral). A materials file or glTF that cannot be read fails with blender_materials_invalid.
+// EZD-3142: the command line carries the device choice after the folder (`-- <folder> --device METAL`), which the
+// script turns into Cycles on the GPU through Metal; the runner reports the Mac's GPU label (blender-version.ts).
 import { spawn } from 'node:child_process';
 import { readFile, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { BLENDER_DEVICE, metalGpuLabel } from './blender-version.ts';
 import { imageFileIn } from './loop.ts';
 import { consoleLogger, type Logger } from './logger.ts';
 import { writeMaterialPlan } from './material-plan.ts';
@@ -53,9 +56,23 @@ export class BlenderRunError extends Error {
   }
 }
 
-/** The command line after the program: no window, factory settings, a script error exits non-zero, then the folder. */
-export function blenderArgs(script: string, folder: string): string[] {
-  return ['--background', '--factory-startup', '--python-exit-code', '1', '--python', script, '--', folder];
+/**
+ * The command line after the program: no window, factory settings, a script error exits non-zero, then the folder and
+ * the device choice for the script.
+ */
+export function blenderArgs(script: string, folder: string, device: string = BLENDER_DEVICE): string[] {
+  return [
+    '--background',
+    '--factory-startup',
+    '--python-exit-code',
+    '1',
+    '--python',
+    script,
+    '--',
+    folder,
+    '--device',
+    device,
+  ];
 }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -89,6 +106,8 @@ export type BlenderRunnerOptions = {
   script?: string;
   /** Where the material plan's warnings go (default the console). */
   log?: Logger;
+  /** The GPU label the heartbeat carries (default the Mac's chip, metalGpuLabel()). */
+  gpuLabel?: string;
 };
 
 type Ended = { started: true; code: number | null; signal: NodeJS.Signals | null } | { started: false };
@@ -126,7 +145,7 @@ export function createBlenderRunner(options: BlenderRunnerOptions): Runner {
   return {
     name: 'blender',
     tiers: RENDER_TIERS,
-    gpu: null,
+    gpu: { label: options.gpuLabel ?? metalGpuLabel(), memoryGb: null },
     async run(inputs: RunInputs): Promise<RunResult> {
       const folder = inputs.folder;
       let output = '';
