@@ -1165,7 +1165,8 @@
     "EZD-3088b",
     "EZD-3055",
     "EZD-433",
-    "EZD-3054"
+    "EZD-3054",
+    "EZD-3081"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7884,10 +7885,18 @@
       "ts": "2026-12-31T05:39:06Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3081",
+      "title": "K-2 Cabinet elevations with height dimensions",
+      "commit": "b6d1f452f",
+      "ts": "2026-12-31T08:30:45Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
-  "red_streak": 1,
+  "red_streak": 0,
   "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
@@ -9157,6 +9166,18 @@
       "groups": [
         {
           "pgid": 637,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 67584,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 6907,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 7201,
           "boot": "2026-12-29T01:52:03Z"
         }
       ]
