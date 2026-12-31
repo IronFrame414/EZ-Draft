@@ -772,7 +772,11 @@ export function createSheetsScreen(
     sheet: string;
     abbreviations: readonly Abbreviation[];
     notes: SetNotes | null;
+    shownIds: readonly string[] | undefined;
   } | null = null;
+  // EZD-3087: the object ids of the open sheet's last drawing (SheetSvg.shown), so a discipline sheet's key lists and
+  // counts what its own drawing holds (sheet-key.ts).
+  let drawnIds: { sheet: string; ids: readonly string[] } | null = null;
   const refreshKey = () => {
     if (!shown || source === null || state.load !== 'ready') return;
     const set = setOf(state.kind);
@@ -783,21 +787,24 @@ export function createSheetsScreen(
       return;
     }
     const objects = source.getState().objects;
+    const shownIds = drawnIds !== null && drawnIds.sheet === sheet ? drawnIds.ids : undefined;
     if (
       keyed !== null &&
       keyed.objects === objects &&
       keyed.set === set &&
       keyed.sheet === sheet &&
       keyed.abbreviations === abbreviations &&
-      keyed.notes === state.notes
+      keyed.notes === state.notes &&
+      keyed.shownIds === shownIds
     )
       return;
-    keyed = { objects, set, sheet, abbreviations, notes: state.notes };
+    keyed = { objects, set, sheet, abbreviations, notes: state.notes, shownIds };
     // EZD-2176: the key's ABBREVIATIONS list reads the set's sheet notes, the cover's notes and the company's list.
     const key = sheetSymbolKey(set, sheet, objects, {
       abbreviations,
       annotations: setAnnotations(objects, set),
       notes: state.notes,
+      ...(shownIds === undefined ? {} : { drawn: shownIds }),
     });
     update({ key: key === null ? null : { kind: set.kind, sheet, key } });
   };
@@ -1405,6 +1412,7 @@ export function createSheetsScreen(
     ) {
       // No plan or elevation viewport left on the open sheet: its old drawing goes.
       drawn = null;
+      drawnIds = null;
       same = null;
       if (state.drawing !== null && state.drawing.sheet === sheet.number) update({ drawing: null });
       return;
@@ -1459,6 +1467,7 @@ export function createSheetsScreen(
       .then(
         (svg) => {
           busy = false;
+          if (drawn === asked) drawnIds = svg === null ? null : { sheet: asked.sheet, ids: svg.shown };
           if (drawn === asked)
             update({
               drawing: svg === null ? null : { sheet: asked.sheet, size: asked.size, markup: svg.markup },

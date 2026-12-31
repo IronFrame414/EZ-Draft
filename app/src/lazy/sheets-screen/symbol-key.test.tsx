@@ -42,8 +42,9 @@ async function setup(keyPlacement: KeyPlacement, open: string) {
       [SWITCH, device('switch_single', 96)],
     ]),
   });
+  // EZD-3087: E-1's key lists what its drawing holds, so the stub's drawing holds every object it is asked to draw.
   const renderer: SheetRenderer = {
-    render: vi.fn(async () => ({ markup: '', shown: [] })),
+    render: vi.fn(async (r: { objects: ReadonlyMap<string, unknown> }) => ({ markup: '', shown: [...r.objects.keys()] })),
     dispose: vi.fn(),
   };
   const fetchSets = async () => new Response(JSON.stringify({ sets: sets(keyPlacement) }), { status: 200 });
@@ -217,7 +218,11 @@ describe('EZD-2176 abbreviations in the sheet key', () => {
         [OUTLET_1, device('receptacle_duplex', 0)],
       ]),
     });
-    const renderer: SheetRenderer = { render: vi.fn(async () => ({ markup: '', shown: [] })), dispose: vi.fn() };
+    // EZD-3087: the stub's drawing holds every object it is asked to draw (E-1's key lists what its drawing holds).
+    const renderer: SheetRenderer = {
+      render: vi.fn(async (r: { objects: ReadonlyMap<string, unknown> }) => ({ markup: '', shown: [...r.objects.keys()] })),
+      dispose: vi.fn(),
+    };
     const fetchFn = async (url: string | URL | Request) =>
       String(url).endsWith('/notes')
         ? new Response(

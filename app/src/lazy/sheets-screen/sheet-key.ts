@@ -16,7 +16,17 @@
 // when it names none) and the statuses its view shows (lib/sheets/viewport.ts viewShows; a Demo wall in the Existing
 // view draws, and is keyed, as an existing wall). The viewports are the live sheet_set's, else the set's own, else the
 // sheet's defaults (lib/sheets/viewport.ts sheetViewports); so the second floor's A3.1 keys floor 2, the PDF the same.
+// EZD-3087 (spec additions 2026-12-19-model-2-5d-build-spec.md "Every sheet carries" "Legend on discipline sheets: each
+// symbol used on the sheet, its name and count"; AC-EZD-3087-1 to -4; vault/build/assumptions/EZD-3087.md): on the
+// discipline sheets, the electrical layouts (E-1, E-2 ... per further floor) and the plumbing layouts (P-1, P-2 ...),
+// the key lists only what the sheet draws, each symbol with the number of items drawn with it (`counts`). What is drawn
+// is read from the sheet's own drawing: `drawn`, the object ids of its plan drawing (the preview's sheet job, the PDF's
+// printed lists), so the legend cannot disagree with the plan; an item counts once however many marks it draws. Until
+// a drawing is given (the preview before its first draw) the key reads the viewports' objects, as before, with counts.
+// P-1 gains a key with this. The other sheets' keys are unchanged and carry no counts.
 import {
+  symbolIdOf,
+  SYSTEM_SYMBOLS,
   parseStoredObject,
   usedSymbols,
   type KeyPlacement,
@@ -30,6 +40,7 @@ import type { Objects } from '../../editor/model/patches';
 import { COVER_SHEET, electricalLayoutFloor, floorCopyOf, type SheetFloor } from '../../lib/sheets/sheet-set';
 import { sheetViewports, viewDrawsAs, viewShows } from '../../lib/sheets/viewport';
 import { isRcpSheet } from '../../lib/sheets/fixture-schedule-table';
+import { tradeLayoutFloor } from '../../lib/sheets/trade-sheets';
 import { shownOnRcp } from '../../lib/sheets/rcp-kinds';
 import {
   abbreviationLibrary,
@@ -61,7 +72,13 @@ export function symbolKeyHeight(rows: number): number {
 
 export type SheetKeyScope = 'sheet' | 'set';
 // EZD-2176: `abbreviations` is absent when the key lists none.
-export type SheetKey = { scope: SheetKeyScope; symbols: SystemSymbol[]; abbreviations?: Abbreviation[] };
+// EZD-3087: `counts` (symbol id to the number of items drawn with it) is present only on the discipline sheets.
+export type SheetKey = {
+  scope: SheetKeyScope;
+  symbols: SystemSymbol[];
+  abbreviations?: Abbreviation[];
+  counts?: Readonly<Record<string, number>>;
+};
 
 // EZD-2176: the key's rows: one per symbol, then, when it lists abbreviations, the ABBREVIATIONS line and one row each.
 export function sheetKeyRows(key: SheetKey): number {
@@ -106,6 +123,9 @@ export type SheetKeyText = {
   abbreviations?: readonly Abbreviation[];
   annotations?: readonly SheetAnnotation[];
   notes?: SetNotes | null;
+  // EZD-3087: the object ids the sheet's plan drawing holds (SheetSvg.shown, or the printed lists' item ids). Absent:
+  // no drawing yet, so the viewports' objects are read.
+  drawn?: readonly string[];
 };
 
 // EZD-2177: the set's stored viewports, as the Sheets screen and the PDF read them (viewport-edit.ts setData): the
@@ -127,7 +147,37 @@ function liveViewports(objects: readonly ModelObject[], set: KeySet): SetViewpor
 // and the electrical layouts (E1.0, and E2.0 ... on further floors). The trade, tile, elevation and schedule sheets
 // key none, as before (vault/build/assumptions/EZD-2177.md).
 function keysPlan(sheet: string, floors: number): boolean {
-  return floorCopyOf(sheet) !== null || electricalLayoutFloor(sheet, floors) !== null;
+  return floorCopyOf(sheet) !== null || disciplineOf(sheet, floors) !== null;
+}
+
+// EZD-3087: which discipline sheet this is, or null for a sheet that is not one.
+type Discipline = 'electrical' | 'plumbing';
+function disciplineOf(sheet: string, floors: number): Discipline | null {
+  if (electricalLayoutFloor(sheet, floors) !== null) return 'electrical';
+  return tradeLayoutFloor(sheet, floors)?.trade === 'plumbing' ? 'plumbing' : null;
+}
+
+// EZD-3087: how many items use each system symbol, keyed by symbol id. An item counts once however many marks it draws
+// (ids compared without case), so two items stacked at one spot count one each. Kept here, in the lazy Sheets code,
+// so the editor's first load (geometry's symbol-key.ts) does not grow (CLAUDE.md rule 11).
+export function symbolCounts(objects: readonly ModelObject[]): Map<string, number> {
+  const library = new Set(SYSTEM_SYMBOLS.map((s) => s.id));
+  const ids = new Map<string, Set<string>>();
+  for (const o of objects) {
+    const id = symbolIdOf(o);
+    if (id === null || !library.has(id)) continue;
+    let seen = ids.get(id);
+    if (seen === undefined) ids.set(id, (seen = new Set()));
+    seen.add(o.id.toLowerCase());
+  }
+  return new Map([...ids].map(([id, seen]) => [id, seen.size]));
+}
+
+// EZD-3087: the objects a discipline sheet draws: those its drawing holds; with no drawing given, all of them.
+function drawnOn(objects: readonly ModelObject[], drawn: readonly string[] | undefined): ModelObject[] {
+  if (drawn === undefined) return [...objects];
+  const ids = new Set(drawn.map((id) => id.toLowerCase()));
+  return objects.filter((o) => ids.has(o.id.toLowerCase()));
 }
 
 // An object as a view draws it: its status as the view shows it (viewDrawsAs), or null when the view leaves it out.
@@ -139,10 +189,17 @@ function inView(o: ModelObject, view: SheetView): ModelObject | null {
   return drawn === status ? o : ({ ...o, data: { ...o.data, status: drawn } } as ModelObject);
 }
 
-// EZD-2177: the symbols a sheet's plan viewports draw, in library order.
-function viewportSymbols(objects: Objects, all: readonly ModelObject[], set: KeySet, sheet: string): SystemSymbol[] {
+// EZD-2177: the symbols a sheet's plan viewports draw, in library order. EZD-3087: on a discipline sheet, with the
+// count of each.
+function viewportSymbols(
+  objects: Objects,
+  all: readonly ModelObject[],
+  set: KeySet,
+  sheet: string,
+  drawnIds?: readonly string[],
+): Pick<SheetKey, 'symbols' | 'counts'> {
   const floors: SheetFloor[] = listFloors(objects).map((f) => ({ id: f.id, name: f.name }));
-  if (!keysPlan(sheet, floors.length)) return [];
+  if (!keysPlan(sheet, floors.length)) return { symbols: [] };
   // EZD-708a: the RCP sheet keys only what the RCP draws (no doors, windows or wall devices).
   const rcp = isRcpSheet(sheet);
   const drawn: ModelObject[] = [];
@@ -159,7 +216,10 @@ function viewportSymbols(objects: Objects, all: readonly ModelObject[], set: Key
       if (shown !== null) drawn.push(shown);
     }
   }
-  return usedSymbols(drawn);
+  const discipline = disciplineOf(sheet, floors.length);
+  if (discipline === null) return { symbols: usedSymbols(drawn) };
+  const shown = drawnOn(drawn, drawnIds);
+  return { symbols: usedSymbols(shown), counts: Object.fromEntries(symbolCounts(shown)) };
 }
 
 // The set the key is for. EZD-2177: with its stored viewports when it has them (the PDF's set data, the screen's
@@ -192,7 +252,7 @@ export function sheetSymbolKey(
     const abbreviations = used(null, true);
     if (abbreviations.length > 0) key.abbreviations = abbreviations;
   } else {
-    key = { scope: 'sheet', symbols: viewportSymbols(objects, all, set, sheet) };
+    key = { scope: 'sheet', ...viewportSymbols(objects, all, set, sheet, text.drawn) };
     const abbreviations = used(sheet, sheet === COVER_SHEET);
     if (abbreviations.length > 0) key.abbreviations = abbreviations;
   }

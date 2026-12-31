@@ -2,6 +2,7 @@
 // line, one row per symbol: its mark, then its label; S13 Validation "Text and symbols print at fixed paper size at
 // any scale"; AC-EZD-706-1): the sheet's symbol key in paper inches, inside the sheet preview's SVG. Text sizes follow
 // 09h: labels at the 3/32" note size, the title one size up (vault/build/assumptions.md EZD-702b, EZD-706).
+// EZD-3087: on the discipline sheets each row ends with its count (sheet-key.ts), right-aligned at the box's edge.
 import type { ReactElement } from 'react';
 import type { SymbolGlyph, SystemSymbol } from '@ezdraft/geometry';
 import {
@@ -166,8 +167,16 @@ export function SymbolKey({
       </text>
       {rows.map((s, i) => {
         const top = y + KEY_HEAD_IN + i * KEY_ROW_IN + (KEY_ROW_IN - SWATCH_H) / 2;
+        // EZD-3087: on a discipline sheet, the number of items drawn with the symbol, at the row's right end.
+        const count = sheetKey.counts?.[s.id];
         return (
-          <g key={s.id} data-testid="symbol-key-row" data-symbol={s.id} className={styles.keyMark}>
+          <g
+            key={s.id}
+            data-testid="symbol-key-row"
+            data-symbol={s.id}
+            {...(count === undefined ? {} : { 'data-count': count })}
+            className={styles.keyMark}
+          >
             <Mark glyph={s.glyph} x={x + KEY_PAD_IN} y={top} />
             <text
               x={x + KEY_PAD_IN + SWATCH_W + KEY_PAD_IN}
@@ -178,6 +187,19 @@ export function SymbolKey({
             >
               {s.label}
             </text>
+            {count === undefined ? null : (
+              <text
+                data-testid="symbol-key-count"
+                x={x + width - KEY_PAD_IN}
+                y={top + SWATCH_H / 2}
+                fontSize={KEY_LABEL_PT * PT}
+                textAnchor="end"
+                dominantBaseline="central"
+                className={styles.keyText}
+              >
+                {count}
+              </text>
+            )}
           </g>
         );
       })}

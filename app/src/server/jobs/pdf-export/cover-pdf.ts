@@ -279,6 +279,17 @@ export function drawSymbolKey(doc: SheetDoc, k: PdfSymbolKey): void {
           font: 'dm-mono-400',
           sizePt: st.keyLabelPt,
         });
+        // EZD-3087: on a discipline sheet, the number of items drawn with the symbol, as searchable text at the row's
+        // right end (SymbolKey.tsx), in its own tag.
+        const count = k.key.counts?.[s.id];
+        if (count !== undefined)
+          mark(doc, 'symbol-key-count', () =>
+            text(doc, String(count), x + width - st.padIn, top + st.swatchH / 2, {
+              font: 'dm-mono-400',
+              sizePt: st.keyLabelPt,
+              anchor: 'end',
+            }),
+          );
       });
     });
     if (abbreviations.length === 0) return;
