@@ -56,6 +56,8 @@
 .svg {
   width: 100%;
   height: 100%;
+  /* EZD-3051: a touch drag on a device drags it; the page does not pan. */
+  touch-action: none;
 }
 
 .outline {
@@ -232,4 +234,31 @@
 .toolSelect:focus-visible {
   outline: 2px solid var(--ez-cobalt);
   outline-offset: 2px;
+}
+
+/* EZD-3051: the selected device draws in the accent (cobalt), as a selection does on the Plan. */
+.selected .symbol {
+  stroke: var(--ez-cobalt);
+  stroke-width: 2;
+}
+
+.selected .symbolFill,
+.selected .symbolText {
+  fill: var(--ez-cobalt);
+}
+
+/* EZD-3056: the drawing takes the keyboard (the placing cursor, a selected device's arrows), so it shows a focus ring
+   as the buttons do. The zoom stack's buttons ring the same way. */
+.svg:focus-visible,
+.zoom button:focus-visible {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 2px;
+}
+
+/* EZD-3056: the placing cursor, in the accent: the line up the face where Enter places, and a ring at its point. */
+.cursor line,
+.cursor circle {
+  fill: none;
+  stroke: var(--ez-cobalt);
+  stroke-width: 1.5;
 }

@@ -8,6 +8,11 @@
 // is a separate 3" x 3" box below it (board S15b "PBC 3" x 3""); they stack because two 3" boxes do not fit side by
 // side in 4.5" (vault/build/assumptions.md EZD-710). A set without stamp areas (the client set, S13 Decision 10)
 // draws neither box and gives the room to the revisions table. Every text is escaped: names are typed by users.
+// EZD-3088b (spec additions 2026-12-19-model-2-5d-build-spec.md "Scale and paper", audit spec Q1; AC-EZD-3088b-2): on
+// letter (11 x 8 1/2) the column (w/8 = 1.375" wide, 8.15" tall) is narrower than the design scaled by its height
+// (4.5 x 8.15 / 23 = 1.59"), so the block scales by whichever of width and height is tighter; the height left over goes
+// to the sheet number box. 24x36 (k = 1) and 11x17 (height is tighter) are unchanged. A one-line value is cut to its
+// box with an ellipsis, so no text leaves the column at any size.
 import { escapeXml } from './sheet-svg';
 import { DRAWING_FONTS, measureTextPt } from './text';
 
@@ -79,8 +84,13 @@ const H = {
 };
 const SEAL_SECTION = 2 * H.sealLabel + SEAL_BOX_IN + STAMP_AREA_IN + 3 * H.gap + H.signature;
 
+// Paper inches per design inch: the design column fitted inside the column (EZD-3088b).
+export function titleBlockScale(column: Pick<TitleBlockRect, 'width' | 'height'>): number {
+  return Math.min(column.height / TITLE_BLOCK_DESIGN.height, column.width / TITLE_BLOCK_DESIGN.width);
+}
+
 export function titleBlockLayout(column: TitleBlockRect, stampAreas: boolean): TitleBlockLayout {
-  const k = column.height / TITLE_BLOCK_DESIGN.height;
+  const k = titleBlockScale(column);
   const { x, width } = column;
   let y = column.y;
   const take = (h: number): TitleBlockRect => {
@@ -145,9 +155,35 @@ const num = (n: number): string => {
   return Object.is(r, -0) ? '0' : String(r);
 };
 
-// Breaks text into lines no wider than `width` paper inches in DM Mono at `sizeIn`; a word longer than a line is cut.
-export function wrapText(text: string, width: number, sizeIn: number, maxLines: number): string[] {
-  const fits = (s: string) => measureTextPt(DRAWING_FONTS['dm-mono-400'], s, sizeIn * 72) / 72 <= width;
+// The font a title block text prints in (the PDF writer draws 'sans' in Instrument Sans 600, 'mono' in DM Mono).
+const fontOf = (family: 'mono' | 'sans') => DRAWING_FONTS[family === 'sans' ? 'instrument-sans-600' : 'dm-mono-400'];
+
+// A text's width in paper inches at `sizeIn`.
+export function titleBlockTextWidth(text: string, sizeIn: number, family: 'mono' | 'sans' = 'mono'): number {
+  return measureTextPt(fontOf(family), text, sizeIn * 72) / 72;
+}
+
+// EZD-3088b: one line no wider than `width` paper inches; a longer text is cut and ends in an ellipsis.
+export function fitLine(text: string, width: number, sizeIn: number, family: 'mono' | 'sans' = 'mono'): string {
+  if (titleBlockTextWidth(text, sizeIn, family) <= width) return text;
+  const chars = [...text];
+  for (let n = chars.length - 1; n > 0; n--) {
+    const cut = `${chars.slice(0, n).join('').trimEnd()}…`;
+    if (titleBlockTextWidth(cut, sizeIn, family) <= width) return cut;
+  }
+  return '';
+}
+
+// Breaks text into lines no wider than `width` paper inches in DM Mono (or `family`) at `sizeIn`; a word longer than a
+// line is cut.
+export function wrapText(
+  text: string,
+  width: number,
+  sizeIn: number,
+  maxLines: number,
+  family: 'mono' | 'sans' = 'mono',
+): string[] {
+  const fits = (s: string) => titleBlockTextWidth(s, sizeIn, family) <= width;
   const lines: string[] = [];
   for (const para of text.split(/\r?\n/)) {
     let line = '';
@@ -170,7 +206,7 @@ export function wrapText(text: string, width: number, sizeIn: number, maxLines: 
   }
   if (lines.length <= maxLines) return lines;
   const kept = lines.slice(0, maxLines);
-  kept[maxLines - 1] = `${kept[maxLines - 1]!.replace(/.$/, '')}…`;
+  kept[maxLines - 1] = fitLine(`${kept[maxLines - 1]!.replace(/.$/, '')}…`, width, sizeIn, family);
   return kept;
 }
 
@@ -249,6 +285,11 @@ export function titleBlockItems(values: TitleBlockValues, column: TitleBlockRect
     out.push({ kind: 'rect', ...r, pen: PEN, dash: dashed ? [0.06 * k, 0.04 * k] : null, part });
   const line = (lh: number) => size(lh) * 1.35;
   const innerW = L.column.width - 2 * pad;
+  // EZD-3088b: a one-line value cut to the width it has.
+  const fit = (s: string, w: number, pt: number, family: 'mono' | 'sans' = 'mono') =>
+    fitLine(s, w, size(pt), family);
+  // The room a right-aligned value has after its label on the same line.
+  const after = (lbl: string) => innerW - titleBlockTextWidth(lbl, size(PT.label)) - pad;
 
   // Company: logo, name, license, contact (S15b switch).
   const c = L.company;
@@ -259,7 +300,7 @@ export function titleBlockItems(values: TitleBlockValues, column: TitleBlockRect
       out.push({ kind: 'image', href: values.company.logoUrl, x: c.x + pad, y: cy, width: innerW, height: lh, part: 'logo' });
       cy += lh + 0.05 * k;
     }
-    for (const l of wrapText(values.company.name.toUpperCase(), innerW, size(PT.company), 2)) {
+    for (const l of wrapText(values.company.name.toUpperCase(), innerW, size(PT.company), 2, 'sans')) {
       cy += line(PT.company);
       text(c.x + c.width / 2, cy, l, {
         sizePt: PT.company,
@@ -271,11 +312,11 @@ export function titleBlockItems(values: TitleBlockValues, column: TitleBlockRect
     }
     for (const l of values.company.contact) {
       cy += line(PT.label);
-      text(c.x + c.width / 2, cy, l, { sizePt: PT.label, anchor: 'middle', fill: GREY, field: 'contact' });
+      text(c.x + c.width / 2, cy, fit(l, innerW, PT.label), { sizePt: PT.label, anchor: 'middle', fill: GREY, field: 'contact' });
     }
     const ly = c.y + c.height - pad;
     text(c.x + pad, ly, 'LICENSE', { sizePt: PT.label, fill: GREY });
-    text(c.x + c.width - pad, ly, values.company.license, {
+    text(c.x + c.width - pad, ly, fit(values.company.license, after('LICENSE'), PT.value), {
       sizePt: PT.value,
       anchor: 'end',
       field: 'license',
@@ -288,23 +329,23 @@ export function titleBlockItems(values: TitleBlockValues, column: TitleBlockRect
   label(p, 'PROJECT');
   let py = p.y + pad + size(PT.label);
   py += line(PT.project);
-  text(p.x + pad, py, values.projectName.toUpperCase(), { sizePt: PT.project, weight: 600, field: 'project' });
+  text(p.x + pad, py, fit(values.projectName.toUpperCase(), innerW, PT.project), { sizePt: PT.project, weight: 600, field: 'project' });
   for (const l of wrapText(values.address, innerW, size(PT.value), 2)) {
     py += line(PT.value);
     text(p.x + pad, py, l, { sizePt: PT.value, field: 'address' });
   }
   py += line(PT.value);
-  text(p.x + pad, py, values.codeEdition, { sizePt: PT.value, field: 'code_edition' });
+  text(p.x + pad, py, fit(values.codeEdition, innerW, PT.value), { sizePt: PT.value, field: 'code_edition' });
   for (const l of wrapText(values.scopeOfWork, innerW, size(PT.value), 4)) {
     py += line(PT.value);
     text(p.x + pad, py, l, { sizePt: PT.value, field: 'scope_of_work' });
   }
   const oy = p.y + p.height - pad - line(PT.label) * 2 - line(PT.value);
   text(p.x + pad, oy, 'OWNER', { sizePt: PT.label, fill: GREY });
-  text(p.x + p.width - pad, oy, values.owner, { sizePt: PT.value, anchor: 'end', field: 'owner' });
+  text(p.x + p.width - pad, oy, fit(values.owner, after('OWNER'), PT.value), { sizePt: PT.value, anchor: 'end', field: 'owner' });
   const pcy = oy + line(PT.value);
   text(p.x + pad, pcy, 'PCN', { sizePt: PT.label, fill: GREY });
-  text(p.x + p.width - pad, pcy, values.parcel, { sizePt: PT.value, anchor: 'end', field: 'parcel' });
+  text(p.x + p.width - pad, pcy, fit(values.parcel, after('PCN'), PT.value), { sizePt: PT.value, anchor: 'end', field: 'parcel' });
   text(p.x + pad, pcy + line(PT.label), 'From property appraiser link', { sizePt: PT.label, fill: GREY });
   rule(p.y + p.height);
 
@@ -322,9 +363,12 @@ export function titleBlockItems(values: TitleBlockValues, column: TitleBlockRect
   for (const row of values.revisions) {
     ry += line(PT.value);
     if (ry > r.y + r.height - pad) break;
-    text(colNo, ry, row.no, { sizePt: PT.value, field: 'revision_no' });
-    text(colDate, ry, row.date, { sizePt: PT.value, field: 'revision_date' });
-    text(colDesc, ry, row.description, { sizePt: PT.value, field: 'revision_description' });
+    text(colNo, ry, fit(row.no, colDate - colNo - pad, PT.value), { sizePt: PT.value, field: 'revision_no' });
+    text(colDate, ry, fit(row.date, colDesc - colDate - pad, PT.value), { sizePt: PT.value, field: 'revision_date' });
+    text(colDesc, ry, fit(row.description, r.x + r.width - pad - colDesc, PT.value), {
+      sizePt: PT.value,
+      field: 'revision_description',
+    });
   }
   rule(r.y + r.height);
 
@@ -346,7 +390,7 @@ export function titleBlockItems(values: TitleBlockValues, column: TitleBlockRect
   // Drawn, checked, date, scale.
   const cell = (b: TitleBlockRect, name: string, value: string, field: string) => {
     label(b, name);
-    text(b.x + pad, b.y + b.height - pad, value, { sizePt: PT.value, field });
+    text(b.x + pad, b.y + b.height - pad, fit(value, b.width - 2 * pad, PT.value), { sizePt: PT.value, field });
   };
   cell(L.drawn, 'DRAWN', values.drawn, 'drawn');
   cell(L.checked, 'CHECKED', values.checked, 'checked');
@@ -359,7 +403,7 @@ export function titleBlockItems(values: TitleBlockValues, column: TitleBlockRect
   // Sheet title.
   const t = L.sheetTitle;
   label(t, 'SHEET TITLE');
-  text(t.x + pad, t.y + t.height - pad, values.sheetTitle.toUpperCase(), {
+  text(t.x + pad, t.y + t.height - pad, fit(values.sheetTitle.toUpperCase(), innerW, PT.title, 'sans'), {
     sizePt: PT.title,
     family: 'sans',
     weight: 600,
@@ -372,15 +416,15 @@ export function titleBlockItems(values: TitleBlockValues, column: TitleBlockRect
   label(sh, 'SHEET');
   const mid = sh.x + sh.width / 2;
   const ny = sh.y + sh.height * 0.55;
-  text(mid, ny, values.sheetNumber, {
+  text(mid, ny, fit(values.sheetNumber, innerW, PT.number, 'sans'), {
     sizePt: PT.number,
     family: 'sans',
     anchor: 'middle',
     weight: 600,
     field: 'sheet_number',
   });
-  text(mid, ny + line(PT.rev) * 2, values.revision, { sizePt: PT.rev, anchor: 'middle', field: 'revision' });
-  text(mid, sh.y + sh.height - pad, values.sheetOf, { sizePt: PT.label, anchor: 'middle', field: 'sheet_of' });
+  text(mid, ny + line(PT.rev) * 2, fit(values.revision, innerW, PT.rev), { sizePt: PT.rev, anchor: 'middle', field: 'revision' });
+  text(mid, sh.y + sh.height - pad, fit(values.sheetOf, innerW, PT.label), { sizePt: PT.label, anchor: 'middle', field: 'sheet_of' });
 
   out.push({ kind: 'rect', ...L.column, pen: HEAVY, dash: null, part: 'column' });
   return out;

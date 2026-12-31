@@ -2,6 +2,9 @@
 // EZD-213b (board S03dWallSelected; D-Edit layers, D-Focus Length, D-View only), EZD-214 (Status), EZD-215
 // (Engineer required), EZD-213c (Resolve the gap, last): the wall inspector. EZD-1915: moved out of
 // InspectorPanel.tsx unchanged.
+// EZD-3063 (2.5D build spec "Inspector fields", Wall: base cabinet height, wall cabinet top; AC-EZD-3063-1 to -3): the
+// wall's two cabinet heights, typed in feet and inches like the other lengths. Open elevation (EZD-3055) is drawn under
+// this panel by InspectorPanel.
 import { WALL_MATERIALS, type WallLayer } from '@ezdraft/geometry';
 import { Icon } from '../../../components/icon/Icon';
 import { useT } from '../../../lib/messages';
@@ -80,6 +83,22 @@ export function WallPanel(props: InspectorContentProps & { view: WallView }) {
           shared={one(f.height)}
           canEdit={canEdit}
           onText={lengthText('wallHeight', onCommit)}
+        />
+      </div>
+      <div className={styles.grid3} data-testid="inspector-cabinet-heights">
+        <TextBox
+          testId="inspector-base-cabinet-height"
+          label={t('office.inspector.field.base_cabinet_height')}
+          shared={one(f.baseCabinetHeight)}
+          canEdit={canEdit}
+          onText={lengthText('wallBaseCabinetHeight', onCommit)}
+        />
+        <TextBox
+          testId="inspector-wall-cabinet-top"
+          label={t('office.inspector.field.wall_cabinet_top')}
+          shared={one(f.wallCabinetTop)}
+          canEdit={canEdit}
+          onText={lengthText('wallCabinetTop', onCommit)}
         />
       </div>
       {canEdit ? (

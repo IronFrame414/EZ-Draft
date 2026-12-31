@@ -7,7 +7,7 @@ saveExact: true
 workspaceConcurrency: 1
 overrides:
   wasm-feature-detect: 1.9.0
-  glob@>=9.0.0 <14.0.2: 14.0.6
+  glob@>=9.0.0 <15.0.14: 15.0.18
   minimatch@>=7.0.0 <11.0.10: 11.0.29
   terser@>=5.0.0 <5.51.3: 5.51.4
   semver@>=6.0.0 <6.3.2: 6.3.2

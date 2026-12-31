@@ -73,6 +73,7 @@ import {
 } from '../../lib/sheets/sheet-set';
 import { NO_COUNTERTOP_NAMES, type CountertopSheetNames } from '../../lib/sheets/countertop-sheet';
 import {
+  CABINET_ELEVATIONS_SHEET,
   factObjectsOf,
   isEquipmentScheduleSheet,
   isRiserSheet,
@@ -453,7 +454,8 @@ export type SheetsScreen = {
   setKeyPlacement(placement: KeyPlacement): boolean;
   // EZD-2175 (S13 Controls "Sheet size toggle 24x36 / 11x17 | Inspector | Sets PDF sheet size"; 03d sheet_set "the
   // permit set is always 24x36"): writes the open set's size (Edit model, plus the lock). The set's sheets are laid out
-  // again at the new size (continuation sheets, the drawing). False when nothing was changed, or 11x17 on the permit set.
+  // again at the new size (continuation sheets, the drawing). False when nothing was changed. EZD-3088a/b: either set
+  // takes any of the three sizes (letter, 11x17, 24x36).
   setSheetSize(size: SheetSize): boolean;
   startViewportTool(): void;
   // EZD-3095: Add 3D line drawing opens its form (and reads the saved views); Cancel closes it; Place adds the saved
@@ -851,7 +853,8 @@ export function createSheetsScreen(
   let wallsFor: { objects: Objects; vp: string } | null = null;
   const refreshElevationWalls = (vps: readonly SheetViewport[]) => {
     const vp = vps.find((v) => v.kind === 'elevation');
-    if (source === null || vp === undefined) {
+    // EZD-3081: K-2 draws the faces that host cabinets and no added wall, so Add elevation offers none there.
+    if (source === null || vp === undefined || vp.sheet === CABINET_ELEVATIONS_SHEET) {
       wallsFor = null;
       if (state.elevationWalls.length > 0) update({ elevationWalls: [] });
       return;
@@ -1505,7 +1508,8 @@ export function createSheetsScreen(
     },
     addElevation(wallId) {
       const sheet = state.open;
-      if (sheet === null) return false;
+      // EZD-3081: K-2 draws no added wall.
+      if (sheet === null || sheet === CABINET_ELEVATIONS_SHEET) return false;
       const lowest = state.floors[0]?.id ?? null;
       const change = addElevationChange(state.viewports, sheet, wallId, lowest);
       return change === null ? false : screen.editViewport(change);
@@ -1579,7 +1583,6 @@ export function createSheetsScreen(
     setSheetSize(size) {
       const set = setOf(state.kind);
       if (source?.applyEdit === undefined || set === null || state.load !== 'ready') return false;
-      if (set.kind === 'permit' && size !== '24x36') return false;
       const c = setDataChange(
         source.getState().objects,
         set,

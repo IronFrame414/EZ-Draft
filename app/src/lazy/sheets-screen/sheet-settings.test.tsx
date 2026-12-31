@@ -3,7 +3,8 @@
 // Edit link opens title block fields", "Rail: Symbol key ... sets placement for the set: On every sheet / On cover
 // only"; S13 Decision 8; 09h Key "The user chooses per set whether the key goes on every sheet or on the cover only";
 // 03d sheet_set "The permit set is always 24x36"; board S13Sheets inspector "Sheet size 24 × 36 / 11 × 17 | Title block
-// Company standard | Key Every sheet / Cover only | Output"; AC-EZD-2175-1, -2): the Sheets inspector's Sheet size,
+// Company standard | Key Every sheet / Cover only | Output"; AC-EZD-2175-1, -2; EZD-3088a lifts "always 24x36" and
+// adds 8.5 × 11, spec additions 2026-12-19-model-2-5d-build-spec.md "Scale and paper", AC-EZD-3088a-2): the Sheets inspector's Sheet size,
 // Title block and Key rows, and a set's size change. Markup and store (node environment); app/e2e/sheet-settings.spec.ts
 // presses them in the running app.
 import { CURRENT_SCHEMA_VERSION, parseStoredObject } from '@ezdraft/geometry';
@@ -15,7 +16,7 @@ import { createModelStore } from '../../editor/model/model-store';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import { MessagesProvider } from '../../lib/messages';
 import sheetsSlice from '../../lib/messages/screens/sheets-screen.messages';
-import { defaultSheetSet, sheetsForSet, type SheetSetSummary } from '../../lib/sheets/sheet-set';
+import { defaultSheetSet, defaultSheetSetData, sheetsForSet, type SheetSetSummary } from '../../lib/sheets/sheet-set';
 import { catalogFor } from '../../server/messages/catalog';
 import type { SheetRenderer } from '../sheets';
 import { SheetSettings } from './SheetSettings';
@@ -86,7 +87,8 @@ describe('EZD-2175 AC-EZD-2175-1 AC-EZD-2175-2 the rows as board S13Sheets draws
     expect(at('data-testid="sheets-settings"')).toBeGreaterThan(-1);
     expect(at('>Sheet size<')).toBeLessThan(at('>24 × 36<'));
     expect(at('>24 × 36<')).toBeLessThan(at('>11 × 17<'));
-    expect(at('>11 × 17<')).toBeLessThan(at('>Title block<'));
+    expect(at('>11 × 17<')).toBeLessThan(at('>8.5 × 11<'));
+    expect(at('>8.5 × 11<')).toBeLessThan(at('>Title block<'));
     expect(at('>Title block<')).toBeLessThan(at('Company standard'));
     expect(at('Company standard')).toBeLessThan(at('>Key<'));
     expect(at('>Key<')).toBeLessThan(at('>Every sheet<'));
@@ -95,18 +97,22 @@ describe('EZD-2175 AC-EZD-2175-1 AC-EZD-2175-2 the rows as board S13Sheets draws
     expect(at('data-testid="sheets-checklist"') === -1 || at('data-testid="sheets-checklist"') < at('>Sheet size<')).toBe(true);
   });
 
-  it('permit set: 24 × 36 is on; 11 × 17 is disabled with the reason (stamped permit sets are 24 × 36)', async () => {
+  // EZD-3088a lifts the forced 24 × 36 on permit sets (audit decision 4): every size can be picked, with no reason.
+  it('permit set: its stored 24 × 36 is on; 11 × 17 and 8.5 × 11 can be picked too', async () => {
     const { screen } = await ready();
     const out = html(<SheetSettings screen={screen} canEdit />);
     expect(sizeButton(out, '24x36')).toContain('aria-pressed="true"');
-    expect(isDisabled(sizeButton(out, '24x36'))).toBe(false);
-    const small = sizeButton(out, '11x17');
-    expect(small).toContain('aria-pressed="false"');
-    expect(isDisabled(small)).toBe(true);
-    expect(small).toContain(`title="${sheetsSlice['office.sheets.settings.size_permit_only']}"`);
-    // Screen readers read the reason too (the button is disabled, so its tooltip cannot be reached by keyboard).
-    expect(small).toContain('aria-describedby="sheets-settings-size-reason"');
-    expect(out).toMatch(/<span id="sheets-settings-size-reason" class="[^"]*srOnly[^"]*">Stamped permit sets/);
+    for (const size of ['24x36', '11x17', '8.5x11']) {
+      const b = sizeButton(out, size);
+      expect(b).not.toBe('');
+      expect(isDisabled(b)).toBe(false);
+      expect(b).not.toContain('title=');
+      expect(b).not.toContain('aria-describedby');
+    }
+    expect(sizeButton(out, '11x17')).toContain('aria-pressed="false"');
+    expect(sizeButton(out, '8.5x11')).toContain('aria-pressed="false"');
+    expect(out).not.toContain('sheets-settings-size-reason');
+    expect(out).not.toContain('Stamped permit sets');
   });
 
   it('client set: 11 × 17 is on and 24 × 36 can be picked', async () => {
@@ -188,12 +194,37 @@ describe('EZD-2175 AC-EZD-2175-1 AC-EZD-2175-2 a set size change', () => {
     expect((render.mock.calls as unknown as [{ size: string }][]).at(-1)?.[0]).toMatchObject({ size: '11x17' });
   });
 
-  it('the permit set cannot be made 11 × 17 (03d: always 24 × 36); nothing is written', async () => {
-    const { screen, store } = await ready();
-    expect(screen.setSheetSize('11x17')).toBe(false);
+  // EZD-3088a: the permit set is no longer held to 24 × 36 (audit decision 4).
+  it('the permit set 24 × 36 → 8.5 × 11 → 11 × 17: the permit set object holds each size', async () => {
+    const { screen, store, render } = await ready();
+    screen.open('A-1');
+    await flush();
     expect(screen.setSheetSize('24x36')).toBe(false); // already 24 × 36
     expect(storedSet(store, 'permit')).toHaveLength(0);
-    expect(screen.get().sets.find((s) => s.kind === 'permit')?.size).toBe('24x36');
+    expect(screen.setSheetSize('8.5x11')).toBe(true);
+    expect(storedSet(store, 'permit')).toHaveLength(1);
+    expect(storedSet(store, 'permit')[0]).toMatchObject({ kind: 'permit', size: '8.5x11' });
+    expect(screen.get().sets.find((s) => s.kind === 'permit')?.size).toBe('8.5x11');
+    expect(html(<SheetsStatusStart screen={screen} />)).toContain('8.5 × 11');
+    expect(sizeButton(html(<SheetSettings screen={screen} canEdit />), '8.5x11')).toContain('aria-pressed="true"');
+    await flush();
+    expect((render.mock.calls as unknown as [{ size: string; sheet: string }][]).at(-1)?.[0]).toMatchObject({
+      size: '8.5x11',
+      sheet: 'A-1',
+    });
+    expect(screen.setSheetSize('11x17')).toBe(true);
+    expect(storedSet(store, 'permit')[0]).toMatchObject({ size: '11x17' });
+    // The client set is untouched.
+    expect(storedSet(store, 'client')).toHaveLength(0);
+    expect(screen.get().sets.find((s) => s.kind === 'client')?.size).toBe('11x17');
+  });
+
+  it('client set 11 × 17 → 8.5 × 11', async () => {
+    const { screen, store } = await ready();
+    screen.chooseSet('client');
+    expect(screen.setSheetSize('8.5x11')).toBe(true);
+    expect(storedSet(store, 'client')[0]).toMatchObject({ kind: 'client', size: '8.5x11' });
+    expect(sizeButton(html(<SheetSettings screen={screen} canEdit />), '8.5x11')).toContain('aria-pressed="true"');
   });
 
   it('a size change keeps the set other fields (key placement)', async () => {
@@ -210,5 +241,66 @@ describe('EZD-2175 AC-EZD-2175-1 AC-EZD-2175-2 a set size change', () => {
     screen.chooseSet('client');
     expect(screen.setSheetSize('24x36')).toBe(false);
     expect(screen.get().sets.find((s) => s.kind === 'client')?.size).toBe('11x17');
+  });
+});
+
+// EZD-3088a (spec additions 2026-12-19-model-2-5d-build-spec.md "Scale and paper"; audit decision 4 and spec Q1;
+// AC-EZD-3088a-2): new sets start at 11 × 17; a saved set keeps its size; the size choice offers the three sizes.
+describe('EZD-3088a AC-EZD-3088a-2 new sets at 11 × 17, saved sets keep their size, three sizes offered', () => {
+  async function readyWith(answerSets: SheetSetSummary[]) {
+    const store = createModelStore({ objects: new Map([[FLOOR, floor]]) });
+    const renderer: SheetRenderer = { render: vi.fn(async () => ({ markup: '', shown: [] })), dispose: vi.fn() };
+    const fetchSets = async () => new Response(JSON.stringify({ sets: answerSets }), { status: 200 });
+    const screen = createSheetsScreen(PROJECT, fetchSets, { loadRenderer: async () => renderer, newId });
+    await screen.load();
+    screen.setModel(store);
+    screen.setShown(true);
+    await flush();
+    return { screen, store };
+  }
+  const summary = (kind: 'permit' | 'client', size: SheetSetSummary['size'], id: string | null = null): SheetSetSummary => ({
+    id,
+    kind,
+    size,
+    keyPlacement: 'every_sheet',
+    lastIssuedVersionId: null,
+    sheets: kind === 'permit' ? defaultSheetSet([]) : sheetsForSet('client', []),
+  });
+
+  it('a set never changed: permit and client are both 11 × 17', () => {
+    expect(defaultSheetSetData('permit').size).toBe('11x17');
+    expect(defaultSheetSetData('client').size).toBe('11x17');
+  });
+
+  it('a new project shows both sets at 11 × 17 and the size choice offers 24 × 36, 11 × 17 and 8.5 × 11', async () => {
+    const { screen } = await readyWith([summary('permit', '11x17'), summary('client', '11x17')]);
+    for (const kind of ['permit', 'client'] as const) {
+      screen.chooseSet(kind);
+      const out = html(<SheetSettings screen={screen} canEdit />);
+      const offered = [...out.matchAll(/data-size="([^"]+)"/g)].map((m) => m[1]);
+      expect(offered).toEqual(['24x36', '11x17', '8.5x11']);
+      expect(out).toContain('>24 × 36<');
+      expect(out).toContain('>11 × 17<');
+      expect(out).toContain('>8.5 × 11<');
+      expect(sizeButton(out, '11x17')).toContain('aria-pressed="true"');
+      for (const size of offered) expect(isDisabled(sizeButton(out, size))).toBe(false);
+    }
+  });
+
+  it('saved sets keep their size: a stored 24 × 36 permit set and a stored 8.5 × 11 client set read as saved', async () => {
+    const { screen, store } = await readyWith([
+      summary('permit', '24x36', 'dddddddd-dddd-4ddd-8ddd-000000000001'),
+      summary('client', '8.5x11', 'dddddddd-dddd-4ddd-8ddd-000000000002'),
+    ]);
+    expect(screen.get().sets.map((s) => [s.kind, s.size])).toEqual([
+      ['permit', '24x36'],
+      ['client', '8.5x11'],
+    ]);
+    expect(sizeButton(html(<SheetSettings screen={screen} canEdit />), '24x36')).toContain('aria-pressed="true"');
+    screen.chooseSet('client');
+    expect(sizeButton(html(<SheetSettings screen={screen} canEdit />), '8.5x11')).toContain('aria-pressed="true"');
+    // Nothing is written by reading them.
+    expect(storedSet(store, 'permit')).toHaveLength(0);
+    expect(storedSet(store, 'client')).toHaveLength(0);
   });
 });

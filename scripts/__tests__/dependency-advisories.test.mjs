@@ -9,7 +9,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
 
@@ -410,5 +410,114 @@ test('AC-EZD-432-2 the lint and build path minimatch is patched and keeps behavi
     // A large pattern (200 globstar segments) still compiles and matches.
     const many = Array.from({ length: 200 }, () => '**').join('/') + '/*.ts';
     assert.equal(new Minimatch(many).match('a/b/c.ts'), true);
+  }
+});
+
+// EZD-433: four glob advisories (ticket spec_ref, 2026-12-31). Affected ranges and fixed-in versions:
+//   GHSA-c2rc-mfgr-7g6v  >=14.0.0 <14.0.9   fixed in 14.0.9
+//   GHSA-hp5p-9wvv-f553  >=14.0.6 <14.0.8   fixed in 14.0.8
+//   GHSA-ph72-6qx5-m2gq  >=10.4.0 <=15.0.4  fixed in 15.0.5
+//   GHSA-w4g8-mp59-hhc3  >=9.2.0 <15.0.14   fixed in 15.0.14
+// glob is in no package.json: it comes in through workbox-build (^11.0.1) and @sentry/bundler-plugins (^14.0.3; the
+// latest release still asks ^14), so no parent release takes a patched glob and the pnpm override moves it.
+const glob433Advisories = [
+  ['GHSA-c2rc-mfgr-7g6v', (v) => cmp(v, '14.0.0') >= 0 && cmp(v, '14.0.9') < 0],
+  ['GHSA-hp5p-9wvv-f553', (v) => cmp(v, '14.0.6') >= 0 && cmp(v, '14.0.8') < 0],
+  ['GHSA-ph72-6qx5-m2gq', (v) => cmp(v, '10.4.0') >= 0 && cmp(v, '15.0.4') <= 0],
+  ['GHSA-w4g8-mp59-hhc3', (v) => cmp(v, '9.2.0') >= 0 && cmp(v, '15.0.14') < 0],
+];
+const GLOB_OVERRIDE = /^  glob@>=9\.0\.0 <15\.0\.14: (\d+\.\d+\.\d+)$/m;
+
+// AC-EZD-433-1: what pnpm audit reads, the lockfile, holds no glob in any of the four advisory ranges.
+test('AC-EZD-433-1 no glob in an advisory range is locked or depended on anywhere in the workspace', () => {
+  const packages = lockedVersions('glob');
+  assert.ok(packages.length > 0, 'glob is in pnpm-lock.yaml');
+  const deps = [...lock.matchAll(/^ +glob: '?(\d+\.\d+\.\d+)/gm)].map((m) => m[1]);
+  const imports = [...lock.matchAll(/^ +glob:\n +specifier: [^\n]*\n +version: (\d+\.\d+\.\d+)/gm)].map((m) => m[1]);
+  const overridden = [...lock.matchAll(/^  glob@[^\n:]*: (\d+\.\d+\.\d+)$/gm)].map((m) => m[1]);
+  assert.ok(deps.length >= 2, 'workbox-build and @sentry/bundler-plugins depend on glob');
+  for (const v of [...packages, ...deps, ...imports, ...overridden]) {
+    for (const [id, isAffected] of glob433Advisories) assert.ok(!isAffected(v), `glob ${v} in pnpm-lock.yaml is affected by ${id}`);
+  }
+});
+
+// AC-EZD-433-1: glob moves by one pnpm override, whose range covers every affected version, to a patched version.
+test('AC-EZD-433-1 the glob override covers the advisory ranges and targets a patched glob', () => {
+  const entries = workspaceYaml.split('\n').filter((l) => l.startsWith('  glob@'));
+  assert.equal(entries.length, 1, 'one glob override');
+  const m = GLOB_OVERRIDE.exec(workspaceYaml);
+  assert.ok(m, 'pnpm-workspace.yaml overrides glob@>=9.0.0 <15.0.14');
+  assert.ok(cmp(m[1], '15.0.14') >= 0, `override target ${m[1]}`);
+  for (const [id, isAffected] of glob433Advisories) assert.ok(!isAffected(m[1]), `override target ${m[1]} affected by ${id}`);
+  const lockOverride = /^  glob@>=9\.0\.0 <15\.0\.14: (\d+\.\d+\.\d+)$/m.exec(lock);
+  assert.ok(lockOverride, 'pnpm-lock.yaml records the same override');
+  assert.equal(lockOverride[1], m[1]);
+  const rootPkg = JSON.parse(readFileSync(fileURLToPath(new URL('../../package.json', import.meta.url)), 'utf8'));
+  for (const pkg of [rootPkg, appPkg]) {
+    assert.equal(pkg.dependencies?.glob, undefined);
+    assert.equal(pkg.devDependencies?.glob, undefined);
+  }
+});
+
+// AC-EZD-433-3: the Dependencies table lists the override at its new version with the advisories it answers.
+test('AC-EZD-433-3 docs/architecture.md Dependencies lists the glob override and its advisories', () => {
+  const target = GLOB_OVERRIDE.exec(workspaceYaml)[1];
+  const row = architecture.split('\n').find((l) => l.startsWith('| `glob` |'));
+  assert.ok(row, 'glob row in Dependencies');
+  assert.ok(row.includes(`| \`${target}\` |`), `row version is ${target}`);
+  assert.ok(row.includes('glob@>=9.0.0 <15.0.14'), 'row names the override');
+  for (const [id] of glob433Advisories) assert.ok(row.includes(id), `row names ${id}`);
+  assert.ok(row.includes('GHSA-3g3m-2fjr-6pw4'), 'row still names the earlier advisory the override answers');
+  assert.ok(row.includes('EZD-433'), 'row names the ticket');
+});
+
+// AC-EZD-433-2: the glob on both build paths (PWA build: workbox-build's globSync with cwd, follow and ignore;
+// Sentry source maps: @sentry/bundler-plugins' glob with absolute and nodir, and escape) is the patched one and
+// still finds the same files. Runs on a temporary folder only.
+test('AC-EZD-433-2 the workbox-build and Sentry glob is patched and keeps behaviour', async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync, realpathSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const path = await import('node:path');
+  const fromApp = createRequire(fileURLToPath(new URL('../../app/package.json', import.meta.url)));
+  const fromWorkbox = createRequire(fromApp.resolve('workbox-build/package.json'));
+  const fromNextjs = createRequire(fromApp.resolve('@sentry/nextjs'));
+  const fromBundler = createRequire(fromNextjs.resolve('@sentry/bundler-plugins/package.json'));
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'ezd-433-')));
+  try {
+    for (const dir of ['static/chunks', 'static/css', 'server', 'a[b]']) mkdirSync(path.join(root, dir), { recursive: true });
+    for (const f of ['static/chunks/app.js', 'static/chunks/app.js.map', 'static/css/site.css', 'server/page.js', 'a[b]/x.js', 'b.js']) {
+      writeFileSync(path.join(root, f), '');
+    }
+    const sorted = (list) => [...list].map((p) => p.split(path.sep).join('/')).sort();
+    for (const entry of [fromWorkbox.resolve('glob'), fromBundler.resolve('glob')]) {
+      const v = /glob@(\d+\.\d+\.\d+)/.exec(entry);
+      assert.ok(v, entry);
+      for (const [id, isAffected] of glob433Advisories) assert.ok(!isAffected(v[1]), `glob ${v[1]} at ${entry} affected by ${id}`);
+      const { glob, globSync, escape } = createRequire(entry)(entry);
+      // Sentry's ESM build imports the same names from glob's ESM entry.
+      const esm = await import(pathToFileURL(path.join(entry.slice(0, entry.indexOf('/glob/') + 6), 'dist/esm/index.min.js')).href);
+      for (const name of ['glob', 'globSync', 'escape']) assert.equal(typeof esm[name], 'function', `ESM glob exports ${name}`);
+      // workbox-build's call: relative results under cwd, ignore honoured, folders not listed by a file pattern.
+      assert.deepEqual(sorted(globSync('**/*.{js,css}', { cwd: root, follow: false, ignore: ['server/**'] })), [
+        'a[b]/x.js',
+        'b.js',
+        'static/chunks/app.js',
+        'static/css/site.css',
+      ]);
+      // An absolute ignore pattern is honoured.
+      assert.deepEqual(sorted(globSync('static/**/*.js', { cwd: root, ignore: [path.join(root, 'static/chunks/app.js')] })), []);
+      // Sentry's call: absolute paths, files only.
+      assert.deepEqual(sorted(await glob(['static/**', 'b.js'], { cwd: root, absolute: true, nodir: true })), [
+        `${root}/b.js`,
+        `${root}/static/chunks/app.js`,
+        `${root}/static/chunks/app.js.map`,
+        `${root}/static/css/site.css`,
+      ]);
+      // Sentry escapes a literal folder name before globbing under it.
+      assert.equal(escape('a[b]'), 'a\\[b\\]');
+      assert.deepEqual(sorted(globSync(`${escape('a[b]')}/*.js`, { cwd: root })), ['a[b]/x.js']);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });

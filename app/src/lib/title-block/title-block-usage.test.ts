@@ -45,13 +45,14 @@ describe('EZD-1991 Open Sheets link', () => {
 });
 
 describe('EZD-1991 titleBlockZoom', () => {
-  it('the preview draws the title block column at 22% (24x36) and 30% (11x17)', () => {
-    expect(TITLE_BLOCK_COLUMN).toEqual({ '24x36': 0.22, '11x17': 0.3 });
+  it('the preview draws the title block column at 22% (24x36) and 30% (11x17 and, EZD-3088b, letter)', () => {
+    expect(TITLE_BLOCK_COLUMN).toEqual({ '24x36': 0.22, '11x17': 0.3, '8.5x11': 0.3 });
   });
 
   it.each([
     ['24x36', 0.22],
     ['11x17', 0.3],
+    ['8.5x11', 0.3],
   ] as const)('%s: the column fills the width and starts at the left edge', (size, w) => {
     const { scale, shift } = titleBlockZoom(size);
     // Column width once scaled = the viewport's width.

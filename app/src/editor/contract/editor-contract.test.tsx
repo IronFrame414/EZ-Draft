@@ -98,12 +98,12 @@ const FLOOR_RAIL: Readonly<Record<string, string>> = {
   countertops: 'K',
   // EZD-3040b (AC-EZD-3040b-1): E is the Plan's Devices tool; Electrical moved to Shift+J.
   devices: 'E',
-  // EZD-3061: the Plan's Ceiling light (Shift+G) and Floor and ceiling items (Shift+F) tools.
-  'ceiling-light': 'Shift+G',
+  // EZD-3061: the Plan's Ceiling light (L since EZD-3069) and Floor and ceiling items (Shift+F) tools.
+  'ceiling-light': 'L',
   'floor-ceiling-items': 'Shift+F',
   electrical: 'Shift+J',
   ceiling: 'G',
-  dimension: 'L',
+  dimension: 'Shift+N',
   text: 'T',
   'revision-cloud': 'Q',
 };
@@ -141,7 +141,7 @@ const KEY_MAP: Readonly<Record<string, string>> = {
   'tab-render': '4',
   'look-up': 'U',
   catalog: 'P',
-  dimension: 'L',
+  dimension: 'Shift+N',
   text: 'T',
   'detail-callout': 'X',
   'revision-cloud': 'Q',

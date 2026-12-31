@@ -52,6 +52,7 @@ import { isElectricalSheet, panelSheetNumber } from '../../lib/sheets/electrical
 import { placedPanelSheets } from '../../lib/sheets/panel-sheet-table';
 import { listFloors } from '../../editor/floors/floors';
 import {
+  CABINET_ELEVATIONS_SHEET,
   CABINET_PLAN_SHEET,
   isEquipmentScheduleSheet,
   isRiserSheet,
@@ -265,7 +266,11 @@ export function sheetJobInputs(request: SheetRenderRequest): SheetJobInput[] {
     const level = resolveOpenFloor(request.objects, vp.level);
     if (level === null) return;
     const input: SheetJobInput = { objects, level, scale: viewportScaleFactor(vp.scale), area: areas[i]!, view: vp.view };
-    if (vp.kind === 'elevation') input.elevation = { walls: [...(vp.walls ?? [])] };
+    if (vp.kind === 'elevation') {
+      input.elevation = { walls: [...(vp.walls ?? [])] };
+      // EZD-3081: K-2's elevation viewport draws the cabinet elevations (lazy/cabinet-sheet).
+      if (request.sheet === CABINET_ELEVATIONS_SHEET) input.cabinet = true;
+    }
     else if (rcp) {
       input.rcp = true;
       if (request.rcpChecks !== undefined) input.rcpChecks = { ...request.rcpChecks };

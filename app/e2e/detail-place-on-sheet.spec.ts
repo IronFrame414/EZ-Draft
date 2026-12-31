@@ -2,7 +2,8 @@
 // assumptions/EZD-810.md Settled "Print preview", "Placement; Sheet select", "Creates the callout"). Local stack, real
 // sign-in. A member with Edit model makes a blank detail, draws a 10" × 1 3/4" rectangle by typed lengths, presses
 // Place on sheet, sees the print preview at actual size (24x36: 36 × 96 = 3456 px wide; Phone: 390/72 × 96 = 520 px),
-// presses Place, and the detail is stored on A-4 at the drawing area's corner (24/48 = 1/2" in); on the Sheets tab
+// presses Place, and the detail is stored on A-4 at the drawing area's corner, one margin (paper height / 48) in: the
+// permit set is 11x17 by default since EZD-3088a, so 11/48" (it was 24/48 = 1/2" on 24x36); on the Sheets tab
 // A-4 draws the detail with its title bubble ("1" over "A-4", the title in capitals).
 import {
   adminDb,
@@ -86,7 +87,7 @@ test.describe('EZD-810 Place on sheet', () => {
     await expect(preview).toHaveCount(0);
     await expect
       .poll(async () => (await savedDetail(ids.P1))?.data.placement, { timeout: 15_000 })
-      .toEqual({ sheet: 'A-4', position: { x: 0.5, y: 0.5 } });
+      .toEqual({ sheet: 'A-4', position: { x: 11 / 48, y: 11 / 48 } });
     const saved = (await savedDetail(ids.P1))!;
     expect(saved.data.sheet).toBe('A-4');
     // The editor's title bubble reads the callout's sheet.

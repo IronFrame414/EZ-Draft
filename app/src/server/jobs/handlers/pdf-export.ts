@@ -26,7 +26,8 @@
 // and its max file size: a file over it is split further by whole sheets into the fewest files under it, named
 // " part 1", " part 2" (keys "<key>-part-1"); a single sheet over it is written whole and named in the result's
 // `warnings`. Flatten on export needs no step of its own: the writer never writes layers (optional content) or
-// annotations, so every file is single-layer with no annotations. Permit sets are 24x36 (the sheet_set schema).
+// annotations, so every file is single-layer with no annotations. EZD-3088b: either set prints at its saved size,
+// letter, 11x17 or 24x36 (the sheet_set schema), at 72 points per inch (write-pdf.ts pagePoints).
 // EZD-718 (09h Revision rules; AC-EZD-718-1): a permit revision after Rev 0 prints its revision clouds around the
 // objects it changed (permit_revision.delta_object_ids), less those removed by hand for it (write-pdf.ts drawClouds).
 // EZD-913 (08 Exports "CAD | DXF"; assumptions EZD-913 Settled "It runs as an `export` job"): a CAD (DXF) run is

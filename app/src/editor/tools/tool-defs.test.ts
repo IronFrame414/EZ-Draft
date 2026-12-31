@@ -133,7 +133,7 @@ describe('EZD-210a tool definitions', () => {
         id: 'dimension',
         icon: 'straighten',
         label: 'office.tool.dimension',
-        shortcut: 'L',
+        shortcut: 'Shift+N',
       },
       { kind: 'tool', id: 'text', icon: 'title', label: 'office.tool.text', shortcut: 'T' },
       { kind: 'tool', id: 'sketch', icon: 'draw', label: 'office.tool.sketch', shortcut: 'S' },
@@ -165,7 +165,7 @@ describe('EZD-210a tool definitions', () => {
         id: 'ceiling-light',
         icon: 'light',
         label: 'office.tool.ceiling_light',
-        shortcut: 'Shift+G',
+        shortcut: 'L',
       },
       {
         kind: 'tool',

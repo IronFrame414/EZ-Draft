@@ -23,12 +23,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } 
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { useT } from '../../lib/messages';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
-import {
-  fetchVersions,
-  postRevert,
-  postSnapshot,
-  type VersionRow,
-} from '../../lib/versions/versions';
+import { fetchVersions, type VersionRow } from '../../lib/versions/versions';
 import type { MessageKey } from '../../server/messages/catalog';
 import type { Tab as LeftTab } from '../layers/LeftPanel';
 import { STATUS_START_ORDER } from '../shared/feature-slots';
@@ -38,7 +33,6 @@ import { newerVersionNo, versionLabel } from '../version-label';
 import type { CleanupList } from '../../lib/versions/cleanup';
 import { hubVersionEvents } from '../versions/version-events';
 import type { VersionView, VersionViewState } from '../versions/version-view';
-import { versionTitle } from '../versions/version-title';
 import { holdsLock } from './lock';
 import styles from './versions.module.css';
 import type { EditorFeature, EditorFeatureContext } from './types';
@@ -85,23 +79,11 @@ const NOT_VIEWING: VersionViewState = {
   showChanges: true,
 };
 
-export function versionErrorKey(code: string): MessageKey {
-  switch (code) {
-    case 'stale_lock_epoch':
-      return 'error.stale_lock_epoch';
-    case 'permission_denied':
-      return 'error.not_authorized';
-    case 'version_not_found':
-      return 'error.version_not_found';
-    case 'version_not_working':
-      return 'error.version_not_working';
-    case 'invalid_input':
-    case 'invalid_object':
-      return 'error.invalid_input';
-    default:
-      return 'office.versions.action_failed';
-  }
-}
+// EZD-3081: Revert, Name snapshot and the cleanup save (and their refusal texts) load with lazy/versions
+// (editor/versions/version-actions.ts), since only the version inspector and the cleanup sheet call them; a failed
+// load reads as a failed call.
+const ACTION_FAILED: MessageKey = 'office.versions.action_failed';
+const failedLoad = () => ({ ok: false as const, code: 'network_failed', key: ACTION_FAILED });
 
 type CleanupChoices = { keep: { id: string; name: string }[]; remove: string[] };
 
@@ -203,13 +185,13 @@ function useVersionsOwn(ctx: EditorFeatureContext): VersionsOwn {
     setCleanupSaving(true);
     setCleanupError(null);
     // The sheet is open, so its module is loaded; a failed load reads as a failed save.
-    const r = await versionsModule
+    const key = await versionsModule
       .load()
-      .then((m) => m.postCleanup(projectId, { lockEpoch: session.model.lockEpoch, ...choices }))
-      .catch(() => ({ ok: false as const, code: 'network_failed' }));
+      .then((m) => m.saveCleanupChoices(projectId, { lockEpoch: session.model.lockEpoch, ...choices }))
+      .catch(() => ACTION_FAILED);
     setCleanupSaving(false);
-    if (!r.ok) {
-      setCleanupError(versionErrorKey(r.code));
+    if (key !== null) {
+      setCleanupError(key);
       return;
     }
     setCleanupOpen(false);
@@ -217,10 +199,6 @@ function useVersionsOwn(ctx: EditorFeatureContext): VersionsOwn {
   };
 
   // EZD-122 (Q-0700 03 "Revert"): the outbox drains, the route reverts, then the editor reopens with a new store.
-  const labelOf = (row: VersionRow): string => {
-    const title = versionTitle(row);
-    return 'text' in title ? title.text : t(title.key, title.params);
-  };
   const revert = async () => {
     if (session === null || viewing === null || reverting) return;
     setReverting(true);
@@ -232,23 +210,24 @@ function useVersionsOwn(ctx: EditorFeatureContext): VersionsOwn {
     }
     // The row as the list has it now (a name given since it was opened included).
     const current = rows?.find((row) => row.id === viewing.id) ?? viewing;
-    const r = await postRevert(projectId, viewing.id, {
-      lockEpoch: session.model.lockEpoch,
-      label: labelOf(current),
-    });
+    const r = await versionsModule
+      .load()
+      .then((m) => m.revertVersion(projectId, current, session.model.lockEpoch, t), failedLoad);
     setReverting(false);
     if (!r.ok) {
-      setVersionError({ id: viewing.id, key: versionErrorKey(r.code) });
+      setVersionError({ id: viewing.id, key: r.key });
       return;
     }
-    ownRevert.current = r.body.id;
+    ownRevert.current = r.id;
     reopen();
   };
   const nameSnapshot = async (name: string): Promise<string | null> => {
     if (viewing === null) return 'no_version';
-    const r = await postSnapshot(projectId, viewing.id, name);
+    const r = await versionsModule
+      .load()
+      .then((m) => m.snapshotVersion(projectId, viewing.id, name), failedLoad);
     if (!r.ok) {
-      setVersionError({ id: viewing.id, key: versionErrorKey(r.code) });
+      setVersionError({ id: viewing.id, key: r.key });
       return r.code;
     }
     setVersionError(null);

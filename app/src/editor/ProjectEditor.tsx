@@ -507,6 +507,7 @@ export function ProjectEditor({
                 newStatus={originalLayout === null ? undefined : originalLayout.newObjectStatus}
                 floors={floors ?? undefined}
                 projectId={projectId}
+                elevationPage={page} // EZD-3055
                 {...featureProps(active, 'inspectorProps', featureCtx)}
               />
               <InspectorMore

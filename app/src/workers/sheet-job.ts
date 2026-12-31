@@ -125,6 +125,7 @@ export type SheetJobInput = {
   plumbing?: boolean;
   mechanical?: boolean;
   // EZD-3080: a plan viewport on K-1 draws the cabinet plan with its codes (lazy/cabinet-sheet).
+  // EZD-3081: with `elevation` set, K-2's viewport draws the cabinet elevations (lazy/cabinet-sheet).
   cabinet?: boolean;
   // EZD-718: objects removed since the last sent revision, as stored there; a plan viewport marks where each was
   // (sheet-svg `removed`) so the Sheets screen can cloud it.

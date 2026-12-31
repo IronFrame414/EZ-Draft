@@ -7,3 +7,4 @@ export * from './face-elevation';
 export * from './face-cabinets';
 export * from './face-dimensions';
 export * from './face-offset';
+export * from './run-side-elevation';

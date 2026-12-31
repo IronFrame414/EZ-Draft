@@ -65,6 +65,9 @@ describe('EZD-213a inspector view', () => {
       length: '10\' 0"',
       thickness: '4 1/2"',
       height: '8\' 0"',
+      // EZD-3063: a wall with no cabinetHeights reads as the defaults 34 1/2" and 84" (EZD-3004).
+      baseCabinetHeight: '34 1/2"',
+      wallCabinetTop: '84"',
       total: '4 1/2"',
       layers: DEFAULT_ROWS,
       status: 'existing',

@@ -6,6 +6,10 @@
 // selected wall, door or window's status, one change per object, no cascade and no room reconcile.
 // EZD-215 (09-calculations Q-0704 overrides S03:116): a bearing wall is set to Demo like any other; the model store
 // adds its "Engineer required" note in the same edit.
+// EZD-3063 (2.5D build spec "Input and editing > Inspector fields", Wall: base cabinet height, wall cabinet top;
+// AC-EZD-3063-1 to -3): `wallBaseCabinetHeight` and `wallCabinetTop` set the wall's cabinetHeights (EZD-3004). The
+// cabinets on the wall have no height of their own to change: rules 1 and 3 read them off the wall, so every cabinet
+// there without an override moves with the one change, one undo step.
 import {
   COMPARISON_TOLERANCE_IN,
   parseStoredObject,
@@ -24,6 +28,7 @@ import {
   setWallHeight,
   setWallLayer,
   setWallThickness,
+  wallCabinetHeights,
   type DoorHand,
   type DoorSwing,
   type ImpactRating,
@@ -51,6 +56,8 @@ export type InspectorEdit =
         | 'wallLength'
         | 'wallThickness'
         | 'wallHeight'
+        | 'wallBaseCabinetHeight'
+        | 'wallCabinetTop'
         | 'openingWidth'
         | 'openingHeight'
         | 'sillHeight'
@@ -110,6 +117,8 @@ const WALL_FIELDS: ReadonlySet<InspectorEdit['field']> = new Set([
   'wallLength',
   'wallThickness',
   'wallHeight',
+  'wallBaseCabinetHeight',
+  'wallCabinetTop',
   'wallBearing',
   'wallLayer',
 ]);
@@ -150,6 +159,23 @@ const fromWall = (r: WallEditResult): Step =>
 const fromOpening = (r: OpeningEditResult): Step =>
   r.ok ? { ok: true, changed: [r.opening] } : { ok: false, reason: r.reason };
 
+// EZD-3063: the wall's base cabinet height or wall-cabinet top, the other kept (absent reads as the defaults).
+function wallCabinetHeightStep(
+  wall: WallObject,
+  key: 'base' | 'wallTop',
+  inches: number,
+): Step {
+  if (!Number.isFinite(inches)) return { ok: false, reason: 'invalid_input' };
+  if (inches <= COMPARISON_TOLERANCE_IN) return { ok: false, reason: 'not_positive' };
+  const cabinetHeights = { ...wallCabinetHeights(wall), [key]: inches };
+  return {
+    ok: true,
+    changed: [
+      { ...wall, data: { ...wall.data, attributes: { ...wall.data.attributes, cabinetHeights } } },
+    ],
+  };
+}
+
 function wallStep(working: readonly ModelObject[], wall: WallObject, edit: InspectorEdit): Step {
   switch (edit.field) {
     case 'wallLength': {
@@ -175,6 +201,10 @@ function wallStep(working: readonly ModelObject[], wall: WallObject, edit: Inspe
       return fromWall(setWallThickness(wall, edit.inches));
     case 'wallHeight':
       return fromWall(setWallHeight(wall, edit.inches));
+    case 'wallBaseCabinetHeight':
+      return wallCabinetHeightStep(wall, 'base', edit.inches);
+    case 'wallCabinetTop':
+      return wallCabinetHeightStep(wall, 'wallTop', edit.inches);
     case 'wallBearing':
       return fromWall(setWallBearing(wall, edit.value));
     case 'wallLayer':

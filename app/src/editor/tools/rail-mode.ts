@@ -45,7 +45,7 @@ const EDIT_TOOLS: ReadonlySet<string> = new Set([
   'devices',
   // EZD-3060: the Plan's Room line tool (I).
   'room-line',
-  // EZD-3061: the Plan's Ceiling light and Floor and ceiling items tools (Shift+G, Shift+F).
+  // EZD-3061: the Plan's Ceiling light and Floor and ceiling items tools (L since EZD-3069, Shift+F).
   'ceiling-light',
   'floor-ceiling-items',
 ]);

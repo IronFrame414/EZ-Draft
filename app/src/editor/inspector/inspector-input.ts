@@ -25,6 +25,8 @@ export type TextField =
   | 'wallLength'
   | 'wallThickness'
   | 'wallHeight'
+  | 'wallBaseCabinetHeight'
+  | 'wallCabinetTop'
   | 'openingWidth'
   | 'openingHeight'
   | 'sillHeight'

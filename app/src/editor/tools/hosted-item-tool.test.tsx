@@ -367,16 +367,16 @@ function ctxOf(tool: string): EditorFeatureContext {
 const electrical = features.find((f) => f.id === 'electrical')!;
 
 describe('EZD-3061 the Plan rail tools', () => {
-  it('Ceiling light (Shift+G) and Floor and ceiling items (Shift+F) are Plan rail tools that leave presses to the toolbar', () => {
+  it('Ceiling light (L since EZD-3069) and Floor and ceiling items (Shift+F) are Plan rail tools that leave presses to the toolbar', () => {
     const { controller, receiver } = drawing();
-    expect(controller.keyDown(key('G', { shiftKey: true }))).toBe(true);
+    expect(controller.keyDown(key('L'))).toBe(true);
     expect(controller.getUi().tool).toBe('ceiling-light');
     expect(receiver()).toBeNull();
     expect(controller.keyDown(key('F', { shiftKey: true }))).toBe(true);
     expect(controller.getUi().tool).toBe('floor-ceiling-items');
     expect(controller.keyDown(key('Escape'))).toBe(true);
     expect(controller.getUi().tool).toBeNull();
-    expect(toolForKey(key('G', { shiftKey: true }), true)).toBe('ceiling-light');
+    expect(toolForKey(key('L'), true)).toBe('ceiling-light');
     expect(toolForKey(key('F', { shiftKey: true }), true)).toBe('floor-ceiling-items');
   });
 

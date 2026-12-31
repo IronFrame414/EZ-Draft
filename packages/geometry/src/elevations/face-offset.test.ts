@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { sampleKitchenModel } from '../fixtures/sample-kitchen';
 import { CURRENT_SCHEMA_VERSION, parseStoredObject, type ModelObject } from '../schema';
 import { faceDevices } from './face-devices';
-import { faceOffsetAt } from './face-offset';
+import { faceDragPlace, faceOffsetAt } from './face-offset';
 import { elevationFaces } from './faces';
 
 function kitchen(): ModelObject[] {
@@ -68,5 +68,38 @@ describe('EZD-3049 faceOffsetAt', () => {
       expect(drawn?.center).toEqual({ x: 30, y: 48 });
     }
     expect(faceOffsetAt(mirrored, 30)).toBe(mirrored.insideLength - 30);
+  });
+});
+
+// EZD-3051 · AC-EZD-3051-1, -3: faceDragPlace, a device's place after a drag on its face in 1" steps, held inside the
+// face. Expected values: the AC rows (offset 30, height 16 dragged 5.4" along and 26.6" up stores 35 and 43; past the
+// wall's end stops at the inside length; below the floor stops at 1") and the orientation rule (on a mirrored face the
+// offset runs against x). The sample kitchen's north face is 145 1/2" inside by 96" high.
+describe('EZD-3051 faceDragPlace', () => {
+  const plain = { insideLength: 120, height: 96, frame: { offset: 0, along: 1 as const } };
+  const mirrored = { insideLength: 120, height: 96, frame: { offset: 120, along: -1 as const } };
+
+  it('AC-EZD-3051-1: (30, 16) dragged 5.4" along and 26.6" up is (35, 43)', () => {
+    expect(faceDragPlace(plain, { offset: 30, height: 16 }, 5.4, 26.6)).toEqual({ offset: 35, height: 43 });
+  });
+
+  it('on a mirrored face a drag to the viewer\'s right lowers the offset', () => {
+    expect(faceDragPlace(mirrored, { offset: 30, height: 16 }, 5.4, 26.6)).toEqual({ offset: 25, height: 43 });
+  });
+
+  it('AC-EZD-3051-3: past the wall\'s end stops at the inside length, before its start at 0, below the floor at 1"', () => {
+    expect(faceDragPlace(plain, { offset: 30, height: 16 }, 500, 0)).toEqual({ offset: 120, height: 16 });
+    expect(faceDragPlace(plain, { offset: 30, height: 16 }, -500, -40)).toEqual({ offset: 0, height: 1 });
+    expect(faceDragPlace(mirrored, { offset: 30, height: 16 }, 500, 0)).toEqual({ offset: 0, height: 16 });
+  });
+
+  it('on a face 145 1/2" inside a drag past the end stores 145 1/2", not a rounded 146', () => {
+    const north = { ...plain, insideLength: 145.5 };
+    expect(faceDragPlace(north, { offset: 100, height: 16 }, 300, 0).offset).toBe(145.5);
+  });
+
+  it('the height stays below the wall\'s height: 95" on a 96" wall, 95" on a 95 1/2" wall', () => {
+    expect(faceDragPlace(plain, { offset: 30, height: 16 }, 0, 200).height).toBe(95);
+    expect(faceDragPlace({ ...plain, height: 95.5 }, { offset: 30, height: 16 }, 0, 200).height).toBe(95);
   });
 });

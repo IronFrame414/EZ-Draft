@@ -73,14 +73,15 @@ describe('EZD-726 sheets of each set', () => {
     expect(sheetsForSet('client', ['rcp', 'electrical', 'plumbing', 'mechanical'])).toEqual([r1]);
   });
 
-  it('an unchanged set: permit 24x36, client 11x17, key on every sheet, never issued (03d; S13 size toggle)', () => {
+  // EZD-3088a: both kinds now start at 11x17 (spec "Scale and paper": "11x17 by default"; audit decision 4).
+  it('an unchanged set: permit and client 11x17, key on every sheet, never issued (03d; EZD-3088a)', () => {
     const rest = {
       sheetIds: [],
       keyPlacement: 'every_sheet',
       submittalProfileId: null,
       lastIssuedVersionId: null,
     };
-    expect(defaultSheetSetData('permit')).toEqual({ kind: 'permit', size: '24x36', ...rest });
+    expect(defaultSheetSetData('permit')).toEqual({ kind: 'permit', size: '11x17', ...rest });
     expect(defaultSheetSetData('client')).toEqual({ kind: 'client', size: '11x17', ...rest });
   });
 });
@@ -135,5 +136,15 @@ describe('EZD-702a Sheets screen helpers', () => {
   it('24x36 is ARCH D landscape and 11x17 tabloid landscape', () => {
     expect(paperInches('24x36')).toEqual({ width: 36, height: 24 });
     expect(paperInches('11x17')).toEqual({ width: 17, height: 11 });
+  });
+});
+
+// EZD-3088a (ticket EZD-3088a "All sheets are landscape: 11 x 8 1/2, 17 x 11 and 36 x 24 inches"; spec "Scale and
+// paper"): the paper of each set size.
+describe('EZD-3088a paper inches', () => {
+  it('8.5x11 is 11 x 8.5, 11x17 is 17 x 11, 24x36 is 36 x 24, landscape', () => {
+    expect(paperInches('8.5x11')).toEqual({ width: 11, height: 8.5 });
+    expect(paperInches('11x17')).toEqual({ width: 17, height: 11 });
+    expect(paperInches('24x36')).toEqual({ width: 36, height: 24 });
   });
 });

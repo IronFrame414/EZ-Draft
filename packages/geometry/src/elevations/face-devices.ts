@@ -21,7 +21,7 @@ import type { DrawingItem } from '../drawing/types';
 import type { ModelLayer } from '../drawing/model-layers';
 import { deviceDiscipline } from '../electrical/device-kinds';
 import { FIXTURE_LETTERS } from '../fixtures/fixture-symbol';
-import type { DeviceKind, ModelObject, Point } from '../schema';
+import type { DeviceKind, DeviceRunSide, ModelObject, Point } from '../schema';
 import { isWallFixtureKind, WALL_FIXTURE_HEIGHTS_IN } from '../schema/fixture';
 import { offsetOfPoint, wallInsideNormal } from '../walls/frame';
 import type { WallObject } from '../walls/wall';
@@ -145,6 +145,38 @@ export function faceDevices(objects: readonly ModelObject[], face: FaceRef): Fac
         items: wallFixtureMark(kind, center, { layer: status, objectId: f.id }),
       });
     }
+  }
+  return out;
+}
+
+/**
+ * EZD-3054 (decision "Spec Q9"; AC-EZD-3054-2): the devices drawn on one side of an island or peninsula run: each
+ * device hosted on that run and side (EZD-3008 run_side host) draws its elevation symbol centred at x = the side's
+ * cabinetStart + its offset (the offset is measured from the viewer's left end of the cabinets, run-side-elevation.ts)
+ * and y = its stored height to centre, as faceDevices draws a wall's. Devices on the run's other sides, on walls, on
+ * the floor or ceiling are not drawn here.
+ */
+export function runSideDevices(
+  objects: readonly ModelObject[],
+  side: { readonly runId: string; readonly side: DeviceRunSide; readonly cabinetStart: number },
+): FaceDevice[] {
+  const out: FaceDevice[] = [];
+  for (const o of objects) {
+    if (o.type !== 'device') continue;
+    const host = (o as Device).data.geometry.host;
+    if (host?.kind !== 'run_side' || host.side !== side.side || !sameId(host.runId, side.runId)) continue;
+    const { kind } = o.data.attributes;
+    const symbolId = DEVICE_KIND_SYMBOL[kind];
+    if (symbolId === undefined) continue;
+    const center = { x: side.cabinetStart + host.offset, y: host.height };
+    const status = o.data.status;
+    out.push({
+      objectId: o.id,
+      objectType: 'device',
+      layer: status === 'demo' ? 'demo' : deviceDiscipline(kind),
+      center,
+      items: elevationSymbol(symbolId, center, { layer: status, objectId: o.id }),
+    });
   }
   return out;
 }

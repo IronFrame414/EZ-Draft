@@ -1,6 +1,7 @@
 // EZD-2175 (S13 Controls "Sheet size toggle 24x36 / 11x17 | Inspector | Sets PDF sheet size", "Title block readout |
-// Inspector | 'Company standard'; Edit link opens title block fields"; S13 Decision 8; 03d sheet_set "The permit set is
-// always 24x36"; board S13Sheets inspector "Sheet size | Title block | Key | Output"; AC-EZD-2175-1, AC-EZD-2175-2): the Sheets
+// Inspector | 'Company standard'; Edit link opens title block fields"; S13 Decision 8; EZD-3088a: either set is
+// 8.5 × 11, 11 × 17 (the default) or 24 × 36, spec additions 2026-12-19-model-2-5d-build-spec.md "Scale and paper",
+// AC-EZD-3088a-2; board S13Sheets inspector "Sheet size | Title block | Key | Output"; AC-EZD-2175-1, AC-EZD-2175-2): the Sheets
 // inspector's Sheet size, Title block and Key rows in the running app. Desktop 1600 x 1000, untagged. Fixture S (P1)
 // in its own company. The markup and store are covered by app/src/lazy/sheets-screen/sheet-settings.test.tsx.
 // AC-EZD-2175-3 ("The gate passes") is the gate itself, `node scripts/check.mjs`.
@@ -54,7 +55,8 @@ test.describe('EZD-2175 Sheets inspector: Sheet size, Title block and Key', () =
     }
   });
 
-  test('AC-EZD-2175-1 the rows sit above Output in the board order; the permit set is 24 × 36 only', async ({
+  // EZD-3088a: the permit set starts at 11 × 17 and is no longer held to 24 × 36 (audit decision 4).
+  test('AC-EZD-2175-1 AC-EZD-3088a-2 the rows sit above Output in the board order; the permit set offers three sizes', async ({
     page,
     signInAs,
   }) => {
@@ -66,8 +68,10 @@ test.describe('EZD-2175 Sheets inspector: Sheet size, Title block and Key', () =
     await expect(id(page, 'sheets-title-block')).toContainText('Title block');
     await expect(id(page, 'sheets-title-block')).toContainText('Company standard');
     await expect(settings).toContainText('Key');
-    await expect(size(page, '24 × 36')).toHaveAttribute('aria-pressed', 'true');
-    await expect(size(page, '11 × 17')).toBeDisabled();
+    await expect(size(page, '11 × 17')).toHaveAttribute('aria-pressed', 'true');
+    await expect(size(page, '24 × 36')).toHaveAttribute('aria-pressed', 'false');
+    await expect(size(page, '8.5 × 11')).toHaveAttribute('aria-pressed', 'false');
+    for (const label of ['24 × 36', '11 × 17', '8.5 × 11']) await expect(size(page, label)).toBeEnabled();
     await expect(key(page, 'Every sheet')).toHaveAttribute('aria-pressed', 'true');
     await expect(key(page, 'Cover only')).toHaveAttribute('aria-pressed', 'false');
     // Sheet size, Title block, Key top to bottom.
@@ -103,14 +107,38 @@ test.describe('EZD-2175 Sheets inspector: Sheet size, Title block and Key', () =
     await chooseSet(page, 'Client set');
     await expect(size(page, '24 × 36')).toHaveAttribute('aria-pressed', 'true');
     await expect(id(page, 'sheet-preview')).toHaveAttribute('viewBox', '0 0 36 24');
-    // The permit set is not changed by it.
+    // The permit set is not changed by it (EZD-3088a: it starts at 11 × 17).
     await chooseSet(page, 'Permit set');
-    await expect(size(page, '24 × 36')).toHaveAttribute('aria-pressed', 'true');
+    await expect(size(page, '11 × 17')).toHaveAttribute('aria-pressed', 'true');
 
     await chooseSet(page, 'Client set');
     await size(page, '11 × 17').click();
     await expect(id(page, 'sheet-preview')).toHaveAttribute('viewBox', '0 0 17 11');
     await expect(id(page, 'status-sheet-size')).toHaveText('11 × 17');
+  });
+
+  test('AC-EZD-3088a-2 the permit set changes to 8.5 × 11, is laid out on 11 x 8.5 and keeps it after reload', async ({
+    page,
+    signInAs,
+  }) => {
+    const { ids, user } = await company(['view_projects', 'edit_model']);
+    await signInAs(user.email);
+    await openSheets(page, ids.P1);
+    await expect(size(page, '11 × 17')).toHaveAttribute('aria-pressed', 'true');
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('viewBox', '0 0 17 11');
+
+    await size(page, '8.5 × 11').click();
+    await expect(size(page, '8.5 × 11')).toHaveAttribute('aria-pressed', 'true');
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('viewBox', '0 0 11 8.5');
+    await expect(id(page, 'status-sheet-size')).toHaveText('8.5 × 11');
+    await saved(page);
+
+    await openSheets(page, ids.P1);
+    await expect(size(page, '8.5 × 11')).toHaveAttribute('aria-pressed', 'true');
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('viewBox', '0 0 11 8.5');
+    // The client set is not changed by it.
+    await chooseSet(page, 'Client set');
+    await expect(size(page, '11 × 17')).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('AC-EZD-2175-1 Key writes the placement the rail Symbol key menu shows', async ({ page, signInAs }) => {
@@ -134,7 +162,7 @@ test.describe('EZD-2175 Sheets inspector: Sheet size, Title block and Key', () =
     const { ids, user } = await company(['view_projects']);
     await signInAs(user.email);
     await openSheets(page, ids.P1);
-    await expect(size(page, '24 × 36')).toBeDisabled();
+    for (const label of ['24 × 36', '11 × 17', '8.5 × 11']) await expect(size(page, label)).toBeDisabled();
     await expect(key(page, 'Every sheet')).toBeDisabled();
     await expect(key(page, 'Cover only')).toBeDisabled();
     await expect(id(page, 'sheets-title-block')).toContainText('Company standard');

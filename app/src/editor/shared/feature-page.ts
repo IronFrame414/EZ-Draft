@@ -61,8 +61,13 @@ export type ElevationTool = {
   readonly plumbing?: ElevationPlumbingKind;
 };
 
-/** EZD-3043: one wall face, as the Elevation screen names it. */
-export type ElevationFaceRef = { readonly wallId: string; readonly side: 'left' | 'right' };
+/**
+ * EZD-3043: one wall face, as the Elevation screen names it.
+ * EZD-3053: or one side of an island or peninsula run (front, back, left end, right end; the run's own frame).
+ */
+export type ElevationFaceRef =
+  | { readonly wallId: string; readonly side: 'left' | 'right' }
+  | { readonly runId: string; readonly side: 'front' | 'back' | 'left' | 'right' };
 
 export function createFeaturePage(
   initialView: EditorView = 'plan',

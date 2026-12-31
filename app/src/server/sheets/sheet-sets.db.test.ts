@@ -1,7 +1,7 @@
 // EZD-726 (AC-EZD-726-1; 03b Architecture rule 3; 03d sheet_set; CLAUDE.md rule 4): a new project has exactly one
 // permit set and one client set, and the set selector query returns each set's sheets. A set is a sheet_set model
 // object, saved and versioned with the model; one never changed is the default and is not stored. Expected values: 03d sheet_set ("One permit set and one client set per
-// project"; permit 24x36, client 11x17 or 24x36), the S13 size toggle (11x17 for client copies), S13 Decision 8
+// project"; EZD-3088a: either set 8.5x11, 11x17 or 24x36, 11x17 by default), the S13 size toggle (11x17 for client copies), S13 Decision 8
 // (key placement), S13 Decision 1 and Q-0779 (permit sheets), S13 Decision 10 (client set: R-1). No new table:
 // the sets are read under model_object's RLS, so another company's read is proved here.
 import { CURRENT_SCHEMA_VERSION, parseModelDocument } from '@ezdraft/geometry';
@@ -122,7 +122,7 @@ describe('EZD-726 sheet sets', () => {
     const sets = await loadProjectSheetSets(editor.serverDb, p);
     expect(sets?.map((s) => [s.id, s.kind, s.size, s.keyPlacement, s.lastIssuedVersionId])).toEqual(
       [
-        [null, 'permit', '24x36', 'every_sheet', null],
+        [null, 'permit', '11x17', 'every_sheet', null],
         [null, 'client', '11x17', 'every_sheet', null],
       ],
     );
@@ -155,7 +155,7 @@ describe('EZD-726 sheet sets', () => {
     const [plain] = await createProjects(tenantA, 1);
     for (const project of [p, plain]) {
       expect(await summary(editor, project)).toEqual([
-        [null, 'permit', '24x36', 'every_sheet'],
+        [null, 'permit', '11x17', 'every_sheet'],
         [null, 'client', '11x17', 'every_sheet'],
       ]);
     }
@@ -175,7 +175,7 @@ describe('EZD-726 sheet sets', () => {
 
     // Still exactly one of each: the stored client set replaces the default, the permit set stays the default.
     expect(await summary(editor, p)).toEqual([
-      [null, 'permit', '24x36', 'every_sheet'],
+      [null, 'permit', '11x17', 'every_sheet'],
       [id, 'client', '24x36', 'cover_only'],
     ]);
 
@@ -204,10 +204,10 @@ describe('EZD-726 sheet sets', () => {
         })
       ).error,
     ).toBeNull();
-    // 8.5x11 is not a client size (03d: client 11x17 or 24x36), so that object is passed over and the default
+    // A4 is not a set size (EZD-3088a: 8.5x11, 11x17 or 24x36), so that object is passed over and the default
     // client set stands.
     expect(
-      (await saveSet(editor, p, epoch, randomUUID(), setData('client', '8.5x11'))).error,
+      (await saveSet(editor, p, epoch, randomUUID(), setData('client', 'A4'))).error,
     ).toBeNull();
     expect(await summary(editor, p)).toEqual([
       [low, 'permit', '24x36', 'cover_only'],
@@ -234,11 +234,11 @@ describe('EZD-726 sheet sets', () => {
     }
     // Each company reads its own.
     expect(await summary(editor, p)).toEqual([
-      [null, 'permit', '24x36', 'every_sheet'],
+      [null, 'permit', '11x17', 'every_sheet'],
       [id, 'client', '24x36', 'every_sheet'],
     ]);
     expect(await summary(ownerB, projectB)).toEqual([
-      [null, 'permit', '24x36', 'every_sheet'],
+      [null, 'permit', '11x17', 'every_sheet'],
       [null, 'client', '11x17', 'every_sheet'],
     ]);
   });

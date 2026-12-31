@@ -26,11 +26,12 @@ describe('EZD-726 sheet_set schema', () => {
     expect(ok(permit())).toBe(true);
   });
 
-  it('the permit set is 24x36 only; the client set is 11x17 or 24x36', () => {
-    expect(ok({ ...permit(), size: '11x17' })).toBe(false);
+  // EZD-3088a lifts the forced 24x36 on permit sets (audit decision 4); either kind takes letter, 11x17 or 24x36.
+  it('the permit and the client set are each 8.5x11, 11x17 or 24x36', () => {
+    expect(ok({ ...permit(), size: '11x17' })).toBe(true);
     expect(ok({ ...permit(), kind: 'client', size: '11x17' })).toBe(true);
     expect(ok({ ...permit(), kind: 'client', size: '24x36' })).toBe(true);
-    expect(ok({ ...permit(), kind: 'client', size: '8.5x11' })).toBe(false);
+    expect(ok({ ...permit(), kind: 'client', size: '8.5x11' })).toBe(true);
     expect(ok({ ...permit(), kind: 'field' })).toBe(false);
   });
 
@@ -257,5 +258,31 @@ describe('EZD-3095 sheet_set 3D line drawing viewports', () => {
         expect(migrated === null ? false : parseStoredObject(migrated).ok, `v${v} ${obj.id}`).toBe(true);
       }
     }
+  });
+});
+
+// EZD-3088a (spec additions 2026-12-19-model-2-5d-build-spec.md "Scale and paper"; audit decision 4 "Lift the forced
+// 24x36 on permit sets"; spec Q1 "Three sizes: 8 1/2 x 11 (letter), 11x17 (default), 24x36"; AC-EZD-3088a-1).
+describe('EZD-3088a AC-EZD-3088a-1 three paper sizes for either set', () => {
+  it('a permit set parses with 8.5x11, 11x17 or 24x36', () => {
+    for (const size of ['8.5x11', '11x17', '24x36']) expect(ok({ ...permit(), size })).toBe(true);
+  });
+
+  it('a client set parses with the same three sizes', () => {
+    for (const size of ['8.5x11', '11x17', '24x36']) expect(ok({ ...permit(), kind: 'client', size })).toBe(true);
+  });
+
+  it('any other size is refused, for either kind', () => {
+    for (const kind of ['permit', 'client']) {
+      for (const size of ['8.5x14', '11x8.5', '17x11', '36x24', '18x24', 'A4', 'letter', '', '8.5X11', ' 11x17']) {
+        expect(ok({ ...permit(), kind, size })).toBe(false);
+      }
+      expect(ok({ ...permit(), kind, size: null })).toBe(false);
+      expect(ok({ ...permit(), kind, size: 11 })).toBe(false);
+    }
+  });
+
+  it('CURRENT_SCHEMA_VERSION is unchanged: still 9, as before the ticket', () => {
+    expect(CURRENT_SCHEMA_VERSION).toBe(9);
   });
 });

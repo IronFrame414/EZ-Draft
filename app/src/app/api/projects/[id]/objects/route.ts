@@ -32,7 +32,8 @@
 // detail.placed events, one `detail.extruded` per extrusion that is new or whose length changed, with its profile
 // shape and length. A failed read sends no detail.extruded and does not fail the save.
 // EZD-1608 (S09 Decision 6): after the save, the price snapshot of each catalog item the save links to the project.
-import type { DesignOptionData, DetailData, SheetSize } from '@ezdraft/geometry';
+import { SHEET_SIZES, type DesignOptionData, type DetailData, type SheetSize } from '@ezdraft/geometry';
+import { defaultSheetSetData } from '../../../../../lib/sheets/sheet-set';
 import { detailCalloutAt } from '../../../../../lib/sheets/detail-sheet';
 import { z } from 'zod';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
@@ -184,7 +185,8 @@ export async function POST(
         const size = sets.data[0]?.size;
         placedBefore = {
           stored: new Map(prior.data.map((r) => [r.object_id.toLowerCase(), placementKey(r.placement)])),
-          size: size === '11x17' ? '11x17' : '24x36',
+          // EZD-3088a: any of the three sizes; with no stored set, the default (11x17).
+          size: SHEET_SIZES.find((s) => s === size) ?? defaultSheetSetData('permit').size,
         };
       }
     }

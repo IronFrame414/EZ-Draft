@@ -5,8 +5,9 @@
 // chooses per set whether the key goes on every sheet or on the cover only"; board S13Sheets inspector "Sheet size
 // 24 × 36 / 11 × 17 | Title block Company standard | Key Every sheet / Cover only", above Output; audit 2026-12-17 N2):
 // the open set's Sheet size, Title block and Key rows.
-// Sheet size writes the set's size (Edit model, plus the lock) and the set is laid out again at it; the permit set is
-// always 24 × 36 (03d sheet_set), so its 11 × 17 is disabled with the reason. Key writes the same placement the rail's
+// Sheet size writes the set's size (Edit model, plus the lock) and the set is laid out again at it. EZD-3088a (spec
+// "Scale and paper"; audit decision 4 and spec Q1): either set offers 24 × 36, 11 × 17 and 8.5 × 11; the permit set is
+// no longer held to 24 × 36. Key writes the same placement the rail's
 // Symbol key menu writes. Edit beside "Company standard" opens Settings > Title block, as the rail's Title block does,
 // for a member who holds that permission.
 import { SHEET_SIZES, type KeyPlacement } from '@ezdraft/geometry';
@@ -14,7 +15,6 @@ import type { ReactElement } from 'react';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
 import touch from '../../styles/touch.module.css';
-import a11y from '../../a11y/a11y.module.css';
 import { sizeLabel } from './sheet-labels';
 import { TITLE_BLOCK_HREF } from './SheetRail';
 import type { SheetsScreen } from './sheets-screen-store';
@@ -43,37 +43,26 @@ export function SheetSettings({
   const placement = screen.keyPlacement();
   const sizeTitle = t('office.sheets.settings.size');
   const keyTitle = t('office.sheets.settings.key');
-  const permitOnly = t('office.sheets.settings.size_permit_only');
   return (
     <div className={styles.settings} data-testid="sheets-settings">
       <span className={styles.settingsHead} id="sheets-settings-size">
         {sizeTitle}
       </span>
       <div className={styles.toggle} role="group" aria-labelledby="sheets-settings-size" data-testid="sheets-size">
-        {SHEET_SIZES.map((size) => {
-          const fixed = set.kind === 'permit' && size !== '24x36';
-          return (
-            <button
-              key={size}
-              type="button"
-              className={`${styles.toggleItem} ${styles.mono} ${touch.target}`}
-              aria-pressed={set.size === size}
-              disabled={!canEdit || fixed}
-              title={fixed ? permitOnly : undefined}
-              aria-describedby={fixed ? 'sheets-settings-size-reason' : undefined}
-              data-size={size}
-              onClick={() => screen.setSheetSize(size)}
-            >
-              {sizeLabel(size)}
-            </button>
-          );
-        })}
+        {SHEET_SIZES.map((size) => (
+          <button
+            key={size}
+            type="button"
+            className={`${styles.toggleItem} ${styles.mono} ${touch.target}`}
+            aria-pressed={set.size === size}
+            disabled={!canEdit}
+            data-size={size}
+            onClick={() => screen.setSheetSize(size)}
+          >
+            {sizeLabel(size)}
+          </button>
+        ))}
       </div>
-      {set.kind === 'permit' ? (
-        <span id="sheets-settings-size-reason" className={a11y.srOnly}>
-          {permitOnly}
-        </span>
-      ) : null}
       <div className={styles.settingsRow} data-testid="sheets-title-block">
         <span className={styles.outputLabel}>{t('office.sheets.settings.title_block')}</span>
         <span className={styles.settingsValue}>

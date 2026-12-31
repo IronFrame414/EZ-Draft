@@ -6,6 +6,7 @@
 // box (EZD-701: A-0 A-1 D-1 A-2 A-3 A-4 E-1 E-2 R-1), 24x36 = 2592 x 1728 pt. A job of another company that
 // names this project finds nothing and writes nothing. No new table or policy (the job and model_object tables keep
 // their own RLS tests); the exports bucket has no client policy, so only the secret key reads the files.
+import { CURRENT_SCHEMA_VERSION } from '@ezdraft/geometry';
 import { randomUUID } from 'node:crypto';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -22,6 +23,7 @@ import {
   signIn,
   type Session,
 } from '../../../../test-harness/rls/fixtures';
+import { defaultSheetSetData } from '../../../lib/sheets/sheet-set';
 import { getHandlers } from '../handlers';
 import type { PdfExportPayload, PdfExportResult } from './pdf-export';
 
@@ -105,6 +107,15 @@ describe('EZD-715 PDF export job', () => {
             level: floor!.object_id,
             attributes: { thickness: 4.5, thicknessSide: 'right', height: 96, topCutToCeiling: false, bearing: false },
           },
+        },
+        {
+          // EZD-3088a: a new permit set is 11x17 now; this project's set is saved at 24x36, the paper this test reads.
+          id: randomUUID(),
+          base_seq: 0,
+          deleted: false,
+          type: 'sheet_set',
+          schema_version: CURRENT_SCHEMA_VERSION,
+          data: { ...defaultSheetSetData('permit'), size: '24x36' },
         },
       ],
     });

@@ -39,8 +39,13 @@ export function moveDevicePlace<T extends HasDeviceData>(
   }
   const run = findObject(objects, host.runId);
   if (run === undefined || run.type !== 'cabinet_run') return movePoint();
+  // EZD-3054: the offset runs left to right for a viewer outside the side (device-place.ts devicePlanPoint): along the
+  // axis on the back, against it on the front, toward the front on the right end, toward the back on the left end.
+  const axis = run.data.geometry.axis;
+  const front = runFront(run, objects);
+  const neg = (p: Point): Point => ({ x: -p.x, y: -p.y });
   const dir =
-    host.side === 'front' || host.side === 'back' ? run.data.geometry.axis : runFront(run, objects);
+    host.side === 'back' ? axis : host.side === 'front' ? neg(axis) : host.side === 'right' ? front : neg(front);
   const offset = Math.max(0, host.offset + dot(delta, dir));
   if (Math.abs(offset - host.offset) <= COMPARISON_TOLERANCE_IN) return null;
   return withGeometry({ host: { ...host, offset } });

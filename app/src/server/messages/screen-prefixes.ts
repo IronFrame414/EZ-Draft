@@ -73,6 +73,10 @@ export const SCREEN_MESSAGES = {
     // EZD-3050: the Plumbing tool's kind chooser names the shower head and handle as the Fixtures panel does.
     'office.fixtures.kind.shower_head',
     'office.fixtures.kind.shower_handle',
+    // EZD-3056: the drawing's zoom stack is the Plan's (editor/plan/ZoomStack.tsx), with its words.
+    'office.plan.zoom_in',
+    'office.plan.zoom_out',
+    'office.plan.fit',
   ],
   'export-menu': [
     'office.export_menu.',

@@ -173,13 +173,13 @@ export type SheetSetSummary = {
   viewportSheets?: string[] | null;
 };
 
-// The set of a kind before anyone changes it: permit 24x36, client 11x17 (S13 size toggle: "11x17 is for client and
-// field copies"), the key on every sheet (S13 Decision 8), no profile of its own, never issued.
+// The set of a kind before anyone changes it: 11x17 for both kinds (EZD-3088a, spec "Scale and paper": "11x17 by
+// default"; audit decision 4), the key on every sheet (S13 Decision 8), no profile of its own, never issued.
 export function defaultSheetSetData(kind: SheetSetKind): SheetSetData {
   return {
     kind,
     sheetIds: [],
-    size: kind === 'permit' ? '24x36' : '11x17',
+    size: '11x17',
     keyPlacement: 'every_sheet',
     submittalProfileId: null,
     lastIssuedVersionId: null,
@@ -245,9 +245,15 @@ export function draftWatermark(rev: number | null): string {
   return rev === null ? 'DRAFT · NOT FOR CONSTRUCTION' : `REV ${rev} DRAFT · NOT FOR CONSTRUCTION`;
 }
 
-// The paper of a set size in inches, landscape (24x36 ARCH D, 11x17 tabloid).
+// The paper of a set size in inches, landscape (24x36 ARCH D, 11x17 tabloid, EZD-3088a 8.5x11 letter: 11 x 8 1/2).
+const PAPER_INCHES: Readonly<Record<SheetSize, { width: number; height: number }>> = {
+  '24x36': { width: 36, height: 24 },
+  '11x17': { width: 17, height: 11 },
+  '8.5x11': { width: 11, height: 8.5 },
+};
 export function paperInches(size: SheetSize): { width: number; height: number } {
-  return size === '24x36' ? { width: 36, height: 24 } : { width: 17, height: 11 };
+  const { width, height } = PAPER_INCHES[size];
+  return { width, height };
 }
 
 // EZD-702b (09h "Scales per viewport: 1/4\" = 1'-0\" plans"; vault/build/assumptions.md EZD-702b): until viewports

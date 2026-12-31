@@ -54,6 +54,30 @@
       "module": "minimatch",
       "severity": "moderate",
       "since": "2026-12-30"
+    },
+    "GHSA-c2rc-mfgr-7g6v": {
+      "ticket": "EZD-433",
+      "module": "glob",
+      "severity": "moderate",
+      "since": "2026-12-31"
+    },
+    "GHSA-hp5p-9wvv-f553": {
+      "ticket": "EZD-433",
+      "module": "glob",
+      "severity": "moderate",
+      "since": "2026-12-31"
+    },
+    "GHSA-ph72-6qx5-m2gq": {
+      "ticket": "EZD-433",
+      "module": "glob",
+      "severity": "moderate",
+      "since": "2026-12-31"
+    },
+    "GHSA-w4g8-mp59-hhc3": {
+      "ticket": "EZD-433",
+      "module": "glob",
+      "severity": "low",
+      "since": "2026-12-31"
     }
   }
 }
