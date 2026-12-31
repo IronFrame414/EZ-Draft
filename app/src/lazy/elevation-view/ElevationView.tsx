@@ -99,8 +99,10 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent,
   type PointerEvent,
+  type SVGProps,
   type ReactElement,
   type ReactNode,
   type RefObject,
@@ -140,7 +142,26 @@ import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
 import touch from '../../styles/touch.module.css';
 import styles from './ElevationView.module.css';
-import { createDeviceDrag, previewModel, type DeviceDragPreview } from './elevation-drag';
+import { ZoomStack } from '../../editor/plan/ZoomStack';
+import {
+  arrowStep,
+  createDeviceDrag,
+  nudgeChange,
+  previewModel,
+  type DeviceDragPreview,
+  type DragFace,
+} from './elevation-drag';
+import {
+  panBy,
+  pinchBox,
+  viewBoxOf,
+  zoomCentre,
+  zoomOf,
+  ZOOM_STEP,
+  type PinchStart,
+  type ViewBox,
+  type XY,
+} from './elevation-zoom';
 
 // EZD-3053: the plan's pick index works out a wall device's pick point with a part it loads on the first hosted
 // device it meets (editor/selection/pick-index.ts, EZD-3013), and holds the device only once that part has arrived.
@@ -1010,74 +1031,149 @@ function StepHead({ name, step }: { name: string; step: (by: 1 | -1) => void }):
   );
 }
 
-/** EZD-3054: what a run side's drawing does with the pointer: the canvas's placing click and Select's drag. */
-type RunSideInput = {
-  readonly placing: boolean;
-  readonly dragging: boolean;
-  readonly onClick: (e: MouseEvent<SVGSVGElement>) => void;
-  readonly onPointerDown: (e: PointerEvent<SVGSVGElement>) => void;
-  readonly onPointerMove: (e: PointerEvent<SVGSVGElement>) => void;
-  readonly onPointerUp: () => void;
-  readonly onPointerCancel: () => void;
-  readonly devices: readonly FaceDevice[];
-  readonly selected: ReadonlySet<string>;
-  readonly card: ReactNode;
+/**
+ * EZD-3056 ("Every action has a keyboard path"; ticket record: "with a placing tool on and the wall focused, arrow keys
+ * move a placing cursor in 1" steps and Enter places at it"; AC-EZD-3056-3): the placing cursor's box, elevation
+ * inches: x along the part a click can place on (the face's inside length, or a run side's cabinets), y the face's
+ * height (y is shown, not read: placing gives the kind's height).
+ */
+export type CursorBounds = { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number };
+
+/** Where the placing cursor starts: the middle of its box, to the whole inch (vault/build/assumptions/EZD-3056.md). */
+export const cursorStart = (b: CursorBounds): XY => ({
+  x: Math.min(b.x1, Math.max(b.x0, Math.round((b.x0 + b.x1) / 2))),
+  y: Math.min(b.y1, Math.max(b.y0, Math.round((b.y0 + b.y1) / 2))),
+});
+
+/** The placing cursor after an arrow key: 1" the key's way, held inside its box; null for any other key. */
+export function moveCursor(at: XY, key: string, b: CursorBounds): XY | null {
+  const step = arrowStep(key);
+  if (step === null) return null;
+  return {
+    x: Math.min(b.x1, Math.max(b.x0, at.x + step.dx)),
+    y: Math.min(b.y1, Math.max(b.y0, at.y + step.dy)),
+  };
+}
+
+/**
+ * EZD-3056 (AC-EZD-3056-2): an arrow key on the Elevation screen while one device drawn on the shown face (`drawn`)
+ * is selected, the viewer may edit and no placing tool is on: the device moves 1" (nudgeChange) as one change, one
+ * undo step. True when the key was used (also at the face's edge, where it does not move, so the page does not scroll).
+ */
+export function elevationArrowKey(
+  c: {
+    readonly routed: Pick<ModelStore, 'getState' | 'applyEdit'>;
+    readonly selection: { getUi(): { readonly ids: readonly string[] } };
+    readonly face: DragFace | null;
+    readonly drawn: readonly Pick<FaceDevice, 'objectId'>[];
+    readonly mayEdit: boolean;
+    readonly placing: boolean;
+  },
+  e: Pick<KeyboardEvent, 'key' | 'defaultPrevented' | 'target' | 'ctrlKey' | 'metaKey' | 'altKey'>,
+): boolean {
+  if (e.defaultPrevented || isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return false;
+  if (arrowStep(e.key) === null || !c.mayEdit || c.placing || c.face === null) return false;
+  const ids = c.selection.getUi().ids;
+  if (ids.length !== 1) return false;
+  const id = ids[0]!;
+  if (!c.drawn.some((d) => d.objectId.toLowerCase() === id.toLowerCase())) return false;
+  const change = nudgeChange(c.routed.getState().objects, c.face, id, e.key);
+  if (change !== null) c.routed.applyEdit([change]);
+  return true;
+}
+
+/**
+ * EZD-3056 ("Every action has a keyboard path"; 2.5D build spec "Undo and redo cover every model change"): the key
+ * map's Undo and Redo keys (Mod+Z, Mod+Shift+Z) on the Elevation screen, where the Plan's key listener is off, run the
+ * editor's Undo and Redo, so a drag or an arrow press is taken back from the keyboard. True when the key was used.
+ */
+export function elevationUndoKey(
+  edit: { undo(): void; redo(): void },
+  e: KeyEventLike & Pick<KeyboardEvent, 'defaultPrevented' | 'target'>,
+  mayEdit: boolean,
+  bindings: ShortcutBindings = DEFAULT_BINDINGS,
+): boolean {
+  if (!mayEdit || e.defaultPrevented || isTypingTarget(e.target)) return false;
+  const command = commandForKey(bindings, e as KeyboardEvent);
+  if (command !== 'undo' && command !== 'redo') return false;
+  edit[command]();
+  return true;
+}
+
+// EZD-3056: the placing cursor in the y-up group: a line up the face at its x (where Enter places) and a ring at its
+// point.
+function PlaceCursor({ at, b }: { at: XY; b: CursorBounds }): ReactElement {
+  return (
+    <g className={styles.cursor} data-testid="elevation-cursor" data-x={at.x} data-y={at.y}>
+      <line x1={at.x} y1={b.y0} x2={at.x} y2={b.y1} vectorEffect="non-scaling-stroke" />
+      <circle cx={at.x} cy={at.y} r={3} vectorEffect="non-scaling-stroke" />
+    </g>
+  );
+}
+
+// A pointer capture the browser refuses (a pointer it does not know, as a test's made-up touch) is no error here.
+function capture(e: PointerEvent<SVGSVGElement>): void {
+  try {
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  } catch {
+    // The gesture still works without it.
+  }
+}
+
+/** EZD-3056: the touches on the drawing now, and the pinch or pan they make. */
+type Gesture = {
+  readonly pointers: Map<number, XY>;
+  pinch: PinchStart | null;
+  pan: { readonly s0: XY; readonly box: ViewBox; readonly scale: number } | null;
+};
+
+const twoOf = (pointers: Map<number, XY>): { distance: number; centre: XY } | null => {
+  const [a, b] = [...pointers.values()];
+  if (a === undefined || b === undefined) return null;
+  return {
+    distance: Math.hypot(b.x - a.x, b.y - a.y),
+    centre: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+  };
 };
 
 /**
  * EZD-3053: one side of an island or peninsula run: the floor line, the boxes and the counter slab (Base or Tall
  * cabinets, or Demo, by each one's layer), and the dimensions under the Dimensions layer. EZD-3054: and the side's
- * devices over the cabinets, a placing click and Select's drag, as on a wall face.
+ * devices over the cabinets, a placing click and Select's drag, as on a wall face. EZD-3056: the drawing's element
+ * (its box, pointer and keys) and what goes over it (the placing cursor, the zoom stack) are the canvas's.
  */
 function RunSideCanvas({
   name,
-  side,
   drawing,
   step,
   shown,
   inner,
-  input,
+  top,
+  svg,
+  devices,
+  selected,
+  cursor,
+  over,
 }: {
   name: string;
-  side: RunSideFace;
   drawing: RunSideElevation | null;
   step: (by: 1 | -1) => void;
   shown: (layer: ModelLayer) => boolean;
   inner: RefObject<SVGGElement | null>;
-  input: RunSideInput;
+  /** The inner group's transform: elevation inches, y up from the floor. */
+  top: string;
+  svg: SVGProps<SVGSVGElement>;
+  devices: readonly FaceDevice[];
+  selected: ReadonlySet<string>;
+  cursor: ReactNode;
+  over: ReactNode;
 }): ReactElement {
-  const t = useT();
-  const W = drawing?.width ?? side.width;
-  const H = Math.max(drawing?.top ?? side.height, side.height);
-  const db = dimensionsBox(drawing?.dimensions ?? []);
-  const minX = Math.min(0, db?.minX ?? 0) - MARGIN_IN;
-  const maxX = Math.max(W, db?.maxX ?? W) + MARGIN_IN;
-  const minY = Math.min(0, db?.minY ?? 0) - MARGIN_IN;
-  const maxY = Math.max(H, db?.maxY ?? H) + MARGIN_IN;
-  const { placing } = input;
   return (
     <section className={styles.screen} data-testid="elevation-screen" data-state="run-side">
       <StepHead name={name} step={step} />
       <div className={styles.drawing}>
-        <svg
-          className={placing ? `${styles.svg} ${styles.placing}` : styles.svg}
-          onClick={placing ? input.onClick : undefined}
-          onPointerDown={placing ? undefined : input.onPointerDown}
-          onPointerMove={placing ? undefined : input.onPointerMove}
-          onPointerUp={placing ? undefined : input.onPointerUp}
-          onPointerCancel={placing ? undefined : input.onPointerCancel}
-          role="img"
-          aria-label={t('office.elevation_view.drawing', { face: name })}
-          viewBox={`${minX} ${H - maxY} ${maxX - minX} ${maxY - minY}`}
-          preserveAspectRatio="xMidYMid meet"
-          data-testid="elevation-drawing"
-          data-run-id={side.runId}
-          data-side={side.side}
-          data-width={W}
-          data-placing={placing ? 'true' : undefined}
-          data-dragging={input.dragging ? 'true' : undefined}
-        >
-          <g ref={inner} transform={`translate(0 ${H}) scale(1 -1)`}>
+        <svg {...svg}>
+          <g ref={inner} transform={top}>
             {drawing === null ? null : (
               <>
                 <line
@@ -1090,13 +1186,14 @@ function RunSideCanvas({
                   data-testid="elevation-floor"
                 />
                 <Cabinets drawn={drawing} shown={shown} />
-                <Devices devices={input.devices} shown={shown} selected={input.selected} />
+                <Devices devices={devices} shown={shown} selected={selected} />
                 {shown('dimensions') ? <Dimensions dims={drawing.dimensions} /> : null}
               </>
             )}
+            {cursor}
           </g>
         </svg>
-        {input.card}
+        {over}
       </div>
     </section>
   );
@@ -1144,6 +1241,18 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
     [controllers],
   );
   const [preview, setPreview] = useState<DeviceDragPreview | null>(null);
+  // EZD-3056: the zoomed box and the placing cursor, each for the entry it was made on (another entry starts fitted,
+  // its cursor in the middle); whether the cursor shows (the drawing has the keyboard's focus); the touches.
+  const shownKey = entry === undefined ? '' : entryKey(entry);
+  const [zoom, setZoom] = useState<{ key: string; box: ViewBox } | null>(null);
+  const [cursorAt, setCursorAt] = useState<{ key: string; at: XY } | null>(null);
+  const [cursorShown, setCursorShown] = useState(false);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const gesture = useRef<Gesture>({ pointers: new Map(), pinch: null, pan: null });
+  // EZD-3056: what the arrow keys read on a selected device, from the last render.
+  const arrows = useRef<Omit<Parameters<typeof elevationArrowKey>[0], 'routed' | 'selection'> | null>(
+    null,
+  );
   useEffect(() => {
     if (toolStore === undefined) return;
     const onDown = (e: KeyboardEvent) => {
@@ -1154,6 +1263,20 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
         return;
       }
       if (elevationToolKey(toolStore, e, mayEdit, bindings)) {
+        e.preventDefault();
+        return;
+      }
+      // EZD-3056: Undo and Redo, and the arrow keys move the selected device 1" a press.
+      if (controllers !== undefined && elevationUndoKey(controllers.edit, e, mayEdit, bindings)) {
+        e.preventDefault();
+        return;
+      }
+      if (
+        controllers !== undefined &&
+        arrows.current !== null &&
+        drag?.preview() == null &&
+        elevationArrowKey({ ...arrows.current, routed: controllers.routed, selection: controllers.selection }, e)
+      ) {
         e.preventDefault();
         return;
       }
@@ -1192,6 +1315,15 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
     [model, face],
   );
   const step = (by: 1 | -1) => choose(ctx, faces[stepIndex(at, by, faces.length)]!);
+  const placing = tool.on && mayEdit;
+  // EZD-3054: a drag on a run side moves in the side's frame.
+  const dragFace = face ?? (runDrawing === null ? null : runSideDragFace(runDrawing));
+  // EZD-3051: only the shown layers' devices can be picked.
+  const pickable = (face === undefined ? runDevices : devices).filter((d) => shownLayer(d.layer));
+  // After each render, so the key listener reads this render's face and devices.
+  useEffect(() => {
+    arrows.current = { face: dragFace, drawn: pickable, mayEdit, placing };
+  });
   if (entry === undefined) {
     return (
       <section className={styles.screen} data-testid="elevation-screen" data-state="empty">
@@ -1201,53 +1333,173 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
       </section>
     );
   }
-  const placing = tool.on && mayEdit;
+  // The drawing's width and top, and the box drawn: the drawing and the dimensions round it (shown or not, so the view
+  // keeps its place). A wall face's top is the highest point drawn (a tray or a vault rises over the wall's height).
+  const W = face !== undefined ? face.insideLength : (runDrawing?.width ?? (entry as RunSideFace).width);
+  const H =
+    face !== undefined
+      ? Math.max(face.height, drawing?.top ?? 0)
+      : Math.max(runDrawing?.top ?? entry.height, entry.height);
+  const db = dimensionsBox(face !== undefined ? dims : (runDrawing?.dimensions ?? []));
+  const minX = Math.min(0, db?.minX ?? 0) - MARGIN_IN;
+  const maxX = Math.max(W, db?.maxX ?? W) + MARGIN_IN;
+  const minY = Math.min(0, db?.minY ?? 0) - MARGIN_IN;
+  const maxY = Math.max(H, db?.maxY ?? H) + MARGIN_IN;
+  const fit: ViewBox = { x: minX, y: H - maxY, w: maxX - minX, h: maxY - minY };
+  const box = zoom !== null && zoom.key === shownKey ? zoom.box : fit;
+  // EZD-3056: where a click or Enter can place, and the placing cursor in it.
+  const bounds: CursorBounds =
+    face !== undefined
+      ? { x0: 0, x1: face.insideLength, y0: 0, y1: face.height }
+      : runDrawing !== null
+      ? { x0: runDrawing.cabinetStart, x1: runDrawing.cabinetStart + runDrawing.cabinetLength, y0: 0, y1: entry.height }
+      : { x0: 0, x1: W, y0: 0, y1: entry.height };
+  const cursor = cursorAt !== null && cursorAt.key === shownKey ? cursorAt.at : cursorStart(bounds);
   // The pointer's point in elevation inches (the inner group's y-up frame); null before the drawing is laid out.
   const atPointer = (e: { clientX: number; clientY: number }) => {
     const m = inner.current?.getScreenCTM() ?? null;
     return m === null ? null : new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
   };
-  const onClick = (e: MouseEvent<SVGSVGElement>) => {
-    const p = atPointer(e);
-    if (!placing || p === null || toolStore === undefined) return;
+  // EZD-3056: a screen point in the drawing's own units (the box's), and screen pixels per unit.
+  const atSvg = (p: XY): XY | null => {
+    const m = svgRef.current?.getScreenCTM() ?? null;
+    return m === null ? null : new DOMPoint(p.x, p.y).matrixTransform(m.inverse());
+  };
+  const svgScale = (): number | null => svgRef.current?.getScreenCTM()?.a ?? null;
+  // EZD-3049: a place at elevation x with the tool that is on (a click's x, or EZD-3056's cursor).
+  const placeAt = (x: number) => {
+    if (!placing || toolStore === undefined) return;
     const deps = {
       base: ctx.page?.deviceSlot.getState().base ?? null,
       mounting: ctx.defaults?.get() ?? null,
       layers,
     };
-    if (face !== undefined) placeInElevation(face, p.x, kindToPlace(tool), deps);
-    else if (runDrawing !== null) placeOnRunSide(runDrawing, p.x, kindToPlace(tool), deps);
+    if (face !== undefined) placeInElevation(face, x, kindToPlace(tool), deps);
+    else if (runDrawing !== null) placeOnRunSide(runDrawing, x, kindToPlace(tool), deps);
   };
-  // EZD-3054: a drag on a run side moves in the side's frame.
-  const dragFace = face ?? (runDrawing === null ? null : runSideDragFace(runDrawing));
+  const onClick = (e: MouseEvent<SVGSVGElement>) => {
+    const p = atPointer(e);
+    if (p !== null) placeAt(p.x);
+  };
+  const g = gesture.current;
+  const startPinch = () => {
+    const two = twoOf(g.pointers);
+    const scale = svgScale();
+    const under = two === null ? null : atSvg(two.centre);
+    g.pinch =
+      two === null || scale === null || under === null
+        ? null
+        : { box, distance: two.distance, centre: two.centre, at: { x: under.x, y: under.y }, scale };
+  };
   // EZD-3051: Select (no placing tool on): a press picks and starts a drag, a move drags, the release writes once.
-  // Only the shown layers' devices can be picked.
-  const pickable = (face === undefined ? runDevices : devices).filter((d) => shownLayer(d.layer));
+  // EZD-3056: a second touch drops the drag and pinches; one touch on no device pans. Placing keeps the pinch.
   const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
+    const touchPointer = e.pointerType === 'touch';
+    if (touchPointer) {
+      g.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (g.pointers.size >= 2) {
+        if (drag?.cancel()) setPreview(null);
+        g.pan = null;
+        if (g.pointers.size === 2) startPinch();
+        capture(e);
+        return;
+      }
+    }
     const p = atPointer(e);
     if (placing || drag === null || dragFace === null || p === null || e.button !== 0) return;
     const screen = { x: e.clientX, y: e.clientY };
     const hit = drag.press(dragFace, pickable, { x: p.x, y: p.y }, screen, mayEdit);
-    if (hit === null) return;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
+    if (hit === null) {
+      const scale = svgScale();
+      if (touchPointer && scale !== null) {
+        g.pan = { s0: screen, box, scale };
+        capture(e);
+      }
+      return;
+    }
+    capture(e);
     if (selection !== undefined) selectWhenPickable(selection, hit);
   };
   const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
+    if (g.pointers.has(e.pointerId)) g.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (g.pinch !== null) {
+      const two = twoOf(g.pointers);
+      if (two !== null)
+        setZoom({ key: shownKey, box: pinchBox(fit, g.pinch, two.distance, two.centre) });
+      return;
+    }
+    if (g.pan !== null) {
+      const { s0, box: b0, scale } = g.pan;
+      setZoom({
+        key: shownKey,
+        box: panBy(b0, (e.clientX - s0.x) / scale, (e.clientY - s0.y) / scale),
+      });
+      return;
+    }
     const p = atPointer(e);
-    if (drag === null || p === null) return;
+    if (placing || drag === null || p === null) return;
     const next = drag.move({ x: p.x, y: p.y }, { x: e.clientX, y: e.clientY });
     if (next !== null) setPreview(next);
   };
-  const onPointerUp = () => {
+  const onPointerUp = (e: PointerEvent<SVGSVGElement>) => {
+    g.pointers.delete(e.pointerId);
+    if (g.pinch !== null) {
+      if (g.pointers.size < 2) g.pinch = null;
+      return;
+    }
+    if (g.pan !== null) {
+      g.pan = null;
+      return;
+    }
     if (drag === null) return;
     drag.release();
     setPreview(null);
   };
   // A gesture the browser took over is not a drag's end: the device goes back, as with Esc.
-  const onPointerCancel = () => {
+  const onPointerCancel = (e: PointerEvent<SVGSVGElement>) => {
+    g.pointers.delete(e.pointerId);
+    g.pinch = null;
+    g.pan = null;
     drag?.cancel();
     setPreview(null);
   };
+  // EZD-3056: with a placing tool on and the drawing focused, the arrows move the placing cursor and Enter places at
+  // its x. The cursor shows while the drawing has the keyboard's focus.
+  const onKeyDown = (e: ReactKeyboardEvent<SVGSVGElement>) => {
+    if (!placing || e.ctrlKey || e.metaKey || e.altKey) return;
+    const moved = moveCursor(cursor, e.key, bounds);
+    if (moved !== null) {
+      setCursorAt({ key: shownKey, at: moved });
+      setCursorShown(true);
+      e.preventDefault();
+      return;
+    }
+    if (e.key === 'Enter') {
+      setCursorShown(true);
+      placeAt(cursor.x);
+      e.preventDefault();
+    }
+  };
+  const onFocus = (e: { currentTarget: Element }) => {
+    let byKey = false;
+    try {
+      byKey = e.currentTarget.matches(':focus-visible');
+    } catch {
+      byKey = false;
+    }
+    setCursorShown(byKey);
+  };
+  const zoomStack = (
+    <div className={styles.zoom}>
+      <ZoomStack
+        handle={{
+          zoomIn: () => setZoom({ key: shownKey, box: zoomCentre(fit, box, ZOOM_STEP) }),
+          zoomOut: () => setZoom({ key: shownKey, box: zoomCentre(fit, box, 1 / ZOOM_STEP) }),
+          fit: () => setZoom(null),
+        }}
+      />
+    </div>
+  );
   const card =
     tool.on && toolStore !== undefined ? (
       (tool.tool ?? 'electrical') === 'wall-lights' ? (
@@ -1258,68 +1510,73 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
         <ElectricalCard tool={toolStore} />
       )
     ) : null;
-  if (face === undefined)
+  const name = label(entry);
+  const top = `translate(0 ${H}) scale(1 -1)`;
+  const svg = {
+    ref: svgRef,
+    className: placing ? `${styles.svg} ${styles.placing}` : styles.svg,
+    onClick: placing ? onClick : undefined,
+    onPointerDown,
+    onPointerMove,
+    onPointerUp,
+    onPointerCancel,
+    onKeyDown,
+    onFocus,
+    onBlur: () => setCursorShown(false),
+    tabIndex: 0,
+    role: 'img',
+    'aria-label': t('office.elevation_view.drawing', { face: name }),
+    viewBox: viewBoxOf(box),
+    preserveAspectRatio: 'xMidYMid meet',
+    'data-testid': 'elevation-drawing',
+    'data-placing': placing ? 'true' : undefined,
+    'data-dragging': preview === null ? undefined : 'true',
+    'data-zoom': zoomOf(fit, box).toFixed(2),
+  } as const;
+  const cursorMark = placing && cursorShown ? <PlaceCursor at={cursor} b={bounds} /> : null;
+  if (face === undefined) {
+    const side = entry as RunSideFace;
     return (
       <RunSideCanvas
-        name={label(entry)}
-        side={entry as RunSideFace}
+        name={name}
         drawing={runDrawing}
         step={step}
         shown={shownLayer}
         inner={inner}
-        input={{
-          placing,
-          dragging: preview !== null,
-          onClick,
-          onPointerDown,
-          onPointerMove,
-          onPointerUp,
-          onPointerCancel,
-          devices: runDevices,
-          selected,
-          card,
-        }}
+        svg={{
+          ...svg,
+          'data-run-id': side.runId,
+          'data-side': side.side,
+          'data-width': W,
+        } as SVGProps<SVGSVGElement>}
+        top={top}
+        devices={runDevices}
+        selected={selected}
+        cursor={cursorMark}
+        over={
+          <>
+            {zoomStack}
+            {card}
+          </>
+        }
       />
     );
-  const name = label(face);
-  const L = face.insideLength;
-  // The drawing's top: the highest point drawn (a tray or a vault rises over the wall's height).
-  const H = Math.max(face.height, drawing?.top ?? 0);
-  // The box drawn: the wall and ceiling, and the dimensions round them (shown or not, so the view keeps its place).
-  const db = dimensionsBox(dims);
-  const minX = Math.min(0, db?.minX ?? 0) - MARGIN_IN;
-  const maxX = Math.max(L, db?.maxX ?? L) + MARGIN_IN;
-  const minY = Math.min(0, db?.minY ?? 0) - MARGIN_IN;
-  const maxY = Math.max(H, db?.maxY ?? H) + MARGIN_IN;
+  }
   return (
     <section className={styles.screen} data-testid="elevation-screen" data-state="face">
       <StepHead name={name} step={step} />
       <div className={styles.drawing}>
-        <svg
-          className={placing ? `${styles.svg} ${styles.placing}` : styles.svg}
-          onClick={placing ? onClick : undefined}
-          onPointerDown={placing ? undefined : onPointerDown}
-          onPointerMove={placing ? undefined : onPointerMove}
-          onPointerUp={placing ? undefined : onPointerUp}
-          onPointerCancel={placing ? undefined : onPointerCancel}
-          role="img"
-          aria-label={t('office.elevation_view.drawing', { face: name })}
-          viewBox={`${minX} ${H - maxY} ${maxX - minX} ${maxY - minY}`}
-          preserveAspectRatio="xMidYMid meet"
-          data-testid="elevation-drawing"
-          data-wall-id={face.wallId}
-          data-side={face.side}
-          data-placing={placing ? 'true' : undefined}
-          data-dragging={preview === null ? undefined : 'true'}
-        >
+        <svg {...svg} data-wall-id={face.wallId} data-side={face.side}>
           {/* Elevation inches with y up from the floor. */}
-          <g ref={inner} transform={`translate(0 ${H}) scale(1 -1)`}>
+          <g ref={inner} transform={top}>
             {drawing === null ? null : <FaceDrawing e={drawing} shown={shownObject} />}
             {cabinets === null ? null : <Cabinets drawn={cabinets} shown={shownLayer} />}
             <Devices devices={devices} shown={shownLayer} selected={selected} />
             {shownLayer('dimensions') ? <Dimensions dims={dims} /> : null}
+            {cursorMark}
           </g>
         </svg>
+        {zoomStack}
         {card}
       </div>
     </section>

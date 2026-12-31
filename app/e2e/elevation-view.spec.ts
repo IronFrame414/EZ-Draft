@@ -7,6 +7,7 @@
 // Expected values: the AC rows and the fixture. Budget: scripts/perf/budgets.mjs download.editor (500,000, as B11).
 // No import.meta or __dirname (L-017).
 import { sampleKitchenModel } from '@ezdraft/geometry/fixtures';
+import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import {
   cleanup,
@@ -671,5 +672,280 @@ test.describe('EZD-3043 Elevation screen', () => {
     await id(page, 'elevation-run-side').nth(1).click();
     await expect(id(page, 'elevation-title')).toHaveText('Island · Back');
     await expect(id(page, 'elevation-device')).toHaveCount(0);
+  });
+
+  // EZD-3056 (AC-EZD-3056-1 to -4; 2.5D build spec "UI requirements > Behavior": "Touch: tap to select, drag to move,
+  // pinch to zoom"; "Accessibility": "every tool and toggle is a real button with a label and a visible focus ring;
+  // text contrast at least 4.5:1; every action has a keyboard path"). Wall 5 (the west wall, not mirrored, 169 1/2"
+  // inside, no cabinets) takes a duplex receptacle at its default 16". The exact 1" steps on a mirrored face and the
+  // zoom box's numbers are in src/lazy/elevation-view/elevation-touch-keys.test.ts.
+  const drawingPoint = (page: Page, x: number, y: number) =>
+    page.evaluate(
+      ([ex, ey]) => {
+        const g = document.querySelector('[data-testid="elevation-drawing"] > g') as SVGGElement;
+        const p = new DOMPoint(ex, ey).matrixTransform(g.getScreenCTM()!);
+        return { x: p.x, y: p.y };
+      },
+      [x, y] as const,
+    );
+  // The elevation point (inches) under screen point (x, y).
+  const underScreen = (page: Page, x: number, y: number) =>
+    page.evaluate(
+      ([sx, sy]) => {
+        const g = document.querySelector('[data-testid="elevation-drawing"] > g') as SVGGElement;
+        const p = new DOMPoint(sx, sy).matrixTransform(g.getScreenCTM()!.inverse());
+        return { x: p.x, y: p.y };
+      },
+      [x, y] as const,
+    );
+  const devicesNow = (page: Page) =>
+    page
+      .evaluate(() =>
+        (window as unknown as Win).__ezdraftEditor.objects().filter((o) => o.type === 'device'),
+      )
+      .then((placed) =>
+        placed.map((o) => ({
+          host: (o.data.geometry as { host: { offset: number; height: number } }).host,
+          kind: (o.data.attributes as { kind: string }).kind,
+        })),
+      );
+  // Wall 5 with one duplex receptacle placed by the Electrical tool at x 100, then Select again; returns its host.
+  // Previous from wall 1 wraps to wall 5 (under a touch screen the left panel starts folded).
+  async function wall5WithReceptacle(page: Page) {
+    await expect(id(page, 'elevation-title')).toHaveText(LABELS[0]!, slow);
+    await id(page, 'elevation-previous').click();
+    await expect(id(page, 'elevation-title')).toHaveText(LABELS[4]!, slow);
+    const electrical = page.locator('[data-rail-tool="elevation-electrical"]');
+    await page.locator('body').press('e');
+    await expect(electrical).toHaveAttribute('aria-pressed', 'true', slow);
+    const place = await drawingPoint(page, 100, 60);
+    await page.mouse.click(place.x, place.y);
+    await expect(id(page, 'elevation-device')).toHaveCount(1, slow);
+    await page.locator('body').press('v');
+    await expect(electrical).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(async () => (await devicesNow(page)).length, slow).toBe(1);
+    return (await devicesNow(page))[0]!.host;
+  }
+
+  test.describe('EZD-3056 touch', () => {
+    test.use({ hasTouch: true });
+
+    test('AC-EZD-3056-1: a tap selects a device, a touch drag stores whole inches as one undo step, a pinch zooms about its centre and one finger on empty wall pans', async ({
+      page,
+      signInAs,
+    }) => {
+      test.setTimeout(120_000);
+      const { ids, user } = await fixtureS();
+      await signInAs(user.email);
+      await openReady(page, ids.P1);
+      await seedKitchen(page);
+      await openReady(page, ids.P1, '?view=elevation');
+      const start = await wall5WithReceptacle(page);
+      expect(start.height).toBe(16);
+      const device = id(page, 'elevation-device');
+      const drawing = id(page, 'elevation-drawing');
+      // A tap on empty wall clears the selection; a tap on the device selects it.
+      const empty = await drawingPoint(page, 40, 70);
+      await page.touchscreen.tap(empty.x, empty.y);
+      await expect(device).not.toHaveAttribute('data-selected', 'true');
+      const at = await drawingPoint(page, start.offset, 16);
+      await page.touchscreen.tap(at.x, at.y);
+      await expect(device).toHaveAttribute('data-selected', 'true', slow);
+      // A touch drag 20" along and 30" up: the model changes once, at the lift, to whole inches.
+      const touch = { pointerType: 'touch', bubbles: true, isPrimary: true, pointerId: 11 };
+      const to = await drawingPoint(page, start.offset + 20, 46);
+      await drawing.dispatchEvent('pointerdown', { ...touch, clientX: at.x, clientY: at.y });
+      for (let i = 1; i <= 8; i++)
+        await drawing.dispatchEvent('pointermove', {
+          ...touch,
+          clientX: at.x + ((to.x - at.x) * i) / 8,
+          clientY: at.y + ((to.y - at.y) * i) / 8,
+        });
+      await expect(drawing).toHaveAttribute('data-dragging', 'true');
+      await expect(device).toHaveAttribute('data-y', '46');
+      expect((await devicesNow(page))[0]!.host).toMatchObject({ offset: start.offset, height: 16 });
+      await drawing.dispatchEvent('pointerup', { ...touch, clientX: to.x, clientY: to.y });
+      await expect.poll(async () => (await devicesNow(page))[0]!.host.height, slow).toBe(46);
+      const moved = (await devicesNow(page))[0]!.host;
+      expect(Number.isInteger(moved.offset)).toBe(true);
+      expect(Math.abs(moved.offset - (start.offset + 20))).toBeLessThanOrEqual(1);
+      // One undo puts it back where it started.
+      await page.locator('body').press('ControlOrMeta+z');
+      await expect.poll(async () => (await devicesNow(page))[0]!.host.height, slow).toBe(16);
+      expect((await devicesNow(page))[0]!.host.offset).toBe(start.offset);
+
+      // A pinch from 40 px apart to 80 px apart about one centre: twice the zoom, the point under the centre kept.
+      await expect(drawing).toHaveAttribute('data-zoom', '1.00');
+      const box = (await drawing.boundingBox())!;
+      const c = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      const before = await underScreen(page, c.x, c.y);
+      const f1 = { pointerType: 'touch', bubbles: true, pointerId: 21, isPrimary: true };
+      const f2 = { pointerType: 'touch', bubbles: true, pointerId: 22 };
+      await drawing.dispatchEvent('pointerdown', { ...f1, clientX: c.x - 20, clientY: c.y });
+      await drawing.dispatchEvent('pointerdown', { ...f2, clientX: c.x + 20, clientY: c.y });
+      await drawing.dispatchEvent('pointermove', { ...f1, clientX: c.x - 40, clientY: c.y });
+      await drawing.dispatchEvent('pointermove', { ...f2, clientX: c.x + 40, clientY: c.y });
+      await drawing.dispatchEvent('pointerup', { ...f2, clientX: c.x + 40, clientY: c.y });
+      await drawing.dispatchEvent('pointerup', { ...f1, clientX: c.x - 40, clientY: c.y });
+      await expect(drawing).toHaveAttribute('data-zoom', '2.00');
+      const after = await underScreen(page, c.x, c.y);
+      expect(Math.abs(after.x - before.x)).toBeLessThan(0.01);
+      expect(Math.abs(after.y - before.y)).toBeLessThan(0.01);
+      // The pinch moved no device.
+      expect((await devicesNow(page))[0]!.host).toMatchObject({ offset: start.offset, height: 16 });
+
+      // One finger on empty wall drags the drawing: the point under it stays under it.
+      const from = await drawingPoint(page, 40, 70);
+      const held = await underScreen(page, from.x, from.y);
+      const pan = { pointerType: 'touch', bubbles: true, pointerId: 31, isPrimary: true };
+      await drawing.dispatchEvent('pointerdown', { ...pan, clientX: from.x, clientY: from.y });
+      await drawing.dispatchEvent('pointermove', { ...pan, clientX: from.x + 30, clientY: from.y + 10 });
+      await drawing.dispatchEvent('pointermove', { ...pan, clientX: from.x + 60, clientY: from.y + 20 });
+      await drawing.dispatchEvent('pointerup', { ...pan, clientX: from.x + 60, clientY: from.y + 20 });
+      const panned = await underScreen(page, from.x + 60, from.y + 20);
+      expect(Math.abs(panned.x - held.x)).toBeLessThan(0.01);
+      expect(Math.abs(panned.y - held.y)).toBeLessThan(0.01);
+      await expect(drawing).toHaveAttribute('data-zoom', '2.00');
+      // Fit takes it back to the whole face.
+      await page.getByRole('button', { name: 'Fit to screen' }).click();
+      await expect(drawing).toHaveAttribute('data-zoom', '1.00');
+    });
+  });
+
+  test('AC-EZD-3056-2: with a device selected, Arrow Right adds 1" to its offset and Arrow Up 1" to its height, each press one undo step', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const { ids, user } = await fixtureS();
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    await seedKitchen(page);
+    await openReady(page, ids.P1, '?view=elevation');
+    const start = await wall5WithReceptacle(page);
+    // A click selects it.
+    const at = await drawingPoint(page, start.offset, 16);
+    await page.mouse.click(at.x, at.y);
+    await expect(id(page, 'elevation-device')).toHaveAttribute('data-selected', 'true', slow);
+    await page.locator('body').press('ArrowRight');
+    await expect.poll(async () => (await devicesNow(page))[0]!.host.offset, slow).toBe(
+      Math.round(start.offset + 1),
+    );
+    await page.locator('body').press('ArrowUp');
+    await expect.poll(async () => (await devicesNow(page))[0]!.host.height, slow).toBe(17);
+    // One undo takes back the last press only.
+    await page.locator('body').press('ControlOrMeta+z');
+    await expect.poll(async () => (await devicesNow(page))[0]!.host.height, slow).toBe(16);
+    expect((await devicesNow(page))[0]!.host.offset).toBe(Math.round(start.offset + 1));
+  });
+
+  test('AC-EZD-3056-3: with the receptacle tool on, Tab to the wall, three Arrow Rights and Enter place a receptacle at 88" and 16" without a pointer', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const { ids, user } = await fixtureS();
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    await seedKitchen(page);
+    await openReady(page, ids.P1, '?view=elevation');
+    // Keyboard only: the picker's wall 5 by Enter, E for the tool, then Tab on from Next to the wall.
+    await id(page, 'elevation-face').nth(4).focus();
+    await page.keyboard.press('Enter');
+    await expect(id(page, 'elevation-title')).toHaveText(LABELS[4]!, slow);
+    await page.keyboard.press('e');
+    await expect(id(page, 'elevation-drawing')).toHaveAttribute('data-placing', 'true', slow);
+    await id(page, 'elevation-next').focus();
+    await page.keyboard.press('Tab');
+    await expect(id(page, 'elevation-drawing')).toBeFocused();
+    // The cursor starts at the middle of the 169 1/2" face, 85".
+    const cursor = id(page, 'elevation-cursor');
+    await expect(cursor).toHaveAttribute('data-x', '85', slow);
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+    await expect(cursor).toHaveAttribute('data-x', '88');
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await devicesNow(page)).length, slow).toBe(1);
+    const placed = (await devicesNow(page))[0]!;
+    expect(placed.kind).toBe('receptacle_duplex');
+    expect(placed.host).toMatchObject({ offset: 88, height: 16 });
+    // Esc leaves the tool.
+    await page.keyboard.press('Escape');
+    await expect(id(page, 'elevation-drawing')).not.toHaveAttribute('data-placing', 'true');
+  });
+
+  test('AC-EZD-3056-4: every tool, toggle, picker and step control is a named button that Tab reaches with a visible focus ring, and the screen has no contrast failure', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const { ids, user } = await fixtureS();
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    await seedKitchen(page);
+    await openReady(page, ids.P1, '?view=elevation');
+    await expect(id(page, 'elevation-face')).toHaveCount(5, slow);
+    const controls = page.locator(
+      [
+        '[data-testid="elevation-face"]',
+        '[data-testid="elevation-previous"]',
+        '[data-testid="elevation-next"]',
+        '[data-testid="elevation-layer-row"]',
+        '[data-testid="zoom-stack"] button',
+        '[data-rail-tool]',
+      ].join(', '),
+    );
+    const n = await controls.count();
+    // Five faces, Previous, Next, ten layers, three zoom buttons, and the rail's tools.
+    expect(n).toBeGreaterThanOrEqual(5 + 2 + 10 + 3 + 4);
+    const marks = await controls.evaluateAll((els) =>
+      els.map((el, i) => {
+        el.setAttribute('data-ezd3056', String(i));
+        return {
+          tag: el.tagName,
+          name: (el.getAttribute('aria-label') ?? el.textContent ?? '').trim(),
+          visible: (el as HTMLElement).offsetParent !== null,
+        };
+      }),
+    );
+    for (const m of marks) {
+      expect(m.tag).toBe('BUTTON');
+      if (m.visible) expect(m.name.length).toBeGreaterThan(0);
+    }
+    // Tab from the page's start reaches every shown control, each with a ring.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    const shown = marks.map((m, i) => [m, String(i)] as const).filter(([m]) => m.visible);
+    const reached = new Map<string, { style: string; width: number }>();
+    for (let i = 0; i < 200 && shown.some(([, mark]) => !reached.has(mark)); i++) {
+      await page.keyboard.press('Tab');
+      const now = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null;
+        const mark = el?.getAttribute('data-ezd3056');
+        if (!el || mark === null || mark === undefined) return null;
+        const s = getComputedStyle(el);
+        return { mark, style: s.outlineStyle, width: parseFloat(s.outlineWidth) };
+      });
+      if (now !== null) reached.set(now.mark, now);
+    }
+    for (const [m, mark] of shown) {
+      const r = reached.get(mark);
+      expect(r, `Tab reaches ${m.name}`).toBeDefined();
+      expect(r!.style, `${m.name} ring`).not.toBe('none');
+      expect(r!.width, `${m.name} ring width`).toBeGreaterThan(0);
+    }
+    // The automated scan: no text under 4.5:1 and no unnamed button on the Elevation screen, its panel and the rail.
+    const result = await new AxeBuilder({ page })
+      .include('[data-testid="elevation-screen"]')
+      .include('[data-testid="elevation-panel"]')
+      .include('[data-shell-region="rail"]')
+      .withRules(['color-contrast', 'button-name'])
+      .analyze();
+    expect(result.violations.flatMap((v) => v.nodes.map((nd) => `${v.id} ${nd.target.join(' ')}`))).toEqual([]);
+
+    // At a phone width the panels are not beside the canvas (vault/build/assumptions/EZD-3056.md).
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/projects/${ids.P1}?view=elevation`);
+    await expect(id(page, 'phone-notice-links')).toBeVisible(slow);
+    await expect(id(page, 'elevation-panel')).toBeHidden();
+    await expect(page.locator('[data-shell-region="left-panel"]')).toBeHidden();
   });
 });

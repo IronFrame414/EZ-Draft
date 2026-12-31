@@ -640,3 +640,23 @@ describe('EZD-3053 selectWhenPickable', () => {
     expect(a.size()).toBe(0);
   });
 });
+
+// EZD-3056 (AC-EZD-3056-4; ticket record: "Zoom has buttons as on the Plan (app/src/editor/plan/ZoomStack.tsx)";
+// "Every action has a keyboard path"): the drawing takes the keyboard's focus, starts fitted, and has the Plan's zoom
+// stack, three labelled buttons (the Plan's words, office.plan.zoom_in, zoom_out, fit).
+describe('EZD-3056 Elevation zoom buttons and keyboard focus', () => {
+  it('AC-EZD-3056-4: the drawing is focusable at zoom 1 with no cursor yet, and the zoom stack has three labelled buttons', () => {
+    const { ctx } = ctxOver(kitchenObjects());
+    const canvas = renderToStaticMarkup(
+      <MessagesProvider language="en" messages={catalogFor('office', 'en')}>
+        <ElevationPart part="canvas" ctx={ctx} />
+      </MessagesProvider>,
+    );
+    expect(canvas).toMatch(/<svg[^>]*tabindex="0"[^>]*data-testid="elevation-drawing"/);
+    expect(attr(canvas, 'elevation-drawing', 'data-zoom')).toBe('1.00');
+    expect(canvas).not.toContain('data-testid="elevation-cursor"');
+    expect(canvas).toContain('data-testid="zoom-stack"');
+    for (const name of ['Zoom in', 'Zoom out', 'Fit to screen'])
+      expect(canvas).toMatch(new RegExp(`<button type="button" aria-label="${name}"`));
+  });
+});

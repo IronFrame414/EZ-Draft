@@ -226,3 +226,35 @@ export function createDeviceDrag(deps: DeviceDragDeps): DeviceDrag {
     preview: previewOf,
   };
 }
+
+// EZD-3056 (2.5D build spec "UI requirements > Accessibility": "Every action has a keyboard path"; ticket record: "with
+// a device selected, the arrow keys move it 1" along the wall or in height per press (each press one undo step)";
+// AC-EZD-3056-2): the arrow keys on a selected device, in the face's frame as a drag is (faceDragPlace): Right is
+// +1" of elevation x (the stored offset goes the face's way, so it falls on a mirrored face), Up is +1" of height,
+// held inside the face as a drag is.
+
+/** The elevation x and height steps of an arrow key; null for any other key. */
+export function arrowStep(key: string): { dx: number; dy: number } | null {
+  switch (key) {
+    case 'ArrowRight':
+      return { dx: 1, dy: 0 };
+    case 'ArrowLeft':
+      return { dx: -1, dy: 0 };
+    case 'ArrowUp':
+      return { dx: 0, dy: 1 };
+    case 'ArrowDown':
+      return { dx: 0, dy: -1 };
+    default:
+      return null;
+  }
+}
+
+/** The one change an arrow key makes to wall or run side device `id` on `face`; null for no move. */
+export function nudgeChange(objects: Objects, face: DragFace, id: string, key: string): Change | null {
+  const step = arrowStep(key);
+  if (step === null) return null;
+  const found = wallDevice(objects, id);
+  if (found === null) return null;
+  const start = { offset: found.host.offset, height: found.host.height };
+  return dragChange(objects, id, faceDragPlace(face, start, step.dx, step.dy));
+}
