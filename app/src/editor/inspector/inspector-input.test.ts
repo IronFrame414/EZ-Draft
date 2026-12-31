@@ -683,6 +683,9 @@ describe('EZD-213b inspector input', () => {
       'cabinet.edit_failed': 'The cabinet could not be changed',
       // EZD-3055 (spec "Inspector fields", Wall: "open elevation"; assumptions/EZD-3055.md).
       open_elevation: 'Open elevation',
+      // EZD-3063 (spec "Inspector fields", Wall: "base cabinet height, wall cabinet top"; assumptions/EZD-3063.md).
+      'field.base_cabinet_height': 'Base cabinet height',
+      'field.wall_cabinet_top': 'Wall cabinet top',
     };
     const keysOf = (catalog: object) =>
       Object.keys(catalog)

@@ -17,6 +17,7 @@ import {
   openingOffsets,
   wallFaceLines,
   wallLength,
+  wallCabinetHeights,
   wallThickness,
   type DoorHand,
   type DoorSwing,
@@ -35,6 +36,7 @@ import {
 import type { Objects } from '../model/patches';
 import { levelModelObjects } from './inspector-edits';
 import { idKey, sameId } from '../shared/ids';
+import { inchText } from '../shared/inch-text';
 
 export type Shared<T> = { mixed: false; value: T } | { mixed: true };
 
@@ -51,6 +53,9 @@ export type WallFields = {
   length: string;
   thickness: string;
   height: string;
+  // EZD-3063: the wall's base cabinet height and wall-cabinet top (EZD-3004; absent reads as the defaults).
+  baseCabinetHeight: string;
+  wallCabinetTop: string;
   total: string;
   layers: LayerRow[];
   status: WallData['status'];
@@ -214,6 +219,9 @@ function wallFields(w: WallObject): WallFields {
     length: plan(wallLength(w.data.geometry)),
     thickness: detail(a.thickness),
     height: detail(a.height),
+    // In inches, as the cabinet inspector shows a cabinet's height (cabinet-fields.ts).
+    baseCabinetHeight: inchText(wallCabinetHeights(w).base),
+    wallCabinetTop: inchText(wallCabinetHeights(w).wallTop),
     total: detail(wallThickness(a.layers)),
     layers: layerRows(a.layers),
     status: w.data.status,

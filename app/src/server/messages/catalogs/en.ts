@@ -4842,6 +4842,9 @@ export const en = {
   'office.inspector.field.length': 'Length',
   'office.inspector.field.thickness': 'Thickness',
   'office.inspector.field.height': 'Height',
+  // EZD-3063: the wall's cabinet heights (2.5D build spec "Inspector fields" field names).
+  'office.inspector.field.base_cabinet_height': 'Base cabinet height',
+  'office.inspector.field.wall_cabinet_top': 'Wall cabinet top',
   'office.inspector.field.layers': 'Layers',
   'office.inspector.field.status': 'Status',
   'office.inspector.field.bearing': 'Bearing',
