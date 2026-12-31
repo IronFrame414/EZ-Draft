@@ -45,13 +45,13 @@ describe('EZD-222 default key map', () => {
       // EZD-3040b (vault/build/assumptions/EZD-3040b.md): E is the Plan's Devices tool; Electrical moved to Shift+J.
       devices: 'E',
       // EZD-3061 (vault/build/assumptions/EZD-3061.md): the Plan's Ceiling light and Floor and ceiling items tools.
-      'ceiling-light': 'Shift+G',
+      'ceiling-light': 'L',
       'floor-ceiling-items': 'Shift+F',
       electrical: 'Shift+J',
       // EZD-230: the rest of the 04 rail table and S15d default map.
       ceiling: 'G',
       catalog: 'P',
-      dimension: 'L',
+      dimension: 'Shift+N',
       text: 'T',
       sketch: 'S',
       'detail-callout': 'X',
@@ -125,8 +125,9 @@ describe('EZD-222 AC-EZD-222-1 rebinding Wall', () => {
     expect(commandForKey(b, ev('w'))).toBeNull();
     expect(commandForKey(DEFAULT_BINDINGS, ev('w'))).toBe('wall');
     expect(commandForKey(DEFAULT_BINDINGS, ev('l', { shift: true }))).toBe('measure');
-    // EZD-230: L is Dimension (04 Tool rail).
-    expect(commandForKey(DEFAULT_BINDINGS, ev('l'))).toBe('dimension');
+    // EZD-3069 (2.5D build spec "Editing" "L light"): L is the Plan's Ceiling light tool; Dimension is Shift+N.
+    expect(commandForKey(DEFAULT_BINDINGS, ev('l'))).toBe('ceiling-light');
+    expect(commandForKey(DEFAULT_BINDINGS, ev('n', { shift: true }))).toBe('dimension');
     // A shifted letter no command has runs the plain letter's command.
     expect(commandForKey(b, ev('B', { shift: true }))).toBe('wall');
     // EZD-230: Shift+R is Reference (04 Tool rail), so it no longer falls back to Room rectangle; Shift+W still does.
@@ -239,12 +240,12 @@ describe('EZD-230 default key map', () => {
     // EZD-3040b: E is the Plan's Devices tool; Electrical moved to Shift+J.
     devices: 'E',
     // EZD-3061: the Plan's Ceiling light and Floor and ceiling items tools.
-    'ceiling-light': 'Shift+G',
+    'ceiling-light': 'L',
     'floor-ceiling-items': 'Shift+F',
     electrical: 'Shift+J',
     ceiling: 'G',
     catalog: 'P',
-    dimension: 'L',
+    dimension: 'Shift+N',
     text: 'T',
     sketch: 'S',
     'detail-callout': 'X',

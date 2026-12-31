@@ -200,13 +200,13 @@ export const DEVICES_RAIL_TOOL: RailTool = {
 // EZD-3061 (2.5D build spec "Tools by view" Plan "Ceiling light, Floor and ceiling items"; "Placement behavior"
 // "Ceiling item: clicking in plan places it at the room's ceiling height"): the Plan's tools that place ceiling-hosted
 // lights, and floor- or ceiling-hosted items, at the click. Keys Shift+G and Shift+F (vault/build/assumptions/
-// EZD-3061.md; L stays Dimension until EZD-3069).
+// EZD-3061.md); EZD-3069 (2.5D build spec "Editing" "L light") moved Ceiling light to L.
 export const CEILING_LIGHT_RAIL_TOOL: RailTool = {
   kind: 'tool',
   id: 'ceiling-light',
   icon: 'light',
   label: 'office.tool.ceiling_light',
-  shortcut: 'Shift+G',
+  shortcut: 'L',
 };
 export const FLOOR_CEILING_ITEMS_RAIL_TOOL: RailTool = {
   kind: 'tool',
@@ -244,7 +244,8 @@ export const DRAWING_RAIL_TOOLS: readonly RailTool[] = [
     id: 'dimension',
     icon: 'straighten',
     label: 'office.tool.dimension',
-    shortcut: 'L',
+    // EZD-3069: Shift+N (L is the Ceiling light tool).
+    shortcut: 'Shift+N',
   },
   { kind: 'tool', id: 'text', icon: 'title', label: 'office.tool.text', shortcut: 'T' },
   { kind: 'tool', id: 'sketch', icon: 'draw', label: 'office.tool.sketch', shortcut: 'S' },
@@ -392,8 +393,8 @@ export type ElevationDeviceKind = (typeof ELEVATION_DEVICE_KINDS)[number];
 // EZD-3050 (2.5D build spec "Tools by view", Elevation "Select, Electrical, Wall lights, Plumbing, Cabinet"; ticket
 // "L selects Wall lights in the Elevation view; the Plumbing tool has no key in the spec";
 // vault/build/assumptions/EZD-3050.md): the Elevation screen's Wall lights and Plumbing tools. Wall lights places a
-// wall sconce; its key is the key map's light key (the recessed light row, L), since L on the Plan is still
-// Dimension until EZD-3069. Plumbing places the wall-hosted plumbing kinds; the spec gives it no key, so it takes the
+// wall sconce; its key is the key map's light key (the recessed light row, L); EZD-3069 made L the Plan's Ceiling
+// light key too. Plumbing places the wall-hosted plumbing kinds; the spec gives it no key, so it takes the
 // key map's Fixtures key (F), the Plan's plumbing fixtures tool, as EZD-1708 gives every rail tool a key.
 export const ELEVATION_WALL_LIGHTS_RAIL_TOOL: RailTool = {
   kind: 'tool',

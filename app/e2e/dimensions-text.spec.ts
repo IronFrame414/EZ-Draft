@@ -132,8 +132,8 @@ test.describe('EZD-216 Dimensions and text', () => {
     await view(page);
     await seedWall(page);
 
-    // AC-1: L, two points 150" apart above the wall, then the line 24" above them.
-    await page.keyboard.press('l');
+    // AC-1: the Dimension key (Shift+N since EZD-3069), two points 150" apart above the wall, then the line 24" above.
+    await page.keyboard.press('Shift+N');
     await expect(tool(page, 'dimension')).toHaveAttribute('aria-pressed', 'true');
     await expect(id(page, 'dimension-mode').locator('[data-mode="linear"]')).toHaveAttribute(
       'aria-pressed',

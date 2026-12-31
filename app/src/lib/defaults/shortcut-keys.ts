@@ -27,13 +27,15 @@ export const DEFAULT_KEYS = {
   // vault/build/assumptions/EZD-3040b.md).
   devices: 'E',
   // EZD-3061 (vault/build/assumptions/EZD-3061.md): the Plan's Ceiling light and Floor and ceiling items tools, Shift
-  // letters no command used, by Ceiling (G) and Fixtures (F); L stays Dimension until EZD-3069 moves it.
-  'ceiling-light': 'Shift+G',
+  // letters no command used, by Ceiling (G) and Fixtures (F).
+  // EZD-3069 (2.5D build spec "Editing" "L light"): L is the Plan's Ceiling light tool; Dimension moved to Shift+N, a
+  // key no command used (vault/build/assumptions/EZD-3069.md).
+  'ceiling-light': 'L',
   'floor-ceiling-items': 'Shift+F',
   electrical: 'Shift+J',
   ceiling: 'G',
   catalog: 'P',
-  dimension: 'L',
+  dimension: 'Shift+N',
   text: 'T',
   sketch: 'S',
   'detail-callout': 'X',

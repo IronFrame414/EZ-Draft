@@ -267,9 +267,9 @@ function setup(o: { status?: 'existing' | 'new' } = {}) {
 }
 
 describe('EZD-216 Dimension and Text through the drawing controller', () => {
-  it('AC-1, AC-8: the L key turns Dimension on; three clicks place a 12\' 6" dimension, New in Proposed, selected', () => {
+  it('AC-1, AC-8: the Dimension key (Shift+N since EZD-3069) turns Dimension on; three clicks place a 12\' 6" dimension, New in Proposed, selected', () => {
     const t = setup({ status: 'new' });
-    expect(t.controller.keyDown(key('L'))).toBe(true);
+    expect(t.controller.keyDown({ ...key('N'), shiftKey: true })).toBe(true);
     expect(t.controller.getUi().tool).toBe('dimension');
     expect(t.controller.getUi().dimensionMode).toBe('linear');
     t.click(pt(0, 60));

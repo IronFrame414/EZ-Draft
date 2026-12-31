@@ -150,8 +150,9 @@ const SPEC_KEYS: Record<string, string> = {
   // EZD-3060: I is the Plan's Room line tool.
   'room-line': 'I',
   // EZD-3061: the Plan's Ceiling light and Floor and ceiling items tools (vault/build/assumptions/EZD-3061.md).
-  'ceiling-light': 'Shift+G', 'floor-ceiling-items': 'Shift+F',
-  electrical: 'Shift+J', ceiling: 'G', catalog: 'P', dimension: 'L', text: 'T', sketch: 'S',
+  // EZD-3069 (2.5D build spec "Editing" "L light"): L is Ceiling light; Dimension moved to Shift+N.
+  'ceiling-light': 'L', 'floor-ceiling-items': 'Shift+F',
+  electrical: 'Shift+J', ceiling: 'G', catalog: 'P', dimension: 'Shift+N', text: 'T', sketch: 'S',
   'detail-callout': 'X', 'revision-cloud': 'Q', reference: 'Shift+R', markup: 'Shift+M',
   'supplier-markup': 'Shift+S', measure: 'Shift+L', check: 'Shift+C', help: '?',
 };
@@ -420,4 +421,70 @@ test.describe('EZD-230 Default key map and full rail', () => {
       expect(((await topIds(page)) as string[]).slice(0, 3)).toEqual(['wall', 'select', 'move']);
     },
   );
+});
+
+// EZD-3069 (2.5D build spec "Input and editing > Editing": "Shortcuts: V select, W wall, D door, N window, C cabinet,
+// L light, E electrical"; AC-EZD-3069-1, -2): L is the Plan's Ceiling light tool, Dimension moved to Shift+N.
+test.describe('EZD-3069 L for lights', () => {
+  test.afterAll(async () => {
+    try {
+      await cleanup();
+    } finally {
+      await closeHarness();
+    }
+  });
+
+  test('AC-EZD-3069-1, -2: L turns Ceiling light on, Shift+N Dimension; Reset to default map gives both back', async ({
+    page,
+    signInAs,
+  }) => {
+    const tenant = await createTenant();
+    const ids = await seedFixtureS(tenant);
+    const member = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
+    await setPermissions(tenant, member.membershipId, PERMISSIONS as never);
+    await signInAs(member.email);
+    // Tall enough that the whole Plan rail shows, More tools not needed.
+    await page.setViewportSize({ width: 1600, height: 1400 });
+    await openEditor(page, ids.P1);
+
+    await expect(tool(page, 'ceiling-light')).toHaveAttribute('aria-keyshortcuts', 'L');
+    await expect(tool(page, 'dimension')).toHaveAttribute('aria-keyshortcuts', 'Shift+N');
+    await page.keyboard.press('l');
+    await expect(tool(page, 'ceiling-light')).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+    await expect(tool(page, 'ceiling-light')).toHaveAttribute('aria-pressed', 'false');
+    await page.keyboard.press('Shift+N');
+    await expect(tool(page, 'dimension')).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+    for (const [key, which] of [
+      ['w', 'wall'],
+      ['d', 'door'],
+      ['n', 'window'],
+      ['c', 'cabinet'],
+      ['e', 'devices'],
+    ] as const) {
+      await page.keyboard.press(key);
+      await expect(tool(page, which), key).toHaveAttribute('aria-pressed', 'true');
+      await page.keyboard.press('v');
+      await expect(tool(page, which), `v after ${key}`).toHaveAttribute('aria-pressed', 'false');
+    }
+
+    // AC-2: clear both rows, then Reset to default map.
+    await page.goto('/settings/defaults');
+    await expect(tid(page, 'shortcut-key-ceiling-light')).toHaveText('L');
+    await expect(tid(page, 'shortcut-key-dimension')).toHaveText('Shift+N');
+    await tid(page, 'shortcut-reset-ceiling-light').click();
+    await tid(page, 'shortcut-reset-dimension').click();
+    await expect(tid(page, 'shortcut-key-ceiling-light')).toHaveText('Not set');
+    await expect(tid(page, 'shortcut-key-dimension')).toHaveText('Not set');
+    await tid(page, 'defaults-save').click();
+    await expect
+      .poll(async () => (await stored(tenant)).keyboard_shortcuts)
+      .toEqual({ 'ceiling-light': '', dimension: '' });
+    await tid(page, 'shortcuts-reset-map').click();
+    await expect(tid(page, 'shortcut-key-ceiling-light')).toHaveText('L');
+    await expect(tid(page, 'shortcut-key-dimension')).toHaveText('Shift+N');
+    await tid(page, 'defaults-save').click();
+    await expect.poll(async () => (await stored(tenant)).keyboard_shortcuts).toBeUndefined();
+  });
 });

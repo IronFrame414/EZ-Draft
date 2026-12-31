@@ -340,8 +340,9 @@ test.describe('EZD-901b reference drawing in Plan', () => {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
 
-    // AC-1: the Dimension tool snaps both points to the reference ends and keeps them as fixed points.
-    await page.keyboard.press('l');
+    // AC-1: the Dimension tool (its key Shift+N since EZD-3069) snaps both points to the reference ends and keeps them
+    // as fixed points.
+    await page.keyboard.press('Shift+N');
     await expect(page.locator('[data-rail-tool="dimension"]')).toHaveAttribute(
       'aria-pressed',
       'true',
