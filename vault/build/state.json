@@ -1172,7 +1172,8 @@
     "EZD-3078",
     "EZD-3069",
     "EZD-3083",
-    "EZD-3087"
+    "EZD-3087",
+    "EZD-3052"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7947,6 +7948,14 @@
       "ts": "2026-12-31T18:40:42Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3052",
+      "title": "Cabinet tool in elevation",
+      "commit": "b0964f6e6",
+      "ts": "2026-12-31T19:32:05Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -9211,23 +9220,15 @@
     }
   },
   "running": {
-    "EZD-3052": {
-      "lane": 2,
-      "title": "Cabinet tool in elevation",
-      "started": "2026-12-31T14:26:52Z",
-      "develop": "2a0fa8926",
+    "EZD-3142": {
+      "lane": 1,
+      "title": "Mac runner: Blender with no window, pinned version, Metal",
+      "started": "2026-12-31T18:40:53Z",
+      "develop": "ae6179779",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 36128,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 67192,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 12128,
+          "pgid": 54215,
           "boot": "2026-12-29T01:52:03Z"
         }
       ]
