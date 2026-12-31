@@ -168,6 +168,13 @@ import {
   type ApplianceDefaultsSource,
 } from '../../lib/appliance-ratings/defaults-source';
 import { createCatalogSpecs } from '../../lib/catalog/catalog-specs';
+// EZD-3083 (spec "Flattened plan sheets" "Each catalog item draws the symbol defined for that sheet"; AC-EZD-3083-1 to
+// -3): the plan symbols of the catalog items the model's appliances and cabinet boxes link are read from each item's
+// detail (GET /api/catalog/[id]) when the linked items change, and go to the renderer, so A-1, A-2, D-1, E-1 and P-1
+// draw each item's own symbol, as the PDF prints them; until read (or when a read fails) items draw by the layer table.
+// The store reads them with view-data alone, so it shares no new module (and no new chunk) with the sheet drawings.
+import type { SheetPlanSymbols } from '../../lib/sheets/catalog-symbols';
+import { viewDataOf } from '../../lib/catalog/view-data';
 import { new3dViewport } from '../../lib/sheets/viewport';
 import {
   createHiddenLineRunner,
@@ -1124,6 +1131,59 @@ export function createSheetsScreen(
     refresh();
   };
 
+  // EZD-3083: the linked catalog items' plan symbols, read once per set of linked ids; null until read.
+  let planSymbols: SheetPlanSymbols | null = null;
+  let symbolsAsked: string | null = null;
+  let symbolsFor: { objects: Objects; ids: string } | null = null;
+  const linkedIds = (objects: Objects): string => {
+    if (symbolsFor !== null && symbolsFor.objects === objects) return symbolsFor.ids;
+    const ids = new Set<string>();
+    for (const [, v] of objects) {
+      if (v.type !== 'fixture' && v.type !== 'cabinet_box') continue;
+      const id = (v.data as { attributes?: { catalogItemId?: unknown } } | null)?.attributes?.catalogItemId;
+      if (typeof id === 'string' && id.length > 0) ids.add(id.toLowerCase());
+    }
+    symbolsFor = { objects, ids: [...ids].sort().join(',') };
+    return symbolsFor.ids;
+  };
+  const loadSymbols = async (ids: string) => {
+    symbolsAsked = ids;
+    const read = await Promise.all(
+      ids
+        .split(',')
+        .map(async (id) => [id, await readJson<{ item?: { planSymbols?: unknown } }>(`/api/catalog/${encodeURIComponent(id)}`)] as const),
+    );
+    if (symbolsAsked !== ids) return;
+    const next: Record<string, NonNullable<ReturnType<typeof viewDataOf>['planSymbols']>> = {};
+    for (const [id, body] of read) {
+      const symbols = viewDataOf({
+        shape: null,
+        plan_symbols: body?.item?.planSymbols,
+        elevation_symbol: null,
+        mounting_height: null,
+        discipline: null,
+        layer: null,
+      }).planSymbols;
+      if (symbols !== null) next[id] = symbols;
+    }
+    planSymbols = next;
+    // Drawn again with the symbols.
+    drawn = null;
+    same = null;
+    refresh();
+  };
+  const refreshSymbols = () => {
+    if (source === null || !shown) return;
+    const ids = linkedIds(source.getState().objects);
+    if (ids === symbolsAsked) return;
+    if (ids === '') {
+      symbolsAsked = ids;
+      planSymbols = null;
+      return;
+    }
+    void loadSymbols(ids);
+  };
+
   // EZD-1119: R1.0's finish schedule and renders. The model's finishes (lib/sheets/finish-schedule.ts) are worked out
   // once per model while the screen shows; the catalog items they name and the client-ready renders (with signed
   // links to their 1600 px copies) are read from GET /api/projects/[id]/finish-renders when the named items change.
@@ -1309,6 +1369,7 @@ export function createSheetsScreen(
   const refresh = () => {
     refreshEmpty();
     refreshFinish();
+    refreshSymbols();
     refreshFloors();
     refreshChecklist();
     refreshKey();
@@ -1392,6 +1453,7 @@ export function createSheetsScreen(
             : {}),
           ...(finish === null ? {} : { finish: { rows: finish.rows, renders: finish.renders } }),
           ...(removed.length > 0 ? { removed } : {}),
+          ...(planSymbols === null || Object.keys(planSymbols).length === 0 ? {} : { planSymbols }),
         }),
       )
       .then(

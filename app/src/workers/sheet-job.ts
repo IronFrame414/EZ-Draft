@@ -44,6 +44,10 @@
 // layer (dashed, sheet-svg.ts sheetDash) with a DEMO tag (demo-tags.ts); nothing New, no dimensions or devices.
 // EZD-1119 (AC-EZD-1119-1): R1.0 and its continuations are a job of their own (`finishRenders`): the finish schedule
 // table and the renders with their captions (lib/sheets/renders-sheet.ts), each render an <image> of its signed link.
+// EZD-3083 (spec "Flattened plan sheets" "Each catalog item draws the symbol defined for that sheet"; AC-EZD-3083-1 to
+// -3): a plan viewport's input may carry `planSymbols`, the plan symbols of the catalog items the model links; on A-1,
+// A-2 and D-1 (and on E-1 and P-1, lazy/electrical-sheet, lazy/plumbing-sheet) each linked appliance and cabinet box
+// draws the symbol its catalog item gives that sheet (lib/sheets/catalog-symbols.ts); without one, the layer table.
 import { finishRendersSheetFor, type SheetRender } from '../lib/sheets/renders-sheet';
 import type { FinishScheduleRow } from '../lib/sheets/finish-schedule';
 import { countertopSheetFor, type CountertopSheetNames, type CountertopSheetPiece } from '../lib/sheets/countertop-sheet';
@@ -57,6 +61,7 @@ import { panelSheetTables } from '../lib/sheets/panel-sheet-table';
 import type { FixtureScheduleRow } from '../lib/sheets/fixture-schedule-rows';
 import { elevationCells } from '../lib/sheets/elevation-sheet';
 import { detailSheetParts } from '../lib/sheets/detail-sheet';
+import { catalogSymbolDrawing, withoutReplaced, type SheetPlanSymbols } from '../lib/sheets/catalog-symbols';
 import { scheduleTableFor } from '../lib/sheets/cabinet-schedule-table';
 import type { CabinetScheduleRow } from '../lib/cabinets/cabinet-schedule';
 import {
@@ -130,6 +135,8 @@ export type SheetJobInput = {
   // EZD-718: objects removed since the last sent revision, as stored there; a plan viewport marks where each was
   // (sheet-svg `removed`) so the Sheets screen can cloud it.
   removed?: StoredObject[];
+  // EZD-3083: the plan symbols of the catalog items the model links, by catalog item id; absent, none.
+  planSymbols?: SheetPlanSymbols;
 };
 
 // EZD-738: the riser sheet's diagram and d.f.u. table, or the equipment schedule, from the model and its floors.
@@ -213,6 +220,7 @@ export function readInput(input: unknown): SheetJobInput {
     (i.plumbing !== undefined && typeof i.plumbing !== 'boolean') ||
     (i.mechanical !== undefined && typeof i.mechanical !== 'boolean') ||
     (i.cabinet !== undefined && typeof i.cabinet !== 'boolean') ||
+    (i.planSymbols !== undefined && (typeof i.planSymbols !== 'object' || i.planSymbols === null)) ||
     (i.elevation !== undefined &&
       (typeof i.elevation !== 'object' ||
         i.elevation === null ||
@@ -230,12 +238,14 @@ export function readInput(input: unknown): SheetJobInput {
 
 // EZD-715: the drawing list of one viewport (its floor, its view), shared with the PDF export job so the PDF draws
 // exactly what the sheet preview draws (R7). EZD-3076: `sheet` is the plan sheet it prints on (planSheetKind), absent
-// for a drawing that is not on A-1 or A-2 (DXF, the Scope PDF, the other sheets).
+// for a drawing that is not on A-1 or A-2 (DXF, the Scope PDF, the other sheets). EZD-3083: `planSymbols` are the
+// linked catalog items' plan symbols, read on A-1, A-2 and D-1 only.
 export function viewportDrawingList(
   objects: readonly StoredObject[],
   level: string,
   view?: SheetView,
   sheet?: PlanSheetKind | null,
+  planSymbols?: SheetPlanSymbols,
 ): DrawingList {
   // EZD-3076 (ticket "A-1 ... every Existing and Demo object drawn as existing ... nothing New"; "A-2 ... Demo objects
   // left out"): on A-1 and A-2 the sheet, not the viewport's view, sets what is shown: A-1 the Existing view without
@@ -252,8 +262,9 @@ export function viewportDrawingList(
   );
   const shown =
     sheet === 'existing_layout' ? viewed.filter((o) => (o.data as { status?: unknown }).status !== 'new') : viewed;
+  const catalog = sheet == null ? null : catalogSymbolDrawing(shown, level, sheet, planSymbols, SHEET_LABEL_PT);
   const list = buildDrawingList(
-    { objects: shown },
+    { objects: catalog === null ? shown : withoutReplaced(shown, catalog) },
     { level, dimensionTextPt: SHEET_LABEL_PT, roomHatch: null, roomLabelPt: SHEET_LABEL_PT },
     [],
     // EZD-811: the floor's detail callouts print with the plan, each reading its detail's number and sheet.
@@ -271,8 +282,9 @@ export function viewportDrawingList(
       ],
     },
   );
-  if (sheet == null) return list;
-  const printed = sheetLayerDrawing(list, sheet, objects);
+  if (sheet == null || catalog === null) return list;
+  const filtered = sheetLayerDrawing(list, sheet, objects);
+  const printed = catalog.items.length === 0 ? filtered : { ...filtered, items: [...filtered.items, ...catalog.items] };
   if (sheet === 'demolition') return demoTags(printed, SHEET_ANNOTATION_SCALE);
   return sheet === 'floor_plan' ? newWallHatch(printed, objects) : printed;
 }
@@ -364,10 +376,11 @@ export function removedDrawingList(
   level: string,
   view?: SheetView,
   sheet?: PlanSheetKind | null,
+  planSymbols?: SheetPlanSymbols,
 ): DrawingList | undefined {
   if (removed.length === 0) return undefined;
   const ids = new Set(removed.map((o) => o.id.toLowerCase()));
-  const list = viewportDrawingList([...objects, ...removed], level, view, sheet);
+  const list = viewportDrawingList([...objects, ...removed], level, view, sheet, planSymbols);
   return { ...list, items: list.items.filter((i) => ids.has(i.objectId.toLowerCase())) };
 }
 
@@ -566,8 +579,22 @@ export function sheetJob(input: unknown): SheetSvg {
     if (typeof ecNote !== 'object' || ecNote === null) throw new Error('sheet_input');
     return ecNoteJob(ecNote);
   }
-  const { objects, level, scale, area, view, sheet, elevation, rcp, electrical, plumbing, mechanical, cabinet, removed } =
-    readInput(input);
+  const {
+    objects,
+    level,
+    scale,
+    area,
+    view,
+    sheet,
+    elevation,
+    rcp,
+    electrical,
+    plumbing,
+    mechanical,
+    cabinet,
+    removed,
+    planSymbols,
+  } = readInput(input);
   // EZD-708a: an RCP viewport is drawn by the lazy RCP module (runSheetJob).
   if (rcp === true) throw new Error('sheet_rcp_lazy');
   // EZD-708b: an electrical viewport is drawn by the lazy electrical module (runSheetJob).
@@ -580,10 +607,10 @@ export function sheetJob(input: unknown): SheetSvg {
   if (elevation === undefined) {
     const kind = planSheetKind(sheet);
     return drawInArea(
-      viewportDrawingList(objects, level, view, kind),
+      viewportDrawingList(objects, level, view, kind, planSymbols),
       scale,
       area,
-      removedDrawingList(objects, removed ?? [], level, view, kind),
+      removedDrawingList(objects, removed ?? [], level, view, kind, planSymbols),
     );
   }
   const svgs = elevationViewportLists(objects, level, view, elevation.walls, area, scale).map((c) => {

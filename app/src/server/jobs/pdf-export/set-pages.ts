@@ -49,6 +49,8 @@ import {
 } from '../../../lib/sheets/viewport';
 import { AS_NOTED } from '../../../lib/title-block/sheet-title-block';
 import { elevationViewportLists, removedDrawingList, viewportDrawingList } from '../../../workers/sheet-job';
+import { catalogItemIdOf, planSymbolsOf, type SheetPlanSymbols } from '../../../lib/sheets/catalog-symbols';
+import type { PlanSymbols } from '../../../lib/catalog/view-data';
 import {
   catalogNames,
   fixtureRowsOf,
@@ -182,6 +184,35 @@ async function readRcpFacts(
   };
 }
 
+// EZD-3083 (spec "Flattened plan sheets" "Each catalog item draws the symbol defined for that sheet"; AC-EZD-3083-1
+// to -3): the plan symbols of the catalog items the model's appliances and cabinet boxes link, as the Sheets screen
+// reads them, so A-1, A-2, D-1, E-1 and P-1 print each item's own symbol. Filtered by the company id; none read when
+// nothing is linked.
+async function readPlanSymbols(
+  db: Db,
+  tenantId: string,
+  objects: readonly StoredObject[],
+): Promise<SheetPlanSymbols | undefined> {
+  const ids = [
+    ...new Set(
+      objects.flatMap((o) => {
+        if (o.type !== 'fixture' && o.type !== 'cabinet_box') return [];
+        const id = catalogItemIdOf(o);
+        return id === null ? [] : [id.toLowerCase()];
+      }),
+    ),
+  ];
+  if (ids.length === 0) return undefined;
+  const items = await db.from('catalog_item').select('id, plan_symbols').eq('tenant_id', tenantId).in('id', ids);
+  if (items.error) throw items.error;
+  const out: Record<string, PlanSymbols> = {};
+  for (const i of items.data as { id: string; plan_symbols: unknown }[]) {
+    const symbols = planSymbolsOf(i.plan_symbols);
+    if (symbols !== null) out[i.id] = symbols;
+  }
+  return out;
+}
+
 const removedOf = (removed: DrawingList | undefined): { removed?: DrawingList } =>
   removed === undefined ? {} : { removed };
 
@@ -295,6 +326,8 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
             ),
           ),
         ]);
+  // EZD-3083: the linked catalog items' plan symbols.
+  const planSymbols = await readPlanSymbols(db, input.tenantId, input.objects);
   // EZD-708b: the electrical plan drawing is a lazy module too, loaded only when the set has an electrical sheet.
   const electricalSheet = sheets.some((s) => isElectricalSheet(s.number))
     ? await import('../../../lazy/electrical-sheet')
@@ -386,19 +419,19 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
           rcp && rcpSheet !== null
             ? rcpSheet.rcpViewportDrawingList(input.objects, level, vp.view, rcpFacts?.checks)
             : electrical && electricalSheet !== null
-              ? electricalSheet.electricalViewportDrawingList(input.objects, level, vp.view)
+              ? electricalSheet.electricalViewportDrawingList(input.objects, level, vp.view, planSymbols)
               : trade === 'plumbing' && plumbingSheet !== null
-                ? plumbingSheet.plumbingViewportDrawingList(input.objects, level, vp.view)
+                ? plumbingSheet.plumbingViewportDrawingList(input.objects, level, vp.view, planSymbols)
                 : trade === 'mechanical' && mechanicalSheet !== null
                   ? mechanicalSheet.mechanicalViewportDrawingList(input.objects, level, vp.view)
                   : cabinetPlan
                     ? cabinetSheet.cabinetViewportDrawingList(input.objects, level, vp.view)
-                    : viewportDrawingList(input.objects, level, vp.view, planKind),
+                    : viewportDrawingList(input.objects, level, vp.view, planKind, planSymbols),
         scale: viewportScaleFactor(vp.scale),
         area: areas[i]!,
         ...(rcp || electrical || trade === 'plumbing' || trade === 'mechanical' || cabinetPlan
           ? {}
-          : removedOf(removedDrawingList(input.objects, input.removed ?? [], level, vp.view, planKind))),
+          : removedOf(removedDrawingList(input.objects, input.removed ?? [], level, vp.view, planKind, planSymbols))),
       });
     });
     // EZD-3096: the sheet's 3D line drawings, each in its viewport's column.

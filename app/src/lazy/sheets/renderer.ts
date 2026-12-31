@@ -24,6 +24,9 @@
 // EZD-810 (AC-EZD-810-1): on a details sheet the placed details are one more job (`details`), whatever its viewports.
 // EZD-1119 (AC-EZD-1119-1): R1.0 and its continuations are one job (`finishRenders`): the finish schedule rows and the
 // client-ready renders the Sheets screen read, with their signed links (lib/sheets/renders-sheet.ts).
+// EZD-3083 (AC-EZD-3083-1 to -3): the plan symbols of the catalog items the model links (`planSymbols`, as the Sheets
+// screen reads them) go with each plan viewport on A-1, A-2, D-1, E-1 and P-1, so each item draws its sheet's symbol.
+import type { SheetPlanSymbols } from '../../lib/sheets/catalog-symbols';
 import { newSheetNumber, type SheetArea, type SheetSize, type SheetSvg, type StoredObject } from '@ezdraft/geometry';
 import type { FinishScheduleRow } from '../../lib/sheets/finish-schedule';
 import { isFinishRendersSheet, type SheetRender } from '../../lib/sheets/renders-sheet';
@@ -79,6 +82,8 @@ export type SheetRenderRequest = {
   // the names of the catalog items its fixture schedule links, by id (absent: the CATALOG column reads "Linked").
   rcpChecks?: SheetRcpChecks;
   catalog?: Readonly<Record<string, string>>;
+  // EZD-3083: the plan symbols of the catalog items the model links, by id; absent, none.
+  planSymbols?: SheetPlanSymbols;
 };
 
 export type SheetRenderer = {
@@ -275,14 +280,23 @@ export function sheetJobInputs(request: SheetRenderRequest): SheetJobInput[] {
       input.rcp = true;
       if (request.rcpChecks !== undefined) input.rcpChecks = { ...request.rcpChecks };
     }
-    else if (electrical) input.electrical = true;
-    else if (trade === 'plumbing') input.plumbing = true;
+    else if (electrical) {
+      input.electrical = true;
+      if (request.planSymbols !== undefined) input.planSymbols = { ...request.planSymbols };
+    }
+    else if (trade === 'plumbing') {
+      input.plumbing = true;
+      if (request.planSymbols !== undefined) input.planSymbols = { ...request.planSymbols };
+    }
     else if (trade === 'mechanical') input.mechanical = true;
     // EZD-3080: K-1 draws the cabinet plan with its codes.
     else if (request.sheet === CABINET_PLAN_SHEET) input.cabinet = true;
     else {
       // EZD-3076: A-1 and A-2 print their plans through the layer table (workers/sheet-job.ts viewportDrawingList).
-      if (planSheetKind(request.sheet) !== null) input.sheet = request.sheet;
+      if (planSheetKind(request.sheet) !== null) {
+        input.sheet = request.sheet;
+        if (request.planSymbols !== undefined) input.planSymbols = { ...request.planSymbols };
+      }
       if (request.removed !== undefined && request.removed.length > 0) input.removed = [...request.removed];
     }
     out.push(input);

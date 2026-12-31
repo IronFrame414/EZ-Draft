@@ -17,6 +17,10 @@
 // dark with the symbols the catalog seed gives them (EZD-3032; detail-marks.ts DEVICE_SYMBOL), ceiling lights, wall
 // lights and fans included. Circuit tags, home runs and switch legs carry their device's id, so they print dark with
 // it. Plumbing (fixtures, supplies and drains, the ice maker box) is not drawn.
+//
+// EZD-3083 (spec "Flattened plan sheets" "a dedicated-circuit symbol on the electrical sheet"; AC-EZD-3083-1 to -3):
+// each catalog-linked appliance and cabinet box draws the symbol its catalog item gives the electrical sheet
+// (lib/sheets/catalog-symbols.ts): a dishwasher its box in the gray pen and its dedicated-circuit symbol dark.
 import {
   buildDrawingList,
   cabinetPlanItems,
@@ -34,6 +38,7 @@ import {
 import { circuitItems } from '../../editor/electrical/circuit-drawing';
 import { switchLegItems } from '../../editor/electrical/switch-legs';
 import type { ObjectValue } from '../../lib/outbox/model-api';
+import { catalogSymbolDrawing, withoutReplaced, type SheetPlanSymbols } from '../../lib/sheets/catalog-symbols';
 import { SHEET_LABEL_PT, drawInArea, readInput, viewObjects } from '../../workers/sheet-job';
 
 // The radius of a device's symbol, as detail-marks.ts draws it (the plan's deviceRadius).
@@ -45,6 +50,7 @@ export function electricalViewportDrawingList(
   objects: readonly StoredObject[],
   level: string,
   view?: SheetView,
+  planSymbols?: SheetPlanSymbols,
 ): DrawingList {
   const all = new Map<string, ObjectValue>();
   for (const o of objects)
@@ -54,8 +60,9 @@ export function electricalViewportDrawingList(
       data: o.data as Record<string, unknown>,
     });
   const viewed = viewObjects(objects, view);
+  const catalog = catalogSymbolDrawing(viewed, level, 'electrical', planSymbols, SHEET_LABEL_PT);
   const list = buildDrawingList(
-    { objects: viewed },
+    { objects: withoutReplaced(viewed, catalog) },
     { level, dimensionTextPt: SHEET_LABEL_PT, roomHatch: null, roomLabelPt: SHEET_LABEL_PT },
     [],
     {
@@ -68,11 +75,12 @@ export function electricalViewportDrawingList(
       ],
     },
   );
-  return sheetLayerDrawing(list, 'electrical', objects);
+  const printed = sheetLayerDrawing(list, 'electrical', objects);
+  return catalog.items.length === 0 ? printed : { ...printed, items: [...printed.items, ...catalog.items] };
 }
 
 // One electrical viewport's sheet SVG (an `electrical` sheet job input), with its print marks.
 export function electricalSheetJob(input: unknown): SheetSvg {
-  const { objects, level, scale, area, view } = readInput(input);
-  return drawInArea(electricalViewportDrawingList(objects, level, view), scale, area);
+  const { objects, level, scale, area, view, planSymbols } = readInput(input);
+  return drawInArea(electricalViewportDrawingList(objects, level, view, planSymbols), scale, area);
 }
