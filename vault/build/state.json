@@ -1171,7 +1171,8 @@
     "EZD-3063",
     "EZD-3078",
     "EZD-3069",
-    "EZD-3083"
+    "EZD-3083",
+    "EZD-3087"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7938,6 +7939,14 @@
       "ts": "2026-12-31T16:56:34Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3087",
+      "title": "Legend with the count of each symbol",
+      "commit": "82944d32d",
+      "ts": "2026-12-31T18:40:42Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -9215,6 +9224,10 @@
         },
         {
           "pgid": 67192,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 12128,
           "boot": "2026-12-29T01:52:03Z"
         }
       ]
