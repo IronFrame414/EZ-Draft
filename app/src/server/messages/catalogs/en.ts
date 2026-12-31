@@ -1288,6 +1288,9 @@ export const en = {
     "You're offline. Generate works again when you're back online.",
   // EZD-1104a: wording for Josh (vault/build/assumptions/EZD-1104a.md).
   'office.render_setup.generate.worker_offline': 'The local worker is offline, so renders run in the cloud.',
+  // EZD-3144: wording for Josh (vault/build/assumptions/EZD-3144.md).
+  'office.render_setup.generate.worker_waiting':
+    'No render worker is online. Queued renders wait and start when one connects.',
   'office.render_setup.status.tier': 'Tier',
   // EZD-1117 (board S08: left panel "Allowance left $42.50 · auto-refills", status bar "$42.50 allowance").
   'office.render_setup.allowance_left': 'Allowance left',

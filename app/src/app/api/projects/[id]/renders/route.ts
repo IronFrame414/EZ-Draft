@@ -8,6 +8,8 @@
 // allowanceLeftUsd, the company's render allowance balance (null: no allowance set); the key is absent without it.
 // EZD-1104a (vault/build/assumptions/EZD-1104a.md Settled "a note shows on the Render screen"): workerOffline: true
 // when Use local worker first is on and the company's connected worker is offline; the key is absent otherwise.
+// EZD-3144 (AC-EZD-3144-3; 20261231120000_render_bundle_wait.sql): workerWaiting: true when the project has a Queued
+// bundle render and the company has no worker online (it waits for one); the key is absent otherwise.
 // POST (the tier's Run <tier> renders, project scope; no lock):
 // - { step: 'start', tier, count 1–4, cameraViewId, sitePhotoId, designOptionId, style, instructions, inputs, guide,
 //   mask, previousRenderId? } → 201 { renders: [{ id, renderNo, guideUpload?, maskUpload? }] }: `count` renders made pending with no job
@@ -68,7 +70,7 @@ import {
 } from '../../../../../server/renders/credits';
 import { regenerate } from '../../../../../server/renders/regenerate';
 import { TIER_CREDITS } from '../../../../../lib/render-settings/credits';
-import { loadWorkerOffline } from '../../../../../server/renders/worker';
+import { loadWorkerOffline, loadWorkerWaiting } from '../../../../../server/renders/worker';
 import { loadTierCards } from '../../../../../server/renders/tier-estimate';
 import { createSignedUpload, StorageError } from '../../../../../server/storage/objects';
 
@@ -178,13 +180,14 @@ export async function GET(_request: Request, { params }: Ctx): Promise<Response>
     if (denied) return denied;
     const client = createSessionClient();
     const costs = can(p.ctx, 'see_company_costs');
-    const [cards, allowanceLeft, workerOffline, credits] = await Promise.all([
+    const [cards, allowanceLeft, workerOffline, workerWaiting, credits] = await Promise.all([
       loadTierCards(client, {
         canRun: (tier) => can(p.ctx, RUN_KEY[tier], { projectId: id }),
         costs,
       }),
       costs ? loadAllowanceLeft(client) : Promise.resolve(undefined),
       loadWorkerOffline(client),
+      loadWorkerWaiting(client, id),
       loadRenderCredits(client),
     ]);
     // EZD-1714: a company on credits sees credits, never the tier's provider price or the dollar allowance.
@@ -202,6 +205,7 @@ export async function GET(_request: Request, { params }: Ctx): Promise<Response>
         tiers,
         ...(allowanceLeftUsd === undefined ? {} : { allowanceLeftUsd }),
         ...(workerOffline ? { workerOffline: true } : {}),
+        ...(workerWaiting ? { workerWaiting: true } : {}),
         ...(onCredits ? { credits } : {}),
       },
       { status: 200, headers },

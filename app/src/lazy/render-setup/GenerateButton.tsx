@@ -10,6 +10,8 @@
 // every option's images.
 // EZD-1104a (vault/build/assumptions/EZD-1104a.md Settled "a note shows on the Render screen"): one grey note line
 // above the button when Use local worker first is on and the connected worker is offline.
+// EZD-3144 (AC-EZD-3144-3): while the project has a Queued bundle render and no worker is online, the waiting note
+// shows in place of that one.
 // EZD-1714 (Q-0372 "an extra render needs a confirm ("This render is extra: $N on your next bill") every time"; "Trial:
 // renders blocked with a notice"; AC-EZD-1714-2, -4): for a company on credits the button shows the press's credits
 // (never a dollar price), an extra press waits for the confirm in place of the button, and a trialing company sees
@@ -147,7 +149,11 @@ export function GenerateButton({
           {t('office.render_setup.trial')}
         </p>
       ) : null}
-      {g.workerOffline === true ? (
+      {g.workerWaiting === true ? (
+        <p className={styles.hint} role="status" data-testid="render-generate-worker-waiting">
+          {t('office.render_setup.generate.worker_waiting')}
+        </p>
+      ) : g.workerOffline === true ? (
         <p className={styles.hint} data-testid="render-generate-worker-offline">
           {t('office.render_setup.generate.worker_offline')}
         </p>

@@ -363,6 +363,8 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'set_render_local_first', args: { p_on: true } },
   { fn: 'render_worker_summary', args: {} },
   { fn: 'render_worker_offline', args: {} },
+  // EZD-3144: the Render view's waiting note (authenticated only).
+  { fn: 'render_worker_waiting', args: { p_project: null } },
   // EZD-1101: request and retry a render, authenticated only.
   { fn: 'request_render', args: { p_project: null, p_tier: 'fast' } },
   { fn: 'retry_render', args: { p_render: null } },

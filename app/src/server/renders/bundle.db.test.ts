@@ -160,7 +160,8 @@ describe('EZD-3137 AC-EZD-3137-2 a bundle render', () => {
     expect(await setRenderBundle(db(sA), r.renderId)).toEqual({ ok: false, code: 'render_already_queued' });
   });
 
-  it('the render job sends a bundle render to no AI provider: it fails with render_bundle_no_runner, uncharged', async () => {
+  // EZD-3144: the app's job runner no longer takes a bundle render's job at all; it waits for a worker.
+  it('the render job sends a bundle render to no AI provider: the job runner leaves it queued, uncharged', async () => {
     const r = await start();
     const files = bundleFiles({ tenantId: tA, projectId: pA, renderId: r.renderId });
     await put(files.gltf, GLB, 'model/gltf-binary');
@@ -173,10 +174,10 @@ describe('EZD-3137 AC-EZD-3137-2 a bundle render', () => {
     await runJobs({ onlyTenantId: tA });
     expect(provider.calls).toBe(0);
     const [job] = await jobsOf(r.renderId);
-    expect(job).toMatchObject({ status: 'failed', error: 'render_bundle_no_runner' });
+    expect(job).toMatchObject({ status: 'queued' });
     const [row] = await harnessSql()<{ status: string; cost_usd: string | null }[]>`
       select status, cost_usd::text from public.render where id = ${r.renderId}::uuid`;
-    expect(row).toEqual({ status: 'failed', cost_usd: null });
+    expect(row).toEqual({ status: 'pending', cost_usd: null });
   });
 
   it('Regenerate of a bundle render copies its three files into the new render folder and records them there', async () => {

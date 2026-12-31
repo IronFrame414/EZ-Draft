@@ -3555,6 +3555,9 @@ isOneToOne: false
 "render_worker_summary":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"render_worker_waiting":
+{ Args: { "p_project": string }; Returns: boolean
+                           },
 "renew_share_link":
 { Args: { "p_expiry_days": number,"p_ip"?: unknown,"p_sent_package": string }; Returns: Json
                            },

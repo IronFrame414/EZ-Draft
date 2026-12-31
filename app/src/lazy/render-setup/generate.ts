@@ -32,6 +32,10 @@
 // press is not a bundle render.
 // EZD-3138 (AC-EZD-3138-2): the bundle's third file, scene.json (the lights, the angle's camera and the output size),
 // goes up with the other two through the start's third signed upload, before the queue step.
+// EZD-3144 (2.5D build spec "Render worker": "When no worker is online, jobs wait in the queue and the UI says so.";
+// AC-EZD-3144-3): the tiers answer's workerWaiting (a Queued bundle render and no worker online) is read with the
+// tiers, again after a bundle press, and every waitPollMs while it is true and the Generate area is on screen, so the
+// waiting note goes when a worker comes online.
 import type { RenderCredits } from '../../lib/render-settings/credits';
 import type { ValueStore } from '../../editor/shared/value-store';
 import { createListeners } from '../../editor/shared/value-store';
@@ -66,6 +70,11 @@ export type GenerateState = {
    * worker is offline, so renders run in the cloud. Read with the tiers; absent or false shows no note.
    */
   readonly workerOffline?: boolean;
+  /**
+   * EZD-3144: the project has a Queued bundle render and the company has no worker online, so it waits for one. Shown in
+   * place of the workerOffline note.
+   */
+  readonly workerWaiting?: boolean;
   /** EZD-1714: the company's credits (absent: not on credits, as Worth Properties). */
   readonly credits?: RenderCredits;
 };
@@ -138,7 +147,12 @@ export type GenerateDeps = {
   retryDelaysMs?: readonly number[];
   /** EZD-3137: the bundle source; without it (and before setBundle) no press is a bundle render. */
   bundle?: BundleSource | null;
+  /** EZD-3144: how often workerWaiting is read again while it is true (default WAIT_POLL_MS). */
+  waitPollMs?: number;
 };
+
+/** EZD-3144: the renders list's pace (renders-list.ts POLL_MS). */
+export const WAIT_POLL_MS = 5000;
 
 /**
  * render.inputs holds at most 65,536 bytes as the database writes it (20261206220000_render.sql; jsonb text puts a
@@ -277,7 +291,12 @@ type Started = {
 async function readTierAnswer(
   projectId: string,
   fetchImpl: typeof fetch,
-): Promise<{ tiers: TierCard[]; workerOffline?: boolean; credits?: RenderCredits }> {
+): Promise<{
+  tiers: TierCard[];
+  workerOffline?: boolean;
+  workerWaiting?: boolean;
+  credits?: RenderCredits;
+}> {
   const res = await fetchImpl(`/api/projects/${encodeURIComponent(projectId)}/renders`, {
     credentials: 'same-origin',
     cache: 'no-store',
@@ -286,6 +305,7 @@ async function readTierAnswer(
   return (await res.json()) as {
     tiers: TierCard[];
     workerOffline?: boolean;
+    workerWaiting?: boolean;
     credits?: RenderCredits;
   };
 }
@@ -327,6 +347,23 @@ export function createGenerate(d: GenerateDeps): Generate {
   };
   const fetchImpl = d.fetchImpl ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
   const base = `/api/projects/${encodeURIComponent(d.projectId)}/renders`;
+  // EZD-3144: the waiting note's re-read, only while it shows and someone is subscribed.
+  const waitPollMs = d.waitPollMs ?? WAIT_POLL_MS;
+  let subscribers = 0;
+  let waitTimer: ReturnType<typeof setTimeout> | null = null;
+  const stopWaitPoll = () => {
+    if (waitTimer !== null) clearTimeout(waitTimer);
+    waitTimer = null;
+  };
+  const scheduleWaitPoll = () => {
+    stopWaitPoll();
+    if (state.workerWaiting === true && subscribers > 0) {
+      waitTimer = setTimeout(() => {
+        waitTimer = null;
+        void refreshAnswer();
+      }, waitPollMs);
+    }
+  };
   let designOption = d.designOptionId ?? (() => null);
   let visibleIds: ((s: RenderSetupState) => string[]) | null = null;
   let bundleSource: BundleSource | null = d.bundle ?? null;
@@ -342,7 +379,19 @@ export function createGenerate(d: GenerateDeps): Generate {
 
   const g: Generate = {
     get: () => state,
-    subscribe: (l) => listeners.add(l),
+    subscribe(l) {
+      const off = listeners.add(l);
+      subscribers += 1;
+      if (subscribers === 1) scheduleWaitPoll();
+      let on = true;
+      return () => {
+        if (!on) return;
+        on = false;
+        off();
+        subscribers -= 1;
+        if (subscribers === 0) stopWaitPoll();
+      };
+    },
     async loadTiers() {
       set({ tiers: { ...state.tiers, status: 'loading' } });
       try {
@@ -350,11 +399,13 @@ export function createGenerate(d: GenerateDeps): Generate {
         set({
           tiers: { status: 'ready', list: answer.tiers },
           workerOffline: answer.workerOffline === true,
+          workerWaiting: answer.workerWaiting === true,
           ...(answer.credits === undefined ? {} : { credits: answer.credits }),
         });
       } catch {
         set({ tiers: { ...state.tiers, status: 'failed' } });
       }
+      scheduleWaitPoll();
     },
     setDesignOption(read) {
       designOption = read;
@@ -493,8 +544,9 @@ export function createGenerate(d: GenerateDeps): Generate {
         if (!queueRes.ok) throw await refusal(queueRes);
       }
       set({ result: { status: 'queued', renderNos: started.flat().map((r) => r.renderNo) } });
-      // EZD-1714: the balance moved; read the credits again (a failed read keeps the old ones).
-      if (state.credits !== undefined) await refreshCredits();
+      // EZD-1714: the balance moved; read the credits again (a failed read keeps the old ones). EZD-3144: a bundle
+      // render may now wait for a worker; read the waiting note again.
+      if (state.credits !== undefined || bundle !== null) await refreshAnswer();
     } catch (e) {
       if (e instanceof ExtraConfirm) set({ result: { status: 'confirm', extraUsd: e.extraUsd } });
       else if (e instanceof Error && e.message === 'render_trial')
@@ -503,13 +555,20 @@ export function createGenerate(d: GenerateDeps): Generate {
     }
   }
 
-  async function refreshCredits(): Promise<void> {
+  async function refreshAnswer(): Promise<void> {
     try {
       const answer = await readTierAnswer(d.projectId, fetchImpl);
       if (answer.credits !== undefined) set({ credits: answer.credits });
+      if (Array.isArray(answer.tiers)) {
+        set({
+          workerOffline: answer.workerOffline === true,
+          workerWaiting: answer.workerWaiting === true,
+        });
+      }
     } catch {
-      /* the old balance stays until the next read */
+      /* the old balance and notes stay until the next read */
     }
+    scheduleWaitPoll();
   }
   return g;
 }

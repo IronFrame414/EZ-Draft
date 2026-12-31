@@ -16,6 +16,8 @@
 // 3: the AI path stays off for it): a bundle render (inputs.renderKind 'bundle') is never sent to an AI provider. The
 // cloud has no Blender runner, so a bundle render this job reaches fails with render_bundle_no_runner before it starts,
 // uncharged (EZD-3139 hands it to the worker, EZD-3144 keeps it waiting for one).
+// EZD-3144 (20261231120000_render_bundle_wait.sql): job_claim no longer hands this job a bundle render's job at all,
+// so that refusal is only a backstop.
 // One try (maxAttempts 1): a provider call costs money, so it is never repeated by the runner. Any failure fails the
 // job, and the job_render_failed trigger fails the render, uncharged; Retry queues a new job.
 // EZD-3143: a bundle render's job has two tries (max_attempts 2, set in private.render_enqueue), counted by the
