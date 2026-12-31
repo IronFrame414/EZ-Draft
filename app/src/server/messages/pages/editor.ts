@@ -122,7 +122,6 @@ export const EDITOR = [
   'office.typed.',
   'office.upload.',
   'office.versions.action_',
-  'office.versions.rev',
-  'office.versions.version',
-  'office.versions.when',
+  // EZD-3081: office.versions.rev, .version and .when (a version's title in Revert's label) went with the Revert call
+  // to lazy/versions; the versions-panel screen's 'office.versions.' sends them with it.
 ] as const;

@@ -72,6 +72,7 @@ import {
 import { clearOfStamp, stampBoxArea, type StampProfile } from '../../../lib/submittal-profiles/enforcement';
 import type { Database } from '../../db/database.types';
 import {
+  CABINET_ELEVATIONS_SHEET,
   CABINET_PLAN_SHEET,
   isTradeSheet,
   tradeFacts,
@@ -303,8 +304,8 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     sheets.some((s) => tradeLayoutFloor(s.number, floors.length)?.trade === trade);
   const plumbingSheet = hasLayout('plumbing') ? await import('../../../lazy/plumbing-sheet') : null;
   const mechanicalSheet = hasLayout('mechanical') ? await import('../../../lazy/mechanical-sheet') : null;
-  // EZD-3080: the K-1 cabinet plan, loaded only when the set has K-1.
-  const cabinetSheet = sheets.some((s) => s.number === CABINET_PLAN_SHEET)
+  // EZD-3080: the K-1 cabinet plan, loaded only when the set has K-1. EZD-3081: and K-2's cabinet elevations.
+  const cabinetSheet = sheets.some((s) => s.number === CABINET_PLAN_SHEET || s.number === CABINET_ELEVATIONS_SHEET)
     ? await import('../../../lazy/cabinet-sheet')
     : null;
   const tileSheet = sheets.some((s) => tileSheetLevel(s.number, floors) !== null)
@@ -366,6 +367,13 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
       if (vp.kind !== 'plan' && vp.kind !== 'elevation') return;
       const level = vp.level !== null && floorIds.has(vp.level) ? vp.level : floors[0]?.id;
       if (level === undefined) return;
+      // EZD-3081: K-2's elevation viewport prints each cabinet elevation in its own cell, as the preview draws them.
+      if (vp.kind === 'elevation' && sheet.number === CABINET_ELEVATIONS_SHEET && cabinetSheet !== null) {
+        const scale = viewportScaleFactor(vp.scale);
+        for (const cell of cabinetSheet.cabinetElevationViewportLists(input.objects, level, vp.view, areas[i]!, scale))
+          viewports.push({ list: cell.list, scale, area: cell.area });
+        return;
+      }
       // EZD-707: an elevation viewport prints each of its elevations in its own cell, as the preview draws them.
       if (vp.kind === 'elevation') {
         const scale = viewportScaleFactor(vp.scale);

@@ -73,6 +73,7 @@ import {
 } from '../../lib/sheets/sheet-set';
 import { NO_COUNTERTOP_NAMES, type CountertopSheetNames } from '../../lib/sheets/countertop-sheet';
 import {
+  CABINET_ELEVATIONS_SHEET,
   factObjectsOf,
   isEquipmentScheduleSheet,
   isRiserSheet,
@@ -852,7 +853,8 @@ export function createSheetsScreen(
   let wallsFor: { objects: Objects; vp: string } | null = null;
   const refreshElevationWalls = (vps: readonly SheetViewport[]) => {
     const vp = vps.find((v) => v.kind === 'elevation');
-    if (source === null || vp === undefined) {
+    // EZD-3081: K-2 draws the faces that host cabinets and no added wall, so Add elevation offers none there.
+    if (source === null || vp === undefined || vp.sheet === CABINET_ELEVATIONS_SHEET) {
       wallsFor = null;
       if (state.elevationWalls.length > 0) update({ elevationWalls: [] });
       return;
@@ -1506,7 +1508,8 @@ export function createSheetsScreen(
     },
     addElevation(wallId) {
       const sheet = state.open;
-      if (sheet === null) return false;
+      // EZD-3081: K-2 draws no added wall.
+      if (sheet === null || sheet === CABINET_ELEVATIONS_SHEET) return false;
       const lowest = state.floors[0]?.id ?? null;
       const change = addElevationChange(state.viewports, sheet, wallId, lowest);
       return change === null ? false : screen.editViewport(change);
