@@ -4797,6 +4797,9 @@ export const en = {
   'office.inspector.room_in_rooms_tab': "Edit this room's details in the Rooms tab.",
   'office.inspector.empty_hint': 'Shift-click or drag a box to select more than one.',
   'office.inspector.empty_hint_touch': 'Tap Select more, or drag a box, to select more than one.',
+  // EZD-3055: the inspector's one-click way to the selected item's elevation; wording for Josh
+  // (vault/build/assumptions/EZD-3055.md).
+  'office.inspector.open_elevation': 'Open elevation',
   // EZD-3066: the inspector with nothing selected; wording for Josh (vault/build/assumptions/EZD-3066.md).
   'office.nothing_selected.mounting_title': 'Default mounting heights',
   'office.nothing_selected.mounting_receptacle': 'Receptacle',

@@ -176,6 +176,7 @@ export const canApplyIn = (ctx: EditorFeatureContext): boolean =>
 // panel, given by the feature: importing it here moved 649 bytes into the editor's first download), then the Finish
 // section. Composed here so the editor's
 // first download carries none of it (11 Budgets).
+// EZD-3055: and the inspector's Open elevation button, which shows the Elevation screen on the item's face.
 // EZD-1010: `store` is the model the 3D scene shows (the current design option's, option-view.ts); without it the
 // working copy.
 export function Inspector3d({
@@ -191,6 +192,8 @@ export function Inspector3d({
   const r = ctx.ready;
   if (!pick || !r) return null;
   const model = store ?? r.session.store;
+  // EZD-3055: the Open elevation button, as on the Plan.
+  const page = ctx.page;
   return (
     <>
       <Panel
@@ -200,6 +203,7 @@ export function Inspector3d({
         drawing={null}
         floors={ctx.floors}
         projectId={ctx.projectId}
+        {...(page === undefined ? {} : { elevationPage: page })}
       />
       <FinishPanel3d pick={pick} store={model} canApply={canApplyIn(ctx)} />
     </>

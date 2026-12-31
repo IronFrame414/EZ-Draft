@@ -681,6 +681,8 @@ describe('EZD-213b inspector input', () => {
       'cabinet.position_y': 'Position Y',
       'cabinet.rotate': 'Rotate',
       'cabinet.edit_failed': 'The cabinet could not be changed',
+      // EZD-3055 (spec "Inspector fields", Wall: "open elevation"; assumptions/EZD-3055.md).
+      open_elevation: 'Open elevation',
     };
     const keysOf = (catalog: object) =>
       Object.keys(catalog)
