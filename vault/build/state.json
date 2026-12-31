@@ -1175,7 +1175,8 @@
     "EZD-3087",
     "EZD-3052",
     "EZD-3142",
-    "EZD-2227"
+    "EZD-2227",
+    "EZD-3144"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7974,6 +7975,14 @@
       "ts": "2026-12-31T21:42:00Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3144",
+      "title": "No worker online: jobs wait and the screen says so",
+      "commit": "1b4b1f05b",
+      "ts": "2026-12-31T22:37:06Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -9238,15 +9247,28 @@
     }
   },
   "running": {
-    "EZD-3144": {
-      "lane": 1,
-      "title": "No worker online: jobs wait and the screen says so",
-      "started": "2026-12-31T20:25:24Z",
-      "develop": "32fc82b8d",
+    "EZD-3068": {
+      "lane": 2,
+      "title": "Header tabs: Elevation and Takeoff",
+      "started": "2026-12-31T21:42:08Z",
+      "develop": "274c3beea",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 81172,
+          "pgid": 99689,
+          "boot": "2026-12-29T01:52:03Z"
+        }
+      ]
+    },
+    "EZD-3136": {
+      "lane": 3,
+      "title": "Sheets print the material and spec only, never who supplies it",
+      "started": "2026-12-31T21:58:37Z",
+      "develop": "52af0f812",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 6939,
           "boot": "2026-12-29T01:52:03Z"
         }
       ]
