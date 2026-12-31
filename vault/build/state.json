@@ -1169,7 +1169,8 @@
     "EZD-3081",
     "EZD-3056",
     "EZD-3063",
-    "EZD-3078"
+    "EZD-3078",
+    "EZD-3069"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7920,6 +7921,14 @@
       "ts": "2026-12-31T13:34:43Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3069",
+      "title": "Shortcut L for lights",
+      "commit": "f6a94665a",
+      "ts": "2026-12-31T14:26:44Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -9184,15 +9193,15 @@
     }
   },
   "running": {
-    "EZD-3069": {
-      "lane": 2,
-      "title": "Shortcut L for lights",
-      "started": "2026-12-31T13:03:05Z",
-      "develop": "a0366c5dd",
+    "EZD-3083": {
+      "lane": 1,
+      "title": "One catalog item draws its own symbol on each sheet",
+      "started": "2026-12-31T13:35:48Z",
+      "develop": "bc30f3ba6",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 13534,
+          "pgid": 72192,
           "boot": "2026-12-29T01:52:03Z"
         }
       ]
