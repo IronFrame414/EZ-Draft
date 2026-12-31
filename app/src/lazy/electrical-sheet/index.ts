@@ -8,8 +8,19 @@
 // runs chip on) and the switch legs (editor/electrical/switch-legs.ts). The circuits and panels are read from the whole
 // model, since a circuit's panel may stand on another floor; a light on the RCP is the same device object, so it
 // carries the same circuit tag here.
+//
+// EZD-3078 (spec additions 2026-12-19-model-2-5d-build-spec.md "Sheets and export" row E1 "Electrical and lighting
+// plan: walls, openings, all cabinets, electrical, lighting; printed dark: electrical, lighting"; "Lighting placement"
+// "lights and fans appear on the electrical and lighting sheet"; behavior test 7; AC-EZD-3078-1 to -4;
+// vault/build/assumptions/EZD-3078.md): the plan prints through the electrical row of the EZD-3074 layer table
+// (sheet-layers.ts): walls, doors and windows and all cabinets in the gray pen, the electrical and lighting layers
+// dark with the symbols the catalog seed gives them (EZD-3032; detail-marks.ts DEVICE_SYMBOL), ceiling lights, wall
+// lights and fans included. Circuit tags, home runs and switch legs carry their device's id, so they print dark with
+// it. Plumbing (fixtures, supplies and drains, the ice maker box) is not drawn.
 import {
   buildDrawingList,
+  cabinetPlanItems,
+  sheetLayerDrawing,
   type DrawingList,
   type SheetSvg,
   type SheetView,
@@ -42,8 +53,9 @@ export function electricalViewportDrawingList(
       schemaVersion: o.schema_version,
       data: o.data as Record<string, unknown>,
     });
-  return buildDrawingList(
-    { objects: viewObjects(objects, view) },
+  const viewed = viewObjects(objects, view);
+  const list = buildDrawingList(
+    { objects: viewed },
     { level, dimensionTextPt: SHEET_LABEL_PT, roomHatch: null, roomLabelPt: SHEET_LABEL_PT },
     [],
     {
@@ -51,9 +63,12 @@ export function electricalViewportDrawingList(
         ...existingDetailItems(onFloor, pt),
         ...circuitItems(onFloor, pt, { all, circuit: null, homeRuns: true, radiusOf }),
         ...switchLegItems(onFloor, all, radiusOf),
+        // EZD-3078 (row E1 "all cabinets"): the hosted cabinets as the working plan draws them (EZD-3039).
+        ...cabinetPlanItems(onFloor, level, viewed),
       ],
     },
   );
+  return sheetLayerDrawing(list, 'electrical', objects);
 }
 
 // One electrical viewport's sheet SVG (an `electrical` sheet job input), with its print marks.
