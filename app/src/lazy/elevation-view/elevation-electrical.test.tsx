@@ -22,7 +22,6 @@ import { elevationFaces, type ElevationFace } from '@ezdraft/geometry/elevations
 import { sampleKitchenModel } from '@ezdraft/geometry/fixtures';
 import { createSurfaceSetting } from '../../editor/ceiling/surface';
 import { existingDetailItems } from '../../editor/ceiling/detail-marks';
-import { elevationRail } from '../../editor/features/elevation';
 import type { EditorFeatureContext, FeatureReady } from '../../editor/features/types';
 import { railToolsWithKeys } from '../../editor/help/rail-keys';
 import { createFloorView } from '../../editor/floors/floors';
@@ -32,7 +31,7 @@ import { createModelStore, type ModelStore } from '../../editor/model/model-stor
 import { editorRail } from '../../editor/selection/selection-controller';
 import { createFeaturePage } from '../../editor/shared/feature-page';
 import { DrawingRail, type RailScreen } from '../../editor/tools/DrawingRail';
-import { ELEVATION_ELECTRICAL_RAIL_TOOL } from '../../editor/tools/tool-defs';
+import { ELEVATION_ELECTRICAL_RAIL_TOOL, elevationRail } from './elevation-rail';
 import { DEFAULT_BINDINGS } from '../../lib/defaults/shortcuts';
 import { createT, MessagesProvider } from '../../lib/messages';
 import type { MessageParams } from '../../lib/messages/types';
@@ -260,7 +259,7 @@ describe('EZD-3049 the Elevation rail', () => {
     const page = createFeaturePage('elevation');
     const edit = railFor('edit', elevationRail(page, DEFAULT_BINDINGS));
     // EZD-3050: Wall lights and Plumbing follow Electrical.
-    expect(ids(edit)).toEqual(['select', ELECTRICAL, 'elevation-wall-lights', 'elevation-plumbing', 'check', 'help']);
+    expect(ids(edit)).toEqual(['select', ELECTRICAL, 'elevation-wall-lights', 'elevation-plumbing', 'elevation-cabinet', 'check', 'help']);
     const b = button(edit, ELECTRICAL);
     expect(b).toContain('aria-label="Electrical"');
     expect(b).toContain('aria-keyshortcuts="E"');

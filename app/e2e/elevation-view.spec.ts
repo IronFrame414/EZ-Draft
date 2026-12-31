@@ -15,6 +15,7 @@ import {
   createMember,
   createTenant,
   expect,
+  harnessSql,
   setPermissions,
   signedInJsContents,
   signedInJsSize,
@@ -49,8 +50,10 @@ const LABELS = [
   'Wall 5 · Kitchen',
 ];
 
-async function fixtureS() {
+// EZD-3052: `catalog` seeds the company's Generic catalog line (the standard cabinet configurations, EZD-3031).
+async function fixtureS(catalog = false) {
   const tenant = await createTenant();
+  if (catalog) await harnessSql()`select private.seed_catalog_generic_line(${tenant}::uuid)`;
   const ids = await seedFixtureS(tenant);
   const user = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
   await setPermissions(tenant, user.membershipId, ['view_projects', 'edit_model'] as never);
@@ -501,6 +504,81 @@ test.describe('EZD-3043 Elevation screen', () => {
     expect(host.height).toBe(66);
     expect(Math.abs(host.offset - 100)).toBeLessThanOrEqual(0.5);
     expect(placed[0]!.data.attributes).toMatchObject({ kind: 'wall_sconce' });
+  });
+  // EZD-3052 (AC-EZD-3052-1, -2, -4; "Placement behavior" Cabinet: pick from the catalog, then add to that wall's run):
+  // C turns the Cabinet tool on; its card lists the company's standard configurations (EZD-3031's seed). B24 clicked
+  // high on wall 5 (no cabinets, not mirrored) at 60" is centred there, offset 48, and drawn 0 to 34 1/2" whatever the
+  // click's height; a dashed preview shows it first. W1830 clicked low hangs 54" to 84". Ctrl/Cmd+Z takes the last
+  // one back. A page point gives a fraction of an inch, so offsets are read to half an inch.
+  test('AC-EZD-3052-1, AC-EZD-3052-2, AC-EZD-3052-4: C, pick B24, click wall 5 at 60" high up: offset 48, 0 to 34 1/2"; W1830 clicked low hangs 54" to 84"; undo', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const { ids, user } = await fixtureS(true);
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    await seedKitchen(page);
+    await openReady(page, ids.P1, '?view=elevation');
+    await id(page, 'elevation-face').nth(4).click();
+    await expect(id(page, 'elevation-title')).toHaveText(LABELS[4]!, slow);
+    const cabinet = page.locator('[data-rail-tool="elevation-cabinet"]');
+    await expect(cabinet).toHaveAttribute('aria-pressed', 'false', slow);
+    await page.locator('body').press('c');
+    await expect(cabinet).toHaveAttribute('aria-pressed', 'true');
+    const choice = id(page, 'elevation-cabinet-choice');
+    await expect(choice).toBeVisible(slow);
+    const valueOf = (code: string) => choice.locator(`option[data-code="${code}"]`).getAttribute('value');
+    await choice.selectOption((await valueOf('B24'))!);
+    await expect(id(page, 'elevation-cabinet')).toHaveCount(0);
+    const pagePoint = (x: number, y: number) =>
+      page.evaluate(
+        ([ex, ey]) => {
+          const g = document.querySelector('[data-testid="elevation-drawing"] > g') as SVGGElement;
+          const p = new DOMPoint(ex, ey).matrixTransform(g.getScreenCTM()!);
+          return { x: p.x, y: p.y };
+        },
+        [x, y] as const,
+      );
+    const high = await pagePoint(60, 80);
+    await page.mouse.move(high.x, high.y);
+    const preview = id(page, 'elevation-cabinet-preview');
+    await expect(preview).toHaveAttribute('data-bottom', '0');
+    await expect(preview).toHaveAttribute('data-top', '34.5');
+    expect(Math.abs(Number(await preview.getAttribute('data-x0')) - 48)).toBeLessThanOrEqual(0.5);
+    await page.mouse.click(high.x, high.y);
+    const drawn = id(page, 'elevation-cabinet');
+    await expect(drawn).toHaveCount(1, slow);
+    await expect(drawn).toHaveAttribute('data-code', 'B24');
+    await expect(drawn).toHaveAttribute('data-y0', '0');
+    await expect(drawn).toHaveAttribute('data-y1', '34.5');
+    const boxes = () =>
+      page.evaluate(() =>
+        (window as unknown as Win).__ezdraftEditor
+          .objects()
+          .filter(
+            (o) =>
+              o.type === 'cabinet_box' &&
+              (o.data.geometry as { host?: { kind: string } } | undefined)?.host?.kind === 'wall',
+          ),
+      );
+    await expect.poll(async () => (await boxes()).length).toBe(1);
+    const b24 = (await boxes())[0]!;
+    const g = b24.data.geometry as { host: { kind: string; side: string }; offset: number };
+    expect(g.host.kind).toBe('wall');
+    expect(Math.abs(g.offset - 48)).toBeLessThanOrEqual(0.5);
+    // W1830 clicked 10" up still hangs from the 84" wall-cabinet top.
+    await choice.selectOption((await valueOf('W1830'))!);
+    const low = await pagePoint(120, 10);
+    await page.mouse.click(low.x, low.y);
+    const upper = page.locator('[data-testid="elevation-cabinet"][data-code="W1830"]');
+    await expect(upper).toHaveCount(1, slow);
+    await expect(upper).toHaveAttribute('data-y0', '54');
+    await expect(upper).toHaveAttribute('data-y1', '84');
+    // One undo step per cabinet.
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(upper).toHaveCount(0, slow);
+    await expect(drawn).toHaveCount(1);
   });
   // EZD-3051 (AC-EZD-3051-1, -3, -4; "Editing": "Clicking selects; the inspector shows editable fields", "Dragging
   // moves ... devices on the wall face", "Delete removes, Esc cancels"): with Select on, a click on a receptacle placed

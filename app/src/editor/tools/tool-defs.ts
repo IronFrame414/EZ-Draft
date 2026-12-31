@@ -370,15 +370,6 @@ export type ToolStep<S> = {
 // GFCI, dedicated receptacle, switch, 3-way, dimmer). E selects the tool"; vault/build/assumptions/EZD-3049.md): the
 // Elevation screen's Electrical tool. Its own id, since `electrical` is Electrical mode (Shift+J); its key is the key
 // map's Devices key (E), the Plan's device placing tool, so a company's change to it carries over.
-export const ELEVATION_ELECTRICAL_RAIL_TOOL: RailTool = {
-  kind: 'tool',
-  id: 'elevation-electrical',
-  icon: 'bolt',
-  label: 'office.tool.electrical',
-  shortcut: 'E',
-};
-/** The key map command whose key turns the Elevation's Electrical tool on. */
-export const ELEVATION_ELECTRICAL_COMMAND = 'devices';
 /** The kinds the Elevation's Electrical tool places, in the ticket's order (a duplex receptacle first). */
 export const ELEVATION_DEVICE_KINDS = [
   'receptacle_duplex',
@@ -396,28 +387,15 @@ export type ElevationDeviceKind = (typeof ELEVATION_DEVICE_KINDS)[number];
 // wall sconce; its key is the key map's light key (the recessed light row, L); EZD-3069 made L the Plan's Ceiling
 // light key too. Plumbing places the wall-hosted plumbing kinds; the spec gives it no key, so it takes the
 // key map's Fixtures key (F), the Plan's plumbing fixtures tool, as EZD-1708 gives every rail tool a key.
-export const ELEVATION_WALL_LIGHTS_RAIL_TOOL: RailTool = {
-  kind: 'tool',
-  id: 'elevation-wall-lights',
-  icon: 'light',
-  label: 'office.tool.wall_lights',
-  shortcut: 'L',
-};
-/** The key map command whose key turns the Elevation's Wall lights tool on. */
-export const ELEVATION_WALL_LIGHTS_COMMAND = 'recessed-light';
-export const ELEVATION_PLUMBING_RAIL_TOOL: RailTool = {
-  kind: 'tool',
-  id: 'elevation-plumbing',
-  icon: 'faucet',
-  label: 'office.tool.plumbing',
-  shortcut: 'F',
-};
-/** The key map command whose key turns the Elevation's Plumbing tool on. */
-export const ELEVATION_PLUMBING_COMMAND = 'fixtures';
 // The Plumbing tool's kinds: the ice maker box, then the wall fixtures. Types only: the list is the lazy Elevation
 // screen's (ElevationView.tsx), out of the editor's first load.
 export type ElevationPlumbingKind = 'ice_maker_box' | 'shower_head' | 'shower_handle';
+// EZD-3052 (2.5D build spec "Tools by view", Elevation "Cabinet"; ticket "C selects the tool";
+// vault/build/assumptions/EZD-3052.md): the Elevation screen's Cabinet tool. Its own id (`cabinet` is the Plan's
+// Cabinet tool), the Plan tool's icon and name, and the key map's Cabinet key (C), so a company's change carries over.
+// The four Elevation rail tools and their key-map commands are in lazy/elevation-view/elevation-rail.ts (EZD-3052),
+// out of the editor's first load.
 /** The Elevation screen's placing tools. */
-export type ElevationToolName = 'electrical' | 'wall-lights' | 'plumbing';
+export type ElevationToolName = 'electrical' | 'wall-lights' | 'plumbing' | 'cabinet';
 /** What one Elevation click places. */
 export type ElevationPlaceKind = ElevationDeviceKind | 'wall_sconce' | ElevationPlumbingKind;

@@ -300,6 +300,8 @@ export const en = {
   'office.elevation_view.layers': 'Layers',
   // EZD-3049: the Electrical tool's card hint; wording in vault/build/assumptions/EZD-3049.md.
   'office.elevation_view.electrical_hint': 'Click the wall to place at its default height',
+  // EZD-3052: wording for Josh (vault/build/assumptions/EZD-3052.md).
+  'office.elevation_view.cabinet_hint': "Click the wall to add it to that wall's run",
   'office.header.share': 'Share',
   'office.header.export': 'Export',
   'office.header.issue_set': 'Issue set',

@@ -18,7 +18,6 @@ import { elevationFaces, faceDevices } from '@ezdraft/geometry/elevations';
 import { sampleKitchenModel } from '@ezdraft/geometry/fixtures';
 import { createSurfaceSetting } from '../../editor/ceiling/surface';
 import { existingDetailItems } from '../../editor/ceiling/detail-marks';
-import { elevationRail } from '../../editor/features/elevation';
 import type { EditorFeatureContext, FeatureReady } from '../../editor/features/types';
 import { railToolsWithKeys } from '../../editor/help/rail-keys';
 import { createFloorView } from '../../editor/floors/floors';
@@ -28,12 +27,13 @@ import { createModelStore, type ModelStore } from '../../editor/model/model-stor
 import { editorRail } from '../../editor/selection/selection-controller';
 import { createFeaturePage, type ElevationTool } from '../../editor/shared/feature-page';
 import { DrawingRail, type RailScreen } from '../../editor/tools/DrawingRail';
+import type { ElevationPlaceKind } from '../../editor/tools/tool-defs';
 import {
   ELEVATION_ELECTRICAL_RAIL_TOOL,
   ELEVATION_PLUMBING_RAIL_TOOL,
   ELEVATION_WALL_LIGHTS_RAIL_TOOL,
-  type ElevationPlaceKind,
-} from '../../editor/tools/tool-defs';
+  elevationRail,
+} from './elevation-rail';
 import { DEFAULT_BINDINGS } from '../../lib/defaults/shortcuts';
 import { MessagesProvider } from '../../lib/messages';
 import { catalogFor } from '../../server/messages/catalog';
@@ -244,11 +244,14 @@ describe('EZD-3050 the Elevation rail', () => {
   it('Wall lights (L) and Plumbing (F) follow Electrical, as the spec lists them', () => {
     const page = createFeaturePage('elevation');
     const html = railFor(elevationRail(page, DEFAULT_BINDINGS));
-    expect(ids(html)).toEqual(['select', ELECTRICAL, LIGHTS, PLUMBING, 'check', 'help']);
+    expect(ids(html)).toEqual(['select', ELECTRICAL, LIGHTS, PLUMBING, 'elevation-cabinet', 'check', 'help']);
     expect(button(html, LIGHTS)).toContain('aria-label="Wall lights"');
     expect(button(html, LIGHTS)).toContain('aria-keyshortcuts="L"');
     expect(button(html, PLUMBING)).toContain('aria-label="Plumbing"');
     expect(button(html, PLUMBING)).toContain('aria-keyshortcuts="F"');
+    // EZD-3052: Cabinet (C) follows Plumbing.
+    expect(button(html, 'elevation-cabinet')).toContain('aria-label="Cabinet"');
+    expect(button(html, 'elevation-cabinet')).toContain('aria-keyshortcuts="C"');
   });
 
   it('a press switches between the placing tools; a press on the one that is on turns it off', () => {

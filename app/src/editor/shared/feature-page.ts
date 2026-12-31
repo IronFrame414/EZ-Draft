@@ -14,10 +14,12 @@
 // - EZD-3043: the wall face the Elevation screen shows (openElevation sets it; null: the first face).
 // - EZD-3049: the Elevation screen's Electrical tool, on or off, and the kind it places: the rail (in the editor entry)
 //   and the canvas (lazy) both read it. EZD-3050: also which of Electrical, Wall lights and Plumbing is on.
+//   EZD-3052: or Cabinet, and the standard cabinet configuration it places.
 import type { EditorView } from '../../components/shell/editor-views';
 import type { ToolBase } from '../electrical';
 import { createReceiverSlot, type ReceiverSlot } from '../electrical/receiver-slot';
 import { createSurfaceSetting, type SurfaceSetting } from '../ceiling/surface';
+import type { CabinetChoice } from '../cabinets/cabinet-tool';
 import type { CreateControllersDeps } from '../session/create-controllers';
 import { createDeviceChoice, type DeviceChoice } from '../tools/ceiling-device-tool';
 import type { ElevationDeviceKind, ElevationPlumbingKind, ElevationToolName } from '../tools/tool-defs';
@@ -53,12 +55,15 @@ export type FeaturePage = {
 /**
  * EZD-3049: the Elevation's Electrical tool: on (Select when off) and the wall device kind a click places.
  * EZD-3050: which placing tool is on (absent: Electrical) and the Plumbing tool's kind (absent: an ice maker box).
+ * EZD-3052: the Cabinet tool's chosen cabinet.
  */
 export type ElevationTool = {
   readonly on: boolean;
   readonly kind: ElevationDeviceKind;
   readonly tool?: ElevationToolName;
   readonly plumbing?: ElevationPlumbingKind;
+  /** EZD-3052: the Cabinet tool's chosen standard configuration (absent: none chosen yet). */
+  readonly cabinet?: CabinetChoice;
 };
 
 /**
@@ -87,11 +92,9 @@ export function createFeaturePage(
     filesChanged: createListeners(),
     controllerDeps: { surface, loadAssistant: () => assistantPanelModule.load() },
     elevationFace: createValueStore<ElevationFaceRef | null>(null),
-    elevationTool: createValueStore<ElevationTool>(
-      { on: false, kind: 'receptacle_duplex' },
-      (a, b) =>
-        a.on === b.on && a.kind === b.kind && a.tool === b.tool && a.plumbing === b.plumbing,
-    ),
+    // EZD-3052: no field-by-field equality (kept small for the editor's first load, Q-0814): every set is a user's
+    // press or choice that changes the tool, and one that does not only draws the rail and card again.
+    elevationTool: createValueStore<ElevationTool>({ on: false, kind: 'receptacle_duplex' }),
     takeFirstTool() {
       const tool = firstTool;
       firstTool = null;

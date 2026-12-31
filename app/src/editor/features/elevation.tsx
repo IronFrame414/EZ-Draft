@@ -14,29 +14,20 @@
 //   the screen goes.
 // - EZD-3050 (2.5D build spec "Tools by view", Elevation "Select, Electrical, Wall lights, Plumbing, Cabinet"): Wall
 //   lights and Plumbing join the rail after Electrical, one choice with it (page.elevationTool's `tool`).
+// - EZD-3052 (Elevation "Cabinet"): the Cabinet tool joins last; it places the standard configuration chosen on its
+//   card on the shown wall face (lazy-part elevation-cabinet-tool.ts).
 // - EZD-3051 ("Input and editing > Editing": "Clicking selects; the inspector shows editable fields for the
 //   selection"; AC-EZD-3051-4): while the screen shows, the inspector place holds the editor's inspector panel (the
 //   Plan's, as 3D shows it) on the session's selection: a device clicked in the elevation shows its fields, nothing
 //   selected shows what the Plan shows then. It is always there, so a first click does not resize the drawing under
 //   the pointer as a drag starts.
 import type { WallFaceSide } from '@ezdraft/geometry/walls';
-import { keyLabel, type ShortcutBindings } from '../../lib/defaults/shortcut-keys';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
-import type { ElevationTool, FeaturePage } from '../shared/feature-page';
-import { lazyPart } from '../shared/lazy-part';
+import { lazyPart, useLazy } from '../shared/lazy-part';
 import { useStoreValue } from '../shared/use-store-value';
 import { LazyInspectorPanel } from '../editor-lazy-parts';
 import type { RailScreen } from '../tools/DrawingRail';
-import {
-  ELEVATION_ELECTRICAL_COMMAND,
-  ELEVATION_ELECTRICAL_RAIL_TOOL,
-  ELEVATION_PLUMBING_COMMAND,
-  ELEVATION_PLUMBING_RAIL_TOOL,
-  ELEVATION_WALL_LIGHTS_COMMAND,
-  ELEVATION_WALL_LIGHTS_RAIL_TOOL,
-  type ElevationToolName,
-} from '../tools/tool-defs';
 import type { EditorFeature, EditorFeatureContext } from './types';
 
 const elevationModule = lazyModule(() =>
@@ -68,49 +59,9 @@ export function openElevation(
 /** EZD-3049: the tool ids the Elevation rail shows from the standard rail (its placing tools are its own, `extra`). */
 export const ELEVATION_RAIL_TOOLS: readonly string[] = ['select', 'check', 'help'];
 
-/** EZD-3050: the placing tool that is on, or null (Select). */
-export const elevationToolOn = (t: ElevationTool): ElevationToolName | null =>
-  t.on ? (t.tool ?? 'electrical') : null;
-
-/**
- * EZD-3049: the Elevation screen's use of the standard rail. Select and the placing tools are one choice; Electrical
- * carries the key map's Devices key (E). Check and Help do what they do on Plan.
- * EZD-3050: Wall lights (the light key, L) and Plumbing (the Fixtures key, F) follow Electrical, in the spec's order.
- * A press on the tool that is on turns it off; a press on another placing tool switches to it.
- */
-export function elevationRail(
-  page: Pick<FeaturePage, 'elevationTool'>,
-  bindings?: ShortcutBindings,
-): RailScreen {
-  const tool = page.elevationTool;
-  const placing = (
-    [
-      ['electrical', ELEVATION_ELECTRICAL_RAIL_TOOL, ELEVATION_ELECTRICAL_COMMAND],
-      ['wall-lights', ELEVATION_WALL_LIGHTS_RAIL_TOOL, ELEVATION_WALL_LIGHTS_COMMAND],
-      ['plumbing', ELEVATION_PLUMBING_RAIL_TOOL, ELEVATION_PLUMBING_COMMAND],
-    ] as const
-  ).map(([name, t, command]) => {
-    const key = bindings?.[command];
-    return { name, tool: bindings ? { ...t, shortcut: key ? keyLabel(key) : undefined } : t };
-  });
-  const on = elevationToolOn(tool.get());
-  return {
-    tools: ELEVATION_RAIL_TOOLS,
-    activeId: placing.find((p) => p.name === on)?.tool.id ?? 'select',
-    extra: placing.map((p) => ({ tool: p.tool, like: 'wall' })),
-    onSelect(id) {
-      const now = tool.get();
-      const hit = placing.find((p) => p.tool.id === id);
-      if (id !== 'select' && hit === undefined) return false;
-      tool.set(
-        hit === undefined || elevationToolOn(now) === hit.name
-          ? { ...now, on: false }
-          : { ...now, on: true, tool: hit.name },
-      );
-      return true;
-    },
-  };
-}
+// EZD-3052: the rail until the screen's module (which holds elevationRail and the placing tools) has loaded: Select,
+// Check and Help, so the Plan's tools never show on the Elevation screen.
+const LOADING_RAIL: RailScreen = { tools: ELEVATION_RAIL_TOOLS, activeId: 'select', onSelect: () => false };
 
 const part = (ctx: EditorFeatureContext, name: 'panel' | 'canvas') =>
   ctx.ready && ctx.page ? <LazyElevation part={name} ctx={ctx} /> : null;
@@ -131,14 +82,19 @@ export const feature: EditorFeature = {
   // EZD-3049: the editor draws again when the tool turns on or off (the rail's pressed button reads it).
   usePage: (ctx) => {
     useStoreValue(ctx.page?.elevationTool, (v) => v.get(), null);
+    // EZD-3052: and once the screen's module arrives, so the rail gets its placing tools.
+    useLazy(elevationModule, shows(ctx));
     return undefined;
   },
   // EZD-3051: the selection's inspector while the screen shows: the lazy part draws the editor's inspector panel, given
   // here as 3D gives it (importing it in the lazy part moved bytes into the editor's first download).
   screenInspector: (ctx) =>
     shows(ctx) && <LazyElevation part="inspector" ctx={ctx} Panel={LazyInspectorPanel} />,
+  // EZD-3052: elevationRail is the screen module's (lazy/elevation-view/elevation-rail.ts), out of the first load.
   railProps: (ctx) =>
-    shows(ctx) && ctx.page ? { screen: elevationRail(ctx.page, ctx.ready?.bindings) } : {},
+    shows(ctx) && ctx.page
+      ? { screen: elevationModule.peek()?.elevationRail(ctx.page, ctx.ready?.bindings) ?? LOADING_RAIL }
+      : {},
   leave: (ctx) => {
     const tool = ctx.page?.elevationTool;
     if (tool?.get().on) tool.set({ ...tool.get(), on: false });

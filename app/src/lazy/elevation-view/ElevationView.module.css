@@ -262,3 +262,12 @@
   stroke: var(--ez-cobalt);
   stroke-width: 1.5;
 }
+
+/* EZD-3052: where the Cabinet tool's box will land: a dashed outline in the accent over the face. */
+.cabinetPreview {
+  fill: none;
+  stroke: var(--ez-cobalt);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
