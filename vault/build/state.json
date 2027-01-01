@@ -1188,7 +1188,8 @@
     "EZD-3146",
     "EZD-3111",
     "EZD-3086",
-    "EZD-3147"
+    "EZD-3147",
+    "EZD-3117"
   ],
   "seeded_done": 324,
   "merged": [
@@ -8091,11 +8092,19 @@
       "ts": "2027-01-01T11:22:22Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3117",
+      "title": "Check markers in Elevation and 3D",
+      "commit": "bd1d7362a",
+      "ts": "2027-01-01T14:44:41Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -9369,19 +9378,6 @@
     }
   },
   "running": {
-    "EZD-3117": {
-      "lane": 2,
-      "title": "Check markers in Elevation and 3D",
-      "started": "2027-01-01T11:22:29Z",
-      "develop": "1f1470f55",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 61852,
-          "boot": "2026-12-29T01:52:03Z"
-        }
-      ]
-    },
     "EZD-3112": {
       "lane": 1,
       "title": "Wire: one run per circuit to the panel, confirmed on the sample kitchen",
@@ -9391,6 +9387,45 @@
       "groups": [
         {
           "pgid": 51293,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 91501,
+          "boot": "2026-12-29T01:52:03Z"
+        }
+      ],
+      "merge_turn_taken": true
+    },
+    "EZD-3091": {
+      "lane": 3,
+      "title": "Remove the mechanical sheet and equipment schedule sheet",
+      "started": "2027-01-01T13:36:46Z",
+      "develop": "651774c5a",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 21256,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 42608,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 89496,
+          "boot": "2026-12-29T01:52:03Z"
+        }
+      ]
+    },
+    "EZD-3149": {
+      "lane": 2,
+      "title": "AI client renders switched off, code kept",
+      "started": "2027-01-01T14:44:49Z",
+      "develop": "bd1d7362a",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 44668,
           "boot": "2026-12-29T01:52:03Z"
         }
       ]
@@ -9823,5 +9858,32 @@
   ],
   "backups_checked_at": "2026-12-31T21:21:26Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-3112",
+    "since": "2027-01-01T14:44:41Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(build): EZD-3117 merged",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-3117",
+        "ts": "2027-01-01T14:44:46Z"
+      },
+      {
+        "msg": "docs(build): assumptions index after EZD-3117",
+        "files": [
+          "vault/build/assumptions.md"
+        ],
+        "owner": "EZD-3117",
+        "ts": "2027-01-01T14:44:46Z"
+      }
+    ],
+    "handed": true
+  }
 }
