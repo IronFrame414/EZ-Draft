@@ -7942,6 +7942,13 @@ export const en = {
   'office.takeoff.connection.drain': 'Drain',
   'office.takeoff.connection.gas': 'Gas',
   'office.takeoff.connection.electric': 'Electric',
+  // EZD-3111 (2.5D build spec "Electrical boxes: one per device by box type"; wording for Josh,
+  // vault/build/assumptions/EZD-3111.md): a box line is named by its box type alone.
+  'office.takeoff.item.box': 'Electrical box',
+  'office.takeoff.box.wall': 'Wall box',
+  'office.takeoff.box.ceiling': 'Ceiling box',
+  'office.takeoff.box.fan_rated': 'Fan-rated box',
+  'office.takeoff.box.floor': 'Floor box',
   'office.takeoff.item.fixture': 'Fixture',
   'office.takeoff.item.device': 'Device',
   'office.takeoff.item.wire': 'Wire (est.)',

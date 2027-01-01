@@ -70,3 +70,18 @@ describe('EZD-3104 line labels', () => {
     expect(lineLabel(line('device', 'ice_maker_box'), t)).not.toContain('office.');
   });
 });
+
+// EZD-3111 (2.5D build spec "Electrical boxes: one per device by box type"; wording for Josh,
+// vault/build/assumptions/EZD-3111.md): a box line is named by its box type alone, from the screen's own messages.
+describe('EZD-3111 box line labels', () => {
+  it('each box type reads its own name', () => {
+    expect(lineLabel(line('box', 'wall'), t)).toBe('Wall box');
+    expect(lineLabel(line('box', 'ceiling'), t)).toBe('Ceiling box');
+    expect(lineLabel(line('box', 'fan_rated'), t)).toBe('Fan-rated box');
+    expect(lineLabel(line('box', 'floor'), t)).toBe('Floor box');
+  });
+
+  it('a box line with a key it does not know reads the item name and the key', () => {
+    expect(lineLabel(line('box', 'odd'), t)).toBe('Electrical box · odd');
+  });
+});

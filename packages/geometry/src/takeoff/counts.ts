@@ -12,6 +12,7 @@ import { cabinetGroup, cabinetRunKind, cabinetRunOverhang } from '../cabinets/ho
 import { cabinetRunRowPlaces, cabinetRunViewsByLevel } from '../cabinets/run-view';
 import { countertopScheduleRows } from '../countertops/schedule';
 import { deviceMountHeight, devicePlanPoint } from '../electrical/device-place';
+import { deviceDiscipline, deviceHostKinds } from '../electrical/device-kinds';
 import { pointInRing } from '../rooms/area';
 import type { CabinetHost, DeviceKind, ModelObject, Point, UtilityKind } from '../schema';
 import type {
@@ -51,7 +52,36 @@ export type TakeoffCountSettings = {
   wireSlack: number | null;
   // EZD-3102: Defaults "Backsplash height", inches above the counter where no wall cabinet is above (18" when absent).
   backsplashHeightIn?: number;
+  // EZD-3111: the box type a catalog item names in its takeoff items (EZD-3029), by lower-case item id. A device whose
+  // catalog item is here takes that box type instead of the one its host gives.
+  boxTypeByItem?: Readonly<Record<string, TakeoffBoxType>>;
 };
+
+// EZD-3111 (2.5D build spec "Takeoff > Building materials": "Electrical boxes: one per device by box type";
+// vault/build/assumptions/EZD-3111.md): the box types, in line order. The spec names none; they are settled from the
+// device's host and kind: a wall box for a wall or run-side device, a ceiling box for a ceiling device, a fan-rated box
+// for a ceiling fan and a floor box for a floor device.
+export const TAKEOFF_BOX_TYPES = ['wall', 'ceiling', 'fan_rated', 'floor'] as const;
+export type TakeoffBoxType = (typeof TAKEOFF_BOX_TYPES)[number];
+
+/**
+ * The box a device takes: its catalog item's own box type when `boxTypeByItem` names one; none (null) for a plumbing
+ * device (the ice maker box); a fan-rated box for a ceiling fan; else by its host (a device stored with no host reads
+ * as on the first host its kind may take).
+ */
+export function deviceBoxType(
+  device: Extract<ModelObject, { type: 'device' }>,
+  boxTypeByItem: Readonly<Record<string, TakeoffBoxType>> = {},
+): TakeoffBoxType | null {
+  const a = device.data.attributes;
+  if (deviceDiscipline(a.kind) === 'plumbing') return null;
+  const own =
+    typeof a.catalogItemId === 'string' ? boxTypeByItem[a.catalogItemId.toLowerCase()] : undefined;
+  if (own !== undefined) return own;
+  if (a.kind === 'ceiling_fan') return 'fan_rated';
+  const host = device.data.geometry.host?.kind ?? deviceHostKinds(a.kind)[0];
+  return host === 'ceiling' ? 'ceiling' : host === 'floor' ? 'floor' : 'wall';
+}
 
 export const TAKEOFF_COUNT_ITEMS = [
   'countertop',
@@ -68,6 +98,8 @@ export const TAKEOFF_COUNT_ITEMS = [
   'device',
   // EZD-3104: the supply, drain, gas and electric points (utility points, by kind), hand-drawn or made by an appliance.
   'connection',
+  // EZD-3111: the electrical boxes, one per electrical or lighting device, by box type.
+  'box',
   'wire',
 ] as const;
 export type TakeoffCountItem = (typeof TAKEOFF_COUNT_ITEMS)[number];
@@ -84,6 +116,7 @@ export const TAKEOFF_COUNT_TRADE: Readonly<Record<TakeoffCountItem, TakeoffCount
   code_object: 'fixtures',
   device: 'electrical',
   connection: 'fixtures',
+  box: 'electrical',
   wire: 'electrical',
 };
 
@@ -135,7 +168,7 @@ export type TakeoffCountLine = {
   trade: TakeoffCountTrade;
   item: TakeoffCountItem;
   // What the line counts: the piece label, the cabinet code (as first met in run order) and its host
-  // (takeoffCabinetKey), the fixture or device kind, the utility point kind, or the circuit id.
+  // (takeoffCabinetKey), the fixture or device kind, the utility point kind, the box type (EZD-3111), or the circuit id.
   key: string;
   unit: 'SF' | 'LF' | 'EA';
   // The measured quantity before waste or slack: SF and LF up to 0.1, counts whole.
@@ -507,7 +540,7 @@ export function countTakeoff(
   });
   const countOne = (
     room: Room | null,
-    item: 'cabinet' | 'fixture' | 'code_object' | 'device' | 'connection',
+    item: 'cabinet' | 'fixture' | 'code_object' | 'device' | 'connection' | 'box',
     k: string,
     groupKey: string,
     order: number,
@@ -797,7 +830,12 @@ export function countTakeoff(
       if (at < 0) continue;
       // EZD-3013: in the room holding its plan place (devicePlanPoint); a device with none is in no room.
       const p = devicePlanPoint(o, objects);
-      countOne(p === null ? null : deviceRoom(o, p), 'device', kind, kind, at, o.id);
+      const room = p === null ? null : deviceRoom(o, p);
+      countOne(room, 'device', kind, kind, at, o.id);
+      // EZD-3111: and its box, in the same room: one for every electrical or lighting device (every stored kind is in
+      // TAKEOFF_DEVICE_KINDS), none for a plumbing one.
+      const box = deviceBoxType(o, settings.boxTypeByItem);
+      if (box !== null) countOne(room, 'box', box, box, TAKEOFF_BOX_TYPES.indexOf(box), o.id);
     } else if (o.type === 'utility_point' && counted(o)) {
       // EZD-3104: by kind, made by hand or by an appliance (sourceCabinetId) alike, in the room holding its point.
       const kind = o.data.attributes.kind;

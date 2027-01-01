@@ -238,6 +238,12 @@ describe('EZD-1613 takeoff lines', () => {
       expect(keyLabel({ item: 'backsplash', key: 'wall-id:left' })).toBeNull();
     });
 
+    it('EZD-3111: a box line takes no item (and so no cost) from the devices it holds', () => {
+      // Both sources carry item "x": a device line would read it, a box line must not.
+      expect(lineItemId({ item: 'box', sourceIds: ['a', 'a'] }, of)).toBeNull();
+      expect(lineItemId({ item: 'device', sourceIds: ['a', 'a'] }, of)).toBe('x');
+    });
+
     it('cost is the order count, else the total, else the quantity, times the unit cost', () => {
       // 12 boxes × $54.99 = $659.88.
       expect(lineCost(byItem('floor_tile'), 54.99)).toBe(659.88);

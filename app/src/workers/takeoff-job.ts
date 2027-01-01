@@ -10,14 +10,17 @@
 // EZD-3102: and the backsplash height.
 // EZD-3106: and the plank (LVP) waste, the diagonal floor tile waste and the stud spacing.
 // EZD-3109: and the header table (rows that do not read as the Defaults check them are left out: none set).
+// EZD-3111: and the box type each catalog item names (boxTypeByItem).
 // EZD-3097: the input may name a scope, `all` (every object that is not Demo, the default) or `new` (New objects
 // only); anything else reads as all.
 import { parseStoredObject, type ModelObject, type StoredObject } from '@ezdraft/geometry';
 import {
   BACKSPLASH_SET_HEIGHT_IN,
+  TAKEOFF_BOX_TYPES,
   takeoff,
   type TakeoffAllSettings,
   type TakeoffAnyLine,
+  type TakeoffBoxType,
   type TakeoffScope,
 } from '@ezdraft/geometry/takeoff';
 import {
@@ -120,6 +123,17 @@ export function tileBoxSqFtByItemOf(v: unknown): Record<string, number> {
   return out;
 }
 
+// EZD-3111: the box type by catalog item (lower-case id); a value that is not a box type is left out, so that item's
+// devices take the box their host gives.
+export function boxTypeByItemOf(v: unknown): Record<string, TakeoffBoxType> {
+  const out: Record<string, TakeoffBoxType> = {};
+  if (!isRecord(v)) return out;
+  for (const [id, t] of Object.entries(v))
+    if ((TAKEOFF_BOX_TYPES as readonly unknown[]).includes(t))
+      out[id.toLowerCase()] = t as TakeoffBoxType;
+  return out;
+}
+
 // EZD-3106: exported so a test can check that every setting sent with a job reaches the takeoff.
 export function readSettings(v: unknown): TakeoffAllSettings {
   if (!isRecord(v) || !isRecord(v.waste) || !isRecord(v.pattern)) throw new Error('takeoff_input');
@@ -128,6 +142,8 @@ export function readSettings(v: unknown): TakeoffAllSettings {
   return {
     ...readDefaults(v, waste, pattern),
     tileBoxSqFtByItem: tileBoxSqFtByItemOf(v.tileBoxSqFtByItem),
+    // EZD-3111: sent only when some catalog item names its own box type.
+    ...(isRecord(v.boxTypeByItem) ? { boxTypeByItem: boxTypeByItemOf(v.boxTypeByItem) } : {}),
   };
 }
 
