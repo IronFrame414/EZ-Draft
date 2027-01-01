@@ -41,6 +41,8 @@ export const TAKEOFF_TRADES = [
   'ceiling',
   // EZD-3108: the stud and plate lines for New walls.
   'framing',
+  // EZD-3134: the Selections group (zone, tile and material lines).
+  'selections',
   // EZD-3105: the Demo group, last.
   'demo',
 ] as const;
@@ -59,8 +61,11 @@ export const itemKey = (item: string): MessageKey => `office.takeoff.item.${item
  * grid's module, a phase 57 object's type or kind (EZD-2033, its whole label). Kinds read the fixture and device words the inspector already uses; null for none.
  */
 export function keyLabel(
-  line: Pick<TakeoffViewLine, 'item' | 'key'>,
+  line: Pick<TakeoffViewLine, 'item' | 'key'> & { readonly name?: string | undefined },
 ): { readonly key: MessageKey } | { readonly text: string } | null {
+  // EZD-3134: a Selections line's key is ids (its wall, face and zone, or its selection); its selection's name names it.
+  if (line.item.startsWith('selection_'))
+    return line.name === undefined || line.name === '' ? null : { text: line.name };
   if (line.key === null || line.key === '') return null;
   // EZD-3102: a backsplash line's key is its wall's id and face, which tells lines apart but names nothing.
   if (line.item === 'backsplash') return null;
@@ -274,7 +279,9 @@ export function lineItemId(
     line.item === 'studs' ||
     line.item === 'plates' ||
     line.item === 'headers' ||
-    line.item === 'box'
+    line.item === 'box' ||
+    // EZD-3134 (AC-EZD-3134-4): a Selections line carries no price, so it reads no catalog item and no cost.
+    line.item.startsWith('selection_')
   )
     return null;
   const field =

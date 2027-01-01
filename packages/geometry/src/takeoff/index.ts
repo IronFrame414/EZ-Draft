@@ -11,3 +11,5 @@ export * from './demo';
 export * from './building-materials';
 // EZD-3109: the header lines for New walls.
 export * from './headers';
+// EZD-3134: the Selections group of lines.
+export * from './selection-lines';

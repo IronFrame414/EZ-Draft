@@ -8008,6 +8008,12 @@ export const en = {
   'office.takeoff.item.plates': 'Plates',
   // EZD-3109 (2.5D build spec "Building materials": Headers; wording for Josh, vault/build/assumptions/EZD-3109.md).
   'office.takeoff.item.headers': 'Headers',
+  // EZD-3134 (2.5D build spec "Selections carry into the takeoff as material lines with area or count"; wording for
+  // Josh, vault/build/assumptions/EZD-3134.md): the Selections group and its three lines.
+  'office.takeoff.trade.selections': 'Selections',
+  'office.takeoff.item.selection_zone': 'Wall zone',
+  'office.takeoff.item.selection_tile': 'Tile',
+  'office.takeoff.item.selection_material': 'Material',
   // EZD-2033 (Q-0912; wording for Josh, vault/build/assumptions/EZD-2033.md): the phase 57 objects' count lines, in
   // the words of their tools and inspectors.
   'office.takeoff.object.stair': 'Stair',

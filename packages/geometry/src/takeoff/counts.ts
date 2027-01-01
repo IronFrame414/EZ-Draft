@@ -35,6 +35,11 @@ import { demoTakeoff, type TakeoffDemoLine } from './demo';
 import { framingTakeoff, type TakeoffFramingLine } from './building-materials';
 import { headerTakeoff, type TakeoffHeaderLine } from './headers';
 import {
+  selectionTakeoff,
+  type TakeoffSelectionLine,
+  type TakeoffSelections,
+} from './selection-lines';
+import {
   roomFinishTakeoff,
   takeoffCounted,
   type TakeoffOptions,
@@ -1105,15 +1110,18 @@ export type TakeoffAnyLine =
   | TakeoffActLine
   | TakeoffFramingLine
   | TakeoffHeaderLine
-  | TakeoffDemoLine;
+  | TakeoffDemoLine
+  // EZD-3134: and the Selections group (selection-lines.ts).
+  | TakeoffSelectionLine;
 
 // The whole takeoff: per room (model order, then "Not in a room"), the room-finish lines (EZD-1611a) and then these,
 // so every room keeps the formulas table's order. EZD-1611c: the ACT lines (09i's last rows) come last.
 // EZD-3097: `opts.scope` reaches every part (all by default; new: New objects only).
+// EZD-3134: `opts.selections`, the project's selection names and kinds by id, gives the Selections lines (none without).
 export function takeoff(
   objects: readonly ModelObject[],
   settings: TakeoffAllSettings,
-  opts: TakeoffOptions = {},
+  opts: TakeoffOptions & { readonly selections?: TakeoffSelections } = {},
 ): TakeoffAnyLine[] {
   const finishes = roomFinishTakeoff(objects, settings, opts);
   const counts = countTakeoff(objects, settings, opts);
@@ -1124,8 +1132,15 @@ export function takeoff(
   const headers = headerTakeoff(objects, settings);
   // EZD-3105: the Demo group, last in each room, the same in both scopes.
   const demo = demoTakeoff(objects);
+  // EZD-3134: the Selections lines, before the Demo group; the material lines (no room) read the floor, ceiling and
+  // counter areas of the lines above.
+  const scope = opts.scope === undefined ? {} : { scope: opts.scope };
+  const selections = selectionTakeoff(objects, opts.selections ?? {}, settings, scope, [
+    ...finishes,
+    ...counts,
+  ]);
   const roomIds: (string | null)[] = [];
-  for (const l of [...finishes, ...counts, ...act, ...framing, ...headers, ...demo])
+  for (const l of [...finishes, ...counts, ...act, ...framing, ...headers, ...selections, ...demo])
     if (!roomIds.includes(l.roomId)) roomIds.push(l.roomId);
   const order = (id: string | null) =>
     id === null ? Infinity : objects.findIndex((o) => o.id === id);
@@ -1136,6 +1151,7 @@ export function takeoff(
     ...act.filter((l) => l.roomId === id),
     ...framing.filter((l) => l.roomId === id),
     ...headers.filter((l) => l.roomId === id),
+    ...selections.filter((l) => l.roomId === id),
     ...demo.filter((l) => l.roomId === id),
   ]);
 }

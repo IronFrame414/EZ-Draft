@@ -2,6 +2,7 @@
 // cost and Cost columns", "States"): the Takeoff screen's pure answers. Expected values are worked by hand from the
 // lines written here (board S19: Floor tile 118.6 SF at 20% → 142.3 SF, 12 boxes; a $[ ] unit cost per box).
 import { describe, expect, it } from 'vitest';
+import { takeoffCsv, type TakeoffCsvText } from './takeoff-csv';
 import {
   costQuantity,
   differingLines,
@@ -263,3 +264,97 @@ describe('EZD-1613 takeoff lines', () => {
     });
   });
 });
+
+// EZD-3134 (AC-EZD-3134-4 "No selections line, in the tab or the CSV, has a cost, price or supplier field";
+// vault/build/assumptions/EZD-3134.md): a Selections line is named by its selection, sits in the Selections trade
+// before Demo, and reads no catalog item, so neither the table nor the CSV gives it a unit cost or a cost.
+describe('EZD-3134 Selections lines', () => {
+  const zone = viewLineOf({
+    roomId: 'r1',
+    roomName: 'Kitchen',
+    trade: 'selections',
+    item: 'selection_zone',
+    key: 'w1:right:z1',
+    name: 'Subway white 3x6',
+    unit: 'SF',
+    qty: 12,
+    waste: null,
+    total: 12,
+    count: null,
+    // A source that names a catalog item of its own must not give the line a cost.
+    sourceIds: ['c1'],
+  })!;
+  const stored = viewLineOf({
+    roomId: null,
+    roomName: null,
+    trade: 'selections',
+    item: 'selection_material',
+    key: 's1:ea',
+    label: 'Bar pull',
+    unit: 'EA',
+    qty: 4,
+    waste: null,
+    total: 4,
+    order: null,
+    catalogItemId: null,
+    sourceIds: ['c1'],
+  })!;
+  const objectOf = () => ({ data: { attributes: { catalogItemId: 'item-1' } } });
+
+  it("reads the worker's name and a stored line's label, and is named by it", () => {
+    expect(zone.name).toBe('Subway white 3x6');
+    expect(stored.name).toBe('Bar pull');
+    expect(keyLabel(zone)).toEqual({ text: 'Subway white 3x6' });
+    expect(keyLabel(stored)).toEqual({ text: 'Bar pull' });
+    // Other lines carry no name.
+    expect('name' in viewLineOf({ trade: 'tile', item: 'wall_tile', qty: 1 })!).toBe(false);
+  });
+
+  it('AC-EZD-3134-4: reads no catalog item, so it has no unit cost and no cost', () => {
+    expect(lineItemId(zone, objectOf)).toBeNull();
+    expect(lineItemId(stored, objectOf)).toBeNull();
+    // The same source on a cabinet line does read the item, so the exclusion is what keeps the cost off.
+    expect(lineItemId({ item: 'cabinet', sourceIds: ['c1'] }, objectOf)).toBe('item-1');
+  });
+
+  it('AC-EZD-3134-4: the CSV with cost columns leaves both cells of a Selections row empty', () => {
+    const unitCostOf = (l: TakeoffViewLine) => (lineItemId(l, objectOf) === null ? null : 9.5);
+    const csv = takeoffCsv([zone, stored], CSV_TEXT, { unitCostOf });
+    const rows = csv.split('\r\n').filter((r) => r !== '');
+    expect(rows).toHaveLength(3);
+    for (const r of rows.slice(1)) expect(r.endsWith(',,')).toBe(true);
+    expect(csv).not.toMatch(/9\.5|\$|http/);
+  });
+
+  it('groups in the Selections trade, after Framing and before Demo', () => {
+    const demo = viewLineOf({ trade: 'demo', item: 'demo_item', qty: 1 })!;
+    const framing = viewLineOf({ trade: 'framing', item: 'studs', qty: 1 })!;
+    expect(tradeRows([demo, zone, framing]).map((r) => r.trade)).toEqual([
+      'framing',
+      'selections',
+      'demo',
+    ]);
+  });
+});
+
+const CSV_TEXT: TakeoffCsvText = {
+  headers: {
+    room: 'Room',
+    trade: 'Trade',
+    item: 'Item',
+    source: 'Source',
+    qty: 'Qty',
+    unit: 'Unit',
+    waste: 'Waste %',
+    total: 'Total',
+    order: 'Order',
+    unitCost: 'Unit cost',
+    cost: 'Cost',
+  },
+  room: (n) => n ?? 'Not in a room',
+  trade: (t) => t,
+  item: (l) => l.name ?? l.item,
+  source: (l) => String(l.sourceIds.length),
+  unit: (u) => u,
+  order: () => null,
+};

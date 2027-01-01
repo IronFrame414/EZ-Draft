@@ -13,15 +13,20 @@
 // EZD-3111: and the box type each catalog item names (boxTypeByItem).
 // EZD-3097: the input may name a scope, `all` (every object that is not Demo, the default) or `new` (New objects
 // only); anything else reads as all.
+// EZD-3134: the input may carry `selections`, the project's selections' names and kinds by id (never their data, links
+// or prices); a row that is not a name and a known kind is left out. Without it there are no Selections lines.
 import { parseStoredObject, type ModelObject, type StoredObject } from '@ezdraft/geometry';
 import {
   BACKSPLASH_SET_HEIGHT_IN,
   TAKEOFF_BOX_TYPES,
+  TAKEOFF_SELECTION_KINDS,
   takeoff,
   type TakeoffAllSettings,
   type TakeoffAnyLine,
   type TakeoffBoxType,
   type TakeoffScope,
+  type TakeoffSelectionInfo,
+  type TakeoffSelections,
 } from '@ezdraft/geometry/takeoff';
 import {
   DRYWALL_SHEET_SQ_FT,
@@ -37,6 +42,7 @@ export type TakeoffJobInput = {
   objects: readonly StoredObject[];
   settings: TakeoffAllSettings;
   scope?: TakeoffScope;
+  selections?: TakeoffSelections;
 };
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -179,6 +185,20 @@ function readDefaults(
   });
 }
 
+// EZD-3134: the selections map the job reads: each id's name and kind only; anything else is left out.
+export function takeoffSelectionsOf(v: unknown): Record<string, TakeoffSelectionInfo> {
+  const out: Record<string, TakeoffSelectionInfo> = {};
+  if (!isRecord(v)) return out;
+  for (const [id, row] of Object.entries(v)) {
+    if (!isRecord(row) || typeof row.name !== 'string') continue;
+    const kind = (TAKEOFF_SELECTION_KINDS as readonly unknown[]).includes(row.kind)
+      ? (row.kind as TakeoffSelectionInfo['kind'])
+      : null;
+    if (kind !== null) out[id.toLowerCase()] = { name: row.name, kind };
+  }
+  return out;
+}
+
 export function runTakeoff(input: unknown): TakeoffAnyLine[] {
   if (!isRecord(input) || !Array.isArray(input.objects)) throw new Error('takeoff_input');
   const settings = readSettings(input.settings);
@@ -188,5 +208,8 @@ export function runTakeoff(input: unknown): TakeoffAnyLine[] {
     const parsed = parseStoredObject(stored as StoredObject);
     if (parsed.ok) objects.push(parsed.object);
   }
-  return takeoff(objects, settings, { scope: input.scope === 'new' ? 'new' : 'all' });
+  return takeoff(objects, settings, {
+    scope: input.scope === 'new' ? 'new' : 'all',
+    selections: takeoffSelectionsOf(input.selections),
+  });
 }

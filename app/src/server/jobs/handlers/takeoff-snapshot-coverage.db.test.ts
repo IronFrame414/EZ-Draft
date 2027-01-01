@@ -141,3 +141,105 @@ describe('EZD-2179 takeoff snapshot uses the catalog item coverage per box', () 
     expect(order(BATH, 'wall_tile', SHOWER)).toEqual([{ unit: 'boxes', value: 11 }]);
   });
 });
+
+// EZD-3134 on the local stack (AC-EZD-3134-2, -4; vault/build/assumptions/EZD-3134.md): the job reads the project's
+// selections' names and kinds, so the stored takeoff has the Selections lines, named by their labels, with no cost or
+// price, and never reads another company's selection. The kitchen (uid 0x31) wears a color on its floor; the bath
+// (0x32) wears another company's selection id on its floor, which reads as no selection. The kitchen's flooring
+// (fixtures/kitchen-bath.md): 12' x 10' = 120 SF less its two 36" x 24" base boxes (2 x 6 SF) = 108.0 SF.
+describe('EZD-3134 takeoff snapshot stores the Selections lines', () => {
+  let release: () => Promise<void>;
+  let tenant = '';
+  let other = '';
+  let project = '';
+  let versionId = '';
+  let colorId = '';
+
+  beforeAll(async () => {
+    release = await holdJobQueueShared();
+    tenant = await createTenant();
+    other = await createTenant();
+    const [p] = await createProjects(tenant, 1);
+    const [q] = await createProjects(other, 1);
+    project = p!;
+    const sql = harnessSql();
+    const color = { brand: null, code: null, hex: '#D6D1C4', sheen: null };
+    const sel = async (t: string, proj: string, name: string) =>
+      (
+        await sql<{ id: string }[]>`
+          insert into public.material_selection (tenant_id, project_id, kind, name, data)
+          values (${t}::uuid, ${proj}::uuid, 'color', ${name}, ${sql.json(color)}) returning id`
+      )[0]!.id;
+    colorId = await sel(tenant, project, 'Agreeable Gray');
+    const foreign = await sel(other, q!, 'Other company color');
+    const objects = model.objects.map((o) =>
+      o.id === KITCHEN || o.id === BATH
+        ? {
+            ...o,
+            data: {
+              ...o.data,
+              attributes: {
+                ...o.data.attributes,
+                materials: { floor: { selectionId: o.id === KITCHEN ? colorId : foreign } },
+              },
+            },
+          }
+        : o,
+    );
+    const [v] = await sql<{ id: string }[]>`
+      insert into public.model_version (project_id, tenant_id, model_json, schema_version, is_sent, version_no, sent_at)
+      values (${project}::uuid, ${tenant}::uuid, ${sql.json({ objects } as never)}, ${objects[0]!.schema_version},
+        true, 1, now())
+      returning id`;
+    versionId = v!.id;
+  }, 180000);
+
+  afterAll(async () => {
+    try {
+      await cleanup();
+      await closeHarness();
+    } finally {
+      await release?.();
+    }
+  }, 180000);
+
+  it('stores one material line for the kitchen floor color, named, with no price', async () => {
+    const clock = createFakeClock();
+    await takeoffSnapshotHandler.run({
+      job: {
+        id: crypto.randomUUID(),
+        tenant_id: tenant,
+        project_id: project,
+        kind: 'takeoff_snapshot',
+        attempts: 1,
+      } as never,
+      payload: takeoffSnapshotHandler.payload.parse({ modelVersionId: versionId }),
+      state: null,
+      progress: async () => {},
+      timeLeft: () => Number.MAX_SAFE_INTEGER,
+      sleep: clock.sleep,
+      signal: new AbortController().signal,
+    });
+    const [row] = await harnessSql()<{ lines: StoredTakeoffLine[] }[]>`
+      select lines from public.takeoff where model_version_id = ${versionId}::uuid`;
+    const selections = row!.lines.filter((l) => l.trade === 'selections');
+    expect(selections).toEqual([
+      {
+        roomId: null,
+        roomName: null,
+        trade: 'selections',
+        item: 'selection_material',
+        key: `${colorId}:sf`,
+        label: 'Agreeable Gray',
+        unit: 'SF',
+        qty: 108,
+        waste: null,
+        total: 108,
+        order: null,
+        catalogItemId: null,
+        sourceIds: [KITCHEN],
+      },
+    ]);
+    expect(JSON.stringify(selections)).not.toMatch(/cost|price|supplier|Other company/i);
+  });
+});

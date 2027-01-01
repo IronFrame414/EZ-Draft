@@ -13,6 +13,9 @@
 // EZD-2179 (09i Floor tile "Boxes = SF / the catalog item's coverage per box"): the run also reads the coverage per box
 // (install_specs.boxCoverage) of the company's catalog items and this project's own items, so a tile line whose finish
 // item has one divides by it, as the panel does.
+// EZD-3134 (AC-EZD-3134-1 to -4; vault/build/assumptions/EZD-3134.md): the run also reads the project's selections'
+// names and kinds (never their data, links or prices), so a sent version's takeoff has the Selections lines the panel
+// shows; a Selections line stores its selection's name as its label.
 import { z } from 'zod';
 import type { TakeoffAnyLine } from '@ezdraft/geometry/takeoff';
 import { catalogSpecOf, tileBoxCoverage, type CatalogSpec } from '../../../lib/catalog/catalog-specs';
@@ -29,13 +32,14 @@ export type TakeoffSnapshotResult = { modelVersionId: string; lines: number };
 
 // One stored line (assumptions EZD-1611c "Stored line shape"): the takeoff line as the panel shows it, with the
 // label left to the Takeoff screen (the key names it) and no catalog item yet. Quantities only, no money.
+// EZD-3134: a Selections line's label is its selection's name.
 export type StoredTakeoffLine = {
   roomId: string | null;
   roomName: string | null;
   trade: string;
   item: string;
   key: string | null;
-  label: null;
+  label: string | null;
   unit: string;
   qty: number;
   waste: { material: string; pct: number | null } | null;
@@ -52,7 +56,7 @@ export function storedTakeoffLine(l: TakeoffAnyLine): StoredTakeoffLine {
     trade: l.trade,
     item: l.item,
     key: 'key' in l ? l.key : null,
-    label: null,
+    label: 'name' in l ? l.name : null,
     unit: l.unit,
     qty: l.qty,
     waste: l.waste,
@@ -82,7 +86,7 @@ export const takeoffSnapshotHandler: JobHandler<
     const versionId = ctx.payload.modelVersionId;
     const db = createJobsDbClient();
 
-    const [version, tenant, project, revision, items] = await Promise.all([
+    const [version, tenant, project, revision, items, selectionRows] = await Promise.all([
       db
         .from('model_version')
         .select('model_json, schema_version, is_sent')
@@ -110,12 +114,19 @@ export const takeoffSnapshotHandler: JobHandler<
         .eq('tenant_id', tenantId)
         .or(`project_id.is.null,project_id.eq.${projectId}`)
         .not('install_specs->boxCoverage', 'is', null),
+      // EZD-3134: the project's selections, name and kind only.
+      db
+        .from('material_selection')
+        .select('id, name, kind')
+        .eq('tenant_id', tenantId)
+        .eq('project_id', projectId),
     ]);
     if (version.error) throw version.error;
     if (tenant.error) throw tenant.error;
     if (project.error) throw project.error;
     if (revision.error) throw revision.error;
     if (items.error) throw items.error;
+    if (selectionRows.error) throw selectionRows.error;
     // A version sent to the client (Version N) or issued as a permit revision (Rev N).
     const frozen = version.data !== null && (version.data.is_sent || revision.data !== null);
     if (version.data === null || !frozen || project.data === null)
@@ -135,7 +146,12 @@ export const takeoffSnapshotHandler: JobHandler<
       tileBoxSqFtByItem: tileBoxCoverage(specs),
     };
     // EZD-3097: a sent version's stored takeoff is all work (every object not Demo).
-    const lines = runTakeoff({ objects, settings, scope: 'all' }).map(storedTakeoffLine);
+    const selections = Object.fromEntries(
+      (selectionRows.data ?? []).map((r) => [r.id, { name: r.name, kind: r.kind }]),
+    );
+    const lines = runTakeoff({ objects, settings, scope: 'all', selections }).map(
+      storedTakeoffLine,
+    );
 
     const { error } = await db.rpc('save_takeoff_snapshot', {
       p_tenant: tenantId,
