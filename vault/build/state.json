@@ -1181,7 +1181,8 @@
     "EZD-3068",
     "EZD-3148",
     "EZD-3157",
-    "EZD-3145"
+    "EZD-3145",
+    "EZD-3085"
   ],
   "seeded_done": 324,
   "merged": [
@@ -8028,6 +8029,14 @@
       "ts": "2027-01-01T04:32:26Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3085",
+      "title": "Stacked symbols on sheets and the working plan, with the sheet note",
+      "commit": "34fde5cdb",
+      "ts": "2027-01-01T05:39:41Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -9292,27 +9301,6 @@
     }
   },
   "running": {
-    "EZD-3085": {
-      "lane": 3,
-      "title": "Stacked symbols on sheets and the working plan, with the sheet note",
-      "started": "2027-01-01T02:59:29Z",
-      "develop": "d15a3af46",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 36666,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 36792,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 39371,
-          "boot": "2026-12-29T01:52:03Z"
-        }
-      ]
-    },
     "EZD-3109": {
       "lane": 1,
       "title": "Headers from a header table",
@@ -9322,6 +9310,23 @@
       "groups": [
         {
           "pgid": 2496,
+          "boot": "2026-12-29T01:52:03Z"
+        }
+      ]
+    },
+    "EZD-3146": {
+      "lane": 2,
+      "title": "Renders are marked Out of date by model version",
+      "started": "2027-01-01T04:32:37Z",
+      "develop": "c309c81e4",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 75717,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 98662,
           "boot": "2026-12-29T01:52:03Z"
         }
       ]
