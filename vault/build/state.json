@@ -1179,7 +1179,8 @@
     "EZD-3144",
     "EZD-3136",
     "EZD-3068",
-    "EZD-3148"
+    "EZD-3148",
+    "EZD-3157"
   ],
   "seeded_done": 324,
   "merged": [
@@ -8010,6 +8011,14 @@
       "ts": "2027-01-01T02:59:21Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-3157",
+      "title": "Budgets: sheet set, PDF export, takeoff",
+      "commit": "4845cac9f",
+      "ts": "2027-01-01T03:44:21Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -9274,24 +9283,6 @@
     }
   },
   "running": {
-    "EZD-3157": {
-      "lane": 1,
-      "title": "Budgets: sheet set, PDF export, takeoff",
-      "started": "2027-01-01T00:28:46Z",
-      "develop": "33412c2d8",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 78920,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 31976,
-          "boot": "2026-12-29T01:52:03Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
     "EZD-3145": {
       "lane": 2,
       "title": "Preview and Final quality",
@@ -9311,7 +9302,8 @@
           "pgid": 70660,
           "boot": "2026-12-29T01:52:03Z"
         }
-      ]
+      ],
+      "merge_turn_taken": true
     },
     "EZD-3085": {
       "lane": 3,
@@ -9323,11 +9315,32 @@
         {
           "pgid": 36666,
           "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 36792,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 39371,
+          "boot": "2026-12-29T01:52:03Z"
+        }
+      ]
+    },
+    "EZD-3109": {
+      "lane": 1,
+      "title": "Headers from a header table",
+      "started": "2027-01-01T03:44:29Z",
+      "develop": "f320f9719",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 2496,
+          "boot": "2026-12-29T01:52:03Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-31T21:42:00Z",
+  "advisories_checked_at": "2027-01-01T03:44:21Z",
   "hold": {
     "EZD-3147": {
       "holders": [
@@ -9764,29 +9777,28 @@
   "interrupted": {},
   "carried": {},
   "merge_turn": {
-    "ticket": "EZD-3157",
-    "since": "2027-01-01T02:59:21Z",
+    "ticket": "EZD-3145",
+    "since": "2027-01-01T03:44:21Z",
     "round": 0,
     "held": [
       {
-        "msg": "docs(build): EZD-3148 merged",
+        "msg": "docs(build): EZD-3157 merged",
         "files": [
           "vault/build/state.json",
           "vault/build/set-aside.md",
           "vault/build/usage.jsonl",
           "vault/build/trial-report.md"
         ],
-        "owner": "EZD-3148",
-        "ts": "2027-01-01T02:59:26Z"
+        "owner": "EZD-3157",
+        "ts": "2027-01-01T03:44:26Z"
       },
       {
-        "msg": "docs(build): assumptions index after EZD-3148",
+        "msg": "docs(build): assumptions index after EZD-3157",
         "files": [
-          "vault/build/assumptions.md",
-          "vault/build/wording-for-josh.md"
+          "vault/build/assumptions.md"
         ],
-        "owner": "EZD-3148",
-        "ts": "2027-01-01T02:59:26Z"
+        "owner": "EZD-3157",
+        "ts": "2027-01-01T03:44:26Z"
       }
     ],
     "handed": true
