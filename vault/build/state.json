@@ -1176,7 +1176,8 @@
     "EZD-3052",
     "EZD-3142",
     "EZD-2227",
-    "EZD-3144"
+    "EZD-3144",
+    "EZD-3136"
   ],
   "seeded_done": 324,
   "merged": [
@@ -7983,6 +7984,14 @@
       "ts": "2026-12-31T22:37:06Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3136",
+      "title": "Sheets print the material and spec only, never who supplies it",
+      "commit": "5a7fe45dc",
+      "ts": "2027-01-01T00:26:25Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -9266,30 +9275,34 @@
           "pgid": 64699,
           "boot": "2026-12-29T01:52:03Z"
         }
-      ]
-    },
-    "EZD-3136": {
-      "lane": 3,
-      "title": "Sheets print the material and spec only, never who supplies it",
-      "started": "2026-12-31T21:58:37Z",
-      "develop": "52af0f812",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 6939,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 13285,
-          "boot": "2026-12-29T01:52:03Z"
-        }
       ],
       "merge_turn_taken": true
     },
-    "PERF-TREND": {
+    "EZD-3148": {
+      "lane": 3,
+      "title": "Fixed scenes for testing a Blender upgrade",
+      "started": "2027-01-01T00:26:33Z",
+      "develop": "33412c2d8",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 76755,
+          "boot": "2026-12-29T01:52:03Z"
+        }
+      ]
+    },
+    "EZD-3157": {
       "lane": 1,
-      "title": "perf trend on develop",
-      "started": "2026-12-31T23:45:15Z"
+      "title": "Budgets: sheet set, PDF export, takeoff",
+      "started": "2027-01-01T00:28:46Z",
+      "develop": "33412c2d8",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 78920,
+          "boot": "2026-12-29T01:52:03Z"
+        }
+      ]
     }
   },
   "advisories_checked_at": "2026-12-31T21:42:00Z",
@@ -9729,22 +9742,31 @@
   "interrupted": {},
   "carried": {},
   "merge_turn": {
-    "ticket": "EZD-3136",
-    "since": "2026-12-31T23:43:07Z",
+    "ticket": "EZD-3068",
+    "since": "2027-01-01T00:26:25Z",
     "round": 0,
     "held": [
       {
-        "msg": "docs(build): EZD-3147 wait",
+        "msg": "docs(build): EZD-3136 merged",
         "files": [
           "vault/build/state.json",
           "vault/build/set-aside.md",
           "vault/build/usage.jsonl",
           "vault/build/trial-report.md"
         ],
-        "owner": "EZD-3147",
-        "ts": "2026-12-31T23:45:15Z"
+        "owner": "EZD-3136",
+        "ts": "2027-01-01T00:26:30Z"
+      },
+      {
+        "msg": "docs(build): assumptions index after EZD-3136",
+        "files": [
+          "vault/build/assumptions.md",
+          "vault/build/wording-for-josh.md"
+        ],
+        "owner": "EZD-3136",
+        "ts": "2027-01-01T00:26:30Z"
       }
     ],
-    "first": true
+    "handed": true
   }
 }
