@@ -151,6 +151,7 @@ import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
 import touch from '../../styles/touch.module.css';
 import styles from './ElevationView.module.css';
+import { elevationMarkers, type ElevationMarker } from './check-markers';
 import { ZoomStack } from '../../editor/plan/ZoomStack';
 import type { CabinetChoice } from '../../editor/cabinets/cabinet-tool';
 import {
@@ -445,6 +446,44 @@ function Devices({
         );
       })}
     </>
+  );
+}
+
+// EZD-3117: a check marker's pin in elevation inches: a round head with the count of failing rules over a short stem
+// whose foot is the item's point (as the Plan's marker, CheckMarkers.module.css). Over the drawing, never picked.
+const MARK_R = 3;
+const MARK_STEM = 3;
+
+function CheckMarks({ marks }: { marks: readonly ElevationMarker[] }): ReactElement | null {
+  if (marks.length === 0) return null;
+  return (
+    <g className={styles.checkMarkers} data-testid="check-markers" aria-hidden="true">
+      {marks.map((m) => {
+        const cy = m.y + MARK_STEM + MARK_R;
+        return (
+          <g
+            key={m.objectId}
+            data-testid="check-marker"
+            data-object-id={m.objectId}
+            data-count={m.count}
+            data-x={m.x}
+            data-y={m.y}
+          >
+            <line className={styles.markStem} x1={m.x} y1={m.y} x2={m.x} y2={m.y + MARK_STEM} />
+            <circle className={styles.markHead} cx={m.x} cy={cy} r={MARK_R} />
+            <text
+              className={styles.markCount}
+              transform={`translate(${m.x} ${cy}) scale(1 -1)`}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize={MARK_R * 1.2}
+            >
+              {m.count}
+            </text>
+          </g>
+        );
+      })}
+    </g>
   );
 }
 
@@ -1338,7 +1377,7 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
     [model, runSide, islandBase],
   );
   // Read on each render: useModelLayers re-renders the canvas when an eye changes.
-  const { layers } = useModelLayers(ctx);
+  const { layers, bits } = useModelLayers(ctx);
   const shownLayer = (layer: ModelLayer) => layerShown(layers, layer);
   const layerOfId = useMemo(() => elevationLayerIndex(model), [model]);
   const shownObject = (objectId: string) => elevationItemShown(layerOfId, objectId, layers);
@@ -1438,6 +1477,20 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
   const dims = useMemo(
     () => (face === undefined ? [] : elevationDimensions(model, face.wallId, face.side)),
     [model, face],
+  );
+  // EZD-3117 (AC-EZD-3117-1, -3): the check markers of the run the list shows on the items this face draws (the drag's
+  // preview moves its marker too); a new run replaces them, and a deleted item is no longer drawn here.
+  const checkResults = useStoreValue(ctx.page?.checkResults, (v) => v.get(), null);
+  const marks = useMemo(
+    () =>
+      elevationMarkers(
+        checkResults,
+        face === undefined ? runDevices : devices,
+        cabinets?.cabinets ?? [],
+        // The eyes as read this render (the layer store is one object; `bits` changes when an eye does).
+        (layer) => bits[MODEL_LAYERS.indexOf(layer)] === '1',
+      ),
+    [checkResults, face, runDevices, devices, cabinets, bits],
   );
   const step = (by: 1 | -1) => choose(ctx, faces[stepIndex(at, by, faces.length)]!);
   const placing = tool.on && mayEdit;
@@ -1694,7 +1747,12 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
         top={top}
         devices={runDevices}
         selected={selected}
-        cursor={cursorMark}
+        cursor={
+          <>
+            <CheckMarks marks={marks} />
+            {cursorMark}
+          </>
+        }
         over={
           <>
             {zoomStack}
@@ -1720,6 +1778,7 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
             {cabinets === null ? null : <Cabinets drawn={cabinets} shown={shownLayer} />}
             <Devices devices={devices} shown={shownLayer} selected={selected} />
             {shownLayer('dimensions') ? <Dimensions dims={dims} /> : null}
+            <CheckMarks marks={marks} />
             {ghost !== null && ghost !== 'refused' ? <CabinetGhost at={ghost} /> : null}
             {cursorMark}
           </g>

@@ -27,6 +27,7 @@ import { createOptionCosts, type OptionCosts } from './option-costs';
 import { currentOption, optionRequest } from '../../editor/ceiling/make-options';
 import { renderRequest } from './render-request';
 import { decidedStatuses, optionStatuses } from '../../lib/sends/composer';
+import { checkMarkerTargets } from '../../editor/plan/check-markers';
 
 export type {
   DisplayMode,
@@ -168,7 +169,7 @@ export function attach(
   projectId: string,
   opened: boolean,
   set: (own: Scene3dOwn) => void,
-  page?: Pick<FeaturePage, 'view' | 'viewPressed'>,
+  page?: Pick<FeaturePage, 'view' | 'viewPressed'> & Partial<Pick<FeaturePage, 'checkResults'>>,
   setOpened?: (opened: true) => void,
 ): () => void {
   const guard = memoryGuardFor(c.plan);
@@ -269,6 +270,12 @@ export function attach(
           },
         });
   const pick = linked?.pick ?? null;
+  // EZD-3117 (AC-EZD-3117-2, -3): the markers of the check run the list shows (the page's results, set by the check),
+  // replaced by each new run; the scene keeps them on their objects through edits.
+  const checkResults = page?.checkResults;
+  const showMarks = () => scene?.checkMarkers.set(checkMarkerTargets(checkResults?.get() ?? []));
+  const offMarks = scene === null || checkResults === undefined ? undefined : checkResults.subscribe(showMarks);
+  if (offMarks !== undefined) showMarks();
   // EZD-3071: the place on a face tool, with the scene; it and Measure are never on together.
   const place = scene === null ? null : createPlaceTool3d();
   let lost = guard.lost();
@@ -325,6 +332,7 @@ export function attach(
     set(withPick({ scene, views, lost }));
   });
   return () => {
+    offMarks?.();
     offMeasure?.();
     offPlace?.();
     offPick?.();

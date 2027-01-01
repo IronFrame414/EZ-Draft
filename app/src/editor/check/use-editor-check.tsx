@@ -2,7 +2,7 @@
 // EZD-612 (S03 Check; S06 Check, Check status pill; 04 Tool rail "Check | Shift+C"): the code check on a loaded
 // editor. It flushes unsaved edits first, so the check reads what is on screen. The company's Check key runs it, and
 // Go to (S03 "click a warning to zoom to the object") selects the object and zooms to it; a hidden phase is shown.
-import { useCallback, useMemo, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
 import type { ShortcutBindings } from '../../lib/defaults/shortcut-keys';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
@@ -49,7 +49,8 @@ export type EditorCheckDeps = {
   readonly layers: EditorControllers['layers'] | null;
   readonly selection: EditorControllers['selection'] | null;
   /** EZD-1008: the editor page, whose Plan tab Go to opens from another tab (3D). */
-  readonly page?: Pick<FeaturePage, 'view' | 'viewPressed'>;
+  readonly page?: Pick<FeaturePage, 'view' | 'viewPressed'> &
+    Partial<Pick<FeaturePage, 'checkResults'>>;
 };
 
 export type EditorCheck = {
@@ -112,6 +113,12 @@ export function useEditorCheck({
   // the other tabs).
   const results = codeCheck.run?.results;
   const anyFail = useMemo(() => results?.some((r) => r.status === 'fail') === true, [results]);
+  // EZD-3117 (AC-EZD-3117-1 to -3): the same run's results for the Elevation and 3D markers (their lazy parts work
+  // out the marked objects); a new run replaces them, and no run shown clears them.
+  const checkResults = page?.checkResults;
+  useEffect(() => {
+    checkResults?.set(results ?? null);
+  }, [checkResults, results]);
   const onPlan = useStoreValue(page?.view, (v) => v.get() === 'plan', true);
   const markers =
     anyFail && onPlan && plan !== null && session !== null && results !== undefined ? (

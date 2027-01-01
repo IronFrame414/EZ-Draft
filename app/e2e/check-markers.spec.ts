@@ -37,6 +37,8 @@ type Window2 = {
     edit(changes: Array<{ id: string; value: unknown }>): string[];
   };
   __EZD_PERF__: { commits: number };
+  // EZD-3117: the 3D scene's check markers (scene.ts devHook).
+  __ezdraft3d?: { checkMarkers(): { objectId: string }[] };
 };
 
 const id = (page: Page, testId: string) => page.getByTestId(testId);
@@ -49,6 +51,12 @@ const item = (page: Page, ruleId: string) =>
 const markers = (page: Page) => id(page, 'check-marker');
 const marker = (page: Page, objectId: string) =>
   page.locator(`[data-testid="check-marker"][data-object-id="${objectId}"]`);
+const marks3d = (page: Page) =>
+  page.evaluate(() => {
+    const hook = (window as unknown as Window2).__ezdraft3d;
+    // Null until the 3D scene is up and its hook installed.
+    return hook === undefined ? null : hook.checkMarkers().map((m) => m.objectId.toLowerCase()).sort();
+  });
 const commits = (page: Page) =>
   page.evaluate(() => (window as unknown as Window2).__EZD_PERF__.commits);
 
@@ -296,6 +304,16 @@ test.describe('EZD-3116 check markers on Plan', () => {
     await expect(id(page, 'sheet-drawing').locator('line').first()).toBeAttached();
     await expect(id(page, 'sheet-drawing').locator('[data-testid="check-marker"]')).toHaveCount(0);
     await expect(markers(page)).toHaveCount(0);
+    // EZD-3117 AC-EZD-3117-2: on 3D a marker object stands at each marked object the scene draws, the toilet's among
+    // them, and none for an object it does not draw.
+    await tab(page, '3D').click();
+    await expect.poll(async () => (await marks3d(page)) ?? [], { timeout: 15_000 }).toContain(toilet.toLowerCase());
+    for (const m of (await marks3d(page)) ?? []) expect(failing).toContain(m);
+    // EZD-3117 AC-EZD-3117-1: the Elevation draws markers only on items hosted on the face shown; the bath's marked
+    // toilet stands on the floor and a marked wall or room draws none, so no bath face has one.
+    await tab(page, 'Elevation').click();
+    await expect(id(page, 'elevation-drawing')).toBeVisible();
+    await expect(markers(page)).toHaveCount(0);
     await tab(page, 'Plan').click();
     await expect.poll(() => markerIds(page)).toEqual(failing);
 
@@ -315,5 +333,8 @@ test.describe('EZD-3116 check markers on Plan', () => {
     expect(after).toEqual([]);
     await expect(markers(page)).toHaveCount(0);
     await expect(id(page, 'check-markers')).toHaveCount(0);
+    // EZD-3117 AC-EZD-3117-3: the new run with no failures leaves no marker in 3D either.
+    await tab(page, '3D').click();
+    await expect.poll(() => marks3d(page), { timeout: 15_000 }).toEqual([]);
   });
 });
