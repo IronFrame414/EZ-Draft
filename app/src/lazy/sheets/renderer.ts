@@ -27,10 +27,17 @@
 // EZD-3083 (AC-EZD-3083-1 to -3): the plan symbols of the catalog items the model links (`planSymbols`, as the Sheets
 // screen reads them) go with each plan viewport on A-1, A-2, D-1, E-1 and P-1, so each item draws its sheet's symbol.
 import type { SheetPlanSymbols } from '../../lib/sheets/catalog-symbols';
-import { newSheetNumber, type SheetArea, type SheetSize, type SheetSvg, type StoredObject } from '@ezdraft/geometry';
+import {
+  newSheetNumber,
+  type ModelLayer,
+  type SheetArea,
+  type SheetSize,
+  type SheetSvg,
+  type StoredObject,
+} from '@ezdraft/geometry';
 import type { FinishScheduleRow } from '../../lib/sheets/finish-schedule';
 import { isFinishRendersSheet, type SheetRender } from '../../lib/sheets/renders-sheet';
-import { isCountertopSheet } from '../../lib/sheets/sheet-set';
+import { CUSTOM_SHEET, isCountertopSheet } from '../../lib/sheets/sheet-set';
 import type { CountertopSheetNames } from '../../lib/sheets/countertop-sheet';
 import { createWorkerPool, type WorkerPool } from '../../editor/workers/worker-pool';
 import { resolveOpenFloor } from '../../editor/floors/floors';
@@ -84,6 +91,8 @@ export type SheetRenderRequest = {
   catalog?: Readonly<Record<string, string>>;
   // EZD-3083: the plan symbols of the catalog items the model links, by id; absent, none.
   planSymbols?: SheetPlanSymbols;
+  // EZD-3082: X-1's saved layer combination (the set's customLayers); absent, X-1 draws all ten layers.
+  customLayers?: readonly ModelLayer[];
 };
 
 export type SheetRenderer = {
@@ -295,6 +304,11 @@ export function sheetJobInputs(request: SheetRenderRequest): SheetJobInput[] {
     else if (trade === 'mechanical') input.mechanical = true;
     // EZD-3080: K-1 draws the cabinet plan with its codes.
     else if (request.sheet === CABINET_PLAN_SHEET) input.cabinet = true;
+    // EZD-3082: X-1 draws the plan with the set's saved layer combination, all dark.
+    else if (request.sheet === CUSTOM_SHEET) {
+      input.custom = true;
+      if (request.customLayers !== undefined) input.customLayers = [...request.customLayers];
+    }
     else {
       // EZD-3076: A-1 and A-2 print their plans through the layer table (workers/sheet-job.ts viewportDrawingList).
       if (planSheetKind(request.sheet) !== null) {

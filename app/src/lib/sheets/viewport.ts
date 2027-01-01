@@ -18,6 +18,7 @@ import type {
 } from '@ezdraft/geometry';
 import type { SheetArea, SheetKind } from '@ezdraft/geometry';
 import {
+  CUSTOM_SHEET,
   DEMOLITION_SHEET,
   ELECTRICAL_PLAN_SHEET,
   ELEVATIONS_SHEET,
@@ -130,6 +131,8 @@ export function planSheetKind(sheet: string | undefined): PlanSheetKind | null {
 // Tile layout. K-1, K-2 and X-1 have no default viewport until EZD-3080 to EZD-3082 give them their drawings.
 // EZD-3080: K-1 draws the proposed plan as the cabinet plan (lazy/cabinet-sheet).
 // EZD-3081: K-2 holds one elevation viewport at 1/2" that draws the cabinet elevations (lazy/cabinet-sheet).
+// EZD-3082: X-1 draws the plan with the set's saved layer combination (lazy/custom-sheet); the view it names is not
+// used, every status is drawn as the Plan draws it.
 const DEFAULTS: Readonly<Record<string, readonly { kind: ViewportKind; view: SheetView }[]>> = {
   [EXISTING_LAYOUT_SHEET]: [{ kind: 'plan', view: 'existing' }],
   [FLOOR_PLAN_SHEET]: [{ kind: 'plan', view: 'proposed' }],
@@ -144,6 +147,7 @@ const DEFAULTS: Readonly<Record<string, readonly { kind: ViewportKind; view: She
   [TILE_SHEET]: [{ kind: 'plan', view: 'proposed' }],
   [CABINET_PLAN_SHEET]: [{ kind: 'plan', view: 'proposed' }],
   [CABINET_ELEVATIONS_SHEET]: [{ kind: 'elevation', view: 'proposed' }],
+  [CUSTOM_SHEET]: [{ kind: 'plan', view: 'proposed' }],
 };
 
 // A floor copy (A1.1) has its plan sheet's defaults on its own floor (Q-0509); the lowest floor's sheets name none.

@@ -7,6 +7,7 @@
 import * as z from 'zod/mini';
 import { pointSchema, polygonSchema } from './common';
 import { noteTextSchema, textCharsOk } from './text';
+import { MODEL_LAYERS } from '../drawing/model-layers';
 
 export const SHEET_SET_KINDS = ['permit', 'client'] as const;
 export type SheetSetKind = (typeof SHEET_SET_KINDS)[number];
@@ -213,6 +214,10 @@ export const sheetSetDataSchema = z
     annotations: z.optional(z.array(sheetAnnotationSchema).check(z.maxLength(SHEET_ANNOTATIONS_MAX))),
     hiddenClouds: z.optional(z.array(hiddenCloudSchema).check(z.maxLength(HIDDEN_CLOUDS_MAX))),
     revisionNote: z.optional(revisionNoteSchema),
+    // EZD-3082 (spec "Sheets and export" row X1 "Custom: the current layer combination"; AC-EZD-3082-1 to -3): the
+    // Plan's layer combination as last saved on opening X-1, the layers X-1 prints (all dark). Optional: a set stored
+    // before has none and X-1 prints all ten layers (sheet-layers.ts customSheetLayers).
+    customLayers: z.optional(z.array(z.enum(MODEL_LAYERS)).check(z.maxLength(MODEL_LAYERS.length))),
   })
   .check(
     z.refine((d) => new Set(d.sheetIds.map((id) => id.toLowerCase())).size === d.sheetIds.length),
@@ -233,6 +238,7 @@ export const sheetSetDataSchema = z
         (new Set(d.annotations.map((a) => a.id.toLowerCase())).size === d.annotations.length &&
           keynotesUnique(d.annotations)),
     ),
+    z.refine((d) => d.customLayers === undefined || new Set(d.customLayers).size === d.customLayers.length),
   );
 export type SheetSetData = z.infer<typeof sheetSetDataSchema>;
 

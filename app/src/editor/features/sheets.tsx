@@ -17,10 +17,12 @@
 // - EZD-2118 (AC-EZD-2118-3; Q-0765): when the project's code edition changes (a permit date moved across 12/31/2026,
 //   re-read with the defaults after a Project settings save), the title block and the issue checklist are read again,
 //   so the preview shows the edition the code check runs with without a reload.
+// - EZD-3082: the screen gets the Plan's layer eyes, so opening X-1 saves the Plan's combination on the set.
 import { rcpChecksOf } from '../../lib/sheets/rcp-checks';
 import { useEffect, useMemo, useState } from 'react';
 import type { SheetsScreen } from '../../lazy/sheets-screen';
 import { lazyModule } from '../../lib/lazy/lazy-module';
+import { modelLayersFor } from '../layers/model-layer-state';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
 import { lazyPart, useLazy } from '../shared/lazy-part';
 import { newerVersionNo } from '../version-label';
@@ -81,6 +83,14 @@ function useSheetsOwn(ctx: EditorFeatureContext): SheetsOwn {
     screen.setSync(sync);
     return () => screen.setSync(null);
   }, [screen, sync]);
+  // EZD-3082: the Plan's layer eyes (the session's one store, keyed by the plan controller as the Plan's panel), which
+  // X-1 saves on opening.
+  const plan = ctx.ready?.controllers.plan ?? null;
+  useEffect(() => {
+    if (screen === null || plan === null) return;
+    screen.setPlanLayers(modelLayersFor(plan));
+    return () => screen.setPlanLayers(null);
+  }, [screen, plan]);
   // EZD-724: an issue by a member who may edit dismisses the dimension warning through the model first.
   const mayEdit = ctx.mayEdit;
   useEffect(() => {

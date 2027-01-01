@@ -65,7 +65,8 @@ describe('EZD-703 viewport rules', () => {
 
   it('only the plan and elevation sheets have default viewports', () => {
     const all = setViewports(null, SHEETS);
-    expect(all.map((v) => v.sheet)).toEqual(['A-1', 'A-2', 'A-3', 'D-1', 'E-1']);
+    // EZD-3082: X-1 draws its plan too.
+    expect(all.map((v) => v.sheet)).toEqual(['A-1', 'A-2', 'A-3', 'D-1', 'E-1', 'X-1']);
     expect(sheetDrawsPlan(defaultViewports('A-3'))).toBe(false);
     expect(sheetDrawsPlan(defaultViewports('A-1'))).toBe(true);
     expect(setViewports({ viewports: [] }, SHEETS)).toEqual(setViewports(null, SHEETS));

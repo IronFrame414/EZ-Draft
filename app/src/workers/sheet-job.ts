@@ -65,6 +65,7 @@ import { catalogSymbolDrawing, withoutReplaced, type SheetPlanSymbols } from '..
 import { scheduleTableFor } from '../lib/sheets/cabinet-schedule-table';
 import type { CabinetScheduleRow } from '../lib/cabinets/cabinet-schedule';
 import {
+  MODEL_LAYERS,
   SHEET_SIZES,
   SHEET_VIEWS,
   buildDrawingList,
@@ -84,6 +85,7 @@ import {
   sheetImageSvg,
   splitPrintMarkBand,
   type DrawingList,
+  type ModelLayer,
   type ModelObject,
   type PanelSheetEntry,
   type SheetArea,
@@ -132,6 +134,10 @@ export type SheetJobInput = {
   // EZD-3080: a plan viewport on K-1 draws the cabinet plan with its codes (lazy/cabinet-sheet).
   // EZD-3081: with `elevation` set, K-2's viewport draws the cabinet elevations (lazy/cabinet-sheet).
   cabinet?: boolean;
+  // EZD-3082: a plan viewport on X-1 draws the plan with `customLayers` only, all dark (lazy/custom-sheet); the layers
+  // are the set's saved combination (sheet-layers.ts customSheetLayers).
+  custom?: boolean;
+  customLayers?: ModelLayer[];
   // EZD-718: objects removed since the last sent revision, as stored there; a plan viewport marks where each was
   // (sheet-svg `removed`) so the Sheets screen can cloud it.
   removed?: StoredObject[];
@@ -225,6 +231,10 @@ export function readInput(input: unknown): SheetJobInput {
     (i.plumbing !== undefined && typeof i.plumbing !== 'boolean') ||
     (i.mechanical !== undefined && typeof i.mechanical !== 'boolean') ||
     (i.cabinet !== undefined && typeof i.cabinet !== 'boolean') ||
+    (i.custom !== undefined && typeof i.custom !== 'boolean') ||
+    (i.customLayers !== undefined &&
+      (!Array.isArray(i.customLayers) ||
+        !i.customLayers.every((l) => (MODEL_LAYERS as readonly unknown[]).includes(l)))) ||
     (i.planSymbols !== undefined && (typeof i.planSymbols !== 'object' || i.planSymbols === null)) ||
     (i.elevation !== undefined &&
       (typeof i.elevation !== 'object' ||
@@ -599,6 +609,7 @@ export function sheetJob(input: unknown): SheetJobSvg {
     plumbing,
     mechanical,
     cabinet,
+    custom,
     removed,
     planSymbols,
   } = readInput(input);
@@ -611,6 +622,8 @@ export function sheetJob(input: unknown): SheetJobSvg {
   if (mechanical === true) throw new Error('sheet_mechanical_lazy');
   // EZD-3080: a K-1 viewport is drawn by the lazy cabinet plan module (runSheetJob).
   if (cabinet === true) throw new Error('sheet_cabinet_lazy');
+  // EZD-3082: an X-1 viewport is drawn by the lazy custom sheet module (runSheetJob).
+  if (custom === true) throw new Error('sheet_custom_lazy');
   if (elevation === undefined) {
     const kind = planSheetKind(sheet);
     return drawInArea(
@@ -653,6 +666,11 @@ export async function runSheetJob(input: unknown): Promise<SheetJobSvg> {
   if (typeof input === 'object' && input !== null && (input as { cabinet?: unknown }).cabinet === true) {
     const { cabinetSheetJob } = await import('../lazy/cabinet-sheet');
     return cabinetSheetJob(input);
+  }
+  // EZD-3082: the X-1 Custom sheet through its lazy module.
+  if (typeof input === 'object' && input !== null && (input as { custom?: unknown }).custom === true) {
+    const { customSheetJob } = await import('../lazy/custom-sheet');
+    return customSheetJob(input);
   }
   if (typeof input === 'object' && input !== null && 'tileWalls' in input) {
     const { tileWallsSheetJob } = await import('../lazy/tile-sheet');

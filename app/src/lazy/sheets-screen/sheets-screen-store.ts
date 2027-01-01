@@ -54,9 +54,11 @@
 // views are read (GET /api/projects/[id]/camera-views) the first time a 3D viewport is shown or Add 3D line drawing is
 // pressed, and again on each showing after that. place3d() adds one through editViewport, one undo step.
 import {
+  MODEL_LAYERS,
   parseStoredObject,
   type CalloutKind,
   type KeyPlacement,
+  type ModelLayer,
   type ModelObject,
   type Point,
   type SheetAnnotation,
@@ -68,6 +70,7 @@ import { listFloors, resolveOpenFloor } from '../../editor/floors/floors';
 import type { Change, Objects } from '../../editor/model/patches';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import {
+  CUSTOM_SHEET,
   isCountertopSheet,
   withCountertopSheets,
 } from '../../lib/sheets/sheet-set';
@@ -317,6 +320,17 @@ export type AnnotationInput =
   | { kind: 'callout'; at: Point; callout: CalloutKind; target: string }
   | { kind: 'cloud'; boundary: Point[] };
 
+// EZD-3082: what the screen reads of the Plan's layer eyes.
+export type SheetsPlanLayers = { get(id: ModelLayer): { readonly visible: boolean } };
+
+// EZD-3082: the layers shown in `layers`, in the spec's order.
+export function planLayersShown(layers: SheetsPlanLayers): ModelLayer[] {
+  return MODEL_LAYERS.filter((l) => layers.get(l).visible);
+}
+
+const sameLayers = (a: readonly ModelLayer[] | undefined, b: readonly ModelLayer[]): boolean =>
+  a !== undefined && a.length === b.length && a.every((l, i) => l === b[i]);
+
 // The model the sheets draw (the editor's routed store).
 export type SheetsModelSource = {
   getState(): { objects: Objects };
@@ -448,6 +462,9 @@ export type SheetsScreen = {
   setRcpChecks(checks: SheetRcpChecks): void;
   // EZD-717: the outbox the issue drains first; null when there is none (a read-only screen).
   setSync(sync: SheetsSync | null): void;
+  // EZD-3082: the Plan's layer eyes (the editor session's model layer store, editor/layers/model-layer-state.ts); each
+  // time a member who may edit opens X-1, the layers on there are saved on the set as X-1's combination.
+  setPlanLayers(layers: SheetsPlanLayers | null): void;
   // EZD-717: issues the permit set as the next revision (Issue Rev n).
   issue(): Promise<void>;
   // EZD-717: reads the issued revisions again.
@@ -673,6 +690,8 @@ export function createSheetsScreen(
     removed: readonly StoredObject[];
     // EZD-1119: R1's rows and renders as drawn ('' on any other sheet).
     finish: string;
+    // EZD-3082: X-1's saved layer combination as drawn ('' on any other sheet).
+    custom: string;
   } | null = null;
   // EZD-1975: the latest model found to draw the same as `drawn.objects`, so it is compared once.
   let same: Objects | null = null;
@@ -1350,8 +1369,12 @@ export function createSheetsScreen(
             hidden: h,
             rev: n,
             removed: removedIds,
+            // EZD-3082: X-1 draws no removed object (lazy/custom-sheet), so it places no cloud for one.
             placesRemoved: (sh) =>
-              !isRcpSheet(sh) && !isElectricalSheet(sh) && tradeLayoutFloor(sh, floorCount) === null,
+              !isRcpSheet(sh) &&
+              !isElectricalSheet(sh) &&
+              tradeLayoutFloor(sh, floorCount) === null &&
+              sh !== CUSTOM_SHEET,
           });
     const sentSheets: Record<number, string[]> = {};
     for (const r of iss.revisions)
@@ -1422,6 +1445,9 @@ export function createSheetsScreen(
     const viewports = state.viewports;
     // EZD-718: on the permit set, where the draft's removed objects were (for their clouds).
     const removed = set.kind === 'permit' ? state.issue.removed : NO_REMOVED;
+    // EZD-3082: X-1 draws the set's saved combination, never the Plan's eyes (a viewer sees what was saved).
+    const customLayers =
+      sheet.number === CUSTOM_SHEET ? readSetData(source.getState().objects, set).customLayers : undefined;
     const asked = {
       objects: source.getState().objects,
       sheet: sheet.number,
@@ -1429,6 +1455,7 @@ export function createSheetsScreen(
       vps: vpKey,
       removed,
       finish: finish === null ? '' : JSON.stringify([finish.rows, finish.renders]),
+      custom: sheet.number === CUSTOM_SHEET ? JSON.stringify(customLayers ?? null) : '',
     };
     if (
       drawn !== null &&
@@ -1436,7 +1463,8 @@ export function createSheetsScreen(
       drawn.size === asked.size &&
       drawn.vps === asked.vps &&
       drawn.removed === asked.removed &&
-      drawn.finish === asked.finish
+      drawn.finish === asked.finish &&
+      drawn.custom === asked.custom
     ) {
       if (drawn.objects === asked.objects || same === asked.objects) return;
       if (sameDrawing(drawn.objects, asked.objects)) {
@@ -1464,6 +1492,7 @@ export function createSheetsScreen(
           ...(finish === null ? {} : { finish: { rows: finish.rows, renders: finish.renders } }),
           ...(removed.length > 0 ? { removed } : {}),
           ...(planSymbols === null || Object.keys(planSymbols).length === 0 ? {} : { planSymbols }),
+          ...(customLayers === undefined ? {} : { customLayers }),
         }),
       )
       .then(
@@ -1483,6 +1512,24 @@ export function createSheetsScreen(
           if (drawn === asked) drawn = null;
         },
       );
+  };
+
+  // EZD-3082 (ticket "Each time a user with edit rights opens X-1 on the Sheets screen, the Plan's current combination
+  // is written to it"; AC-EZD-3082-1): with X-1 open, a member who may edit and the Plan's eyes, the layers on there
+  // are saved on the open set as one change; nothing is written when the saved combination is the same.
+  let planLayers: SheetsPlanLayers | null = null;
+  const saveCustomLayers = () => {
+    if (state.open !== CUSTOM_SHEET || !canEdit || planLayers === null || state.load !== 'ready') return;
+    const set = setOf(state.kind);
+    if (source?.applyEdit === undefined || set === null) return;
+    const layers = planLayersShown(planLayers);
+    const c = setDataChange(
+      source.getState().objects,
+      set,
+      (data) => (sameLayers(data.customLayers, layers) ? null : { ...data, customLayers: layers }),
+      newId,
+    );
+    if (c !== null) source.applyEdit([c]);
   };
 
   const screen: SheetsScreen = {
@@ -1525,6 +1572,7 @@ export function createSheetsScreen(
         abbreviations = parseAbbreviations(await notesBody);
         const keep = setOf(state.kind)?.sheets.some((s) => s.number === state.open);
         update({ load: 'ready', open: keep ? state.open : firstOf(state.kind) });
+        if (shown) saveCustomLayers();
         refresh();
       } catch {
         update({ load: 'failed' });
@@ -1533,12 +1581,14 @@ export function createSheetsScreen(
     chooseSet(kind) {
       if (kind === state.kind) return;
       update({ kind, open: firstOf(kind), selected: null, pan: { x: 0, y: 0 } });
+      saveCustomLayers();
       refresh();
     },
     open(number) {
       if (number === state.open) return;
       if (!setOf(state.kind)?.sheets.some((s) => s.number === number)) return;
       update({ open: number, selected: null, pan: { x: 0, y: 0 } });
+      saveCustomLayers();
       refresh();
     },
     setZoom(zoom) {
@@ -1567,6 +1617,8 @@ export function createSheetsScreen(
       if (shown) finishAsked = null;
       // EZD-3095: views saved or deleted on the 3D tab meanwhile.
       if (shown && state.savedViews.status !== 'idle') void loadSavedViews();
+      // EZD-3082: coming back to X-1 from the Plan opens it again, so the Plan's combination is saved.
+      if (shown) saveCustomLayers();
       refresh();
     },
     editViewport(change) {
@@ -1602,6 +1654,9 @@ export function createSheetsScreen(
     },
     setCanEdit(next) {
       canEdit = next;
+    },
+    setPlanLayers(next) {
+      planLayers = next;
     },
     setRcpChecks(next) {
       if (

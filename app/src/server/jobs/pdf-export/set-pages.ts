@@ -17,6 +17,7 @@
 // in its column, worked out as the Sheets screen works it (pdf-export/sheet-3d-lines.ts).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
+  customSheetLayers,
   parseStoredObject,
   type DetailData,
   type DrawingList,
@@ -26,6 +27,7 @@ import {
 } from '@ezdraft/geometry';
 import { isScopeTrade } from '../../../lib/projects/new-project';
 import {
+  CUSTOM_SHEET,
   defaultSheetSetData,
   sheetDrawingArea,
   isCountertopSheet,
@@ -345,6 +347,10 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
   const tileSheet = sheets.some((s) => tileSheetLevel(s.number, floors) !== null)
     ? await import('../../../lazy/tile-sheet')
     : null;
+  // EZD-3082: the X-1 Custom sheet, loaded only when the set has X-1; it prints the set's saved layer combination
+  // (all ten when none was saved), never the layer eyes of whoever exports.
+  const customSheet = sheets.some((s) => s.number === CUSTOM_SHEET) ? await import('../../../lazy/custom-sheet') : null;
+  const customLayers = customSheetLayers(data.customLayers);
   // EZD-727: a stamp box other than the default is drawn in its corner of the drawing area on every permit sheet, and
   // the drawings move clear of it.
   const stampBox = data.kind === 'permit' && input.stamp ? stampBoxArea(data.size, input.stamp) : null;
@@ -378,6 +384,7 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     const trade = isTradeSheet(sheet.number) ? tradeLayoutFloor(sheet.number, floors.length)?.trade : undefined;
     // EZD-3080: K-1 prints its plans as the cabinet plan with its codes, as the preview draws them.
     const cabinetPlan = sheet.number === CABINET_PLAN_SHEET && cabinetSheet !== null;
+    const customPlan = sheet.number === CUSTOM_SHEET && customSheet !== null;
     const tileLevel = tileSheetLevel(sheet.number, floors);
     const tileWalls =
       tileLevel === null || tileSheet === null ? [] : tileSheet.tileWallDrawings(input.objects, tileLevel, data.size);
@@ -427,10 +434,12 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
                   ? mechanicalSheet.mechanicalViewportDrawingList(input.objects, level, vp.view)
                   : cabinetPlan
                     ? cabinetSheet.cabinetViewportDrawingList(input.objects, level, vp.view)
-                    : viewportDrawingList(input.objects, level, vp.view, planKind, planSymbols),
+                    : customPlan
+                      ? customSheet.customViewportDrawingList(input.objects, level, customLayers)
+                      : viewportDrawingList(input.objects, level, vp.view, planKind, planSymbols),
         scale: viewportScaleFactor(vp.scale),
         area: areas[i]!,
-        ...(rcp || electrical || trade === 'plumbing' || trade === 'mechanical' || cabinetPlan
+        ...(rcp || electrical || trade === 'plumbing' || trade === 'mechanical' || cabinetPlan || customPlan
           ? {}
           : removedOf(removedDrawingList(input.objects, input.removed ?? [], level, vp.view, planKind, planSymbols))),
       });
