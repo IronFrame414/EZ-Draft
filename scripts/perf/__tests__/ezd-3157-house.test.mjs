@@ -223,3 +223,73 @@ describe('EZD-3157 pdfFacts (AC-EZD-3157-3 one page per sheet, vector text)', ()
     assert.deepEqual(pdfFacts(Buffer.from('<html></html>')), { error: 'not_pdf' });
   });
 });
+
+// EZD-3112 (attempt 1: the perf check counted 18 of 19 exported pages as having text): a stream is read by its
+// /Length, so bytes that look like `endobj`, or a last data byte that is a carriage return, do not cut it short.
+describe('EZD-3112 pdfFacts reads each stream by its /Length', () => {
+  test('a content stream holding the word endobj still shows its text', async () => {
+    const { pdfFacts } = await facts();
+    const content = 'BT /F1 12 Tf 72 700 Td (see endobj here) Tj ET';
+    assert.deepEqual(pdfFacts(pdfOf([content, TEXT], { flate: false })), { pages: 2, textPages: 2, fonts: 1, images: 0 });
+    // Stored (level 0) deflate keeps the bytes as they are, so the compressed stream holds `endobj` too.
+    const stored = pdfOfBodies([zlib.deflateSync(Buffer.from(content, 'latin1'), { level: 0 })]);
+    assert.ok(stored.toString('latin1').includes('(see endobj here)'));
+    assert.deepEqual(pdfFacts(stored), { pages: 1, textPages: 1, fonts: 1, images: 0 });
+  });
+
+  test('a compressed stream whose last byte is a carriage return keeps that byte', async () => {
+    const { pdfFacts } = await facts();
+    let body = null;
+    for (let i = 0; i < 5000 && body === null; i++) {
+      const b = zlib.deflateSync(Buffer.from(`BT /F1 12 Tf 72 700 Td (Sheet${'_'.repeat(i)}) Tj ET`, 'latin1'));
+      if (b[b.length - 1] === 0x0d) body = b;
+    }
+    assert.ok(body !== null, 'a deflate ending in 0x0d');
+    assert.deepEqual(pdfFacts(pdfOfBodies([body])), { pages: 1, textPages: 1, fonts: 1, images: 0 });
+  });
+
+  test('a /Length held in another object', async () => {
+    const { pdfFacts } = await facts();
+    const body = zlib.deflateSync(Buffer.from(TEXT, 'latin1'));
+    assert.deepEqual(pdfFacts(pdfOfBodies([body], { indirect: true })), { pages: 1, textPages: 1, fonts: 1, images: 0 });
+    // Four pages put the later length objects at numbers 11 and 14, past one digit.
+    const four = pdfOfBodies([body, body, body, body], { indirect: true });
+    assert.ok(four.toString('latin1').includes('/Length 14 0 R'));
+    assert.deepEqual(pdfFacts(four), { pages: 4, textPages: 4, fonts: 1, images: 0 });
+  });
+
+  test('an image whose bytes hold endobj does not hide the next page', async () => {
+    const { pdfFacts } = await facts();
+    const image = Buffer.from('\x00\x01 endobj 7 0 obj << /Type /Page >> \xff', 'latin1');
+    const pdf = pdfOfBodies([zlib.deflateSync(Buffer.from(TEXT, 'latin1'))], { image });
+    assert.deepEqual(pdfFacts(pdf), { pages: 1, textPages: 1, fonts: 1, images: 1 });
+  });
+});
+
+/** Like pdfOf, from FlateDecode stream bodies as given; `indirect` puts each /Length in its own object. */
+function pdfOfBodies(bodies, { indirect = false, image = null } = {}) {
+  const parts = ['%PDF-1.3\n'];
+  let n = 3;
+  const pageIds = [];
+  if (image !== null) {
+    parts.push(
+      `${n++} 0 obj\n<< /Type /XObject /Subtype /Image /Length ${image.length} >>\nstream\n`,
+      image.toString('latin1'),
+      '\nendstream\nendobj\n',
+    );
+  }
+  for (const body of bodies) {
+    const page = n++;
+    const stream = n++;
+    pageIds.push(page);
+    parts.push(`${page} 0 obj\n<< /Type /Page /Parent 2 0 R /Contents ${stream} 0 R >>\nendobj\n`);
+    const length = indirect ? `${n} 0 R` : `${body.length}`;
+    parts.push(`${stream} 0 obj\n<< /Length ${length} /Filter /FlateDecode >>\nstream\n`, body.toString('latin1'), '\nendstream\nendobj\n');
+    if (indirect) parts.push(`${n++} 0 obj\n${body.length}\nendobj\n`);
+  }
+  parts.push(`1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n`);
+  parts.push(`2 0 obj\n<< /Type /Pages /Kids [${pageIds.map((p) => `${p} 0 R`).join(' ')}] /Count ${pageIds.length} >>\nendobj\n`);
+  parts.push(`${n} 0 obj\n<< /Type /Font /Subtype /Type0 /BaseFont /Inter >>\nendobj\n`);
+  parts.push('%%EOF\n');
+  return Buffer.from(parts.join(''), 'latin1');
+}

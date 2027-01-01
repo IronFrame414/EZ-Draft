@@ -489,9 +489,7 @@ export function takeoffRoomFinder(objects: readonly ModelObject[]) {
 // EZD-3105: each base- and upper-row member of every cabinet run at its place in the run view (cabinetRunRowPlaces),
 // with the two points just off its footprint's middle on each side of the run line (a cabinet is in the room holding
 // the first, else the second).
-export function cabinetRowPlaces(
-  objects: readonly ModelObject[],
-): {
+export function cabinetRowPlaces(objects: readonly ModelObject[]): {
   run: CabinetRun;
   member: ModelObject & { type: 'cabinet_box' | 'cabinet_filler' };
   left: Point;
@@ -960,9 +958,10 @@ export function countTakeoff(
     }
   }
 
-  // Wire: per New circuit, from its panel through its devices in the circuit's stored order (devices on it with no
-  // place in the order follow in model order), along the walls, plus the rises, x (1 + slack); in the room of its
-  // first device.
+  // Wire (EZD-3112, audit decision on spec Q2: one homerun per circuit to the panel, never a run per device): per
+  // counted circuit (every non-demo circuit in the `all` scope, an appliance's created circuit among them), from its
+  // panel through its devices in the circuit's stored order (devices on it with no place in the order follow in model
+  // order), along the walls, plus the rises, x (1 + slack); in the room of its first device.
   const panels = objects.filter((o): o is Panel => o.type === 'panel' && notDemo(o));
   const devices = objects.filter((o): o is Device => o.type === 'device' && notDemo(o));
   const circuits = objects
@@ -1018,7 +1017,11 @@ export function countTakeoff(
       ...ordered.map((d) => ({
         point: placeOf.get(d)!,
         level: d.data.level,
-        height: deviceMountHeight(d) ?? DEVICE_USUAL_HEIGHT_IN[d.data.attributes.kind],
+        // EZD-3112: a ceiling-hosted device is at the ceiling (no rise), whatever its kind's usual height.
+        height:
+          d.data.geometry.host?.kind === 'ceiling'
+            ? ('ceiling' as const)
+            : (deviceMountHeight(d) ?? DEVICE_USUAL_HEIGHT_IN[d.data.attributes.kind]),
         room: deviceRoom(d, placeOf.get(d)!),
       })),
     ];

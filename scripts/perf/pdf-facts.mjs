@@ -5,21 +5,73 @@
 // plain or FlateDecode; no object streams.
 import zlib from 'node:zlib';
 
-const OBJECT = /(\d+)\s+(\d+)\s+obj\b([\s\S]*?)\bendobj\b/g;
+// An object's header: its number, generation and `obj`, at the start of a line or after whitespace.
+const HEADER = /(?:^|[\r\n\s])(\d+)\s+(\d+)\s+obj\b/g;
 const PAGE = /\/Type\s*\/Page(?![A-Za-z])/;
 const FONT = /\/Type\s*\/Font\b/;
 const IMAGE = /\/Subtype\s*\/Image\b/;
 // A text object that shows a string: BT, then a string or array and Tj, TJ, ' or ".
 const SHOWS_TEXT = /\bBT\b[\s\S]*?(?:\)|>|\])\s*(?:Tj|TJ|'|")[\s\S]*?\bET\b/;
+const STREAM = /\bstream(?:\r\n|\n)/g;
+const ENDOBJ = /\bendobj\b/g;
 
-/** The dictionary and stream bytes of one object's body (latin1 text, one char per byte). */
-function split(body) {
-  const at = body.search(/\bstream\r?\n/);
-  if (at < 0) return { dict: body, stream: null };
-  const start = body.indexOf('\n', at) + 1;
-  const end = body.lastIndexOf('endstream');
-  const raw = body.slice(start, end).replace(/\r?\n$/, '');
-  return { dict: body.slice(0, at), stream: Buffer.from(raw, 'latin1') };
+/** The index of the first match of `re` in `text` at or after `from`, with its length; null when none. */
+function find(re, text, from) {
+  re.lastIndex = from;
+  const m = re.exec(text);
+  return m === null ? null : { at: m.index, end: m.index + m[0].length };
+}
+
+/**
+ * Every object of the file, number -> `{ dict, stream }` (latin1 text, one char per byte). EZD-3112: a stream's bytes
+ * are read by its /Length (a direct number, or a reference to an object holding one), never by searching for
+ * `endstream` or `endobj`, which compressed or image bytes can hold; a stream whose length cannot be read falls back to
+ * the last `endstream` before its `endobj`.
+ */
+function readObjects(text) {
+  const objects = new Map();
+  const pending = [];
+  let from = 0;
+  for (;;) {
+    const h = find(HEADER, text, from);
+    if (h === null) break;
+    const num = Number(/(\d+)\s+\d+\s+obj$/.exec(text.slice(h.at, h.end))[1]);
+    const s = find(STREAM, text, h.end);
+    const e = find(ENDOBJ, text, h.end);
+    if (e === null) break;
+    if (s === null || s.at > e.at) {
+      objects.set(num, { dict: text.slice(h.end, e.at), stream: null });
+      from = e.end;
+      continue;
+    }
+    const dict = text.slice(h.end, s.at);
+    const direct = /\/Length\s+(\d+)\b(?!\s+\d+\s+R)/.exec(dict);
+    const ref = /\/Length\s+(\d+)\s+\d+\s+R/.exec(dict);
+    if (direct !== null) {
+      const end = s.end + Number(direct[1]);
+      objects.set(num, { dict, stream: Buffer.from(text.slice(s.end, end), 'latin1') });
+      const after = find(ENDOBJ, text, end);
+      from = after === null ? end : after.end;
+      continue;
+    }
+    // The length is in another object (maybe a later one) or missing: the bytes up to the last endstream before the
+    // first endobj after the last endstream.
+    const es = text.indexOf('endstream', s.end);
+    const close = es < 0 ? null : find(ENDOBJ, text, es);
+    const stop = close === null ? e.at : close.at;
+    const lastEs = text.lastIndexOf('endstream', stop);
+    const raw = text.slice(s.end, lastEs > s.end ? lastEs : stop).replace(/\r?\n$/, '');
+    const obj = { dict, stream: Buffer.from(raw, 'latin1') };
+    objects.set(num, obj);
+    if (ref !== null) pending.push({ obj, start: s.end, lengthObj: Number(ref[1]) });
+    from = close === null ? e.end : close.end;
+  }
+  for (const p of pending) {
+    const len = objects.get(p.lengthObj);
+    const n = len === undefined ? NaN : Number(len.dict.trim());
+    if (Number.isInteger(n) && n >= 0) p.obj.stream = Buffer.from(text.slice(p.start, p.start + n), 'latin1');
+  }
+  return objects;
 }
 
 function decoded(obj) {
@@ -46,8 +98,7 @@ function contentsOf(dict) {
 export function pdfFacts(bytes) {
   const text = Buffer.from(bytes).toString('latin1');
   if (!text.startsWith('%PDF-')) return { error: 'not_pdf' };
-  const objects = new Map();
-  for (const m of text.matchAll(OBJECT)) objects.set(Number(m[1]), split(m[3]));
+  const objects = readObjects(text);
   let pages = 0;
   let textPages = 0;
   let fonts = 0;
