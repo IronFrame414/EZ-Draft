@@ -2,8 +2,9 @@
 // its permit set PDF"; AC-EZD-738-2 "M-1 shows the equipment, registers and duct runs, and M-2 shows the equipment
 // schedule with no load or sizing calculation"; Q-0763; vault/build/assumptions/EZD-738.md Settled "Which sheets"):
 // a one-floor project with a sink and a toilet, an air handler, a condenser, a supply and a return register, a duct
-// run, and a floor and a wall tile layout prints P-1, P-2, M-1, M-2 and A-5, each bookmarked; a project with none
-// of that prints none of them. No new table or policy (the job and model_object tables keep their own RLS tests).
+// run, and a floor and a wall tile layout prints P-1, P-2 and A-5, each bookmarked; a project with none
+// of that prints none of them. EZD-3091 (AC-EZD-3091-1; spec "Out of scope": mechanical sheets): the same project
+// prints no M sheet and no equipment schedule; M-1 and M-2 left WITH_TRADES and their case was replaced. No new table or policy (the job and model_object tables keep their own RLS tests).
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { holdJobQueueShared } from '../../../../test-harness/jobs/queue-lock';
@@ -24,7 +25,7 @@ import type { StoredObject } from '@ezdraft/geometry';
 
 const CREATED_AT = '2026-12-01T10:00:00.000Z';
 const WITH_TRADES = [
-  'A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'A-5', 'D-1', 'E-1', 'E-2', 'P-1', 'P-2', 'M-1', 'M-2', 'R-1', 'X-1',
+  'A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'A-5', 'D-1', 'E-1', 'E-2', 'P-1', 'P-2', 'R-1', 'X-1',
 ];
 const WITHOUT = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
 
@@ -165,22 +166,14 @@ describe('EZD-738 plumbing, mechanical and tile sheets in the permit PDF', () =>
     expect(a7).toContain('ELEVATION A');
   });
 
-  it('AC-EZD-738-2: M-1 shows the equipment, registers and duct runs; M-2 the schedule with no load or sizing', async () => {
+  it('AC-EZD-3091-1: the air handler, condenser, registers and duct run bring no M sheet and no equipment schedule', async () => {
     const result = await run(projects.trades, { set: 'permit' });
-    const page = (n: string) => pageText(result.files[0]!.path, WITH_TRADES.indexOf(n) + 1);
-    const m1 = await page('M-1');
-    expect(m1).toContain('AH');
-    expect(m1).toContain('CU');
-    // The duct run's size label (EZD-743).
-    expect(m1).toContain('8"Ø');
-    const m2 = await page('M-2');
-    expect(m2).toContain('EQUIPMENT SCHEDULE');
-    expect(m2).toContain('Air handler New Floor 1 24" x 24"');
-    expect(m2).toContain('Condenser Existing Floor 1 30" x 30"');
-    for (const word of ['BTU', 'TON', 'LOAD', 'CFM', 'SEER', 'MANUAL J', 'SIZING'])
-      expect(m2.toUpperCase()).not.toContain(word);
-    // The registers are on the layout, not in the equipment schedule.
-    expect(m2).not.toContain('Supply');
+    const sheets = result.files[0]!.sheets;
+    expect(sheets.filter((n) => /^M/.test(n))).toEqual([]);
+    // The plumbing and tile pages are still printed.
+    for (const n of ['P-1', 'P-2', 'A-5']) expect(sheets).toContain(n);
+    for (let i = 1; i <= sheets.length; i++)
+      expect(await pageText(result.files[0]!.path, i)).not.toContain('EQUIPMENT SCHEDULE');
   });
 
   it('a project with no plumbing, mechanical or tile data prints none of the trade sheets', async () => {

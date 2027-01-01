@@ -15,10 +15,10 @@
 // EZD-708b (AC-EZD-708b-1): on an electrical sheet (E1.0, E2.0 ...) each plan viewport draws the electrical plan
 // (`electrical`), and the EC verification note is one more job, the sheet's general notes block at the bottom of the
 // notes column (lib/sheets/electrical-kinds.ts).
-// EZD-738 (AC-EZD-738-1, -2): on a plumbing or mechanical layout sheet (P1.0, M1.0 ...) each plan viewport draws that
-// trade's layout (`plumbing`, `mechanical`); the riser sheet's diagram and d.f.u. table and the equipment schedule are
-// one more job each; on a tile sheet (A7.0 ...) the floor's tiled wall elevations are one more job, under the plan
+// EZD-738 (AC-EZD-738-1, -2): on a plumbing layout sheet (P-1 ...) each plan viewport draws the plumbing layout
+// (`plumbing`); the riser sheet's diagram and d.f.u. table is one more job; on a tile sheet (A7.0 ...) the floor's tiled wall elevations are one more job, under the plan
 // viewports (lib/sheets/trade-tables.ts tileSheetPlan).
+// EZD-3091 (spec "Out of scope": mechanical sheets): the mechanical layout and the equipment schedule are removed.
 // EZD-720 (AC-EZD-720-1): a countertop sheet of the client set (A8.0, A9.0) is one job, the model's pieces with the
 // names it prints (lib/sheets/countertop-sheet.ts).
 // EZD-810 (AC-EZD-810-1): on a details sheet the placed details are one more job (`details`), whatever its viewports.
@@ -64,7 +64,6 @@ import { listFloors } from '../../editor/floors/floors';
 import {
   CABINET_ELEVATIONS_SHEET,
   CABINET_PLAN_SHEET,
-  isEquipmentScheduleSheet,
   isRiserSheet,
   tradeLayoutFloor,
 } from '../../lib/sheets/trade-sheets';
@@ -184,14 +183,13 @@ function tileSheetOf(request: SheetRenderRequest): { level: string; faces: numbe
   return { level, faces: wallTileFaces(storedOf(request.objects), level).length };
 }
 
-// EZD-738: the riser sheet's or the equipment schedule's job, or the tile sheet's tiled wall elevations; none on any
+// EZD-738: the riser sheet's job, or the tile sheet's tiled wall elevations; none on any
 // other sheet.
 export function sheetTradeJobInputs(request: SheetRenderRequest): (SheetTradeTableJobInput | SheetTileWallsJobInput)[] {
   if (request.sheet === undefined) return [];
   const floors = sheetFloors(request.objects);
   const job = () => ({ sheet: request.sheet!, size: request.size, objects: [...storedOf(request.objects)], floors });
   if (isRiserSheet(request.sheet, floors.length)) return [{ riser: job() }];
-  if (isEquipmentScheduleSheet(request.sheet, floors.length)) return [{ equipment: job() }];
   const tile = tileSheetOf(request);
   if (tile === null || tile.faces === 0) return [];
   return [
@@ -275,7 +273,7 @@ export function sheetJobInputs(request: SheetRenderRequest): SheetJobInput[] {
     objects.push({ id, type: v.type, schema_version: v.schemaVersion, data: v.data });
   const rcp = isRcpSheet(request.sheet);
   const electrical = isElectricalSheet(request.sheet);
-  // EZD-738: a plumbing or mechanical layout sheet, and a tile sheet's plans above its tiled wall elevations.
+  // EZD-738: a plumbing layout sheet, and a tile sheet's plans above its tiled wall elevations.
   const trade = tradeLayoutFloor(request.sheet, listFloors(request.objects).length)?.trade;
   const areas = sheetViewportAreas(request);
   const out: SheetJobInput[] = [];
@@ -301,7 +299,6 @@ export function sheetJobInputs(request: SheetRenderRequest): SheetJobInput[] {
       input.plumbing = true;
       if (request.planSymbols !== undefined) input.planSymbols = { ...request.planSymbols };
     }
-    else if (trade === 'mechanical') input.mechanical = true;
     // EZD-3080: K-1 draws the cabinet plan with its codes.
     else if (request.sheet === CABINET_PLAN_SHEET) input.cabinet = true;
     // EZD-3082: X-1 draws the plan with the set's saved layer combination, all dark.

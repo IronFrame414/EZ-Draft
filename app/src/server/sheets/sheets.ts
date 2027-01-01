@@ -21,7 +21,7 @@ import {
   type SheetSetSummary,
 } from '../../lib/sheets/sheet-set';
 import type { Database } from '../db/database.types';
-import { tradeFacts, withTradeSheets } from '../../lib/sheets/trade-sheets';
+import { tradeFacts, withTradeSheets, withoutMechanicalSheets } from '../../lib/sheets/trade-sheets';
 import { withDetailSheets } from '../../lib/sheets/detail-series';
 import { latestRevision } from '../../lib/sheets/revisions';
 import { loadPermitRevisions } from './issue-revision';
@@ -49,8 +49,10 @@ export async function loadProjectSheets(
 // returns its stored viewports and changed-viewport sheets (null while it has none).
 // EZD-720 (AC-EZD-720-1, -2): the client set holds the countertop sheets (A8.0, A9.0) while the project has a live
 // countertop piece; the permit set never does (withCountertopSheets).
-// EZD-738 (AC-EZD-738-1): the permit set holds the plumbing, mechanical and tile sheets while the model has that
-// trade's data (withTradeSheets).
+// EZD-738 (AC-EZD-738-1): the permit set holds the plumbing and tile sheets while the model has that trade's data
+// (withTradeSheets).
+// EZD-3091 (AC-EZD-3091-2): no mechanical sheet; a saved set's M sheets are dropped as it opens, with their stored
+// viewports and changed-viewport marks (withoutMechanicalSheets); every other sheet keeps its own.
 // EZD-810: the permit set takes A5.0's continuation sheets (A5.1 ...) that placed details name (withDetailSheets).
 // EZD-717: the permit set carries its issued revisions (permit_revision, oldest first) and its last issued version.
 export async function loadProjectSheetSets(
@@ -77,8 +79,6 @@ export async function loadProjectSheetSets(
       // EZD-738: the objects that bring the trade sheets.
       'fixture',
       'tile_shower',
-      'hvac',
-      'duct_run',
       'tile_layout',
     ])
     .eq('deleted', false)
@@ -135,7 +135,7 @@ export async function loadProjectSheetSets(
     .map(({ id, name }) => ({ id, name }));
   return SHEET_SET_KINDS.map((kind) => {
     const set = stored.get(kind);
-    const d = set?.data ?? defaultSheetSetData(kind);
+    const d = withoutMechanicalSheets(set?.data ?? defaultSheetSetData(kind));
     return {
       id: set?.id ?? null,
       kind,

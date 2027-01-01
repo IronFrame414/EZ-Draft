@@ -178,8 +178,9 @@ describe('EZD-3075a AC-EZD-3075a-2 the code that knows sheets by number reads th
     expect(tradeLayoutFloor('P2.0', 2)).toBeNull();
     expect(isRiserSheet('P-2', 1)).toBe(true);
     expect(isRiserSheet('P2.0', 1)).toBe(false);
-    for (const n of ['P-1', 'P-2', 'M-1', 'A-5', 'A-5.1', 'K-1', 'K-2']) expect(isTradeSheet(n), n).toBe(true);
-    for (const old of ['P1.0', 'P2.0', 'M1.0', 'A7.0', 'A7.1']) expect(isTradeSheet(old), old).toBe(false);
+    for (const n of ['P-1', 'P-2', 'A-5', 'A-5.1', 'K-1', 'K-2']) expect(isTradeSheet(n), n).toBe(true);
+    // EZD-3091: M-1 is no longer a sheet of the set.
+    for (const old of ['P1.0', 'P2.0', 'M1.0', 'M-1', 'A7.0', 'A7.1']) expect(isTradeSheet(old), old).toBe(false);
     expect(tileSheetFloor('A-5')).toBe(0);
     expect(tileSheetFloor('A-5.1')).toBe(1);
     expect(tileSheetFloor('A7.0')).toBeNull();

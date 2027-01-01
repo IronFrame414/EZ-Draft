@@ -20,6 +20,11 @@
 // A-5 Tile layout right after the A-4 Details series, A-5.1 ... for further floors; and K-1 Cabinet plan and K-2
 // Cabinet elevations after the trades, in the set while the model has a cabinet. The old numbers (P1.0, A7.0) are not
 // trade sheets.
+//
+// EZD-3091 (spec "Out of scope": mechanical sheets; audit decision 2; AC-EZD-3091-1, -2): the mechanical layout sheet
+// and the equipment schedule sheet are gone. An air handler, a condenser, a register or a duct run brings no sheet;
+// the mechanical layout itself (the Mechanical layer, its tools and code rules) stays. A saved set's M sheets are
+// dropped when it is opened (withoutMechanicalSheets): their viewports and changed-viewport marks are left out.
 import {
   parseStoredObject,
   plumbingDiagram,
@@ -30,17 +35,15 @@ import {
 } from '@ezdraft/geometry';
 import type { Sheet, SheetFloor } from './sheet-set';
 
-export type TradeFacts = { plumbing: boolean; mechanical: boolean; tile: boolean; cabinet: boolean };
-export const NO_TRADES: TradeFacts = { plumbing: false, mechanical: false, tile: false, cabinet: false };
+export type TradeFacts = { plumbing: boolean; tile: boolean; cabinet: boolean };
+export const NO_TRADES: TradeFacts = { plumbing: false, tile: false, cabinet: false };
 
-export type Trade = 'plumbing' | 'mechanical';
+export type Trade = 'plumbing';
 
 // Josh's wording (vault/build/assumptions/EZD-738.md Settled "Wording for Josh to confirm"). English only, like
 // everything printed on a permit sheet (S13 Decision 7).
 export const PLUMBING_SHEET_TITLE = 'Plumbing plan';
 export const RISER_SHEET_TITLE = 'Riser diagram + fixture units';
-export const MECHANICAL_SHEET_TITLE = 'Mechanical';
-export const EQUIPMENT_SCHEDULE_TITLE = 'Equipment schedule';
 export const TILE_SHEET = 'A-5';
 export const TILE_SHEET_TITLE = 'Tile layout';
 export const CABINET_PLAN_SHEET = 'K-1';
@@ -49,35 +52,29 @@ export const CABINET_ELEVATIONS_SHEET = 'K-2';
 export const CABINET_ELEVATIONS_TITLE = 'Cabinet elevations';
 const CABINET_SHEETS: readonly string[] = [CABINET_PLAN_SHEET, CABINET_ELEVATIONS_SHEET];
 
-const PREFIX: Readonly<Record<Trade, string>> = { plumbing: 'P', mechanical: 'M' };
-const LAYOUT_TITLE: Readonly<Record<Trade, string>> = {
-  plumbing: PLUMBING_SHEET_TITLE,
-  mechanical: MECHANICAL_SHEET_TITLE,
-};
-const LAST_TITLE: Readonly<Record<Trade, string>> = {
-  plumbing: RISER_SHEET_TITLE,
-  mechanical: EQUIPMENT_SCHEDULE_TITLE,
-};
+const PREFIX: Readonly<Record<Trade, string>> = { plumbing: 'P' };
+const LAYOUT_TITLE: Readonly<Record<Trade, string>> = { plumbing: PLUMBING_SHEET_TITLE };
+const LAST_TITLE: Readonly<Record<Trade, string>> = { plumbing: RISER_SHEET_TITLE };
 
-/** The trade's first layout sheet: P-1 or M-1. */
+/** The trade's first layout sheet: P-1. */
 export const tradePlanSheet = (trade: Trade): string => `${PREFIX[trade]}-1`;
 
-/** The sheet after the trade's last layout sheet (the riser or the equipment schedule): P-2 with one floor. */
+/** The sheet after the trade's last layout sheet (the riser): P-2 with one floor. */
 export function tradeLastSheet(trade: Trade, floorCount: number): string {
   return `${PREFIX[trade]}-${Math.max(1, floorCount) + 1}`;
 }
 
-const TRADE_NUMBER = /^([PM])-([1-9]\d*)$/;
+const TRADE_NUMBER = /^(P)-([1-9]\d*)$/;
 // A-5 is the lowest floor's tile layout, A-5.1 the second floor's.
 const TILE_NUMBER = /^A-5(?:\.([1-9]\d*))?$/;
 
 function tradeOf(number: string): { trade: Trade; k: number } | null {
   const m = TRADE_NUMBER.exec(number);
   if (m === null) return null;
-  return { trade: m[1] === 'P' ? 'plumbing' : 'mechanical', k: Number(m[2]) };
+  return { trade: 'plumbing', k: Number(m[2]) };
 }
 
-/** Whether a sheet number is one of this ticket's sheets (P-*, M-*, A-5 and its floor copies, K-1, K-2). */
+/** Whether a sheet number is one of this ticket's sheets (P-*, A-5 and its floor copies, K-1, K-2). */
 export function isTradeSheet(number: string | undefined): boolean {
   return (
     number !== undefined &&
@@ -86,7 +83,7 @@ export function isTradeSheet(number: string | undefined): boolean {
 }
 
 /**
- * The trade and floor (0 for the lowest) a plumbing or mechanical layout sheet draws, or null when the number is not
+ * The trade and floor (0 for the lowest) a plumbing layout sheet draws, or null when the number is not
  * a layout sheet of a model with this many floors.
  */
 export function tradeLayoutFloor(
@@ -102,9 +99,29 @@ export function tradeLayoutFloor(
 export const isRiserSheet = (number: string | undefined, floorCount: number): boolean =>
   number !== undefined && number === tradeLastSheet('plumbing', floorCount);
 
-/** Whether the sheet is the equipment schedule sheet of a model with this many floors. */
-export const isEquipmentScheduleSheet = (number: string | undefined, floorCount: number): boolean =>
-  number !== undefined && number === tradeLastSheet('mechanical', floorCount);
+// EZD-3091: a mechanical sheet a set saved before the removal may name (M-1, M-2 ..., a floor copy M-1.1).
+const MECHANICAL_NUMBER = /^M-[1-9]\d*(?:\.[1-9]\d*)?$/;
+
+/** Whether a sheet number is a removed mechanical sheet (M-1 Mechanical, M-2 Equipment schedule ...). */
+export const isMechanicalSheet = (number: string | undefined): boolean =>
+  number !== undefined && MECHANICAL_NUMBER.test(number);
+
+type StoredViewportFields = {
+  viewports?: readonly { sheet: string }[] | null;
+  viewportSheets?: readonly string[] | null;
+};
+
+/**
+ * EZD-3091 (AC-EZD-3091-2): a saved set's stored viewports without its M sheets': the viewports on an M sheet and the
+ * M sheets' changed-viewport marks are dropped; every other sheet's keep their order and ids. Null stays null.
+ */
+export function withoutMechanicalSheets<T extends StoredViewportFields>(data: T): T {
+  const out = { ...data };
+  if (data.viewports) out.viewports = data.viewports.filter((v) => !isMechanicalSheet(v.sheet)) as T['viewports'];
+  if (data.viewportSheets)
+    out.viewportSheets = data.viewportSheets.filter((s) => !isMechanicalSheet(s)) as T['viewportSheets'];
+  return out;
+}
 
 /** The floor (0 for the lowest) a tile layout sheet draws (A-5, A-5.1 ...), or null for any other sheet. */
 export function tileSheetFloor(number: string | undefined): number | null {
@@ -117,15 +134,12 @@ type FactObject = { id: string; type: string; schema_version: number; data: unkn
 
 /** What the model holds of each trade (vault/build/assumptions/EZD-738.md Settled "When the sheets exist"). */
 export function tradeFacts(objects: Iterable<FactObject>): TradeFacts {
-  let mechanical = false;
   let tile = false;
   let cabinet = false;
   let plumbingFixture = false;
   const plumbingCandidates: { id: string; type: string; data: unknown }[] = [];
   for (const o of objects) {
-    if (o.type === 'hvac' || o.type === 'duct_run') {
-      if (parseStoredObject(o as StoredObject).ok) mechanical = true;
-    } else if (o.type === 'tile_layout') {
+    if (o.type === 'tile_layout') {
       if (parseStoredObject(o as StoredObject).ok) tile = true;
     } else if (o.type === 'cabinet_box') {
       // EZD-3075a: "K sheets are in the set when the model has a cabinet".
@@ -139,7 +153,7 @@ export function tradeFacts(objects: Iterable<FactObject>): TradeFacts {
     }
   }
   const plumbing = plumbingFixture || plumbingDiagram(plumbingCandidates).rows.length > 0;
-  return { plumbing, mechanical, tile, cabinet };
+  return { plumbing, tile, cabinet };
 }
 
 /** The editor's objects (id → type, schemaVersion, data) as fact objects. */
@@ -204,7 +218,6 @@ export function withTradeSheets(
   }
   const trades: Sheet[] = [
     ...(facts.plumbing ? tradeSheets('plumbing', floors) : []),
-    ...(facts.mechanical ? tradeSheets('mechanical', floors) : []),
     ...(facts.cabinet ? cabinetSheets() : []),
   ];
   if (trades.length > 0) {

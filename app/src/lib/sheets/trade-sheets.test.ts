@@ -2,12 +2,13 @@
 // where listed"): the plumbing, mechanical and tile sheets join the permit set while the model has that trade's data.
 // EZD-3075a: the numbers and titles are the new list (P-1 Plumbing plan, P-2 riser, M-1, M-2, A-5 Tile layout after
 // A-4 Details, K-1 and K-2 with a cabinet, X-1 last; vault/build/assumptions/EZD-3075a.md).
+// EZD-3091 (spec "Out of scope": mechanical sheets; AC-EZD-3091-1): M-1 and M-2 are gone; equipment, registers and
+// duct runs bring no sheet.
 import { describe, expect, it } from 'vitest';
 import { parseStoredObject } from '@ezdraft/geometry';
 import { sheetsForSet, withFloorSheets, type SheetFloor } from './sheet-set';
 import { defaultViewports } from './viewport';
 import {
-  isEquipmentScheduleSheet,
   isRiserSheet,
   NO_TRADES,
   tradeFacts,
@@ -29,7 +30,7 @@ import {
 } from './trade-fixtures';
 
 const numbers = (s: readonly { number: string }[]) => s.map((x) => x.number);
-const ALL = { plumbing: true, mechanical: true, tile: true, cabinet: false };
+const ALL = { plumbing: true, tile: true, cabinet: false };
 const one: SheetFloor[] = [{ id: 'f1', name: 'Floor 1' }];
 const two: SheetFloor[] = [...one, { id: FLOOR2_ID, name: 'Floor 2' }];
 
@@ -49,10 +50,10 @@ describe('tradeFacts', () => {
     expect(tradeFacts([...base, toilet()]).plumbing).toBe(true);
   });
 
-  it('a register, an air handler or a duct run is mechanical', () => {
-    expect(tradeFacts([...base, supply()]).mechanical).toBe(true);
-    expect(tradeFacts([...base, airHandler()]).mechanical).toBe(true);
-    expect(tradeFacts([...base, duct()]).mechanical).toBe(true);
+  it('EZD-3091: a register, an air handler or a duct run brings no trade sheet', () => {
+    expect(tradeFacts([...base, supply()])).toEqual(NO_TRADES);
+    expect(tradeFacts([...base, airHandler()])).toEqual(NO_TRADES);
+    expect(tradeFacts([...base, duct()])).toEqual(NO_TRADES);
   });
 
   it('a floor or a wall tile layout is tile', () => {
@@ -60,13 +61,13 @@ describe('tradeFacts', () => {
     expect(tradeFacts([...base, wallTile()]).tile).toBe(true);
   });
 
-  it('the model with all three has all three (and no cabinet)', () => {
+  it('the model with plumbing, mechanical and tile data has plumbing and tile (and no cabinet)', () => {
     expect(tradeFacts(allTrades())).toEqual(ALL);
   });
 });
 
 describe('withTradeSheets', () => {
-  it('a one-floor project gets P-1, P-2, M-1, M-2 and A-5 (Q-0763), titled as Settled', () => {
+  it('a one-floor project gets P-1, P-2 and A-5 (Q-0763), titled as Settled, and no M sheet (EZD-3091)', () => {
     const sheets = withTradeSheets(withFloorSheets(sheetsForSet('permit', []), one), 'permit', ALL, one);
     expect(numbers(sheets)).toEqual([
       'A-0',
@@ -80,16 +81,12 @@ describe('withTradeSheets', () => {
       'E-2',
       'P-1',
       'P-2',
-      'M-1',
-      'M-2',
       'R-1',
       'X-1',
     ]);
     const by = new Map(sheets.map((s) => [s.number, s]));
     expect(by.get('P-1')).toMatchObject({ title: 'Plumbing plan', group: 'plumbing' });
     expect(by.get('P-2')).toMatchObject({ title: 'Riser diagram + fixture units', group: 'plumbing' });
-    expect(by.get('M-1')).toMatchObject({ title: 'Mechanical', group: 'mechanical' });
-    expect(by.get('M-2')).toMatchObject({ title: 'Equipment schedule', group: 'mechanical' });
     expect(by.get('A-5')).toMatchObject({ title: 'Tile layout', group: 'architectural' });
   });
 
@@ -101,12 +98,11 @@ describe('withTradeSheets', () => {
   it('each trade joins on its own', () => {
     const p = withTradeSheets(sheetsForSet('permit', []), 'permit', { ...NO_TRADES, plumbing: true }, one);
     expect(numbers(p).filter((n) => /^[PM]-/.test(n))).toEqual(['P-1', 'P-2']);
-    const m = withTradeSheets(sheetsForSet('permit', []), 'permit', { ...NO_TRADES, mechanical: true }, one);
-    expect(numbers(m).filter((n) => /^[PM]-/.test(n))).toEqual(['M-1', 'M-2']);
-    expect(numbers(m)).not.toContain('A-5');
+    const t = withTradeSheets(sheetsForSet('permit', []), 'permit', { ...NO_TRADES, tile: true }, one);
+    expect(numbers(t).filter((n) => /^[PM]-|^A-5/.test(n))).toEqual(['A-5']);
   });
 
-  it('each further floor adds a layout sheet and moves the riser and schedule after it (Q-0763)', () => {
+  it('each further floor adds a layout sheet and moves the riser after it (Q-0763)', () => {
     const sheets = withTradeSheets(withFloorSheets(sheetsForSet('permit', []), two), 'permit', ALL, two);
     const trade = sheets.filter((s) => /^[PM]-|^A-5/.test(s.number)).map((s) => [s.number, s.title]);
     expect(trade).toEqual([
@@ -115,12 +111,8 @@ describe('withTradeSheets', () => {
       ['P-1', 'Plumbing plan'],
       ['P-2', 'Plumbing plan · Floor 2'],
       ['P-3', 'Riser diagram + fixture units'],
-      ['M-1', 'Mechanical'],
-      ['M-2', 'Mechanical · Floor 2'],
-      ['M-3', 'Equipment schedule'],
     ]);
     expect(isRiserSheet('P-3', 2)).toBe(true);
-    expect(isEquipmentScheduleSheet('M-3', 2)).toBe(true);
     expect(tradeLayoutFloor('P-2', 2)).toEqual({ trade: 'plumbing', floor: 1 });
     expect(tradeLayoutFloor('M-3', 2)).toBeNull();
   });
@@ -139,18 +131,17 @@ describe('withTradeSheets', () => {
 });
 
 describe('default viewports', () => {
-  it('P-1, M-1 and A-5 draw the proposed plan of the lowest floor at 1/4"; the riser and schedule sheets none', () => {
-    for (const s of ['P-1', 'M-1', 'A-5'])
+  it('P-1 and A-5 draw the proposed plan of the lowest floor at 1/4"; the riser sheet and M-1 none', () => {
+    for (const s of ['P-1', 'A-5'])
       expect(defaultViewports(s, one)).toEqual([
         { id: null, sheet: s, kind: 'plan', level: null, view: 'proposed', scale: '1/4' },
       ]);
     expect(defaultViewports('P-2', one)).toEqual([]);
-    expect(defaultViewports('M-2', one)).toEqual([]);
+    expect(defaultViewports('M-1', one)).toEqual([]);
   });
 
   it('a further floor\'s layout sheet draws its own floor', () => {
     expect(defaultViewports('P-2', two)[0]?.level).toBe(FLOOR2_ID);
-    expect(defaultViewports('M-2', two)[0]?.level).toBe(FLOOR2_ID);
     expect(defaultViewports('A-5.1', two)[0]?.level).toBe(FLOOR2_ID);
     expect(defaultViewports('P-3', two)).toEqual([]);
   });

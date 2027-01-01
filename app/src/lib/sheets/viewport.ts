@@ -127,7 +127,7 @@ export function planSheetKind(sheet: string | undefined): PlanSheetKind | null {
 // has E1.0's defaults on its own floor; A4.0 holds one elevation
 // viewport at 1/2" that draws the floor's elevations (EZD-707, lib/sheets/elevation-sheet.ts).
 // EZD-3075a (ticket: "until then A-1 draws today's Existing view, A-2 today's Proposed view and D-1 today's Demo
-// view"): A-1 Existing layout, A-2 Floor plan, D-1 Demolition plan, A-3 Elevations, A-6 RCP, E-1, P-1, M-1 and A-5
+// view"): A-1 Existing layout, A-2 Floor plan, D-1 Demolition plan, A-3 Elevations, A-6 RCP, E-1, P-1 and A-5
 // Tile layout. K-1, K-2 and X-1 have no default viewport until EZD-3080 to EZD-3082 give them their drawings.
 // EZD-3080: K-1 draws the proposed plan as the cabinet plan (lazy/cabinet-sheet).
 // EZD-3081: K-2 holds one elevation viewport at 1/2" that draws the cabinet elevations (lazy/cabinet-sheet).
@@ -140,10 +140,9 @@ const DEFAULTS: Readonly<Record<string, readonly { kind: ViewportKind; view: She
   [ELEVATIONS_SHEET]: [{ kind: 'elevation', view: 'proposed' }],
   [RCP_SHEET]: [{ kind: 'plan', view: 'proposed' }],
   [ELECTRICAL_PLAN_SHEET]: [{ kind: 'plan', view: 'proposed' }],
-  // EZD-738 (Q-0763): P-1 and M-1 draw the proposed plan as the plumbing and mechanical layouts, and A-5 the
-  // proposed plan with the floor tile cuts; each further floor's copy has the same on its own floor.
+  // EZD-738 (Q-0763): P-1 draws the proposed plan as the plumbing layout, and A-5 the proposed plan with the floor
+  // tile cuts; each further floor's copy has the same on its own floor. EZD-3091: M-1 is removed.
   [tradePlanSheet('plumbing')]: [{ kind: 'plan', view: 'proposed' }],
-  [tradePlanSheet('mechanical')]: [{ kind: 'plan', view: 'proposed' }],
   [TILE_SHEET]: [{ kind: 'plan', view: 'proposed' }],
   [CABINET_PLAN_SHEET]: [{ kind: 'plan', view: 'proposed' }],
   [CABINET_ELEVATIONS_SHEET]: [{ kind: 'elevation', view: 'proposed' }],
@@ -157,7 +156,7 @@ export function defaultViewports(sheet: string, floors: readonly SheetFloor[] = 
   // EZD-708b (Q-0763): E2.0 ... are the further floors' electrical layouts when the model has them; the panel sheet
   // after the last layout has no default viewport.
   const layout = electricalLayoutFloor(sheet, floors.length);
-  // EZD-738: the plumbing and mechanical layouts (P1.0, P2.0 ... before the riser sheet) and the tile sheets (A7.x).
+  // EZD-738: the plumbing layouts (P-1, P-2 ... before the riser sheet) and the tile sheets (A7.x).
   const trade = tradeLayoutFloor(sheet, floors.length);
   const tile = tileSheetFloor(sheet);
   if (layout !== null) {

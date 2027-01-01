@@ -1,32 +1,23 @@
 // EZD-738 (AC-EZD-738-1, -2; Q-0763; Q-0780; P-126, P-174 via EZD-730): what the trade sheets draw. Expected values
 // come from the spec: d.f.u. from P-126 (toilet 3, sink 2), trap sizes from P-174 (sink 1-1/2") and P-140 (toilet 3"),
-// the total counts New fixtures only (P-126 "added load"); the equipment schedule lists the air handler and the
-// condenser with their status, floor and plan size and nothing about load or sizing (Q-0780).
+// the total counts New fixtures only (P-126 "added load"). EZD-3091 (spec "Out of scope": mechanical sheets): the
+// M-1 mechanical layout and the M-2 equipment schedule are gone, and their cases with them.
 import { describe, expect, it } from 'vitest';
 import { viewportDrawingList } from '../../workers/sheet-job';
-import { mechanicalViewportDrawingList } from '../../lazy/mechanical-sheet';
 import { plumbingViewportDrawingList } from '../../lazy/plumbing-sheet';
 import { tileWallDrawings } from '../../lazy/tile-sheet';
 import { sheetDrawingArea, type SheetFloor } from './sheet-set';
 import {
-  EQUIPMENT_TABLE_HEADERS,
   RISER_TABLE_OBJECT_ID,
-  equipmentRows,
-  equipmentSheetFor,
   riserSheetFor,
   riserTableRows,
   tileSheetLevel,
   tileSheetPlan,
 } from './trade-tables';
 import {
-  AIR_HANDLER_ID,
-  CONDENSER_ID,
-  DUCT_ID,
   FLOOR_ID,
   FLOOR_TILE_ID,
-  RETURN_ID,
   SINK_ID,
-  SUPPLY_ID,
   WALL_TILE_ID,
   allTrades,
   base,
@@ -70,39 +61,6 @@ describe('EZD-738 P-2 riser diagram + fixture units', () => {
     expect(diagram!.scale).toBeLessThanOrEqual(1);
     expect(riserSheetFor('P-1', '24x36', allTrades(), floors)).toEqual([]);
     expect(riserSheetFor('P-2', '24x36', base, floors)).toEqual([]);
-  });
-});
-
-describe('M-2 equipment schedule (AC-EZD-738-2)', () => {
-  it('lists the air handler and the condenser, not the registers', () => {
-    expect(equipmentRows(allTrades(), floors)).toEqual([
-      ['Air handler', 'New', 'Floor 1', '24" x 24"'],
-      ['Condenser', 'Existing', 'Floor 1', '30" x 30"'],
-    ]);
-  });
-
-  it('has no load or sizing column (Q-0780)', () => {
-    const drawn = equipmentSheetFor('M-2', '24x36', allTrades(), floors);
-    expect(drawn).toHaveLength(1);
-    const words = texts(drawn[0]!.list.items).join(' ').toUpperCase();
-    expect(words).toContain('EQUIPMENT SCHEDULE');
-    for (const h of EQUIPMENT_TABLE_HEADERS) expect(words).toContain(h.toUpperCase());
-    for (const w of ['BTU', 'TON', 'LOAD', 'CFM', 'SEER', 'CAPACITY', 'MANUAL J']) expect(words).not.toContain(w);
-    expect(equipmentSheetFor('M-1', '24x36', allTrades(), floors)).toEqual([]);
-  });
-});
-
-describe('M-1 mechanical layout (AC-EZD-738-2)', () => {
-  it('draws the equipment, the registers and the duct run', () => {
-    const list = mechanicalViewportDrawingList(allTrades(), FLOOR_ID, 'proposed');
-    const drawn = ids(list.items);
-    for (const id of [AIR_HANDLER_ID, CONDENSER_ID, SUPPLY_ID, RETURN_ID, DUCT_ID]) expect(drawn.has(id), id).toBe(true);
-    expect(texts(list.items)).toEqual(expect.arrayContaining(['AH', 'CU', '8"Ø']));
-  });
-
-  it('the plain plan draws none of them', () => {
-    const drawn = ids(viewportDrawingList(allTrades(), FLOOR_ID, 'proposed').items);
-    for (const id of [AIR_HANDLER_ID, SUPPLY_ID, DUCT_ID]) expect(drawn.has(id)).toBe(false);
   });
 });
 
@@ -157,20 +115,11 @@ describe('sheet preview', () => {
     return { inputs, markup: svgs.map((s) => s.markup).join('') };
   };
 
-  it('M-1 draws the mechanical layout through its lazy module', async () => {
-    const { inputs, markup } = await draw('M-1', [plan]);
-    expect(inputs).toEqual([expect.objectContaining({ mechanical: true })]);
-    for (const id of [AIR_HANDLER_ID, SUPPLY_ID, DUCT_ID]) expect(markup).toContain(`data-object-id="${id}"`);
-  });
-
-  it('P-1 draws the plumbing layout; P-2 the riser and its table; M-2 the schedule', async () => {
+  it('P-1 draws the plumbing layout; P-2 the riser and its table', async () => {
     expect((await draw('P-1', [plan])).inputs).toEqual([expect.objectContaining({ plumbing: true })]);
     const p2 = await draw('P-2', []);
     expect(p2.markup).toContain(`data-object-id="${RISER_TABLE_OBJECT_ID}"`);
     expect(p2.markup).toContain('TOTAL DFU ADDED (NEW)');
-    const m2 = await draw('M-2', []);
-    expect(m2.markup).toContain('EQUIPMENT SCHEDULE');
-    expect(m2.markup).toContain('Air handler');
   });
 
   it('A-5 draws its plan above the tiled wall elevation', async () => {

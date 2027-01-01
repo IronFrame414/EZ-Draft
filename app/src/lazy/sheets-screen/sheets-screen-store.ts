@@ -78,7 +78,6 @@ import { NO_COUNTERTOP_NAMES, type CountertopSheetNames } from '../../lib/sheets
 import {
   CABINET_ELEVATIONS_SHEET,
   factObjectsOf,
-  isEquipmentScheduleSheet,
   isRiserSheet,
   tradeFacts,
   tradeLayoutFloor,
@@ -1419,9 +1418,9 @@ export function createSheetsScreen(
     // EZD-2181: an RCP sheet's fixture schedule prints the linked catalog items' names, read with the same list.
     const rcpSheet = isRcpSheet(sheet.number);
     if ((countertop || rcpSheet) && !namesAsked) void loadNames();
-    // EZD-738: the riser sheet and the equipment schedule always draw, from the model, as the PDF prints them.
+    // EZD-738: the riser sheet always draws, from the model, as the PDF prints it.
     const floorCount = listFloors(source.getState().objects).length;
-    const tradeTable = isRiserSheet(sheet.number, floorCount) || isEquipmentScheduleSheet(sheet.number, floorCount);
+    const tradeTable = isRiserSheet(sheet.number, floorCount);
     // EZD-810: a sheet a detail is placed on draws its details.
     const details = detailSheets()?.includes(sheet.number) === true;
     // EZD-1119: R1.0 and its continuations draw the finish schedule and renders once they are read.

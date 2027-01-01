@@ -1,7 +1,7 @@
 // EZD-743 (AC-EZD-743-1; vault/build/assumptions/EZD-743.md Settled "Duct run data, drawing and wording"): the duct
 // runs, each a double line at the duct's plan width in the hidden-line weight, with its size label centred on its
 // longest segment (`ductRunItems`). EZD-738: moved here from lazy/room-fields/details-drawing.ts (which re-exports it)
-// so the plan and the M1.0 sheet (lazy/mechanical-sheet) draw the same runs. Pure.
+// so the plan and its details draw the same runs (EZD-3091 removed the M1.0 sheet). Pure.
 // EZD-2114: the mitred side offset moved to @ezdraft/geometry (offsetPolyline), shared with the run's pick shape.
 import {
   DRAWING_FONTS,

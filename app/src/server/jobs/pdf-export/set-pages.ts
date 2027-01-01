@@ -83,7 +83,7 @@ import {
   tradeLayoutFloor,
   withTradeSheets,
 } from '../../../lib/sheets/trade-sheets';
-import { equipmentSheetFor, riserSheetFor, tileSheetLevel, tileSheetPlan } from '../../../lib/sheets/trade-tables';
+import { riserSheetFor, tileSheetLevel, tileSheetPlan } from '../../../lib/sheets/trade-tables';
 import { placedDetailSheets, withDetailSheets } from '../../../lib/sheets/detail-series';
 import { detailSheetParts } from '../../../lib/sheets/detail-sheet';
 import type { PdfImage, PdfSheet, PdfViewport } from './write-pdf';
@@ -270,8 +270,8 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     if (parsed.ok && parsed.object.type === 'countertop_piece')
       pieces.push({ id: parsed.object.id, data: parsed.object.data });
   }
-  // EZD-738 (AC-EZD-738-1): the permit set prints the plumbing, mechanical and tile sheets while the model has that
-  // trade's data, as the Sheets screen lists them.
+  // EZD-738 (AC-EZD-738-1): the permit set prints the plumbing and tile sheets while the model has that trade's data,
+  // as the Sheets screen lists them. EZD-3091: no mechanical sheet (spec "Out of scope").
   // EZD-810 (AC-EZD-810-1): the details placed on A5.0 and its continuations (A5.1 ...) print as the preview draws them.
   const details: { id: string; data: DetailData }[] = [];
   for (const stored of input.objects) {
@@ -335,11 +335,10 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
   const electricalSheet = sheets.some((s) => isElectricalSheet(s.number))
     ? await import('../../../lazy/electrical-sheet')
     : null;
-  // EZD-738: the plumbing, mechanical and tile drawings are lazy modules too, loaded only when the set has their sheets.
-  const hasLayout = (trade: 'plumbing' | 'mechanical') =>
+  // EZD-738: the plumbing and tile drawings are lazy modules too, loaded only when the set has their sheets.
+  const hasLayout = (trade: 'plumbing') =>
     sheets.some((s) => tradeLayoutFloor(s.number, floors.length)?.trade === trade);
   const plumbingSheet = hasLayout('plumbing') ? await import('../../../lazy/plumbing-sheet') : null;
-  const mechanicalSheet = hasLayout('mechanical') ? await import('../../../lazy/mechanical-sheet') : null;
   // EZD-3080: the K-1 cabinet plan, loaded only when the set has K-1. EZD-3081: and K-2's cabinet elevations.
   const cabinetSheet = sheets.some((s) => s.number === CABINET_PLAN_SHEET || s.number === CABINET_ELEVATIONS_SHEET)
     ? await import('../../../lazy/cabinet-sheet')
@@ -379,7 +378,7 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     const fixtureRows = rcpFloor === undefined ? [] : fixtureRowsOf(input.objects, rcpFloor);
     // EZD-708b: an electrical sheet prints its plans as the electrical plan, and the EC verification note.
     const electrical = isElectricalSheet(sheet.number);
-    // EZD-738: a plumbing or mechanical layout sheet prints its plans as that trade's layout; a tile sheet prints its
+    // EZD-738: a plumbing layout sheet prints its plans as the plumbing layout; a tile sheet prints its
     // floor's tiled wall elevations under its plans.
     const trade = isTradeSheet(sheet.number) ? tradeLayoutFloor(sheet.number, floors.length)?.trade : undefined;
     // EZD-3080: K-1 prints its plans as the cabinet plan with its codes, as the preview draws them.
@@ -430,16 +429,14 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
               ? electricalSheet.electricalViewportDrawingList(input.objects, level, vp.view, planSymbols)
               : trade === 'plumbing' && plumbingSheet !== null
                 ? plumbingSheet.plumbingViewportDrawingList(input.objects, level, vp.view, planSymbols)
-                : trade === 'mechanical' && mechanicalSheet !== null
-                  ? mechanicalSheet.mechanicalViewportDrawingList(input.objects, level, vp.view)
-                  : cabinetPlan
-                    ? cabinetSheet.cabinetViewportDrawingList(input.objects, level, vp.view)
-                    : customPlan
-                      ? customSheet.customViewportDrawingList(input.objects, level, customLayers)
-                      : viewportDrawingList(input.objects, level, vp.view, planKind, planSymbols),
+                : cabinetPlan
+                  ? cabinetSheet.cabinetViewportDrawingList(input.objects, level, vp.view)
+                  : customPlan
+                    ? customSheet.customViewportDrawingList(input.objects, level, customLayers)
+                    : viewportDrawingList(input.objects, level, vp.view, planKind, planSymbols),
         scale: viewportScaleFactor(vp.scale),
         area: areas[i]!,
-        ...(rcp || electrical || trade === 'plumbing' || trade === 'mechanical' || cabinetPlan || customPlan
+        ...(rcp || electrical || trade === 'plumbing' || cabinetPlan || customPlan
           ? {}
           : removedOf(removedDrawingList(input.objects, input.removed ?? [], level, vp.view, planKind, planSymbols))),
       });
@@ -451,13 +448,10 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     const fixtureTable = fixtureTableFor(sheet.number, data.size, fixtureRows, rcpFacts?.names);
     if (fixtureTable !== null)
       viewports.push({ list: fixtureTable.list, scale: 1, area: fixtureTable.area, marks: false });
-    // EZD-738 (AC-EZD-738-1, -2): the tiled wall elevations, the riser diagram with its d.f.u. table and the equipment
-    // schedule, as the preview draws them.
+    // EZD-738 (AC-EZD-738-1, -2): the tiled wall elevations and the riser diagram with its d.f.u. table, as the preview
+    // draws them.
     for (const w of tileWalls) viewports.push({ list: w.list, scale: w.scale, area: w.area });
-    for (const t of [
-      ...riserSheetFor(sheet.number, data.size, input.objects, floors),
-      ...equipmentSheetFor(sheet.number, data.size, input.objects, floors),
-    ])
+    for (const t of riserSheetFor(sheet.number, data.size, input.objects, floors))
       viewports.push({ list: t.list, scale: t.scale, area: t.area, marks: false });
     // EZD-3085: the general notes carry the stacked-symbols note, once, when a plan viewport moved a symbol.
     const stacked = viewports.some((v) => (v.list.stackedSymbols?.length ?? 0) > 0);

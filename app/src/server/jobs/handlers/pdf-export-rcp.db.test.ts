@@ -21,8 +21,8 @@ import { getHandlers } from '../handlers';
 import type { PdfExportPayload, PdfExportResult } from './pdf-export';
 
 const CREATED_AT = '2026-11-26T10:00:00.000Z';
-// EZD-738: the ceiling supply diffuser is a register, so the mechanical sheets M-1 and M-2 join the set.
-const WITH_RCP = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'A-6', 'D-1', 'E-1', 'E-2', 'M-1', 'M-2', 'R-1', 'X-1'];
+// EZD-738: the ceiling supply diffuser is a register. EZD-3091: a register brings no mechanical sheet any more.
+const WITH_RCP = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'A-6', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
 
 describe('EZD-708a A-6 in the permit PDF', () => {
   let release: () => Promise<void>;

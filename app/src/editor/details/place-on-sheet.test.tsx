@@ -112,14 +112,15 @@ describe('EZD-810 detail-model helpers', () => {
   });
 
   it('the Sheet select offers the trade sheets the model calls for, as the Sheets screen does (Settled "every permit set sheet")', () => {
-    // EZD-738/Q-0763: a mechanical item brings M-1 and M-2; a tile layout brings A7.0.
+    // EZD-738/Q-0763: a tile layout brings A-5. EZD-3091: a mechanical item brings no M sheet any more.
     const stored = [...base, airHandler(), floorTile()];
     const objects: Objects = new Map(
       stored.map((o) => [o.id, { type: o.type, schemaVersion: o.schema_version, data: o.data as Record<string, unknown> }]),
     );
     const choices = detailSheetChoices(objects);
     expect(choices[0]).toBe('A-4');
-    for (const n of ['M-1', 'M-2', 'A-5']) expect(choices).toContain(n);
+    expect(choices).toContain('A-5');
+    expect(choices.filter((n) => n.startsWith('M-'))).toEqual([]);
     expect(choices.filter((n) => n === 'A-4')).toHaveLength(1);
   });
 
