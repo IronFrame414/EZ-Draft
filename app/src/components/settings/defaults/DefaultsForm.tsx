@@ -12,6 +12,7 @@ import {
   DEFAULTS_REGISTRY,
   DEFAULT_COLUMNS,
   GROUP_LABEL,
+  HEADER_TABLE_KEY,
   RENDER_WORKER_TIMEOUT_KEY,
   STUD_SPACING_KEY,
   TAKEOFF_DEFAULT_KEYS,
@@ -26,6 +27,7 @@ import {
   applyChanges,
   type Changes,
   type FormValue,
+  type HeaderRowForm,
   type StoredDefaults,
 } from '../../../lib/defaults/values';
 import { useT } from '../../../lib/messages';
@@ -38,6 +40,7 @@ import { StateButton } from '../../states/StateButton';
 import { SettingsMain, useSettingsStatus, type SettingsStatusEntry } from '../SettingsShell';
 import { useSettingsDraft, useUnsavedChanges } from '../unsaved-changes';
 import styles from './DefaultsForm.module.css';
+import { HeaderTable, headerTableErrorKey } from './HeaderTable';
 import { ShortcutsTable } from './ShortcutsTable';
 import { SHORTCUT_COMMANDS } from '../../../lib/defaults/shortcuts';
 import { commandLabel } from '../../../lib/defaults/sheet-key-labels';
@@ -314,6 +317,31 @@ export function DefaultsPage({ initial }: { initial: StoredDefaults }) {
         </>
       );
     }
+    // EZD-3109: the header table's row count (Not set with none) and Edit, which opens the table under the row.
+    if (r.type === 'header_table') {
+      const count = (v as readonly HeaderRowForm[]).length;
+      return (
+        <>
+          <span
+            data-testid={`defaults-value-${r.key}`}
+            className={count === 0 ? styles.notSet : styles.mono}
+          >
+            {count === 0
+              ? t('office.defaults.not_set')
+              : t('office.takeoff_defaults.header_table.summary' as MessageKey, { count })}
+          </span>
+          <button
+            type="button"
+            className={styles.chip}
+            data-testid={`defaults-edit-${r.key}`}
+            aria-expanded={openValues === r.key}
+            onClick={() => setOpenValues(openValues === r.key ? null : r.key)}
+          >
+            {t('office.defaults.values_edit')}
+          </button>
+        </>
+      );
+    }
     if (r.type === 'values') {
       return (
         <span data-testid={`defaults-not-set-${r.key}`} className={styles.notSet}>
@@ -452,10 +480,23 @@ export function DefaultsPage({ initial }: { initial: StoredDefaults }) {
               </div>
               <div className={styles.control}>{control(r)}</div>
             </div>
-            {openValues === r.key ? valuesPopover(r) : null}
+            {openValues === r.key && r.key === HEADER_TABLE_KEY ? (
+              <HeaderTable
+                rows={form[r.key] as readonly HeaderRowForm[]}
+                onChange={(next) => set(r.key, next)}
+                readOnly={readOnly}
+                invalid={errors[r.key] !== undefined}
+              />
+            ) : openValues === r.key ? (
+              valuesPopover(r)
+            ) : null}
             {errors[r.key] ? (
               <div data-testid="defaults-row-error" data-key={r.key} role="alert" className={styles.rowError}>
-                {t(errorKey(r, errors[r.key]))}
+                {t(
+                  r.key === HEADER_TABLE_KEY
+                    ? headerTableErrorKey(form[r.key], errors[r.key])
+                    : errorKey(r, errors[r.key]),
+                )}
               </div>
             ) : null}
           </div>

@@ -52,7 +52,13 @@ export type TakeoffSettings = {
   plankWaste?: number | null;
   tileDiagonalWaste?: number | null;
   studSpacingIn?: number;
+  // EZD-3109 (2.5D build spec "Takeoff > Building materials": "Headers: one per opening in new walls, sized by opening
+  // width from a header table"): the Defaults header table, rows "openings up to `width` inches take header `size`",
+  // in rising width. Left out or empty, every header reads as not set.
+  headerTable?: readonly HeaderTableRow[];
 };
+
+export type HeaderTableRow = { readonly width: number; readonly size: string };
 
 export const TAKEOFF_ITEMS = [
   // EZD-3098: the room's floor area and its flooring (the floor less floor-standing cabinet footprints).
@@ -565,7 +571,10 @@ export function roomFinishTakeoff(
     );
     // EZD-3103: the ceiling area, the floor area for a flat, soffit or tray ceiling and the sloped planes' area for a
     // vault (ceiling/area.ts), to the nearest 0.1 SF, no waste.
-    push(r, flatLine(lineRoom(r), 'ceiling_area', roundTenth(ceilingSqIn(r) / SQ_IN_PER_SQ_FT), [r.id]));
+    push(
+      r,
+      flatLine(lineRoom(r), 'ceiling_area', roundTenth(ceilingSqIn(r) / SQ_IN_PER_SQ_FT), [r.id]),
+    );
   }
 
   // EZD-3099: gross wall area (each piece's length x its wall's height), openings (width x height of every non-demo

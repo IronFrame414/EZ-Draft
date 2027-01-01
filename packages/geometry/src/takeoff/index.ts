@@ -9,3 +9,5 @@ export * from './act';
 export * from './demo';
 // EZD-3108: the stud and plate lines for New walls.
 export * from './building-materials';
+// EZD-3109: the header lines for New walls.
+export * from './headers';

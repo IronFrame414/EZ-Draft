@@ -7,10 +7,13 @@ import type { MessageKey } from '../../server/messages/catalog';
 import {
   DEFAULTS_REGISTRY,
   FIELD_RANGE_MAX_IN,
+  HEADER_SIZE_MAX,
+  HEADER_TABLE_MAX_ROWS,
   PER_PROJECT_KEYS,
   defaultRow,
   type DefaultRow,
   type DefaultValue,
+  type HeaderTableRow,
   type LengthRange,
   type ShortcutMap,
 } from './registry';
@@ -69,6 +72,49 @@ export function refusalKey(row: DefaultRow): MessageKey {
   }
 }
 
+// EZD-3109: a header table: 1 to HEADER_TABLE_MAX_ROWS rows of exactly { width, size }; each width a length above 0 to
+// 1/16", wider than the row above (AC-EZD-3109-4 "rows must be in rising width"); each size text with no spaces at
+// its ends, 1 to HEADER_SIZE_MAX characters ("a row with no size is refused"). Null when it passes, else what is
+// wrong: 'size' (a row with no size), 'rising' (a width not above the one before) or 'other'. No message keys here:
+// the page that shows the table names the problem (Settings > Defaults, HeaderTable.tsx headerTableErrorKey), so
+// the other pages that read the Defaults send none of its words (CLAUDE.md rule 11).
+export type HeaderTableProblem = 'size' | 'rising' | 'other';
+export function headerTableProblem(v: unknown): HeaderTableProblem | null {
+  if (!Array.isArray(v) || v.length === 0 || v.length > HEADER_TABLE_MAX_ROWS) return 'other';
+  let last = 0;
+  for (const r of v as unknown[]) {
+    if (!isObject(r) || Object.keys(r).length !== 2 || !('width' in r) || !('size' in r))
+      return 'other';
+    const { width, size } = r;
+    if (typeof size !== 'string') return 'other';
+    if (size.trim() === '') return 'size';
+    if (size !== size.trim() || size.length > HEADER_SIZE_MAX) return 'other';
+    if (typeof width !== 'number' || !Number.isFinite(width) || width <= 0 || !sixteenth(width))
+      return 'other';
+    if (!(width > last)) return 'rising';
+    last = width;
+  }
+  return null;
+}
+
+// EZD-3109: the typed rows' problem before any length is read: a row with a width and no size is 'size'; rows whose
+// widths all read as lengths but do not rise are 'rising'; otherwise null (a width that does not read as a length is
+// refused with the length message, parseFormValue).
+export function headerFormProblem(f: unknown): HeaderTableProblem | null {
+  if (!Array.isArray(f)) return null;
+  const rows: HeaderTableRow[] = [];
+  for (const r of f as readonly HeaderRowForm[]) {
+    const width = typeof r?.width === 'string' ? r.width : '';
+    const size = typeof r?.size === 'string' ? r.size.trim() : '';
+    if (width.trim() === '' && size === '') continue;
+    if (size === '') return 'size';
+    const len = parseLength(width, 'positive');
+    if (!len.ok) return null;
+    rows.push({ width: len.inches, size });
+  }
+  return rows.length > 0 && headerTableProblem(rows) === 'rising' ? 'rising' : null;
+}
+
 // One stored value, by the row's type (the save route's check; a stored value that fails it reads as unset).
 export function checkValue(row: DefaultRow, v: unknown): CheckResult {
   const no = refuse(refusalKey(row));
@@ -107,6 +153,8 @@ export function checkValue(row: DefaultRow, v: unknown): CheckResult {
     // EZD-222: known commands, key text or '' (cleared), no browser key, no key shared in a view.
     case 'shortcuts':
       return checkOverrides(v) === null ? OK : no;
+    case 'header_table':
+      return headerTableProblem(v) === null ? OK : no;
     // EZD-509: above 0, at most 1.
     case 'factor':
       return typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 1 ? OK : no;
@@ -197,7 +245,15 @@ export function applyChanges(stored: StoredDefaults, changes: Changes): StoredDe
 
 // ---- Form text (the page's inputs) ----
 
-export type FormValue = string | boolean | readonly string[] | { min: string; max: string } | ShortcutMap;
+// EZD-3109: a header table row as typed.
+export type HeaderRowForm = { readonly width: string; readonly size: string };
+export type FormValue =
+  | string
+  | boolean
+  | readonly string[]
+  | { min: string; max: string }
+  | ShortcutMap
+  | readonly HeaderRowForm[];
 
 const fmtLen = (n: number) => formatLength(n, 16);
 
@@ -219,6 +275,11 @@ export function formValueOf(row: DefaultRow, v: DefaultValue | null): FormValue 
     // EZD-222: the changes, in command order.
     case 'shortcuts':
       return overridesOf(effectiveBindings(v));
+    // EZD-3109: one width and size per row; none while not set.
+    case 'header_table':
+      return Array.isArray(v)
+        ? (v as readonly HeaderTableRow[]).map((r) => ({ width: fmtLen(r.width), size: r.size }))
+        : [];
     // EZD-509: one text per field, '' while not set.
     case 'values': {
       const named: Record<string, unknown> = isObject(v) ? v : {};
@@ -267,6 +328,23 @@ export function parseFormValue(row: DefaultRow, f: FormValue): ParseResult {
   if (row.type === 'shortcuts') {
     const map = f as ShortcutMap;
     return Object.keys(map).length === 0 ? { ok: true, value: null } : done(map);
+  }
+  // EZD-3109: the rows with a width or a size, in the order typed; none is null (the key is removed, Not set). A row
+  // with no size, or widths not rising, is refused (the page names which, headerFormProblem); a width that does not
+  // read as a length is refused with the length message.
+  if (row.type === 'header_table') {
+    if (!Array.isArray(f)) return no;
+    const rows: HeaderTableRow[] = [];
+    for (const r of f as readonly HeaderRowForm[]) {
+      const width = typeof r?.width === 'string' ? r.width : '';
+      const size = typeof r?.size === 'string' ? r.size.trim() : '';
+      if (width.trim() === '' && size === '') continue;
+      if (size === '') return no;
+      const len = parseLength(width, 'positive');
+      if (!len.ok) return { ok: false, messageKey: len.messageKey };
+      rows.push({ width: len.inches, size });
+    }
+    return rows.length === 0 ? { ok: true, value: null } : done(rows);
   }
   // EZD-509: the fields with a value; none is null (the key is removed).
   if (row.type === 'values') {

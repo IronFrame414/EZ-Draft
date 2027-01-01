@@ -1,0 +1,81 @@
+/* EZD-3109: the header table under the Header table row of Settings > Defaults (the Walls group), in the same panel as
+   the 'values' popover (DefaultsForm.module.css .valuesPopover). */
+.panel {
+  margin: 4px 0 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  box-shadow: var(--ez-shadow-floating);
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ez-text-12-5);
+}
+.table th {
+  padding: 2px 4px 6px 0;
+  text-align: left;
+  font-weight: 500;
+  color: var(--ez-slate-500);
+}
+.table td {
+  padding: 2px 4px 2px 0;
+}
+.input {
+  box-sizing: border-box;
+  height: 34px;
+  width: 100%;
+  min-width: 64px;
+  padding: 0 8px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: inherit;
+  font: inherit;
+}
+.input:focus-visible {
+  outline: none;
+  border-color: var(--ez-cobalt);
+  box-shadow: 0 0 0 3px var(--ez-cobalt-tint);
+}
+.inputError {
+  border-color: var(--ez-red);
+}
+.button {
+  border: 0;
+  border-radius: var(--ez-radius-8);
+  background: none;
+  color: var(--ez-slate-500);
+  font: inherit;
+  font-size: var(--ez-text-12-5);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .button:hover:not(:disabled) {
+    color: var(--ez-cobalt);
+  }
+}
+.button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.add {
+  margin-top: 6px;
+  padding: 4px 0;
+}
+.empty {
+  margin: 0 0 4px;
+  font-size: var(--ez-text-12-5);
+  color: var(--ez-slate-500);
+}
+
+@media (any-pointer: coarse) {
+  .input {
+    height: var(--ez-touch-target);
+  }
+  .button {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+}

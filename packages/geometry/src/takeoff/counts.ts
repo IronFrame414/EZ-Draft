@@ -32,6 +32,7 @@ export { BACKSPLASH_SET_HEIGHT_IN } from './backsplash';
 import { actTakeoff, type TakeoffActLine, type TakeoffActSettings } from './act';
 import { demoTakeoff, type TakeoffDemoLine } from './demo';
 import { framingTakeoff, type TakeoffFramingLine } from './building-materials';
+import { headerTakeoff, type TakeoffHeaderLine } from './headers';
 import {
   roomFinishTakeoff,
   takeoffCounted,
@@ -1056,11 +1057,13 @@ export function countTakeoff(
 export type TakeoffAllSettings = TakeoffSettings & TakeoffCountSettings & TakeoffActSettings;
 // EZD-3105: and the Demo group (demo.ts).
 // EZD-3108: and the stud and plate lines (building-materials.ts).
+// EZD-3109: and the header lines (headers.ts).
 export type TakeoffAnyLine =
   | TakeoffLine
   | TakeoffCountLine
   | TakeoffActLine
   | TakeoffFramingLine
+  | TakeoffHeaderLine
   | TakeoffDemoLine;
 
 // The whole takeoff: per room (model order, then "Not in a room"), the room-finish lines (EZD-1611a) and then these,
@@ -1076,10 +1079,12 @@ export function takeoff(
   const act = actTakeoff(objects, settings, opts);
   // EZD-3108: the stud and plate lines, from New walls in both scopes, after the ACT lines.
   const framing = framingTakeoff(objects, settings);
+  // EZD-3109: the header lines, from New walls in both scopes, after the studs and plates.
+  const headers = headerTakeoff(objects, settings);
   // EZD-3105: the Demo group, last in each room, the same in both scopes.
   const demo = demoTakeoff(objects);
   const roomIds: (string | null)[] = [];
-  for (const l of [...finishes, ...counts, ...act, ...framing, ...demo])
+  for (const l of [...finishes, ...counts, ...act, ...framing, ...headers, ...demo])
     if (!roomIds.includes(l.roomId)) roomIds.push(l.roomId);
   const order = (id: string | null) =>
     id === null ? Infinity : objects.findIndex((o) => o.id === id);
@@ -1089,6 +1094,7 @@ export function takeoff(
     ...counts.filter((l) => l.roomId === id),
     ...act.filter((l) => l.roomId === id),
     ...framing.filter((l) => l.roomId === id),
+    ...headers.filter((l) => l.roomId === id),
     ...demo.filter((l) => l.roomId === id),
   ]);
 }

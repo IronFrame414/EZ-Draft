@@ -1954,6 +1954,17 @@ export const en = {
   'office.takeoff_defaults.row.waste_tile_diagonal': 'Tile on a diagonal',
   'office.takeoff_defaults.row.stud_spacing': 'Stud spacing',
   'office.takeoff_defaults.error.stud_spacing': 'Pick 12", 16" or 24"',
+  // EZD-3109: the Header table row and its table (wording listed in vault/build/assumptions/EZD-3109.md).
+  'office.takeoff_defaults.row.header_table': 'Header table',
+  'office.takeoff_defaults.header_table.summary': { one: '{count} row', other: '{count} rows' },
+  'office.takeoff_defaults.header_table.width': 'Openings up to',
+  'office.takeoff_defaults.header_table.size': 'Header size',
+  'office.takeoff_defaults.header_table.add': 'Add row',
+  'office.takeoff_defaults.header_table.remove': 'Remove row',
+  'office.takeoff_defaults.header_table.empty': 'No rows yet. Headers read Not set until you add one.',
+  'office.takeoff_defaults.error.header_table': 'Each row needs a width and a header size, widths going up',
+  'office.takeoff_defaults.error.header_size': 'Enter a header size for each row',
+  'office.takeoff_defaults.error.header_rising': 'Each row must be wider than the row above',
   'office.settings.draft_restored': 'Your unsaved changes from last time are still here.',
   'office.company.subtitle':
     'Identity used on the title block, client pages, selections PDF and email.',
@@ -7947,6 +7958,8 @@ export const en = {
   // EZD-3108 (2.5D build spec "Building materials": Studs, Plates; wording for Josh, vault/build/assumptions/EZD-3108.md).
   'office.takeoff.item.studs': 'Studs',
   'office.takeoff.item.plates': 'Plates',
+  // EZD-3109 (2.5D build spec "Building materials": Headers; wording for Josh, vault/build/assumptions/EZD-3109.md).
+  'office.takeoff.item.headers': 'Headers',
   // EZD-2033 (Q-0912; wording for Josh, vault/build/assumptions/EZD-2033.md): the phase 57 objects' count lines, in
   // the words of their tools and inspectors.
   'office.takeoff.object.stair': 'Stair',

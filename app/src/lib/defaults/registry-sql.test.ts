@@ -45,6 +45,8 @@ const jsonType = (type: string) =>
     // EZD-509: CU and LLF; the light target per room type.
     factor: 'number',
     values: 'object',
+    // EZD-3109: the header table's rows.
+    header_table: 'array',
   })[type];
 
 describe('EZD-116 registry and migration key lists', () => {

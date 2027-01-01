@@ -68,14 +68,24 @@ export type DefaultType =
   | 'scales' // a set of the detail scales
   | 'shortcuts' // EZD-222: the key map changes, { <command>: <key> } (lib/defaults/shortcuts.ts)
   | 'factor' // EZD-509: a number above 0 and at most 1 (the lumen method's CU and LLF)
+  | 'header_table' // EZD-3109: rows { width (inches), size }, widths rising, each with a size
   | 'values'; // a set of named values edited in a popover (Q-0710); stored only once its fields are named
 
 export type LengthRange = { min: number; max: number };
 export type ShortcutMap = Readonly<Record<string, string>>;
 // EZD-228: a 'values' row's named numbers (Bath clearances: inches, the shower area in square inches).
 export type NamedValues = Readonly<Record<string, number>>;
+// EZD-3109: one header table row, "openings up to `width` inches take header `size`".
+export type HeaderTableRow = { readonly width: number; readonly size: string };
 export type DefaultValue =
-  number | string | boolean | readonly string[] | LengthRange | ShortcutMap | NamedValues;
+  | number
+  | string
+  | boolean
+  | readonly string[]
+  | LengthRange
+  | ShortcutMap
+  | NamedValues
+  | readonly HeaderTableRow[];
 
 export type DefaultRow = {
   key: string;
@@ -139,7 +149,18 @@ export const STUD_SPACING_KEY = 'stud_spacing';
 export const STUD_SPACING_DEFAULT_IN = 16;
 export const STUD_SPACING_CHOICES_IN = [12, 16, 24] as const;
 // EZD-3106: the rows whose words are office.takeoff_defaults.row.<key>, sent by Settings only (DefaultsForm.tsx).
-export const TAKEOFF_DEFAULT_KEYS: readonly string[] = [WASTE_TILE_DIAGONAL_KEY, STUD_SPACING_KEY];
+// EZD-3109 (2.5D build spec "Takeoff > Building materials": "Headers: ... sized by opening width from a header table"):
+// the header table, a list of rows "openings up to this width take this header size" in rising width. The spec and
+// the code book give no table (Florida deleted the prescriptive header tables), so it has no default: it is empty
+// ("Not set") until the owner enters it. A size is text (as "2-2x10"), up to HEADER_SIZE_MAX characters.
+export const HEADER_TABLE_KEY = 'header_table';
+export const HEADER_SIZE_MAX = 40;
+export const HEADER_TABLE_MAX_ROWS = 20;
+export const TAKEOFF_DEFAULT_KEYS: readonly string[] = [
+  WASTE_TILE_DIAGONAL_KEY,
+  STUD_SPACING_KEY,
+  HEADER_TABLE_KEY,
+];
 
 // EZD-1104a: the local render worker's timeout (minutes).
 export const RENDER_WORKER_TIMEOUT_KEY = 'render_worker_timeout';
@@ -249,6 +270,17 @@ export const DEFAULTS_REGISTRY: readonly DefaultRow[] = [
     unit: 'in',
     lengths: STUD_SPACING_CHOICES_IN,
     default: STUD_SPACING_DEFAULT_IN,
+  }),
+  // EZD-3109 (vault/build/assumptions/EZD-3109.md): the header table, under the stud spacing; company only, no
+  // default. Its words are office.takeoff_defaults.* (see waste_tile_diagonal); the label is a stand-in, and a
+  // refusal reads the table's own words on Settings > Defaults (HeaderTable.tsx headerTableErrorKey).
+  row({
+    key: HEADER_TABLE_KEY,
+    group: 'walls',
+    label: L('wall_stud'),
+    type: 'header_table',
+    unit: 'in',
+    default: null,
   }),
   row({
     key: 'wall_drywall_each_side',

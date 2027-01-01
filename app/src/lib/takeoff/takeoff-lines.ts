@@ -263,13 +263,16 @@ export function lineItemId(
   // EZD-3102: the backsplash line lists the same cabinets, so it takes no item or cost from them either.
   // EZD-3105: a Demo line is work to take out, not an item to buy, so it reads no catalog item (and no cost).
   // EZD-3108: the stud and plate lines list the walls they are framed for, whose catalog items are not the lumber's.
+  // EZD-3109: the header lines list the openings they span, whose catalog items are the doors' and windows', not the
+  // header's.
   if (
     line.item === 'countertop_length' ||
     line.item === 'countertop_area' ||
     line.item === 'backsplash' ||
     line.item.startsWith('demo_') ||
     line.item === 'studs' ||
-    line.item === 'plates'
+    line.item === 'plates' ||
+    line.item === 'headers'
   )
     return null;
   const field =
