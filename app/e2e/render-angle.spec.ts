@@ -45,7 +45,8 @@ async function openP1(page: Page, signInAs: (email: string) => Promise<unknown>)
   const m = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
   await setPermissions(tenant, m.membershipId, ['view_projects', 'edit_model', 'run_fast_renders'] as never);
   await signInAs(m.email);
-  await page.goto(`/projects/${ids.P1}`);
+  // EZD-3147: the AI path (Angle, Style, site photos), kept for its tests behind render=ai.
+  await page.goto(`/projects/${ids.P1}?render=ai`);
   await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
   return { tenant, projectId: ids.P1!, member: m };

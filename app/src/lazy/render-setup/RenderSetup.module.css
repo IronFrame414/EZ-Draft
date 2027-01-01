@@ -1195,3 +1195,13 @@ button.row {
     right: min(0px, calc(50% - var(--ez-touch-target) / 2));
   }
 }
+
+/* EZD-3147: the Cameras panel's lists. */
+.cameraList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

@@ -44,6 +44,8 @@ export function useAngleName(angle: Angle | null): string | null {
   const t = useT();
   if (angle === null) return null;
   if (angle.kind !== 'camera') return angle.name;
+  // EZD-3147: a preset has its own name (its room and corner).
+  if (angle.source === 'preset') return angle.name ?? null;
   return t(
     angle.source === 'model'
       ? 'office.render_setup.angle.name.model'
@@ -52,7 +54,7 @@ export function useAngleName(angle: Angle | null): string | null {
 }
 
 // Asks the 3D module for its scene (made on the first press of 3D otherwise), once its link is there.
-function useWantScene(want: boolean): void {
+export function useWantScene(want: boolean): void {
   const link = useSyncExternalStore(previewLink.subscribe, previewLink.get, previewLink.get);
   useEffect(() => {
     if (want) link?.want();

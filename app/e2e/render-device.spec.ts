@@ -80,7 +80,8 @@ async function openModelAngle(page: Page, c: { projectId: string }, passes = 3) 
       passes: n,
     };
   }, passes);
-  await page.goto(`/projects/${c.projectId}`);
+  // EZD-3147: the AI path (Angle, Style, site photos), kept for its tests behind render=ai.
+  await page.goto(`/projects/${c.projectId}?render=ai`);
   await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
   await tab(page, 'Render').click();

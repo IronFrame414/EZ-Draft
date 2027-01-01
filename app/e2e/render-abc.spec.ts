@@ -85,7 +85,8 @@ async function setUp(page: Page, signInAs: (email: string) => Promise<unknown>, 
   const user = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
   await setPermissions(tenant, user.membershipId, permissions as never);
   await signInAs(user.email);
-  await page.goto(`/projects/${ids.P1}`);
+  // EZD-3147: the AI path (Angle, Style, site photos), kept for its tests behind render=ai.
+  await page.goto(`/projects/${ids.P1}?render=ai`);
   await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready', { timeout: 30_000 });
   await page.evaluate(

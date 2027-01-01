@@ -16,6 +16,7 @@
 // renders blocked with a notice"; AC-EZD-1714-2, -4): for a company on credits the button shows the press's credits
 // (never a dollar price), an extra press waits for the confirm in place of the button, and a trialing company sees
 // the notice with Generate disabled.
+// EZD-3147: a bundle render's button says Render.
 // EZD-2133 (a11y audit 2026-12-11 A16; AC-EZD-2133-1, -2): the confirm is the shared inline dialog: focus moves to its
 // Cancel, Tab stays inside, Escape is Cancel (nothing is spent), and when it closes focus goes back to Generate (as
 // soon as Generate can take it).
@@ -37,9 +38,12 @@ import styles from './RenderSetup.module.css';
 export function GenerateButton({
   setup,
   generate,
+  word = 'generate',
 }: {
   setup: ValueStore<RenderSetupState>;
   generate: Generate;
+  /** EZD-3147: a bundle render's press is Render (the 2.5D spec's word), with no estimate on it. */
+  word?: 'generate' | 'render';
 }): ReactElement | null {
   const t = useT();
   const s = useSetup(setup);
@@ -179,8 +183,10 @@ export function GenerateButton({
         data-testid="render-generate"
         onClick={() => void generate.run()}
       >
-        <Icon name="auto_awesome" size={16} />
-        {credits !== null
+        <Icon name={word === 'render' ? 'photo_camera' : 'auto_awesome'} size={16} />
+        {word === 'render'
+          ? t('office.render_setup.generate.render')
+          : credits !== null
           ? t('office.render_setup.generate.button_credits', { count: credits })
           : estimate === null
             ? t('office.render_setup.generate.button')
