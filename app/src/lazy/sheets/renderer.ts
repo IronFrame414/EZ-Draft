@@ -62,7 +62,7 @@ import {
   tradeLayoutFloor,
 } from '../../lib/sheets/trade-sheets';
 import { tileSheetLevel, tileSheetPlan, wallTileFaces } from '../../lib/sheets/trade-tables';
-import type { SheetTileWallsJobInput, SheetTradeTableJobInput } from '../../workers/sheet-job';
+import type { SheetJobSvg, SheetTileWallsJobInput, SheetTradeTableJobInput } from '../../workers/sheet-job';
 
 export type SheetRenderRequest = {
   objects: Objects;
@@ -104,11 +104,15 @@ type AnyJobInput =
   | SheetTileWallsJobInput
   | SheetDetailsJobInput
   | SheetFinishRendersJobInput;
-export type RunSheetJob = (input: AnyJobInput) => Promise<SheetSvg>;
+export type RunSheetJob = (input: AnyJobInput) => Promise<SheetJobSvg>;
 
 // EZD-708b: the EC verification note job of an electrical sheet, or null on any other sheet.
-export function sheetEcNoteJobInput(request: SheetRenderRequest): SheetEcNoteJobInput | null {
-  if (request.sheet === undefined || !isElectricalSheet(request.sheet)) return null;
+// EZD-3085: with `stacked` (a plan viewport of the sheet moved a symbol), the general notes job of any sheet, which
+// also prints the stacked-symbols note.
+export function sheetEcNoteJobInput(request: SheetRenderRequest, stacked = false): SheetEcNoteJobInput | null {
+  if (request.sheet === undefined) return null;
+  if (stacked) return { ecNote: { sheet: request.sheet, size: request.size, stacked: true } };
+  if (!isElectricalSheet(request.sheet)) return null;
   return { ecNote: { sheet: request.sheet, size: request.size } };
 }
 
@@ -310,7 +314,7 @@ function poolRun(): { run: RunSheetJob; pool: WorkerPool } {
       new Worker(new URL('../../workers/sheet.worker.ts', import.meta.url), { type: 'module' }),
     size: 1,
   });
-  return { run: (input) => pool.run<SheetSvg>(SHEET_JOB, input), pool };
+  return { run: (input) => pool.run<SheetJobSvg>(SHEET_JOB, input), pool };
 }
 
 export function createSheetRenderer(run?: RunSheetJob): SheetRenderer {
@@ -338,6 +342,15 @@ export function createSheetRenderer(run?: RunSheetJob): SheetRenderer {
       made ??= poolRun();
       const run = made.run;
       const svgs = await Promise.all(inputs.map((input) => run(input)));
+      // EZD-3085: a plan viewport that moved a symbol gives the sheet the stacked-symbols note, once, in the general
+      // notes block: that block is drawn again with the note, in the place of the one drawn without it.
+      const notes = svgs.some((s) => s.stackedSymbols === true) ? sheetEcNoteJobInput(request, true) : null;
+      if (notes !== null) {
+        const at = ecNote === null ? -1 : inputs.indexOf(ecNote);
+        const svg = await run(notes);
+        if (at === -1) svgs.push(svg);
+        else svgs[at] = svg;
+      }
       return {
         markup: svgs.map((s) => s.markup).join(''),
         shown: [...new Set(svgs.flatMap((s) => s.shown))].sort(),

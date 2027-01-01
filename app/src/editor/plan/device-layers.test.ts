@@ -105,6 +105,18 @@ function drawn(objects: Objects, layers: ReturnType<typeof setting>['layers']): 
   return list?.items ?? [];
 }
 
+// EZD-3085 (spec "Stacked symbols on flattened sheets" rule 2, the working plan "the same as on sheets"; EZD-3084 ties
+// by id): wall devices sharing a stated point on the west wall (x 0, running south to north) draw 10" apart up the
+// wall in id order; every other device draws at its stated point.
+const drawnAt = (() => {
+  const spots = new Map<number, string[]>();
+  for (const [id, d] of stated)
+    if (/^(receptacle|switch)_/.test(d.kind) && d.at.x === 0) spots.set(d.at.y, [...(spots.get(d.at.y) ?? []), id]);
+  const out = new Map<string, Point>();
+  for (const [y, ids] of spots) [...ids].sort().forEach((id, i) => out.set(id, { x: 0, y: y + 10 * i }));
+  return (id: string, d: { at: Point }) => out.get(id) ?? d.at;
+})();
+
 const near = (a: Point, b: Point) => Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6;
 const circleOf = (items: DrawingItem[], id: string) =>
   items.filter(
@@ -131,11 +143,12 @@ describe('EZD-3040a devices on the Plan under their layers', () => {
     const objects = model();
     const { layers } = setting(objects);
     const items = drawn(objects, layers);
+    const at = drawnAt;
     for (const [id, d] of stated) {
       const circles = circleOf(items, id);
       const r = d.kind === 'ceiling_fan' ? 12 : 4;
       expect(
-        circles.some((c) => near(c.center, d.at) && Math.abs(c.radius - r) < 1e-6),
+        circles.some((c) => near(c.center, at(id, d)) && Math.abs(c.radius - r) < 1e-6),
         `${d.kind} ${id} at (${d.at.x}, ${d.at.y})`,
       ).toBe(true);
     }
@@ -145,7 +158,7 @@ describe('EZD-3040a devices on the Plan under their layers', () => {
       if (letters === null) continue;
       expect(
         items.some(
-          (i) => i.objectId === id && i.kind === 'text' && i.text === letters && near(i.at, d.at),
+          (i) => i.objectId === id && i.kind === 'text' && i.text === letters && near(i.at, at(id, d)),
         ),
         id,
       ).toBe(true);

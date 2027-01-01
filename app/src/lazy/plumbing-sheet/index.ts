@@ -26,6 +26,7 @@ import {
   planSymbol,
   plumbingLocationItems,
   sheetLayerDrawing,
+  sheetShowsObject,
   SHEET_ANNOTATION_SCALE,
   valvePlanItems,
   type DrawingItem,
@@ -127,6 +128,8 @@ export function plumbingViewportDrawingList(
     { level, dimensionTextPt: SHEET_LABEL_PT, roomHatch: null, roomLabelPt: SHEET_LABEL_PT },
     [],
     {
+      // EZD-3085: the devices P-1 prints (its plumbing layer: the ice maker boxes) are stacked 10" apart with leaders.
+      stackSymbols: sheetShowsObject('plumbing'),
       extraItems: (onFloor, _lvl, pt) => [
         ...symbols.flatMap((o) => fixtureSymbol(o as FixtureObject, pt)),
         ...utilityTags(tags, pt),

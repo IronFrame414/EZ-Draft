@@ -298,6 +298,10 @@ function annotationPickShape(
 // EZD-3013: a wall or run-side device picks at its plan point, worked out from its host by a module loaded on first
 // need (electrical/hosted-device-pick.ts), so the editor's first download keeps within its budget (CLAUDE.md rule 11;
 // e2e EZD-2080). Until it loads, a hosted device picks at its stored point if it has one.
+// EZD-3085 (ticket "Selecting or dragging a moved symbol on the working plan acts on the device at its true
+// location"): a wall device the plan draws moved off a stacked spot picks where it is drawn, worked out with the other
+// indexed (shown) devices of its wall; so a click on the moved symbol selects that device, and a drag moves it from
+// its stored offset by the pointer's travel. Its siblings are placed again when one of them changes.
 let hostedPick: typeof import('../electrical/hosted-device-pick').hostedDevicePickPoint | null = null;
 let hostedLoad: Promise<unknown> | null = null;
 
@@ -395,6 +399,18 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
 
   // EZD-3039: what a cabinet's footprint reads: its host wall or run, read from the last synced objects whatever their
   // layer, so a cabinet still picks while the Walls layer is off.
+  // EZD-3085: the indexed devices hosted on the same wall as the key's device (the device itself included).
+  const wallSiblingKeys = (key: string): string[] => {
+    const host = hostOf.get(key);
+    if (host === undefined || host === null) return [];
+    return [...(byHost.get(host) ?? [])].filter((k) => {
+      const o = loose.get(k);
+      return o?.type === 'device' && o.data.geometry.host?.kind === 'wall';
+    });
+  };
+  const wallSiblings = (key: string) =>
+    wallSiblingKeys(key).map((k) => loose.get(k) as Extract<LooseObject, { type: 'device' }>);
+
   const cabinetHostObjects = (cabinet: CabinetRunMember): ModelObject[] => {
     const h = cabinet.data.geometry?.host;
     if (h === undefined) return [];
@@ -436,8 +452,11 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
       // host; one with none does not pick. Any other device picks at its point below.
       let at = free.data.geometry.point ?? null;
       if (hostedPick !== null)
-        at = hostedPick(free, walls, () =>
-          [...lastObjects.keys()].flatMap((id) => parseOnFloor(id, lastObjects, floor, lastPhase) ?? []),
+        at = hostedPick(
+          free,
+          walls,
+          () => [...lastObjects.keys()].flatMap((id) => parseOnFloor(id, lastObjects, floor, lastPhase) ?? []),
+          wallSiblings(key),
         );
       else if (!waiting) {
         waiting = true;
@@ -600,10 +619,13 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
         affected.add(key);
         for (const o of byHost.get(key) ?? []) affected.add(o);
       }
+      // EZD-3085: a wall device's siblings on its wall, before and after the change, as their stacking may change.
+      for (const id of changedIds) for (const k of wallSiblingKeys(id.toLowerCase())) affected.add(k);
       for (const id of changedIds)
         record(id.toLowerCase(), parseOnFloor(id, objects, floorId, phase));
       for (const id of changedIds)
         for (const o of byHost.get(id.toLowerCase()) ?? []) affected.add(o);
+      for (const id of changedIds) for (const k of wallSiblingKeys(id.toLowerCase())) affected.add(k);
       const gone = changedIds.some((id) => !objects.has(id));
       if (measured || gone)
         for (const [k, o] of annotations) if (o.type === 'dimension') affected.add(k);

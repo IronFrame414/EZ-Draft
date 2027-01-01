@@ -25,6 +25,7 @@ import {
   buildDrawingList,
   cabinetPlanItems,
   sheetLayerDrawing,
+  sheetShowsObject,
   type DrawingList,
   type SheetSvg,
   type SheetView,
@@ -66,6 +67,8 @@ export function electricalViewportDrawingList(
     { level, dimensionTextPt: SHEET_LABEL_PT, roomHatch: null, roomLabelPt: SHEET_LABEL_PT },
     [],
     {
+      // EZD-3085: the devices E-1 prints (its electrical and lighting layers) are stacked 10" apart with leaders.
+      stackSymbols: sheetShowsObject('electrical'),
       extraItems: (onFloor, _lvl, pt) => [
         ...existingDetailItems(onFloor, pt),
         ...circuitItems(onFloor, pt, { all, circuit: null, homeRuns: true, radiusOf }),

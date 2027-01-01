@@ -56,7 +56,7 @@ import type { SheetFloor } from '../lib/sheets/sheet-set';
 import { planSheetKind, viewDrawsAs, viewShows, type PlanSheetKind } from '../lib/sheets/viewport';
 import { catalogNames, fixtureTableFor } from '../lib/sheets/fixture-schedule-table';
 import { isSheetRcpChecks, type SheetRcpChecks } from '../lib/sheets/rcp-checks';
-import { ecNoteFor } from '../lib/sheets/electrical-kinds';
+import { sheetGeneralNotesFor } from '../lib/sheets/electrical-kinds';
 import { panelSheetTables } from '../lib/sheets/panel-sheet-table';
 import type { FixtureScheduleRow } from '../lib/sheets/fixture-schedule-rows';
 import { elevationCells } from '../lib/sheets/elevation-sheet';
@@ -150,10 +150,15 @@ export type SheetTileWallsJobInput = {
   tileWalls: { sheet: string; size: SheetSize; level: string; objects: StoredObject[] };
 };
 
-// EZD-708b: the EC verification note of an electrical sheet.
+// EZD-708b: the EC verification note of an electrical sheet. EZD-3085: `stacked` when a plan viewport of the sheet
+// moved a symbol, so the block also carries the stacked-symbols note (on any sheet).
 export type SheetEcNoteJobInput = {
-  ecNote: { sheet: string; size: SheetSize };
+  ecNote: { sheet: string; size: SheetSize; stacked?: boolean };
 };
+
+// EZD-3085: a plan viewport's sheet SVG, marked `stackedSymbols` when its drawing moved a symbol, so the sheet prints
+// the stacked-symbols note once.
+export type SheetJobSvg = SheetSvg & { stackedSymbols?: true };
 
 // EZD-708c: the panel schedules and load calcs Add to E2.0 placed (the permit set's `panelSheets`), drawn on the panel
 // sheet, the sheet after the last electrical layout sheet of a model with `floorCount` floors.
@@ -390,15 +395,16 @@ export function drawInArea(
   scale: number | null,
   area: SheetArea,
   removed?: DrawingList,
-): SheetSvg {
+): SheetJobSvg {
   const { drawing } = splitPrintMarkBand(area);
   const svg = sheetSvg(list, {
     scale: scale ?? ntsScale(list, drawing),
     area: drawing,
     ...(removed === undefined ? {} : { removed }),
   });
-  if (svg.markup === '') return svg;
-  return { ...svg, markup: svg.markup + printMarksSvg(printMarks(scale, area)) };
+  const stacked = (list.stackedSymbols?.length ?? 0) > 0 ? ({ stackedSymbols: true } as const) : {};
+  if (svg.markup === '') return { ...svg, ...stacked };
+  return { ...svg, markup: svg.markup + printMarksSvg(printMarks(scale, area)), ...stacked };
 }
 
 function fixturesJob(input: SheetFixturesJobInput['fixtures']): SheetSvg {
@@ -413,7 +419,8 @@ function fixturesJob(input: SheetFixturesJobInput['fixtures']): SheetSvg {
 
 function ecNoteJob(input: SheetEcNoteJobInput['ecNote']): SheetSvg {
   if (typeof input.sheet !== 'string' || !SHEET_SIZES.includes(input.size)) throw new Error('sheet_input');
-  const lines = ecNoteFor(input.sheet, input.size) ?? [];
+  if (input.stacked !== undefined && typeof input.stacked !== 'boolean') throw new Error('sheet_input');
+  const lines = sheetGeneralNotesFor(input.sheet, input.size, input.stacked === true) ?? [];
   return { markup: lines.map((l) => sheetSvg(l.list, { scale: 1, area: l.area }).markup).join(''), shown: [] };
 }
 
@@ -535,7 +542,7 @@ function tradeTableJob(kind: 'riser' | 'equipment', input: NonNullable<SheetTrad
   };
 }
 
-export function sheetJob(input: unknown): SheetSvg {
+export function sheetJob(input: unknown): SheetJobSvg {
   if (typeof input === 'object' && input !== null && ('riser' in input || 'equipment' in input)) {
     const i = input as SheetTradeTableJobInput;
     const kind = 'riser' in input ? 'riser' : 'equipment';
@@ -624,7 +631,7 @@ export function sheetJob(input: unknown): SheetSvg {
 
 // EZD-708a: the worker's job: an RCP viewport through the lazy RCP module, anything else through sheetJob.
 // EZD-708b: an electrical viewport through the lazy electrical module.
-export async function runSheetJob(input: unknown): Promise<SheetSvg> {
+export async function runSheetJob(input: unknown): Promise<SheetJobSvg> {
   if (typeof input === 'object' && input !== null && (input as { rcp?: unknown }).rcp === true) {
     const { rcpSheetJob } = await import('../lazy/rcp-sheet');
     return rcpSheetJob(input);

@@ -62,7 +62,7 @@ import {
 import { effectiveDefaults } from '../../../lib/defaults/values';
 import { rcpChecksOf, type SheetRcpChecks } from '../../../lib/sheets/rcp-checks';
 import { projectCopyOf } from '../../defaults/defaults';
-import { ecNoteFor, isElectricalSheet } from '../../../lib/sheets/electrical-kinds';
+import { isElectricalSheet, sheetGeneralNotesFor } from '../../../lib/sheets/electrical-kinds';
 import { livePanelSheets, panelSheetTables } from '../../../lib/sheets/panel-sheet-table';
 import {
   SCHEDULE_SHEET,
@@ -450,7 +450,9 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
       ...equipmentSheetFor(sheet.number, data.size, input.objects, floors),
     ])
       viewports.push({ list: t.list, scale: t.scale, area: t.area, marks: false });
-    for (const line of ecNoteFor(sheet.number, data.size) ?? [])
+    // EZD-3085: the general notes carry the stacked-symbols note, once, when a plan viewport moved a symbol.
+    const stacked = viewports.some((v) => (v.list.stackedSymbols?.length ?? 0) > 0);
+    for (const line of sheetGeneralNotesFor(sheet.number, data.size, stacked) ?? [])
       viewports.push({ list: line.list, scale: 1, area: line.area, marks: false });
     // EZD-708c (AC-EZD-708c-1): the panel sheet prints what Add to E2.0 placed on the set, as the preview: only
     // the panels still in the model.

@@ -28,6 +28,8 @@ export * from './cabinet-plan';
 export * from './sheet-layers';
 // EZD-3084: stacked wall-hosted symbols on a sheet, spaced 10" apart with leaders from their true offsets.
 export * from './stacked-symbols';
+// EZD-3085: the drawn places of a drawing's stacked wall-hosted devices, their leaders and the sheet note.
+export * from './stacked-drawing';
 // EZD-3030: the symbol drawing library, one plan and one elevation drawing per symbol.
 export * from './symbols';
 // EZD-3077: the DEMO tag each demo object carries on D-1 Demolition plan.

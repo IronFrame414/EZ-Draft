@@ -32,6 +32,11 @@
 // not in the editor's first download.
 // EZD-662 (11 Budgets; EZD-120c B11): so are valves (fixtures/valve-drawing.ts valvePlanItems): the plan's lazy details,
 // the floor plan and the plumbing sheets pass them.
+// EZD-3085 (spec "Working plan" "Stacked symbols are offset with leaders, the same as on sheets"; "Every sheet
+// carries"; AC-EZD-3085-1 to -4): with `options.stackSymbols`, the level's wall-hosted devices it accepts are spaced
+// 10" apart (stacked-drawing.ts): the objects passed to `extraItems` carry each moved device at its drawn offset, a
+// leader from its true place follows the extra items, and the list names the moved devices (`stackedSymbols`). The
+// document's objects are not changed.
 import { hasLevel } from '../schema';
 import type { DoorHand, DoorSwing, ModelDocument, ModelObject, Point } from '../schema';
 import { tileLayoutPieces, type TileLayoutObject } from '../tile/hosts';
@@ -71,6 +76,7 @@ import { roomInsideBox, wallsOuterBox } from '../dimensions/auto';
 import { dimensionItems, SHEET_ANNOTATION_SCALE, textItems, type AnnotationScale, type TextObject } from '../dimensions/items';
 import { measureDimension, type Box, type DimensionObject } from '../dimensions/measure';
 import { revisionCloudItems, type RevisionCloudObject } from './revision-cloud';
+import { stackWallSymbols } from './stacked-drawing';
 
 type WallObject = Extract<ModelObject, { type: 'wall' }>;
 type OpeningObject = Extract<ModelObject, { type: 'opening' }>;
@@ -152,6 +158,8 @@ export type DrawingListOptions = {
   annotation?: AnnotationScale;
   roomBox?: (roomId: string) => Box | null;
   floorBox?: (level: string) => Box | null;
+  // EZD-3085: which of the level's wall-hosted devices are shown, so they are stacked together; absent, none is.
+  stackSymbols?: (object: ModelObject) => boolean;
 };
 
 export function buildDrawingList(
@@ -167,9 +175,12 @@ export function buildDrawingList(
   const dims = dimensions;
   const level = v.level.toLowerCase();
 
-  const onFloor = document.objects.filter(
+  const floorObjects = document.objects.filter(
     (o) => hasLevel(o) && o.data.level.toLowerCase() === level,
   );
+  const stackShown = options.stackSymbols;
+  const stacked = stackShown === undefined ? null : stackWallSymbols(floorObjects, stackShown);
+  const onFloor = stacked === null ? floorObjects : stacked.objects;
   const walls = onFloor.filter((o): o is WallObject => o.type === 'wall');
   const openings = onFloor.filter((o): o is OpeningObject => o.type === 'opening');
   const rooms = onFloor.filter((o) => o.type === 'room');
@@ -533,6 +544,7 @@ export function buildDrawingList(
 
   if (options.extraItems)
     fixtureItems.push(...options.extraItems(onFloor, level, v.dimensionTextPt));
+  if (stacked !== null) fixtureItems.push(...stacked.leaders);
 
   const omitted: OmittedObject[] = onFloor.flatMap((o) => {
     const reason = reasons.get(o.id);
@@ -553,6 +565,7 @@ export function buildDrawingList(
       ...labelItems,
     ],
     omitted: [...omitted, ...dimOmitted],
+    ...(stacked === null || stacked.moved.length === 0 ? {} : { stackedSymbols: stacked.moved }),
   };
 }
 

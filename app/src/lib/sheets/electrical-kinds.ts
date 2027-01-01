@@ -10,6 +10,7 @@ import {
   DRAWING_FONTS,
   SHEET_DIMENSION_PT,
   SHEET_NOTE_PT,
+  STACKED_SYMBOLS_NOTE,
   measureTextPt,
   type DrawingList,
   type SheetArea,
@@ -94,14 +95,26 @@ function lineOf(text: string, pt: number, x: number, y: number): EcNoteLine {
 // The EC note of an electrical sheet, heading first, at the bottom of the notes column left of the title block (the
 // symbol key stands at its top); null on any other sheet.
 export function ecNoteFor(sheet: string | undefined, size: SheetSize): EcNoteLine[] | null {
-  if (!isElectricalSheet(sheet)) return null;
+  return isElectricalSheet(sheet) ? sheetGeneralNotesFor(sheet, size, false) : null;
+}
+
+// EZD-3085 (spec "Every sheet carries": "Note on sheets with offset symbols: "Symbols at the same spot are offset, with
+// a leader to the true location.""; AC-EZD-3085-2; vault/build/assumptions/EZD-3085.md): the sheet's general notes
+// block: the EC note on an electrical sheet, then the stacked-symbols note, once, when a plan viewport of the sheet
+// moved a symbol (`stacked`). Null when the sheet has neither.
+export function sheetGeneralNotesFor(
+  sheet: string | undefined,
+  size: SheetSize,
+  stacked: boolean,
+): EcNoteLine[] | null {
+  const notes = [...(isElectricalSheet(sheet) ? [EC_NOTE_TEXT] : []), ...(stacked ? [STACKED_SYMBOLS_NOTE] : [])];
+  if (notes.length === 0) return null;
   const column = sheetNotesColumn(size);
   const rows: [string, number][] = [
     [EC_NOTE_HEADING, EC_NOTE_HEADING_PT],
-    ...wrapLines(EC_NOTE_TEXT, column.width, EC_NOTE_PT).map((l): [string, number] => [
-      l,
-      EC_NOTE_PT,
-    ]),
+    ...notes.flatMap((note) =>
+      wrapLines(note, column.width, EC_NOTE_PT).map((l): [string, number] => [l, EC_NOTE_PT]),
+    ),
   ];
   let y = column.y + column.height - rows.reduce((h, [, pt]) => h + (pt / 72) * EC_NOTE_LEADING, 0);
   return rows.map(([text, pt]) => {
