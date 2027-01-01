@@ -11,6 +11,7 @@ import {
   STACKED_SYMBOLS_NOTE,
   type DrawingList,
   type ModelLayer,
+  type ModelObject,
   type SheetSetData,
   type StoredObject,
 } from '@ezdraft/geometry';
@@ -19,6 +20,7 @@ import { runSheetJob } from '../../workers/sheet-job';
 import { sheetJobInputs, type SheetRenderRequest } from '../sheets/renderer';
 import { buildSetPages } from '../../server/jobs/pdf-export/set-pages';
 import { defaultViewports } from '../../lib/sheets/viewport';
+import { existingDetailItems } from '../../editor/ceiling/detail-marks';
 import { electricalViewportDrawingList } from '../electrical-sheet';
 import { customSheetJob, customViewportDrawingList } from './index';
 
@@ -137,8 +139,14 @@ describe('EZD-3082 AC-EZD-3082-4: X-1 prints no mounting height', () => {
   const heights = (list: DrawingList) =>
     list.items.flatMap((i) => (i.kind === 'text' && /\+\d+"/.test(i.text) ? [i.text] : []));
 
-  it('the height notes the devices carry are drawn on E-1 but not on X-1', () => {
-    expect(heights(electricalViewportDrawingList(noted, LEVEL, 'proposed')).length).toBeGreaterThan(0);
+  // EZD-3086: E-1 no longer prints them either; the working plan's details (Height notes on) still draw them.
+  it('the height notes the devices carry are drawn on the working plan but not on X-1', () => {
+    const working = existingDetailItems(
+      noted.map((o) => ({ id: o.id, type: o.type, schemaVersion: o.schema_version, data: o.data }) as unknown as ModelObject),
+      10.5,
+    );
+    expect(heights({ items: working } as unknown as DrawingList).length).toBeGreaterThan(0);
+    expect(heights(electricalViewportDrawingList(noted, LEVEL, 'proposed'))).toEqual([]);
     expect(heights(customViewportDrawingList(noted, LEVEL, [...MODEL_LAYERS]))).toEqual([]);
     expect(heights(customViewportDrawingList(noted, LEVEL, THREE))).toEqual([]);
   });

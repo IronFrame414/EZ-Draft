@@ -31,6 +31,8 @@ export function mechanicalViewportDrawingList(
         ...existingDetailItems(
           onFloor.filter((o) => o.type === 'hvac'),
           pt,
+          // EZD-3086: no mounting height prints on a plan sheet.
+          { heightNotes: false },
         ),
         ...ductRunItems(onFloor, lvl, pt),
       ],
