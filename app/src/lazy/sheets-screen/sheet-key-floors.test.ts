@@ -81,13 +81,12 @@ describe('EZD-2177 each plan sheet keys its own viewports', () => {
     expect(ids(objects, 'A-2.1')).not.toContain(OUTLET_ID);
   });
 
-  it("the further floor's electrical layout (E-2) and RCP (A-6.1) key floor 2", () => {
+  // EZD-3090a: the RCP sheet (A-6, A-6.1) is gone; the electrical layouts key their floors.
+  it("the further floor's electrical layout (E-2) keys floor 2", () => {
     const objects = house();
     expect(ids(objects, 'E-1')).toEqual([OUTLET_ID]);
     expect(ids(objects, 'E-2')).toContain(FAN_ID);
     expect(ids(objects, 'E-2')).not.toContain(OUTLET_ID);
-    expect(ids(objects, 'A-6.1')).toEqual([FAN_ID]);
-    expect(ids(objects, 'A-6')).not.toContain(FAN_ID);
   });
 
   it("each view keys the statuses it draws: Existing draws the Demo wall as existing, Demo as demo, Proposed leaves it out", () => {

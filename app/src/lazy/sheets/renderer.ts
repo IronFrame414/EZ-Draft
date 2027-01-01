@@ -7,9 +7,8 @@
 // drawing area (lib/sheets/viewport.ts viewportAreas); the markup of the jobs is joined in viewport order.
 // EZD-707 (AC-EZD-707-1): an elevation viewport is one job too, on its floor, with the walls added to it; the worker
 // lays out its elevations (workers/sheet-job.ts).
-// EZD-708a (AC-EZD-708a-1, -3): on the RCP sheet (A6.0 and its floor copies) each plan viewport draws the reflected
-// ceiling plan (`rcp`), and the sheet's floor's fixture schedule is one more job, a table at the bottom of the drawing
-// area with the viewports above it (lib/sheets/fixture-schedule-table.ts).
+// EZD-3090a (spec "Out of scope": the reflected ceiling plan; AC-EZD-3090a-1): the RCP sheet and its fixture schedule
+// job (EZD-708a) are gone.
 // EZD-708c (AC-EZD-708c-1, -2): on the panel sheet (E2.0 with one floor) the panel schedules and load calcs Add to
 // E2.0 placed on the permit set are one more job (lib/sheets/panel-sheet-table.ts).
 // EZD-708b (AC-EZD-708b-1): on an electrical sheet (E1.0, E2.0 ...) each plan viewport draws the electrical plan
@@ -55,7 +54,6 @@ import { schedulePage, schedulePlan, scheduleRowsOf } from '../../lib/sheets/cab
 import {
   SHEET_JOB,
   type SheetEcNoteJobInput,
-  type SheetFixturesJobInput,
   type SheetPanelJobInput,
   type SheetJobInput,
   type SheetTableJobInput,
@@ -63,8 +61,6 @@ import {
   type SheetDetailsJobInput,
   type SheetFinishRendersJobInput,
 } from '../../workers/sheet-job';
-import type { SheetRcpChecks } from '../../lib/sheets/rcp-checks';
-import { fixtureRowsOf, fixtureTablePlan, isRcpSheet } from '../../lib/sheets/fixture-schedule-table';
 import { isElectricalSheet, panelSheetNumber } from '../../lib/sheets/electrical-kinds';
 import { placedPanelSheets } from '../../lib/sheets/panel-sheet-table';
 import { listFloors } from '../../editor/floors/floors';
@@ -86,16 +82,12 @@ export type SheetRenderRequest = {
   sheet?: string;
   // EZD-720: the catalog, edge profile and open offer names a countertop sheet prints; none when absent.
   names?: CountertopSheetNames;
-  // EZD-718: objects removed since the last sent revision, as stored there; each plan viewport (not the RCP, trade or
+  // EZD-718: objects removed since the last sent revision, as stored there; each plan viewport (not the trade or
   // elevation ones) marks where they were, for their revision clouds.
   removed?: readonly StoredObject[];
   // EZD-1119: R1's finish schedule rows and printed renders (each with its signed 1600 px link); R1 draws nothing
   // until they are read.
   finish?: { rows: readonly FinishScheduleRow[]; renders: readonly (SheetRender & { url: string | null })[] };
-  // EZD-2181 (audit N15): an RCP sheet's ceiling checks, from the project's Defaults (absent: the default checks), and
-  // the names of the catalog items its fixture schedule links, by id (absent: the CATALOG column reads "Linked").
-  rcpChecks?: SheetRcpChecks;
-  catalog?: Readonly<Record<string, string>>;
   // EZD-3083: the plan symbols of the catalog items the model links, by id; absent, none.
   planSymbols?: SheetPlanSymbols;
   // EZD-3082: X-1's saved layer combination (the set's customLayers); absent, X-1 draws all ten layers.
@@ -114,7 +106,6 @@ export type SheetRenderer = {
 type AnyJobInput =
   | SheetJobInput
   | SheetTableJobInput
-  | SheetFixturesJobInput
   | SheetEcNoteJobInput
   | SheetPanelJobInput
   | SheetCountertopsJobInput
@@ -207,38 +198,6 @@ export function sheetTradeJobInputs(request: SheetRenderRequest): (SheetTradeTab
   ];
 }
 
-// EZD-708a: the floor an RCP sheet's schedule lists: its first plan viewport's floor (the lowest when that names none
-// or a deleted floor); null when the sheet is not an RCP sheet, has no plan viewport, or the model has no floor.
-export function rcpSheetFloor(request: SheetRenderRequest): string | null {
-  if (!isRcpSheet(request.sheet)) return null;
-  const plan = request.viewports.find((v) => v.kind === 'plan');
-  if (plan === undefined) return null;
-  return resolveOpenFloor(request.objects, plan.level);
-}
-
-// EZD-708a: the fixture schedule job of an RCP sheet, or null when the sheet prints none (not an RCP sheet, or no
-// fixtures on its floor).
-export function sheetFixturesJobInput(request: SheetRenderRequest): SheetFixturesJobInput | null {
-  const level = rcpSheetFloor(request);
-  if (level === null || request.sheet === undefined) return null;
-  const rows = fixtureRowsOf(storedOf(request.objects), level);
-  if (rows.length === 0) return null;
-  // EZD-2181: only the names of the items the rows link travel to the worker.
-  const catalog: Record<string, string> = {};
-  for (const r of rows) {
-    const name = r.catalogItemId === null ? undefined : request.catalog?.[r.catalogItemId];
-    if (r.catalogItemId !== null && name !== undefined) catalog[r.catalogItemId] = name;
-  }
-  return {
-    fixtures: {
-      sheet: request.sheet,
-      size: request.size,
-      rows,
-      ...(Object.keys(catalog).length === 0 ? {} : { catalog }),
-    },
-  };
-}
-
 // EZD-707: the cabinet schedule job of a schedule sheet, or null when the sheet prints no table.
 export function sheetTableJobInput(request: SheetRenderRequest): SheetTableJobInput | null {
   if (request.sheet === undefined) return null;
@@ -254,19 +213,16 @@ function* storedOf(objects: Objects): Iterable<StoredObject> {
 }
 
 // The area the sheet's viewports share: the drawing area, or the part of it above A4.0's cabinet schedule (EZD-707),
-// an RCP sheet's fixture schedule (EZD-708a) or a tile sheet's tiled wall elevations (EZD-738).
+// or a tile sheet's tiled wall elevations (EZD-738).
 // EZD-3095: one function, so a 3D line drawing (sheets-screen/sheet-viewport-3d.ts) takes the same column.
 export function sheetViewportArea(request: SheetRenderRequest): SheetArea {
   const table = sheetTableJobInput(request);
-  const fixtures = sheetFixturesJobInput(request);
   const tile = tileSheetOf(request);
   return table !== null && request.sheet !== undefined && schedulePage(request.sheet) === 0
     ? schedulePlan(request.size, table.table.rows.length).elevations
-    : fixtures !== null
-      ? fixtureTablePlan(request.size, fixtures.fixtures.rows.length).drawing
-      : tile !== null
-        ? tileSheetPlan(request.size, tile.faces).drawing
-        : sheetDrawingArea(request.size);
+    : tile !== null
+      ? tileSheetPlan(request.size, tile.faces).drawing
+      : sheetDrawingArea(request.size);
 }
 
 // Each viewport's column of that area, in list order.
@@ -286,7 +242,6 @@ function viewportJobInputs(request: SheetRenderRequest): { input: SheetJobInput;
   const objects: StoredObject[] = [];
   for (const [id, v] of request.objects)
     objects.push({ id, type: v.type, schema_version: v.schemaVersion, data: v.data });
-  const rcp = isRcpSheet(request.sheet);
   const electrical = isElectricalSheet(request.sheet);
   // EZD-738: a plumbing layout sheet, and a tile sheet's plans above its tiled wall elevations.
   const trade = tradeLayoutFloor(request.sheet, listFloors(request.objects).length)?.trade;
@@ -302,10 +257,6 @@ function viewportJobInputs(request: SheetRenderRequest): { input: SheetJobInput;
       input.elevation = { walls: [...(vp.walls ?? [])] };
       // EZD-3081: K-2's elevation viewport draws the cabinet elevations (lazy/cabinet-sheet).
       if (request.sheet === CABINET_ELEVATIONS_SHEET) input.cabinet = true;
-    }
-    else if (rcp) {
-      input.rcp = true;
-      if (request.rcpChecks !== undefined) input.rcpChecks = { ...request.rcpChecks };
     }
     else if (electrical) {
       input.electrical = true;
@@ -353,8 +304,6 @@ export function createSheetRenderer(run?: RunSheetJob): SheetRenderer {
       const planInputs = viewportJobInputs(request);
       const inputs: AnyJobInput[] = planInputs.map((j) => j.input);
       if (table !== null) inputs.push(table);
-      const fixtures = sheetFixturesJobInput(request);
-      if (fixtures !== null) inputs.push(fixtures);
       const ecNote = sheetEcNoteJobInput(request);
       if (ecNote !== null) inputs.push(ecNote);
       const panelSheet = sheetPanelJobInput(request);

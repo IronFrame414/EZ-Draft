@@ -1,5 +1,6 @@
 // EZD-701 (AC-EZD-701-1, -2): end to end through create_project and update_project_settings. Expected sets: S13
-// Decision 1 and 09h Sheet set rules, Q-0779 (A-6 only with the Reflected ceiling plan box ticked). The read goes
+// Decision 1 and 09h Sheet set rules; EZD-3090a (spec "Out of scope": the reflected ceiling plan) took A-6 out, so the
+// Reflected ceiling plan box no longer adds it. The read goes
 // through the member's session, so another company's project reads as null.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { setPermissions } from '../../../test-harness/permissions/grant';
@@ -14,7 +15,6 @@ import {
 import { loadProjectSheets } from './sheets';
 
 const NINE = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
-const TEN = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'A-6', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
 
 describe('EZD-701 project sheet set', () => {
   let editor: Session;
@@ -62,10 +62,10 @@ describe('EZD-701 project sheet set', () => {
     expect(await numbers(editor, p)).toEqual(NINE);
   });
 
-  it('AC-2: ticking Reflected ceiling plan adds A-6 between A-4 and E-1; unticking takes it out', async () => {
+  it('EZD-3090a: ticking Reflected ceiling plan adds no A-6; unticking changes nothing', async () => {
     const p = await created('Sheets RCP');
     await setTrades(p, ['rcp']);
-    expect(await numbers(editor, p)).toEqual(TEN);
+    expect(await numbers(editor, p)).toEqual(NINE);
     await setTrades(p, []);
     expect(await numbers(editor, p)).toEqual(NINE);
   });

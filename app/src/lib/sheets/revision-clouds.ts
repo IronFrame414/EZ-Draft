@@ -25,8 +25,6 @@ import {
 import type { ObjectValue } from '../outbox/model-api';
 import { sheetDrawingArea } from './sheet-set';
 import { viewShows, viewportAreas, type SheetViewport } from './viewport';
-import { shownOnRcp } from './rcp-kinds';
-import { isRcpSheet } from './fixture-schedule-table';
 
 export type PaperRect = { x0: number; y0: number; x1: number; y1: number };
 
@@ -276,8 +274,7 @@ export function sheetClouds(input: {
 
 /**
  * The sheets (numbers, in `sheets` order) that carry a cloud for the draft: a sheet note changed on it, or a changed
- * object on the floor one of its plan or elevation viewports draws, in a status its view shows (the RCP sheet only
- * what the RCP draws). A removed object is left to the sheets of the frozen version; a sheet's manual clouds count
+ * object on the floor one of its plan or elevation viewports draws, in a status its view shows. A removed object is left to the sheets of the frozen version; a sheet's manual clouds count
  * once they show the draft's number.
  */
 export function cloudedSheets(input: {
@@ -291,7 +288,7 @@ export function cloudedSheets(input: {
   hidden: ReadonlySet<string>;
   rev: number | null;
   // The draft's removed objects (ids lower case; `objects` holds them as they were). Their clouds are placed only in
-  // a sheet's plain plan viewports (`placesRemoved`: not the RCP, electrical or trade layouts), so only those sheets
+  // a sheet's plain plan viewports (`placesRemoved`: not the electrical or trade layouts), so only those sheets
   // carry their Δ.
   removed?: ReadonlySet<string>;
   placesRemoved?: (sheet: string) => boolean;
@@ -319,7 +316,6 @@ export function cloudedSheets(input: {
       const level = (o.data as { level?: unknown }).level;
       if (typeof level !== 'string') continue;
       const status = (o.data as { status?: unknown }).status;
-      if (isRcpSheet(sheet) && !shownOnRcp(o.type, o.data)) continue;
       if (
         vps.some(
           (v) =>

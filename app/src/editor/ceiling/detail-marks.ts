@@ -1,7 +1,6 @@
 // EZD-229, EZD-507, EZD-603, EZD-731 (see lazy/room-fields/details-drawing.ts for their sources): the plan marks of
 // the existing details and the ceiling and wall devices. Moved here by EZD-708a (11 rule 7, EZD-020 import
-// boundaries) so the RCP sheet's lazy module (lazy/rcp-sheet) draws the same marks on A6.0 without loading the
-// room-fields module; details-drawing.ts re-exports everything here. Pure.
+// boundaries) for the RCP sheet (removed by EZD-3090a); details-drawing.ts re-exports everything here. Pure.
 import {
   DRAWING_FONTS,
   fixtureOutline,

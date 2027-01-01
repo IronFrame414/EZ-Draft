@@ -3,7 +3,6 @@
 // updates them all in the same render.
 import { useMemo } from 'react';
 import { bindingsOf, type ShortcutBindings } from '../../lib/defaults/shortcut-keys';
-import { actMinShareOf, fanClearanceOf } from '../../lib/sheets/rcp-checks';
 import type { ProjectDefaults } from '../project-defaults';
 import { useStoreValue } from './use-store-value';
 
@@ -22,6 +21,17 @@ export function useDefault<T>(defaults: DefaultsSource | null | undefined, read:
 }
 
 const numberOrNull = (v: unknown): number | null => (typeof v === 'number' ? v : null);
+
+// EZD-515: the "Fan blade clearance" in inches; null while Not set. EZD-511: the "ACT minimum border" as a share of
+// the tile; half a tile while not read. EZD-3090a: moved here from lib/sheets/rcp-checks.ts when the RCP sheet left
+// the set; the Ceiling editor keeps reading them.
+export const fanClearanceOf = (d: Readonly<Record<string, unknown>>): number | null =>
+  typeof d['fan_blade_clearance'] === 'number' ? d['fan_blade_clearance'] : null;
+
+export const actMinShareOf = (d: Readonly<Record<string, unknown>>): number => {
+  const v = d['act_min_border'];
+  return v === '1/4' ? 1 / 4 : v === '1/3' ? 1 / 3 : 1 / 2;
+};
 
 // EZD-412, EZD-416, EZD-414, EZD-415: the Defaults the countertop screen, panel and inspector read (per project).
 const COUNTERTOP_KEYS = [
@@ -47,7 +57,6 @@ export const editorDefaults = {
     return typeof v === 'number' && v > 0 ? v : null;
   },
   // EZD-515 (S05 Validation; S05 Decision 4): the "Fan blade clearance"; null while Not set (no fan check).
-  // EZD-2181: the same readers the RCP sheet uses (lib/sheets/rcp-checks.ts).
   fanClearance: fanClearanceOf,
   // EZD-511 (S05 Validation): the "ACT minimum border" as a share of the tile; half a tile while not read.
   actMinShare: actMinShareOf,

@@ -90,9 +90,10 @@ describe('withTradeSheets', () => {
     expect(by.get('A-5')).toMatchObject({ title: 'Tile layout', group: 'architectural' });
   });
 
-  it('A-5 follows A-4 Details and comes before the kept RCP (A-6) when it is in the set', () => {
+  // EZD-3090a: the RCP sheet (A-6) is gone, so A-5 comes right before D-1 even with the box ticked.
+  it('A-5 follows A-4 Details and comes before D-1, with the Reflected ceiling plan box ticked', () => {
     const sheets = withTradeSheets(sheetsForSet('permit', ['rcp']), 'permit', { ...NO_TRADES, tile: true }, one);
-    expect(numbers(sheets).slice(4, 8)).toEqual(['A-4', 'A-5', 'A-6', 'D-1']);
+    expect(numbers(sheets).slice(4, 7)).toEqual(['A-4', 'A-5', 'D-1']);
   });
 
   it('each trade joins on its own', () => {

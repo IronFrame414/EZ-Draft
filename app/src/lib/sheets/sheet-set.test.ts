@@ -4,11 +4,12 @@
 // by the audit's decision 2): A-0 Cover, A-1 Existing layout, A-2 Floor plan, A-3 Elevations, A-4 Details, D-1
 // Demolition plan, E-1 Electrical and lighting plan, E-2 Panel + load calc, R-1 Finish schedule + renders, X-1 Custom
 // last; the kept RCP is A-6 (vault/build/assumptions/EZD-3075a.md).
+// EZD-3090a (spec "Out of scope": the reflected ceiling plan; AC-EZD-3090a-1): the RCP sheet is gone, so the
+// Reflected ceiling plan box adds no sheet.
 import { describe, expect, it } from 'vitest';
 import { defaultSheetSet, defaultSheetSetData, sheetsForSet } from './sheet-set';
 
 const BASE = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
-const WITH_RCP = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'A-6', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
 
 describe('EZD-701 default sheet set', () => {
   it('AC-1: no boxes ticked gives the ten default sheets, no RCP', () => {
@@ -29,22 +30,20 @@ describe('EZD-701 default sheet set', () => {
     expect(set.every((s) => s.viewports.length === 0)).toBe(true);
   });
 
-  it('AC-2: the Reflected ceiling plan box adds A-6 RCP after the A-4 Details sheet, before D-1', () => {
+  it('EZD-3090a: the Reflected ceiling plan box adds no sheet', () => {
     const set = defaultSheetSet(['rcp']);
-    expect(set.map((s) => s.number)).toEqual(WITH_RCP);
-    expect(set[5]).toEqual({ number: 'A-6', title: 'RCP', group: 'architectural', viewports: [] });
+    expect(set.map((s) => s.number)).toEqual(BASE);
+    expect(set.map((s) => s.title)).not.toContain('RCP');
   });
 
-  it('the Electrical, Plumbing and Mechanical boxes do not change the set', () => {
+  it('the Electrical, Plumbing, Mechanical and Reflected ceiling plan boxes do not change the set', () => {
     expect(defaultSheetSet(['electrical', 'plumbing', 'mechanical']).map((s) => s.number)).toEqual(BASE);
-    expect(defaultSheetSet(['electrical', 'plumbing', 'mechanical', 'rcp']).map((s) => s.number)).toEqual(
-      WITH_RCP,
-    );
+    expect(defaultSheetSet(['electrical', 'plumbing', 'mechanical', 'rcp']).map((s) => s.number)).toEqual(BASE);
   });
 
   it('groups the sheets Architectural, Demolition, Electrical, Renderings, Custom', () => {
     expect(defaultSheetSet(['rcp']).map((s) => s.group)).toEqual([
-      ...Array<string>(6).fill('architectural'),
+      ...Array<string>(5).fill('architectural'),
       'demolition',
       'electrical',
       'electrical',
@@ -59,7 +58,7 @@ describe('EZD-701 default sheet set', () => {
 describe('EZD-726 sheets of each set', () => {
   it('the permit set is the default set', () => {
     expect(sheetsForSet('permit', []).map((s) => s.number)).toEqual(BASE);
-    expect(sheetsForSet('permit', ['rcp']).map((s) => s.number)).toEqual(WITH_RCP);
+    expect(sheetsForSet('permit', ['rcp']).map((s) => s.number)).toEqual(BASE);
   });
 
   it('the client set holds R-1 Finish schedule + renders, whatever the scope boxes, and not X-1', () => {
@@ -102,17 +101,18 @@ describe('EZD-702a Sheets screen helpers', () => {
   const withRcp = defaultSheetSet(['rcp']);
   const base = defaultSheetSet([]);
 
-  it('A-2 is 3 of 11 with the RCP box and 3 of 10 without', () => {
-    expect(sheetPosition(withRcp, 'A-2')).toEqual({ index: 3, of: 11 });
+  it('A-2 is 3 of 10 with the RCP box (EZD-3090a: it adds no sheet) and without', () => {
+    expect(sheetPosition(withRcp, 'A-2')).toEqual({ index: 3, of: 10 });
+    expect(sheetPosition(withRcp, 'A-6')).toBeNull();
     expect(sheetPosition(base, 'A-2')).toEqual({ index: 3, of: 10 });
     expect(sheetPosition(base, 'A-6')).toBeNull();
     expect(sheetPosition(base, 'A3.0')).toBeNull();
   });
 
   it('Previous and Next walk the set order and stop at the ends', () => {
-    expect(neighbourSheet(withRcp, 'A-4', 1)?.number).toBe('A-6');
+    expect(neighbourSheet(withRcp, 'A-4', 1)?.number).toBe('D-1');
     expect(neighbourSheet(base, 'A-4', 1)?.number).toBe('D-1');
-    expect(neighbourSheet(withRcp, 'D-1', -1)?.number).toBe('A-6');
+    expect(neighbourSheet(withRcp, 'D-1', -1)?.number).toBe('A-4');
     expect(neighbourSheet(withRcp, 'A-0', -1)).toBeNull();
     expect(neighbourSheet(withRcp, 'R-1', 1)?.number).toBe('X-1');
     expect(neighbourSheet(withRcp, 'X-1', 1)).toBeNull();

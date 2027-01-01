@@ -1,11 +1,10 @@
 // EZD-649 (AC-EZD-649-1; vault/build/assumptions/EZD-649.md Settled "RCP sheet optional": the skylight draws on the plan
 // as well as the RCP, so it prints even when the Reflected ceiling plan box is off). The drawing list feeds the floor
-// plan sheet through workers/sheet-job.ts viewportDrawingList and the RCP sheet (A6.0) through lazy/rcp-sheet
-// rcpViewportDrawingList, as floor-sheet-guard-ramp-loft.test.ts. Worked by hand at quarter-inch scale (one model inch
+// plan sheet through workers/sheet-job.ts viewportDrawingList (EZD-3090a: the RCP sheet is gone), as
+// floor-sheet-guard-ramp-loft.test.ts. Worked by hand at quarter-inch scale (one model inch
 // is 1/48 paper inch): a 24" x 48" skylight has sides of 0.5" and 1" and diagonals of hypot(0.5, 1) = 1.1180".
 import { CURRENT_SCHEMA_VERSION, QUARTER_INCH_SCALE, sheetSvg, type StoredObject } from '@ezdraft/geometry';
 import { describe, expect, it } from 'vitest';
-import { rcpViewportDrawingList } from '../../lazy/rcp-sheet';
 import { viewportDrawingList } from '../../workers/sheet-job';
 
 const F1 = '34234c39-7f4e-4f09-8b77-92e9c457f84b';
@@ -64,12 +63,6 @@ describe('EZD-649 skylight on the printed sheets', () => {
       scale: QUARTER_INCH_SCALE,
       area: AREA,
     });
-    expect(shown).toContain(SKY);
-    expectSkylight(markup);
-  });
-
-  it('prints the same on the RCP sheet (A6.0)', () => {
-    const { markup, shown } = sheetSvg(rcpViewportDrawingList(stored, F1), { scale: QUARTER_INCH_SCALE, area: AREA });
     expect(shown).toContain(SKY);
     expectSkylight(markup);
   });

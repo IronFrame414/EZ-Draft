@@ -4,7 +4,7 @@
 // (P2.0 with one floor) and the equipment schedule sheet (M2.0 with one floor) print, and how A7.0 shares its drawing
 // area between the floor tile plan and the tiled wall elevations.
 //
-// Like the fixture schedule (fixture-schedule-table.ts), every table is a drawing list in paper inches (x right, y up,
+// Like the cabinet schedule (cabinet-schedule-table.ts), every table is a drawing list in paper inches (x right, y up,
 // its top-left corner at 0,0), so the sheet preview (sheetSvg) and the PDF draw the same table at scale 1 (R7).
 // - The riser sheet: the riser diagram of the whole model (packages/geometry plumbing/diagram.ts, EZD-730, in paper
 //   inches; shrunk to fit, never enlarged) above its d.f.u. table: one row per fixture on the diagram (Existing and

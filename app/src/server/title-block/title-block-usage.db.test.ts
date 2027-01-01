@@ -51,7 +51,8 @@ describe('EZD-1991 loadTitleBlockUsage', () => {
       await setPermissions(t, m.membershipId, ['view_projects', 'settings_title_block']);
       set(await signIn(m.email));
     }
-    // Company A: two live projects (9 + 10), one archived, one benchmark.
+    // Company A: two live projects (10 each: EZD-3090a took out the RCP sheet the box added), one archived, one
+    // benchmark.
     await project(tenantA, 'A1', { updated: '2026-10-01T12:00:00Z' });
     await project(tenantA, 'A2', { trades: ['rcp', 'electrical'], updated: '2026-10-03T12:00:00Z' });
     await project(tenantA, 'A3', { trades: ['rcp'], updated: '2026-10-05T12:00:00Z', archived: true });
@@ -69,17 +70,17 @@ describe('EZD-1991 loadTitleBlockUsage', () => {
     expect(await loadTitleBlockUsage(ownerEmpty.serverDb)).toEqual({ sheets: 0, projectId: null });
   });
 
-  it('a company with one project: that project, 11 sheets with the reflected ceiling plan (EZD-3075a adds D-1 and X-1)', async () => {
-    expect(await loadTitleBlockUsage(ownerB.serverDb)).toEqual({ sheets: 11, projectId: ids.B1 });
+  it('a company with one project: that project, 10 sheets with the reflected ceiling plan box (EZD-3090a: no RCP sheet)', async () => {
+    expect(await loadTitleBlockUsage(ownerB.serverDb)).toEqual({ sheets: 10, projectId: ids.B1 });
   });
 
-  it("several projects: 10 + 11, archived and benchmark left out, never another company's", async () => {
-    expect(await loadTitleBlockUsage(ownerA.serverDb)).toEqual({ sheets: 21, projectId: ids.A2 });
+  it("several projects: 10 + 10, archived and benchmark left out, never another company's", async () => {
+    expect(await loadTitleBlockUsage(ownerA.serverDb)).toEqual({ sheets: 20, projectId: ids.A2 });
   });
 
   it('a project changed later becomes the one Open Sheets opens', async () => {
     await harnessSql()`update public.project set scope_trades = '{rcp}' where id = ${ids.A1}::uuid`;
-    // The update trigger stamps updated_at now; A1 now has the reflected ceiling plan too.
-    expect(await loadTitleBlockUsage(ownerA.serverDb)).toEqual({ sheets: 22, projectId: ids.A1 });
+    // The update trigger stamps updated_at now; A1 now has the box ticked too, which adds no sheet (EZD-3090a).
+    expect(await loadTitleBlockUsage(ownerA.serverDb)).toEqual({ sheets: 20, projectId: ids.A1 });
   });
 });

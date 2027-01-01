@@ -21,7 +21,6 @@ import {
   type SheetJobInput,
 } from '../../workers/sheet-job';
 import { electricalViewportDrawingList } from '../../lazy/electrical-sheet';
-import { rcpViewportDrawingList } from '../../lazy/rcp-sheet';
 import {
   EC_NOTE_TEXT,
   ecNoteFor,
@@ -140,14 +139,10 @@ const texts = (items: readonly DrawingItem[], objectId: string) =>
     .map((i) => i.text);
 
 describe('EZD-708b AC-EZD-708b-1 a light on the RCP appears on E-1 with the same circuit', () => {
-  it('the light printed on A-6 prints on E-1 tagged with its circuit, 14, and the home run A-14', async () => {
-    const [rcp] = inputsFor(BASE, 'A-6');
-    const a6 = await runSheetJob(rcp);
-    expect(a6.shown).toEqual(expect.arrayContaining([L1, L2]));
-
+  // EZD-3090a: the RCP sheet (A-6) is gone; the lights print on E-1.
+  it('the light prints on E-1 tagged with its circuit, 14, and the home run A-14', async () => {
     const [vp] = inputsFor(BASE, 'E-1');
     expect(vp!.electrical).toBe(true);
-    expect(vp!.rcp).toBeUndefined();
     const e1 = await runSheetJob(vp);
     expect(e1.shown).toEqual(expect.arrayContaining([L1, L2]));
     expect(e1.markup).toContain(`data-object-id="${L1}"`);
@@ -164,11 +159,6 @@ describe('EZD-708b AC-EZD-708b-1 a light on the RCP appears on E-1 with the same
     expect(texts(list.items, LOOSE)).toEqual([]);
     // The circuit line joins the two lights.
     expect(list.items.some((i) => i.kind === 'line' && i.objectId === L1)).toBe(true);
-
-    // The RCP draws the same light objects, without circuit tags (circuits belong to E-1).
-    const rcpList = rcpViewportDrawingList(BASE, F1, 'proposed');
-    expect(rcpList.items.some((i) => i.objectId === L1)).toBe(true);
-    expect(texts(rcpList.items, L1)).not.toContain('14');
   });
 
   it('a light moved to another circuit carries the new circuit on E-1', () => {

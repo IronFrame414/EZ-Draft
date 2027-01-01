@@ -8,8 +8,8 @@
 // Add to E2.0 turns a panel's schedule (editor/electrical/panel-schedule.ts) and load calc (packages/geometry
 // electrical/load-calc.ts) into printed cells and stores them on the permit set (sheet_set `panelSheets`, one entry
 // per panel), so the sheet keeps what was placed until Update is pressed and the preview and the PDF print the same
-// text (R7). The tables are drawing lists in paper inches (x right, y up, top-left corner at 0,0), as the fixture
-// schedule (fixture-schedule-table.ts), drawn at scale 1 in the drawing area of the panel sheet, each panel's schedule
+// text (R7). The tables are drawing lists in paper inches (x right, y up, top-left corner at 0,0), as the cabinet
+// schedule (cabinet-schedule-table.ts), drawn at scale 1 in the drawing area of the panel sheet, each panel's schedule
 // with its load calc under it. English only, like everything printed on a permit sheet (S13 Decision 7). No DOM.
 import {
   CURRENT_SCHEMA_VERSION,

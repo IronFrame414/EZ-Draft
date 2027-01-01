@@ -4,7 +4,7 @@
 // - Every sheet: each plan sheet keys the symbols of the floor it draws (until viewports, EZD-703, narrow what each
 //   sheet shows); a sheet with no plan uses no symbols, so it has no key.
 // - Cover only: the cover (A0.0) keys the symbols of the whole model, under the set heading; no other sheet has one.
-// EZD-708a: the RCP sheet (A6.0) keys only the objects the RCP draws (editor/ceiling/rcp-kinds.ts).
+// EZD-3090a: the RCP sheet (EZD-708a) is gone from the set, so no sheet keys by the RCP's objects.
 // A key with no symbols is not drawn. The set's placement is the live sheet_set object's when the model holds one.
 // EZD-2176 (09h Key "each set shows only the symbols and abbreviations used"; AC-EZD-2176-1): under the symbols, an
 // ABBREVIATIONS list of the library abbreviations (lib/sheets/sheet-abbreviations.ts) the sheet's notes use (text
@@ -39,9 +39,7 @@ import { listFloors, resolveOpenFloor } from '../../editor/floors/floors';
 import type { Objects } from '../../editor/model/patches';
 import { COVER_SHEET, electricalLayoutFloor, floorCopyOf, type SheetFloor } from '../../lib/sheets/sheet-set';
 import { sheetViewports, viewDrawsAs, viewShows } from '../../lib/sheets/viewport';
-import { isRcpSheet } from '../../lib/sheets/fixture-schedule-table';
 import { tradeLayoutFloor } from '../../lib/sheets/trade-sheets';
-import { shownOnRcp } from '../../lib/sheets/rcp-kinds';
 import {
   abbreviationLibrary,
   annotationTexts,
@@ -200,8 +198,6 @@ function viewportSymbols(
 ): Pick<SheetKey, 'symbols' | 'counts'> {
   const floors: SheetFloor[] = listFloors(objects).map((f) => ({ id: f.id, name: f.name }));
   if (!keysPlan(sheet, floors.length)) return { symbols: [] };
-  // EZD-708a: the RCP sheet keys only what the RCP draws (no doors, windows or wall devices).
-  const rcp = isRcpSheet(sheet);
   const drawn: ModelObject[] = [];
   for (const vp of sheetViewports(liveViewports(all, set), sheet, floors)) {
     if (vp.kind !== 'plan') continue;
@@ -211,7 +207,6 @@ function viewportSymbols(
     for (const o of all) {
       const on = (o.data as { level?: unknown }).level;
       if (typeof on !== 'string' || on.toLowerCase() !== want) continue;
-      if (rcp && !shownOnRcp(o.type, o.data)) continue;
       const shown = inView(o, vp.view);
       if (shown !== null) drawn.push(shown);
     }

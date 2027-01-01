@@ -3,7 +3,6 @@
 export {
   createSheetRenderer,
   sheetEcNoteJobInput,
-  sheetFixturesJobInput,
   sheetJobInputs,
   sheetPanelJobInput,
   sheetViewportAreas,

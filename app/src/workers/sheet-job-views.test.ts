@@ -134,7 +134,8 @@ describe('EZD-703 sheet views', () => {
   });
 
   it('plan sheets default to 1/4" = 1\'-0" and elevations to 1/2" = 1\'-0"', () => {
-    for (const s of ['A-1', 'A-2', 'A-6', 'D-1', 'E-1']) {
+    // EZD-3090a: the RCP sheet (A-6) is gone.
+    for (const s of ['A-1', 'A-2', 'D-1', 'E-1']) {
       const vps = defaultViewports(s);
       expect(vps.map((v) => [v.kind, v.scale])).toEqual([['plan', '1/4']]);
     }

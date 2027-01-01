@@ -19,9 +19,10 @@ describe('EZD-1991 titleBlockSheetCount', () => {
   });
 
   // EZD-3075a: the default set gains D-1 in place of A2.0 and X-1 Custom last, so one more sheet each.
-  it('one project: 10 sheets, 11 with the reflected ceiling plan', () => {
+  // EZD-3090a: the RCP sheet is gone, so the Reflected ceiling plan box adds none.
+  it('one project: 10 sheets, with or without the reflected ceiling plan box', () => {
     expect(titleBlockSheetCount([{ scopeTrades: [] }])).toBe(10);
-    expect(titleBlockSheetCount([{ scopeTrades: ['rcp'] }])).toBe(11);
+    expect(titleBlockSheetCount([{ scopeTrades: ['rcp'] }])).toBe(10);
     expect(titleBlockSheetCount([{ scopeTrades: ['electrical', 'plumbing', 'mechanical'] }])).toBe(10);
   });
 
@@ -32,7 +33,7 @@ describe('EZD-1991 titleBlockSheetCount', () => {
         { scopeTrades: ['rcp', 'electrical'] },
         { scopeTrades: ['bogus'] },
       ]),
-    ).toBe(10 + 11 + 10);
+    ).toBe(10 + 10 + 10);
   });
 });
 

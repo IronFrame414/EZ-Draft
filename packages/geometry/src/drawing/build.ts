@@ -498,7 +498,7 @@ export function buildDrawingList(
       continue;
     }
     // EZD-649 (AC-EZD-649-1): a skylight or tubular skylight, its dashed outline and both diagonals, on its status
-    // layer; the RCP keeps the same items (lib/sheets/rcp-kinds.ts).
+    // layer; the RCP keeps the same items (app editor/ceiling/rcp-list.ts).
     if (o.type === 'skylight') {
       fixtureItems.push(...skylightItems(o as SkylightObject));
       continue;

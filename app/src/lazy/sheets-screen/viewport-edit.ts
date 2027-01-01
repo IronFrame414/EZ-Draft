@@ -17,6 +17,7 @@ import { defaultSheetSetData, type SheetFloor, type SheetSetSummary } from '../.
 import { changeViewports, sheetViewports, type SheetViewport, type ViewportChange } from '../../lib/sheets/viewport';
 import { acknowledgeDimensions } from '../../lib/sheets/issue-checklist';
 import { changeAnnotations, type AnnotationChange } from './sheet-annotations';
+import { withoutRcpSheet } from '../../lib/sheets/rcp-sheet-removed';
 
 export function liveSheetSet(objects: Objects, kind: SheetSetKind): { id: string; data: SheetSetData } | null {
   let hit: { id: string; data: SheetSetData } | null = null;
@@ -32,7 +33,8 @@ export function liveSheetSet(objects: Objects, kind: SheetSetKind): { id: string
 // The set's data: the live object's, else the summary's fields on the default set of its kind.
 function setData(objects: Objects | null, set: SheetSetSummary): { id: string | null; data: SheetSetData } {
   const live = objects === null ? null : liveSheetSet(objects, set.kind);
-  if (live !== null) return live;
+  // EZD-3090a (AC-EZD-3090a-1): a set saved with the removed RCP sheet opens without it, so an edit saves it without.
+  if (live !== null) return { id: live.id, data: withoutRcpSheet(live.data) };
   const data: SheetSetData = {
     ...defaultSheetSetData(set.kind),
     size: set.size,

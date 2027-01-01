@@ -59,17 +59,7 @@ import {
 } from '../../../workers/sheet-job';
 import { catalogItemIdOf, planSymbolsOf, type SheetPlanSymbols } from '../../../lib/sheets/catalog-symbols';
 import type { PlanSymbols } from '../../../lib/catalog/view-data';
-import {
-  catalogNames,
-  fixtureRowsOf,
-  fixtureTableFor,
-  fixtureTablePlan,
-  isRcpSheet,
-  type FixtureCatalogNames,
-} from '../../../lib/sheets/fixture-schedule-table';
-import { effectiveDefaults } from '../../../lib/defaults/values';
-import { rcpChecksOf, type SheetRcpChecks } from '../../../lib/sheets/rcp-checks';
-import { projectCopyOf } from '../../defaults/defaults';
+import { withoutRcpSheet } from '../../../lib/sheets/rcp-sheet-removed';
 import { isElectricalSheet, sheetGeneralNotesFor } from '../../../lib/sheets/electrical-kinds';
 import { livePanelSheets, panelSheetTables } from '../../../lib/sheets/panel-sheet-table';
 import {
@@ -164,34 +154,6 @@ async function readCountertopNames(
   };
 }
 
-// EZD-2181 (audit 2026-12-17 N15): what an RCP sheet prints from outside the model, as the Sheets screen reads it: the
-// ceiling checks from the project's effective Defaults (the company's, then the project's own), and the names of the
-// catalog items the fixture schedules link (name only, never a price). Filtered by the company id, so the job's
-// secret-key client reads only its own company.
-async function readRcpFacts(
-  db: Db,
-  tenantId: string,
-  projectId: string,
-  catalogIds: readonly string[],
-): Promise<{ checks: SheetRcpChecks; names: FixtureCatalogNames }> {
-  const [tenant, project, items] = await Promise.all([
-    db.from('tenant').select('defaults').eq('id', tenantId).limit(1),
-    db.from('project').select('settings').eq('id', projectId).eq('tenant_id', tenantId).limit(1),
-    catalogIds.length === 0
-      ? Promise.resolve({ data: [] as { id: string; name: string }[], error: null })
-      : db.from('catalog_item').select('id, name').eq('tenant_id', tenantId).in('id', [...catalogIds]),
-  ]);
-  if (tenant.error) throw tenant.error;
-  if (project.error) throw project.error;
-  if (items.error) throw items.error;
-  const stored = tenant.data[0]?.defaults;
-  const company = typeof stored === 'object' && stored !== null && !Array.isArray(stored) ? stored : {};
-  return {
-    checks: rcpChecksOf(effectiveDefaults(company, projectCopyOf(project.data[0]?.settings))),
-    names: catalogNames(Object.fromEntries(items.data.map((i) => [i.id, i.name]))),
-  };
-}
-
 // EZD-3083 (spec "Flattened plan sheets" "Each catalog item draws the symbol defined for that sheet"; AC-EZD-3083-1
 // to -3): the plan symbols of the catalog items the model's appliances and cabinet boxes link, as the Sheets screen
 // reads them, so A-1, A-2, D-1, E-1 and P-1 print each item's own symbol. Filtered by the company id; none read when
@@ -263,7 +225,8 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
   const floors: SheetFloor[] = floorRows
     .sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     .map(({ id, name }) => ({ id, name }));
-  const data = setData ?? defaultSheetSetData(input.kind);
+  // EZD-3090a (AC-EZD-3090a-1): a set saved with the removed RCP sheet prints without it and its notes.
+  const data = withoutRcpSheet(setData ?? defaultSheetSetData(input.kind));
   const trades = input.scopeTrades.filter(isScopeTrade);
   // EZD-707: the cabinet schedule prints on A4.0 under the elevations and continues on A4.1, as the preview.
   const scheduleRows = scheduleRowsOf(input.objects);
@@ -322,19 +285,6 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     : null;
 
   const floorIds = new Set(floors.map((f) => f.id));
-  // EZD-708a: the RCP drawing is a lazy module (editor code), loaded only when the set has an RCP sheet.
-  const rcpSheet = sheets.some((s) => isRcpSheet(s.number)) ? await import('../../../lazy/rcp-sheet') : null;
-  // EZD-2181: the RCP sheet's checks and the fixture schedules' catalog item names, read only when the set has one.
-  const rcpFacts =
-    rcpSheet === null
-      ? null
-      : await readRcpFacts(db, input.tenantId, input.projectId, [
-          ...new Set(
-            floors.flatMap((f) =>
-              fixtureRowsOf(input.objects, f.id).flatMap((r) => (r.catalogItemId === null ? [] : [r.catalogItemId])),
-            ),
-          ),
-        ]);
   // EZD-3083: the linked catalog items' plan symbols.
   const planSymbols = await readPlanSymbols(db, input.tenantId, input.objects);
   // EZD-708b: the electrical plan drawing is a lazy module too, loaded only when the set has an electrical sheet.
@@ -371,17 +321,6 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
   const pages = new Map<string, PdfSheet>();
   for (const sheet of sheets) {
     const vps = sheetViewports(data, sheet.number, floors);
-    // EZD-708a: an RCP sheet prints its floor's fixture schedule under its viewports, and its plans as the RCP, as
-    // the preview draws them (lazy/sheets/renderer.ts): the schedule of its first plan viewport's floor, none
-    // without a plan viewport.
-    const rcp = isRcpSheet(sheet.number);
-    const firstPlan = vps.find((v) => v.kind === 'plan');
-    const rcpFloor = !rcp || firstPlan === undefined
-      ? undefined
-      : firstPlan?.level != null && floorIds.has(firstPlan.level)
-        ? firstPlan.level
-        : floors[0]?.id;
-    const fixtureRows = rcpFloor === undefined ? [] : fixtureRowsOf(input.objects, rcpFloor);
     // EZD-708b: an electrical sheet prints its plans as the electrical plan, and the EC verification note.
     const electrical = isElectricalSheet(sheet.number);
     // EZD-738: a plumbing layout sheet prints its plans as the plumbing layout; a tile sheet prints its
@@ -397,11 +336,9 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
       clearOfStamp(
         sheet.number === SCHEDULE_SHEET
           ? schedulePlan(data.size, scheduleRows.length).elevations
-          : fixtureRows.length > 0
-            ? fixtureTablePlan(data.size, fixtureRows.length).drawing
-            : tileLevel !== null
-              ? tileSheetPlan(data.size, tileWalls.length).drawing
-              : sheetDrawingArea(data.size),
+          : tileLevel !== null
+            ? tileSheetPlan(data.size, tileWalls.length).drawing
+            : sheetDrawingArea(data.size),
         stampBox,
       ),
       vps.length,
@@ -430,24 +367,22 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
         return;
       }
       const list =
-        rcp && rcpSheet !== null
-          ? rcpSheet.rcpViewportDrawingList(input.objects, level, vp.view, rcpFacts?.checks)
-          : electrical && electricalSheet !== null
-            ? electricalSheet.electricalViewportDrawingList(input.objects, level, vp.view, planSymbols)
-            : trade === 'plumbing' && plumbingSheet !== null
-              ? plumbingSheet.plumbingViewportDrawingList(input.objects, level, vp.view, planSymbols)
-              : cabinetPlan
-                ? cabinetSheet.cabinetViewportDrawingList(input.objects, level, vp.view)
-                : customPlan
-                  ? customSheet.customViewportDrawingList(input.objects, level, customLayers)
-                  : viewportDrawingList(input.objects, level, vp.view, planKind, planSymbols);
+        electrical && electricalSheet !== null
+          ? electricalSheet.electricalViewportDrawingList(input.objects, level, vp.view, planSymbols)
+          : trade === 'plumbing' && plumbingSheet !== null
+            ? plumbingSheet.plumbingViewportDrawingList(input.objects, level, vp.view, planSymbols)
+            : cabinetPlan
+              ? cabinetSheet.cabinetViewportDrawingList(input.objects, level, vp.view)
+              : customPlan
+                ? customSheet.customViewportDrawingList(input.objects, level, customLayers)
+                : viewportDrawingList(input.objects, level, vp.view, planKind, planSymbols);
       // EZD-3089: a default plan viewport prints at the largest standard scale that fits its column, as the preview.
       if (fitsPlanScale(vp)) shownScales[i] = fittedPlanScale(list, areas[i]!);
       viewports.push({
         list,
         scale: viewportScaleFactor(shownScales[i]!),
         area: areas[i]!,
-        ...(rcp || electrical || trade === 'plumbing' || cabinetPlan || customPlan
+        ...(electrical || trade === 'plumbing' || cabinetPlan || customPlan
           ? {}
           : removedOf(removedDrawingList(input.objects, input.removed ?? [], level, vp.view, planKind, planSymbols))),
       });
@@ -456,9 +391,6 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     const lines3d = await sheet3dLines({ objects: input.objects, viewports: vps, areas, views: views3d });
     const table = scheduleTableFor(sheet.number, data.size, scheduleRows);
     if (table !== null) viewports.push({ list: table.list, scale: 1, area: table.area, marks: false });
-    const fixtureTable = fixtureTableFor(sheet.number, data.size, fixtureRows, rcpFacts?.names);
-    if (fixtureTable !== null)
-      viewports.push({ list: fixtureTable.list, scale: 1, area: fixtureTable.area, marks: false });
     // EZD-738 (AC-EZD-738-1, -2): the tiled wall elevations and the riser diagram with its d.f.u. table, as the preview
     // draws them.
     for (const w of tileWalls) viewports.push({ list: w.list, scale: w.scale, area: w.area });

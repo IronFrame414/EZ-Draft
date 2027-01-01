@@ -22,6 +22,7 @@ import {
 } from '../../lib/sheets/sheet-set';
 import type { Database } from '../db/database.types';
 import { tradeFacts, withTradeSheets, withoutMechanicalSheets } from '../../lib/sheets/trade-sheets';
+import { withoutRcpSheet } from '../../lib/sheets/rcp-sheet-removed';
 import { withDetailSheets } from '../../lib/sheets/detail-series';
 import { latestRevision } from '../../lib/sheets/revisions';
 import { loadPermitRevisions } from './issue-revision';
@@ -53,6 +54,8 @@ export async function loadProjectSheets(
 // (withTradeSheets).
 // EZD-3091 (AC-EZD-3091-2): no mechanical sheet; a saved set's M sheets are dropped as it opens, with their stored
 // viewports and changed-viewport marks (withoutMechanicalSheets); every other sheet keeps its own.
+// EZD-3090a (AC-EZD-3090a-1): no RCP sheet; a saved set's A-6 is dropped as it opens, with its viewports and
+// changed-viewport marks (withoutRcpSheet).
 // EZD-810: the permit set takes A5.0's continuation sheets (A5.1 ...) that placed details name (withDetailSheets).
 // EZD-717: the permit set carries its issued revisions (permit_revision, oldest first) and its last issued version.
 export async function loadProjectSheetSets(
@@ -135,7 +138,7 @@ export async function loadProjectSheetSets(
     .map(({ id, name }) => ({ id, name }));
   return SHEET_SET_KINDS.map((kind) => {
     const set = stored.get(kind);
-    const d = withoutMechanicalSheets(set?.data ?? defaultSheetSetData(kind));
+    const d = withoutRcpSheet(withoutMechanicalSheets(set?.data ?? defaultSheetSetData(kind)));
     return {
       id: set?.id ?? null,
       kind,

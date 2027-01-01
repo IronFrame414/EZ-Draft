@@ -1,5 +1,6 @@
 // EZD-702a (AC-EZD-702a-1 "Sheets open from the list and the strip"; S13 Layout, Controls; board S13Sheets).
-// Expected sets: S13 Decision 1 (ten sheets with the Reflected ceiling plan box, A-2 Proposed is 4th, A-6 7th),
+// Expected sets: S13 Decision 1 (ten sheets with the Reflected ceiling plan box, A-2 Proposed is 4th; EZD-3090a: no
+// A-6, the box adds no sheet),
 // S13 Decision 10 (the Client set holds R-1), the S13 size toggle (permit 24x36, client 11x17), S13 Numbering (a set
 // never issued drafts Rev 0) and the board's labels ("A-2 Proposed 4 of 10", "Sheet A-2 · 4 of 10", "Size 24 × 36",
 // "Rev 1 draft" for the board's Rev 1, so "Rev 0 draft" here).
@@ -83,10 +84,10 @@ describe('EZD-702a Sheets screen', () => {
     const status = html(<SheetsStatusStart screen={screen} />);
     expect(current(panel, 'sheet-row-A-2')).toBe('page');
     expect(current(panel, 'sheet-row-A-0')).toBeNull();
-    expect(text(canvas, 'sheets-label')).toBe('A-2Floor plan3 of 11');
+    expect(text(canvas, 'sheets-label')).toBe('A-2Floor plan3 of 10');
     expect(current(canvas, 'sheet-thumb-A-2')).toBe('page');
     expect(attr(elements(canvas, 'sheet-preview')[0]!.attrs, 'data-sheet')).toBe('A-2');
-    expect(text(status, 'status-sheet')).toBe('A-2 · 3 of 11');
+    expect(text(status, 'status-sheet')).toBe('A-2 · 3 of 10');
     expect(text(status, 'status-sheet-size')).toBe('24 × 36');
     expect(text(status, 'status-sheet-revision')).toBe('Rev 0 draft');
   });
@@ -96,11 +97,13 @@ describe('EZD-702a Sheets screen', () => {
     const strip = html(<SheetsCanvas screen={screen} />);
     expect(elements(strip, 'sheets-strip')).toHaveLength(1);
     expect(ALL.every((s) => elements(strip, `sheet-thumb-${s.number}`).length === 1)).toBe(true);
-    screen.open('A-6');
+    // EZD-3090a: the RCP sheet (A-6) is gone; D-1, 6th of 10, opens from its thumbnail the same way.
+    screen.open('D-1');
     const canvas = html(<SheetsCanvas screen={screen} />);
-    expect(text(canvas, 'sheets-label')).toBe('A-6RCP6 of 11');
-    expect(current(canvas, 'sheet-thumb-A-6')).toBe('page');
-    expect(current(html(<SheetsPanel screen={screen} canEdit={false} />), 'sheet-row-A-6')).toBe('page');
+    expect(text(canvas, 'sheets-label')).toBe('D-1Demolition plan6 of 10');
+    expect(current(canvas, 'sheet-thumb-D-1')).toBe('page');
+    expect(current(html(<SheetsPanel screen={screen} canEdit={false} />), 'sheet-row-D-1')).toBe('page');
+    expect(elements(strip, 'sheet-thumb-A-6')).toHaveLength(0);
     // Previous from A-0 is off; Next from X-1, the last sheet, is off.
     screen.open('A-0');
     expect(attr(elements(html(<SheetsCanvas screen={screen} />), 'sheets-previous')[0]!.attrs, 'disabled')).not.toBeNull();
@@ -119,7 +122,7 @@ describe('EZD-702a Sheets screen', () => {
     const panel = html(<SheetsPanel screen={screen} canEdit={false} />);
     const groups = [...panel.matchAll(/<h3[^>]*>([^<]*)<\/h3>/g)].map((m) => m[1]);
     expect(groups).toEqual(['Architectural', 'Demolition', 'Electrical', 'Renderings', 'Custom', 'Viewports']);
-    expect(text(panel, 'sheets-set-summary')).toBe('11 sheets · 24 × 36 · Rev 0 draft');
+    expect(text(panel, 'sheets-set-summary')).toBe('10 sheets · 24 × 36 · Rev 0 draft');
     expect(panel).toContain('Ready to issue');
     expect(panel).toContain('Needs approval');
   });

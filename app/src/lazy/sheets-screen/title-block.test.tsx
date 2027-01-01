@@ -79,7 +79,8 @@ describe('EZD-710 title block on the sheet canvas', () => {
       expect(field(h, 'sheet_number')).toEqual([sheet.number]);
       expect(field(h, 'sheet_title')).toEqual([sheet.title.toUpperCase().replace(/&/g, '&amp;')]);
       expect(field(h, 'revision')).toEqual(['REV 0']);
-      expect(field(h, 'sheet_of')).toEqual([`${i + 1} OF 11`]);
+      // EZD-3090a: the RCP sheet is gone, so the box ticked gives the ten default sheets.
+      expect(field(h, 'sheet_of')).toEqual([`${i + 1} OF 10`]);
       expect(h).toContain('data-part="seal"');
       expect(h).toContain('data-part="stamp"');
     });
