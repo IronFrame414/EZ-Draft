@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { cleanup, closeHarness, expect, test } from '../test-harness/e2e/test';
 import { fieldPerfSession } from './perf-field-session';
+import { seedHouseProject } from './perf-house-project';
 
 type Row = {
   id: string;
@@ -87,6 +88,14 @@ const EDITOR_TRENDS: Array<[string, number]> = [
   ['tool-pick-ms', 50],
   ['projects-first-cards-ms', 1000],
 ];
+// EZD-3157 (AC-EZD-3157-1, -2): the 2.5D build spec's timed targets on the one-floor house (40 walls, 300 items):
+// "Full sheet set regenerated: Under 2 s", "PDF export of the full set: Under 10 s", "Takeoff and code check update:
+// Under 100 ms" (takeoff only, decision "Code checks (reversal 7)").
+const HOUSE_TRENDS: Array<[string, number]> = [
+  ['sheets-regenerate-ms', 2000],
+  ['pdf-export-full-set-ms', 10000],
+  ['takeoff-update-ms', 100],
+];
 
 test.describe('EZD-017 performance check', () => {
   test.afterAll(async () => {
@@ -102,7 +111,10 @@ test.describe('EZD-017 performance check', () => {
     const field = await fieldPerfSession(browser, String(test.info().project.use.baseURL), {
       benchmark: true,
     });
-    const r = runPerf(field.args);
+    // EZD-3157: and the one-floor house of EZD-3002 for the sheet set, PDF export and takeoff rows.
+    const office = field.args[field.args.indexOf('--office-storage-state') + 1]!;
+    const house = await seedHouseProject(browser, String(test.info().project.use.baseURL), field.projectId, office);
+    const r = runPerf([...field.args, ...house.args]);
     // EZD-2153: a failing row is named first, with its value and budget. Every red T1 on a lane gate from 2026-12-05
     // to 12-12 was a download-size or page-contents row past its budget (vault/build/assumptions/EZD-2153.md), never
     // a time: the times are trend rows and cannot fail the check.
@@ -233,6 +245,36 @@ test.describe('EZD-017 performance check', () => {
       const line = `PERF TREND OVER BUDGET: ${id} `;
       expect(r.stdout.includes(line), id).toBe(row.withinBudget === false);
     }
+
+    // EZD-3157 (AC-EZD-3157-2): each house row is a trend row with its measured time and budget, on the house, and the
+    // CLI's output (the gate's perf step) lists it.
+    for (const [id, budget] of HOUSE_TRENDS) {
+      const row = rowOf(res, id);
+      expect(row.status, `${id} ${JSON.stringify(row.details)}`).toBe('trend');
+      expect(row.budget, id).toBe(budget);
+      expect(typeof row.value, id).toBe('number');
+      expect(row.value as number, id).toBeGreaterThan(0);
+      expect(row.details.url, id).toBe(`/projects/${house.houseId}`);
+      expect(row.details.profile, id).toBe('desktop');
+      expect(r.stdout.split('\n').some((l) => l.startsWith(`${id}  trend  ${row.value}  ${budget}`)), id).toBe(true);
+    }
+    // Every sheet of the set was opened and drawn.
+    const sheets = rowOf(res, 'sheets-regenerate-ms');
+    const sheetList = sheets.details.sheets as string[];
+    expect(sheetList.length).toBeGreaterThan(1);
+    expect(Object.keys(sheets.details.drawn as Record<string, string>)).toEqual(sheetList);
+    // AC-EZD-3157-3: the real export job (kind export) wrote the full set as one file with one page per sheet, every
+    // page drawing vector text with an embedded font. The job ran on the local stack (no live service).
+    const pdf = rowOf(res, 'pdf-export-full-set-ms');
+    expect(pdf.details.kind).toBe('export');
+    expect(pdf.details.files).toBe(1);
+    expect(pdf.details.sheets).toEqual(sheetList);
+    expect(pdf.details.pages).toBe(sheetList.length);
+    expect(pdf.details.textPages).toBe(sheetList.length);
+    expect(pdf.details.fonts as number).toBeGreaterThan(0);
+    // The takeoff time ends when the edit's numbers are on screen: some lines changed.
+    const takeoff = rowOf(res, 'takeoff-update-ms');
+    expect(takeoff.details.changed as number).toBeGreaterThan(0);
 
     // (i)
     const history = readFileSync(path.join(r.out, 'history.jsonl'), 'utf8')

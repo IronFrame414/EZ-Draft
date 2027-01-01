@@ -2,6 +2,7 @@
 // numbers live, each with its source. Node built-ins only. `11` = vault/spec/sections/11-non-functional-requirements.md.
 // Gate rows fail the check; trend rows are recorded and never fail (G1; 11 opening paragraph; R26 R10).
 // EZD-235b Build step 8: the worker-job long-task budget (Q-0664).
+// EZD-3157: the sheet set, PDF export and takeoff trend rows.
 import zlib from 'node:zlib';
 import { ENTRY_RULES } from '../../eslint-rules/boundaries.mjs';
 
@@ -41,6 +42,9 @@ const MEASURED_SOURCE = 'AC-EZD-2000-1 (Q-0814): no spec number; measured at the
 
 const SIZE_SOURCE = '11 Budgets Download size; Q-0071 (a)';
 const FRAME_SOURCE = '11 Budgets Pan row; Q-0061 (a)';
+// EZD-3157: spec additions 2026-12-19 2.5D build spec, the heading of its timed targets.
+const HOUSE_SOURCE =
+  '2.5D build spec "Performance targets for one floor of a house (about 40 walls and 300 items)"';
 
 /** EZD-020 Step 6: a `contents.<entry>` gate row, value 0, rule = the entry's forbidden categories. */
 function contents(entry, source) {
@@ -174,6 +178,24 @@ const ROWS = [
   { id: 'open.cold', kind: 'trend', unit: 'ms', value: 2500, source: '11 Budgets Open a project' },
   { id: 'projects.first-cards', kind: 'trend', unit: 'ms', value: 1000, source: '11 Budgets Projects page' },
   { id: 'autosave', kind: 'trend', unit: 'ms', value: 300, source: '11 Budgets Save' },
+  // EZD-3157 (AC-EZD-3157-1): the 2.5D build spec's timed targets, measured on the one-floor house of EZD-3002
+  // (scripts/perf/house-run.mjs). The decision "Code checks (reversal 7)" keeps checks a run the user starts, so the
+  // spec's "Takeoff and code check update" row is a takeoff budget only; there is no code-check row.
+  { id: 'sheets.regenerate', kind: 'trend', unit: 'ms', value: 2000, source: `${HOUSE_SOURCE}, "Full sheet set regenerated"` },
+  {
+    id: 'pdf-export.full-set',
+    kind: 'trend',
+    unit: 'ms',
+    value: 10000,
+    source: `${HOUSE_SOURCE}, "PDF export of the full set"`,
+  },
+  {
+    id: 'takeoff.update',
+    kind: 'trend',
+    unit: 'ms',
+    value: 100,
+    source: `${HOUSE_SOURCE}, "Takeoff and code check update" (takeoff only: decision "Code checks (reversal 7)")`,
+  },
   {
     id: 'rows-per-save',
     kind: 'gate',

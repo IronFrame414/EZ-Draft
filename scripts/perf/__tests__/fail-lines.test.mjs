@@ -18,8 +18,8 @@ describe('EZD-2153 a busy machine cannot fail the performance check; a failing r
     const { BUDGETS } = await budgets();
     const times = Object.values(BUDGETS).filter((b) => b.unit === 'ms');
     // 11 Budgets: frame (desktop, iPad, longest), tool pick, tab switch, first 3D, open (cached, cold), first cards,
-    // autosave.
-    assert.equal(times.length, 10);
+    // autosave; EZD-3157: the 2.5D build spec's sheet set, PDF export and takeoff.
+    assert.equal(times.length, 13);
     assert.deepEqual(
       times.filter((b) => b.kind !== 'trend').map((b) => b.id),
       [],

@@ -15,6 +15,7 @@
 //   autosave       the first of those saves' requests, sent to answered
 //   first-cards    the Projects page: navigation start to the first project card
 // Times are trend rows and the counts gate rows (budgets.mjs). Node built-ins and the page only.
+// EZD-3157: the page helpers are exported for house-run.mjs.
 import { applyCpuThrottle, PLAN_READY_SELECTOR } from './pan-script.mjs';
 
 /** Reference kinds each layer may draw: lines, fills and text (11 rule 4; EZD-901b "One draw call per layer"). */
@@ -51,7 +52,7 @@ export function projectOf(url) {
 }
 
 // In the page: records when `selector` first matches, from navigation start, on window.__ezdPerfSeen[selector].
-function watchSelectors(selectors) {
+export function watchSelectors(selectors) {
   const w = window;
   w.__ezdPerfSeen = {};
   const check = () => {
@@ -63,10 +64,10 @@ function watchSelectors(selectors) {
   check();
 }
 
-const EDITOR_READY = '[data-testid="editor-state"][data-editor-state="ready"]';
+export const EDITOR_READY = '[data-testid="editor-state"][data-editor-state="ready"]';
 const FIRST_CARD = '[data-testid="project-card"]';
 
-async function seenAt(page, selector, timeout) {
+export async function seenAt(page, selector, timeout) {
   const handle = await page.waitForFunction(
     (s) => window.__ezdPerfSeen?.[s],
     selector,
@@ -76,7 +77,7 @@ async function seenAt(page, selector, timeout) {
 }
 
 // Navigation start to the editor ready with its plan ready.
-async function openEditor(page, url) {
+export async function openEditor(page, url) {
   await page.goto(url, { waitUntil: 'commit', timeout: OPEN_MS });
   const editor = await seenAt(page, EDITOR_READY, OPEN_MS);
   const plan = await seenAt(page, PLAN_READY_SELECTOR, OPEN_MS);

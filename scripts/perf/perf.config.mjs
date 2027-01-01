@@ -46,6 +46,8 @@ export const PROFILES = {
 const BENCHMARK_WITH_REFERENCE = '/dev/benchmark-plan?reference=benchmark';
 // EZD-1701: the editor of the seeded benchmark project (run.mjs --benchmark-project).
 const BENCHMARK_EDITOR = '/projects/{benchmark}';
+// EZD-3157: the editor of the seeded one-floor house, 40 walls and 300 items (run.mjs --house-project).
+const HOUSE_EDITOR = '/projects/{house}';
 // EZD-2000: the office session rows open with (run.mjs --office-storage-state).
 const OFFICE = { session: 'office' };
 // EZD-2000: every Settings section page (app/src/lib/settings/sections.ts slugs, each with its own page.tsx).
@@ -205,6 +207,13 @@ export default {
       'tool-pick-ms',
       'projects-first-cards-ms',
     ].map((id) => ({ id, url: BENCHMARK_EDITOR, ...OFFICE })),
+    // EZD-3157 (AC-EZD-3157-2): the sheet set, PDF export and takeoff rows, in the real editor of the seeded one-floor
+    // house (EZD-3002; run.mjs --house-project) with the office session.
+    ...['sheets-regenerate-ms', 'pdf-export-full-set-ms', 'takeoff-update-ms'].map((id) => ({
+      id,
+      url: HOUSE_EDITOR,
+      ...OFFICE,
+    })),
     // EZD-1995 cap on the real Projects and editor pages: the screen messages inside their HTML.
     { id: 'inline-messages:projects', url: '/', budget: 'inline-messages.projects-page', ...OFFICE },
     {
