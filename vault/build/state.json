@@ -1189,7 +1189,8 @@
     "EZD-3111",
     "EZD-3086",
     "EZD-3147",
-    "EZD-3117"
+    "EZD-3117",
+    "EZD-3112"
   ],
   "seeded_done": 324,
   "merged": [
@@ -8100,6 +8101,14 @@
       "ts": "2027-01-01T14:44:41Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3112",
+      "title": "Wire: one run per circuit to the panel, confirmed on the sample kitchen",
+      "commit": "389239711",
+      "ts": "2027-01-01T15:31:43Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -9378,24 +9387,6 @@
     }
   },
   "running": {
-    "EZD-3112": {
-      "lane": 1,
-      "title": "Wire: one run per circuit to the panel, confirmed on the sample kitchen",
-      "started": "2027-01-01T12:09:49Z",
-      "develop": "65698bde6",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 51293,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 91501,
-          "boot": "2026-12-29T01:52:03Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
     "EZD-3091": {
       "lane": 3,
       "title": "Remove the mechanical sheet and equipment schedule sheet",
@@ -9415,7 +9406,8 @@
           "pgid": 89496,
           "boot": "2026-12-29T01:52:03Z"
         }
-      ]
+      ],
+      "merge_turn_taken": true
     },
     "EZD-3149": {
       "lane": 2,
@@ -9426,6 +9418,23 @@
       "groups": [
         {
           "pgid": 44668,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 26299,
+          "boot": "2026-12-29T01:52:03Z"
+        }
+      ]
+    },
+    "EZD-3114": {
+      "lane": 1,
+      "title": "Golden test: the sample kitchen's eight expected numbers",
+      "started": "2027-01-01T15:31:52Z",
+      "develop": "0f0116f47",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 44994,
           "boot": "2026-12-29T01:52:03Z"
         }
       ]
@@ -9860,28 +9869,29 @@
   "interrupted": {},
   "carried": {},
   "merge_turn": {
-    "ticket": "EZD-3112",
-    "since": "2027-01-01T14:44:41Z",
+    "ticket": "EZD-3091",
+    "since": "2027-01-01T15:31:43Z",
     "round": 0,
     "held": [
       {
-        "msg": "docs(build): EZD-3117 merged",
+        "msg": "docs(build): EZD-3112 merged",
         "files": [
           "vault/build/state.json",
           "vault/build/set-aside.md",
           "vault/build/usage.jsonl",
           "vault/build/trial-report.md"
         ],
-        "owner": "EZD-3117",
-        "ts": "2027-01-01T14:44:46Z"
+        "owner": "EZD-3112",
+        "ts": "2027-01-01T15:31:49Z"
       },
       {
-        "msg": "docs(build): assumptions index after EZD-3117",
+        "msg": "docs(build): assumptions index after EZD-3112",
         "files": [
+          "vault/build/assumptions/EZD-3112.md",
           "vault/build/assumptions.md"
         ],
-        "owner": "EZD-3117",
-        "ts": "2027-01-01T14:44:46Z"
+        "owner": "EZD-3112",
+        "ts": "2027-01-01T15:31:49Z"
       }
     ],
     "handed": true
