@@ -56,7 +56,7 @@ import './EngineerNoteForm';
 import './FramingKnown';
 import { inspectorKinds } from './kinds/registry';
 import { CodeSection } from './CodeSection';
-import { MaterialSection } from './MaterialSection';
+import { MaterialSection, type MaterialFocusStore } from './MaterialSection';
 import { InspectorPreview3d } from './InspectorPreview3d';
 import type { InspectorContentProps, InspectorKindContext } from './kinds/types';
 import type { ProjectDefaults } from '../project-defaults';
@@ -94,6 +94,7 @@ export type InspectorPanelProps = {
   lockEpoch?: () => number;
   // EZD-3055: the page the Open elevation button shows the Elevation screen on (Plan, 3D); absent, no button.
   elevationPage?: OpenElevationProps['page'];
+  materialFocus?: MaterialFocusStore; // EZD-3132: the Elevation's zone pick; that wall's Material section opens at it.
 };
 
 // EZD-213c D-Panel: no drawing controller, nothing to subscribe to.
@@ -111,7 +112,7 @@ export function InspectorPanel({
   framingDrawing,
   defaults = null,
   lockEpoch,
-  elevationPage,
+  elevationPage, materialFocus,
 }: InspectorPanelProps): ReactElement {
   const chosen = useChosenFloor(floors);
   const objects = useSyncExternalStore(
@@ -269,7 +270,7 @@ export function InspectorPanel({
           objects={objects}
           id={one}
           canEdit={canEdit}
-          projectId={projectId}
+          projectId={projectId} focus={materialFocus}
         />
       );
     const toElevation = <OpenElevation key="elevation" ctx={ctx} level={level} page={elevationPage} />;

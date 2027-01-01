@@ -305,6 +305,27 @@ export const en = {
   'office.elevation_view.electrical_hint': 'Click the wall to place at its default height',
   // EZD-3052: wording for Josh (vault/build/assumptions/EZD-3052.md).
   'office.elevation_view.cabinet_hint': "Click the wall to add it to that wall's run",
+  // EZD-3132: the Zones tool's card and the zone labels; wording for Josh (vault/build/assumptions/EZD-3132.md).
+  'office.elevation_view.zones.title': 'Zones',
+  'office.elevation_view.zones.height': 'Band top',
+  'office.elevation_view.zones.add': 'Add band',
+  'office.elevation_view.zones.none': 'No band lines yet.',
+  'office.elevation_view.zones.line': 'Line at {height}',
+  'office.elevation_view.zones.up': 'Up 1"',
+  'office.elevation_view.zones.up_label': 'Move the line at {height} up 1"',
+  'office.elevation_view.zones.down': 'Down 1"',
+  'office.elevation_view.zones.down_label': 'Move the line at {height} down 1"',
+  'office.elevation_view.zones.delete': 'Delete',
+  'office.elevation_view.zones.delete_label': 'Delete the line at {height}',
+  'office.elevation_view.zones.hint':
+    'Drag a line to move it. With a line chosen, the arrow keys move it 1" and Delete removes it.',
+  'office.elevation_view.zones.height_format': 'Enter a height in feet and inches, like 3\' 6".',
+  'office.elevation_view.zones.height_range': 'Enter a height between the floor and the top of the wall.',
+  'office.elevation_view.zones.height_taken': 'There is already a line at that height.',
+  'office.elevation_view.zones.gone': 'That wall is no longer in the model.',
+  'office.elevation_view.zones.label': '{name} · {area} SF',
+  'office.elevation_view.zones.area': '{area} SF',
+  'office.elevation_view.zones.neutral': 'Neutral',
   'office.header.share': 'Share',
   'office.header.export': 'Export',
   'office.header.issue_set': 'Issue set',
@@ -3917,6 +3938,8 @@ export const en = {
   // EZD-3050: the Elevation rail's Wall lights and Plumbing tools (2.5D build spec "Tools by view").
   'office.tool.wall_lights': 'Wall lights',
   'office.tool.plumbing': 'Plumbing',
+  // EZD-3132: the Elevation rail's Zones tool; wording for Josh (vault/build/assumptions/EZD-3132.md).
+  'office.tool.zones': 'Zones',
   'office.tool.floor_ceiling_items': 'Floor and ceiling items',
   // EZD-3060: wording for Josh (vault/build/assumptions/EZD-3060.md).
   'office.tool.room_line': 'Room line',

@@ -284,3 +284,24 @@ describe('EZD-3125 AC-EZD-3125-3 read only, and the request only on open', () =>
     expect(elements(html, 'inspector-material')).toHaveLength(0);
   });
 });
+
+// EZD-3132 (ticket spec_ref "Selecting a zone opens the Material section of EZD-3125 for that zone's slot"): the slot
+// the Elevation drawing picked is marked; the others are not. The opening itself is e2e/elevation-zones.spec.ts.
+describe('EZD-3132 the zone picked on the elevation is the marked slot', () => {
+  it('a wall with two bands on its left face marks only the picked band', () => {
+    const objects = kitchen();
+    const wallId = [...objects].find(([, v]) => v.type === 'wall' && v.data.status !== 'demo')![0];
+    const wall = objects.get(wallId)!;
+    const B1 = 'b0000000-0000-4000-8000-000000000001';
+    const B2 = 'b0000000-0000-4000-8000-000000000002';
+    const faces = { left: [{ id: B1, top: 36, selectionId: WHITE }, { id: B2, top: null, selectionId: null }], right: [] };
+    objects.set(wallId, { ...wall, data: { ...wall.data, attributes: { ...(wall.data.attributes as object), faces } } });
+    const html = wrap(
+      <MaterialSectionView slots={objectSlots(objects, wallId)} state={READY} canEdit open focusKey={`faces.left.${B2}`} />,
+    );
+    const marked = slotEls(html).filter((s) => attr(s.attrs, 'data-focused') === 'true');
+    expect(marked.map((s) => attr(s.attrs, 'data-slot'))).toEqual([`faces.left.${B2}`]);
+    expect(slotEls(html)).toHaveLength(2);
+    expect(valueOf(html, `faces.left.${B1}`)).toBe('Alabaster · Color');
+  });
+});

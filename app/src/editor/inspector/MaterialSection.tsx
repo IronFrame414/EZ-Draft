@@ -25,6 +25,9 @@
 // EZD-3135b (AC-EZD-3135b-2): opening the section also reads the client's surface approvals of the project
 // (GET /api/projects/[id]/surface-approvals); a slot the client approved shows "Approved {date}" while it still holds
 // the approved selection, and nothing once its selection changed (slotApprovedAt). A failed read shows no approval.
+// EZD-3132 (ticket spec_ref: "Selecting a zone opens the Material section of EZD-3125 for that zone's slot"): given a
+// focus (a zone the Elevation drawing picked), the section opens (reading once, as a click on it does) and marks that
+// slot, scrolled into view; each new pick (its seq) opens it again.
 // Loaded with the inspector's lazy chunk (lazy/inspector-panel), never in the editor's first load.
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { LengthInput, type LengthOutcome } from '../../components/panel/LengthInput';
@@ -63,6 +66,10 @@ import {
 } from './stone-slab-form';
 import { StoneSlabForm } from './StoneSlabForm';
 import { createLinkReader, type LinkReader } from './link-read-client';
+import type { ZoneFocus } from '../elevation/zone-focus';
+import { sameId } from '../shared/ids';
+import { useStoreValue } from '../shared/use-store-value';
+import type { ValueStore } from '../shared/value-store';
 import styles from './MaterialSection.module.css';
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
@@ -78,6 +85,11 @@ export function slotLabel(t: Tr, place: SlotPlace): string {
   if (place.kind === 'backsplash') return t('office.inspector.selections.backsplash', { face });
   return t('office.inspector.selections.area', { face, n: place.n });
 }
+
+// EZD-3132: the focused slot is brought into view when it is drawn.
+const scrollIntoView = (el: HTMLElement | null) => {
+  el?.scrollIntoView?.({ block: 'nearest' });
+};
 
 const kindLabel = (t: Tr, s: MaterialSelection) => t(`office.inspector.selections.kind.${s.kind}` as MessageKey);
 
@@ -151,6 +163,8 @@ export type MaterialSectionViewProps = {
   loadPhoto?: (selectionId: string) => Promise<string | null>;
   /** EZD-3130: reads a form's product link; absent, the link fields have no Read button. */
   readLink?: LinkReader;
+  /** EZD-3132: the slot the Elevation drawing picked, marked and scrolled into view. */
+  focusKey?: string | null;
 };
 
 /** The section's markup for a picker state; no store and no fetch, so static markup renders it. */
@@ -183,6 +197,7 @@ export function MaterialSectionView({
   onOffset,
   loadPhoto,
   readLink,
+  focusKey = null,
 }: MaterialSectionViewProps): ReactElement {
   const t = useT();
   const body = (): ReactElement | null => {
@@ -211,6 +226,8 @@ export function MaterialSectionView({
               className={styles.slot}
               data-testid="inspector-material-slot"
               data-slot={slot.key}
+              data-focused={focusKey === slot.key ? 'true' : undefined}
+              ref={focusKey === slot.key ? scrollIntoView : undefined}
               data-selection-id={selection?.id}
             >
               <span className={styles.label} data-testid="inspector-material-label">
@@ -494,7 +511,12 @@ export type MaterialSectionProps = {
   fetcher?: Fetch;
   /** EZD-3130: tests pass a stub; the page reads through the read-link route and the project channel. */
   linkReader?: LinkReader;
+  /** EZD-3132: the zone the Elevation drawing last picked; when it is on this object the section opens at its slot. */
+  focus?: MaterialFocusStore;
 };
+
+/** EZD-3132: the Elevation's zone pick (editor/elevation/zone-focus.ts), the wall and slot to open the section at. */
+export type MaterialFocusStore = Pick<ValueStore<ZoneFocus | null>, 'get' | 'subscribe'>;
 
 const browserFetch: Fetch = (input, init) => fetch(input, init);
 const NO_APPROVALS: readonly SlotApproval[] = [];
@@ -530,7 +552,10 @@ export function MaterialSection({
   projectId,
   fetcher = browserFetch,
   linkReader,
+  focus: focusStore,
 }: MaterialSectionProps): ReactElement | null {
+  const picked = useStoreValue(focusStore, (v) => v.get(), null);
+  const focus = picked !== null && sameId(picked.wallId, id) ? picked : null;
   const picker = useMemo(() => createSelectionPicker(fetcher, projectId), [fetcher, projectId]);
   const readLink = useMemo(
     () => linkReader ?? createLinkReader(projectId, { fetchImpl: fetcher }),
@@ -547,6 +572,11 @@ export function MaterialSection({
   // EZD-3135b: read once each time the section opens; nothing is read while it is folded.
   const [approvals, setApprovals] = useState<readonly SlotApproval[]>(NO_APPROVALS);
   const opened = state.status !== 'closed';
+  // EZD-3132: each zone pick opens the section (one read, as a click on it does) and marks its slot.
+  const focusSeq = focus?.seq ?? null;
+  useEffect(() => {
+    if (focusSeq !== null && picker.get().status === 'closed') picker.open();
+  }, [focusSeq, picker]);
   useEffect(() => {
     if (!opened) return;
     let live = true;
@@ -681,6 +711,7 @@ export function MaterialSection({
   return (
     <MaterialSectionView
       slots={slots}
+      focusKey={focus?.key ?? null}
       objectId={id}
       approvals={approvals}
       state={state}

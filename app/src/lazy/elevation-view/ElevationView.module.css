@@ -293,3 +293,89 @@
   fill: var(--ez-amber-strong);
   font-weight: 600;
 }
+
+/* EZD-3132: the face's zones. Each band line runs the face in the ink; a chosen line and a dragged one draw in the
+   accent. A line's wide clear stroke is where a drag starts. Labels sit at each zone's left, in the dimension type. */
+.zoneLine {
+  stroke: var(--ez-ink-2);
+  stroke-width: 1;
+  stroke-dasharray: 6 3;
+}
+
+.zoneLineChosen {
+  stroke: var(--ez-cobalt);
+  stroke-width: 2;
+  stroke-dasharray: none;
+}
+
+.zoneLineHit {
+  stroke: transparent;
+  stroke-width: 14;
+  cursor: ns-resize;
+}
+
+.zoneFill {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.zoneArea {
+  fill: none;
+  stroke: var(--ez-ink-2);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+
+.zoneText {
+  fill: var(--ez-ink-2);
+  font-family: var(--ez-font-mono);
+}
+
+.zonesCard {
+  flex-direction: column;
+  align-items: stretch;
+  max-width: 340px;
+}
+
+.zonesRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.zonesList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.zonesInput {
+  font: inherit;
+  min-height: 32px;
+  width: 7em;
+}
+
+.zonesButton {
+  font: inherit;
+  min-height: 32px;
+}
+
+.zonesButton[aria-pressed='true'] {
+  color: var(--ez-cobalt);
+  font-weight: 600;
+}
+
+.zonesButton:focus-visible,
+.zonesInput:focus-visible {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 2px;
+}
+
+.zonesError {
+  color: var(--ez-red-text);
+  margin: 0;
+}

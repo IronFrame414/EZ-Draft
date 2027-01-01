@@ -259,7 +259,7 @@ describe('EZD-3049 the Elevation rail', () => {
     const page = createFeaturePage('elevation');
     const edit = railFor('edit', elevationRail(page, DEFAULT_BINDINGS));
     // EZD-3050: Wall lights and Plumbing follow Electrical.
-    expect(ids(edit)).toEqual(['select', ELECTRICAL, 'elevation-wall-lights', 'elevation-plumbing', 'elevation-cabinet', 'check', 'help']);
+    expect(ids(edit)).toEqual(['select', ELECTRICAL, 'elevation-wall-lights', 'elevation-plumbing', 'elevation-cabinet', 'elevation-zones', 'check', 'help']);
     const b = button(edit, ELECTRICAL);
     expect(b).toContain('aria-label="Electrical"');
     expect(b).toContain('aria-keyshortcuts="E"');
