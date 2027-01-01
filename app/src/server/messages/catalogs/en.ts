@@ -1339,6 +1339,8 @@ export const en = {
   'office.render_setup.renders.status.outdated': 'Outdated',
   'office.render_setup.renders.status.hidden': 'Hidden',
   'office.render_setup.renders.model_changed': 'Model changed',
+  // EZD-3146: spec "Image rules" text.
+  'office.render_setup.renders.out_of_date': 'Out of date',
   'office.render_setup.renders.time.fast': '~30 s',
   'office.render_setup.renders.time.standard': '~2 min',
   'office.render_setup.renders.time.photoreal': '~6 min',
@@ -1429,6 +1431,8 @@ export const en = {
   'office.render_view.error.lease_expired': 'The render worker stopped responding.',
   'office.render_view.error.other': "The render didn't finish.",
   'office.render_view.model_changed': 'Model changed',
+  // EZD-3146: spec "Image rules" text.
+  'office.render_view.out_of_date': 'Out of date',
   'office.render_view.edit': 'Edit code and name',
   'office.render_view.code_label': 'Code',
   'office.render_view.name_label': 'Name',
@@ -7433,6 +7437,8 @@ export const en = {
   'client.after': 'After',
   'client.before_after': 'Before and after',
   'client.render_label': 'AI rendering · For illustration; drawings govern',
+  // EZD-3146: spec "Image rules" text.
+  'client.render_out_of_date': 'Out of date',
   'client.renders_failed': "Couldn't load the renderings.",
   // EZD-3135b: the Surfaces card, the send's surfaces by room with Approve on each (assumptions EZD-3135b).
   'client.surfaces': 'Surfaces',

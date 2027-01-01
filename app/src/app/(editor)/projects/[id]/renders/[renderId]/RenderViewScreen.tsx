@@ -861,6 +861,11 @@ export function RenderViewScreen({
                 {t('office.render_view.model_changed')}
               </span>
             ) : null}
+            {view.outOfDate ? (
+              <span className={styles.pill} data-tone="review" data-testid="render-out-of-date">
+                {t('office.render_view.out_of_date')}
+              </span>
+            ) : null}
             {showChoice ? (
               <div className={styles.actions} role="status" data-testid="render-model-change">
                 <p className={styles.sectionNote}>{t('office.render_view.model_change.note')}</p>

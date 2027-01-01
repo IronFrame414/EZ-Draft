@@ -5,6 +5,8 @@
 export type GatedRpcCall = { fn: string; args: Record<string, unknown> };
 
 export const GATED_RPC_CALLS: GatedRpcCall[] = [
+  // EZD-3146: the renders' Out of date computed field (authenticated only, security invoker).
+  { fn: 'render_out_of_date', args: { r: null } },
   // EZD-124: the project card menu (authenticated only).
   { fn: 'rename_project', args: { p_project: null, p_name: null } },
   { fn: 'set_project_status', args: { p_project: null, p_status: null } },

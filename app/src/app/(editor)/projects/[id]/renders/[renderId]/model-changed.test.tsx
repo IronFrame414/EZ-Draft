@@ -103,4 +103,15 @@ describe('EZD-1115 Model changed choice', () => {
     expect(hidden).toContain('data-testid="render-model-changed"');
     expect(tag(hidden, 'render-mark-ready')).toContain('disabled');
   });
+
+  // EZD-3146 (2.5D build spec "Image rules"; AC-EZD-3146-3): the viewer's Out of date mark comes from the read, not the
+  // choice: it shows with Model changed cleared (Keep as-is) and on any status.
+  it('EZD-3146 the viewer shows "Out of date" from the read, with or without the Model changed badge', () => {
+    for (const over of [{ modelChanged: false }, { modelChanged: true }, { status: 'needs_review' as const }]) {
+      const out = screen(view({ ...over, outOfDate: true }), true);
+      expect(out, JSON.stringify(over)).toMatch(/data-testid="render-out-of-date"[^>]*>Out of date</);
+    }
+    expect(screen(view({ outOfDate: false }), true)).not.toContain('render-out-of-date');
+    expect(screen(view({ modelChanged: false, outOfDate: false }), true)).not.toContain('Out of date');
+  });
 });

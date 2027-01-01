@@ -10,6 +10,8 @@
 // EZD-3143 (2.5D build spec "Flow of one render" steps 3 to 6): bundle is true on a bundle render (inputs renderKind
 // 'bundle'), which reads Queued, Rendering, Done or Failed with the message for its error code.
 // EZD-3145 (AC-EZD-3145-2): a bundle render also carries its quality level (render.quality).
+// EZD-3146 (2.5D build spec "Image rules"; AC-EZD-3146-1 to -3): outOfDate is true when an object of the project's
+// model was saved after the render was requested, worked out in the render's own select (public.render_out_of_date).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../db/database.types';
 import type { Objects } from '../../editor/model/patches';
@@ -49,6 +51,8 @@ export type RenderView = {
   tier: RenderTier;
   status: RenderStatus;
   modelChanged: boolean;
+  /** EZD-3146: an object of the project's model was saved after the render was requested ("Out of date"). */
+  outOfDate?: boolean;
   errorText: string | null;
   style: string | null;
   instructions: string | null;
@@ -105,6 +109,7 @@ type RenderRow = {
   tier: RenderTier;
   status: RenderStatus;
   model_changed: boolean;
+  out_of_date: boolean;
   error_text: string | null;
   style: string | null;
   instructions: string | null;
@@ -132,7 +137,9 @@ const COLUMNS =
   // EZD-1114: the two approval steps' people, read under the same RLS.
   'approved_at, client_ready_at, approver:approved_by(name), readier:client_ready_by(name), ' +
   // EZD-3143: whether it is a bundle render.
-  'render_kind:inputs->>renderKind, quality';
+  'render_kind:inputs->>renderKind, quality, ' +
+  // EZD-3146: Out of date, worked out in this select.
+  'out_of_date:render_out_of_date';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -285,6 +292,7 @@ export async function readRenderView(
     tier: r.tier,
     status: r.status,
     modelChanged: r.model_changed,
+    outOfDate: r.out_of_date === true,
     errorText: r.status === 'failed' ? r.error_text : null,
     style: r.style,
     instructions: r.instructions,

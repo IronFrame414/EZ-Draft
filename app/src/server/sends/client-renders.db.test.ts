@@ -248,7 +248,8 @@ describe('EZD-1203 client render gallery', () => {
     expect(res.headers.get('cache-control')).toContain('no-store');
     const body = (await res.json()) as { renders: Record<string, unknown>[] };
     expect(Object.keys(body.renders[0]!).sort()).toEqual(
-      ['before', 'cameraViewId', 'code', 'designOptionId', 'id', 'name', 'sitePhotoId', 'src', 'thumb'].sort(),
+      // EZD-3146: outOfDate is the one added field.
+      ['before', 'cameraViewId', 'code', 'designOptionId', 'id', 'name', 'outOfDate', 'sitePhotoId', 'src', 'thumb'].sort(),
     );
     for (const k of keysOf(body)) {
       expect(MONEY_KEYS.has(norm(k)), k).toBe(false);

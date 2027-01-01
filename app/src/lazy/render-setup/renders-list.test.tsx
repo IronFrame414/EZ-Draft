@@ -373,4 +373,20 @@ describe('EZD-3143 a bundle render in the Renders list', () => {
     });
     expect(pills(strip(list))).toEqual(['Rendering 70% · ~6 min', 'Needs review']);
   });
+
+  // EZD-3146 (2.5D build spec "Image rules": "A render from an older version is marked Out of date").
+  it('EZD-3146 a row whose model was edited after it was requested shows "Out of date", whatever its status', async () => {
+    for (const status of ['needs_review', 'approved', 'client_ready'] as const) {
+      const list = await loaded({
+        renders: [row({ status, outOfDate: true })],
+        nextRenderNo: 2,
+        retryTiers: [],
+      });
+      const out = strip(list);
+      expect(out, status).toMatch(/data-testid="render-out-of-date"[^>]*>Out of date</);
+    }
+    const fresh = await loaded({ renders: [row({ outOfDate: false })], nextRenderNo: 2, retryTiers: [] });
+    expect(strip(fresh)).not.toContain('render-out-of-date');
+    expect(strip(fresh)).not.toContain('Out of date');
+  });
 });

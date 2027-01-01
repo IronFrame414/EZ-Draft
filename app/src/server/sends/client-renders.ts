@@ -8,6 +8,8 @@
 // link's gallery files (20261209193311_client_renders.sql). A before photo whose display copy cannot be signed (not
 // written yet) is left out: that slide shows the render with no slider. Only the fields of ClientRenderView leave here
 // (no cost data); the token never leaves here and nothing in this file logs.
+// EZD-3146 (2.5D build spec "Image rules"; AC-EZD-3146-3): each render also carries outOfDate, client_renders'
+// out_of_date (an object of the project's model saved after the render was requested), and no other new field.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   byRenderCode,
@@ -37,6 +39,7 @@ type Row = {
   camera_view_id: string | null;
   site_photo_id: string | null;
   before_path: string | null;
+  out_of_date: boolean;
 };
 
 const sign = (db: Db, bucket: StoragePath['bucket'], path: string) =>
@@ -71,6 +74,7 @@ async function toView(db: Db, r: Row): Promise<ClientRenderView | null> {
     designOptionId: r.design_option_id,
     cameraViewId: r.camera_view_id,
     sitePhotoId: r.site_photo_id,
+    outOfDate: r.out_of_date === true,
   };
 }
 

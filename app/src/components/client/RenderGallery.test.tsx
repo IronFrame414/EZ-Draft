@@ -111,4 +111,12 @@ describe('EZD-1203 client render card', () => {
     );
     expect(await fetchClientRenders('t')).toBeNull();
   });
+
+  // EZD-3146 (2.5D build spec "Image rules"; AC-EZD-3146-3): the gallery shows the same mark as the office.
+  it('EZD-3146 an out-of-date slide shows "Out of date"; a current one does not', () => {
+    const html = render([slide('a', { outOfDate: true }), slide('b', { code: 'K02', outOfDate: false })]);
+    expect(count(html, 'data-testid="client-render-out-of-date"')).toBe(1);
+    expect(html).toMatch(/data-render-id="a"[\s\S]*data-testid="client-render-out-of-date"[^>]*>Out of date<[\s\S]*data-render-id="b"/);
+    expect(render([slide('c')])).not.toContain('Out of date');
+  });
 });

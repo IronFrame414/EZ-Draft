@@ -8,6 +8,8 @@
 // EZD-3143 (2.5D build spec "Flow of one render" steps 3 to 6): a bundle render's pill reads Queued, Rendering, Done or
 // Failed (no tier time or progress), and a failed one's line is the message for its error code.
 // EZD-3145 (AC-EZD-3145-2): a bundle render's row shows its quality level (Preview or Final) in place of the tier.
+// EZD-3146 (2.5D build spec "Image rules"): a render whose project model was edited after it was requested shows
+// "Out of date" (outOfDate from the list read), whatever its status or Model changed choice.
 import { useEffect, useSyncExternalStore, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import type { ValueStore } from '../../editor/shared/value-store';
@@ -139,6 +141,11 @@ export function RendersList({
                 data-testid="render-model-changed"
               >
                 {t('office.render_setup.renders.model_changed')}
+              </span>
+            ) : null}
+            {r.outOfDate ? (
+              <span className={styles.renderPill} data-tone="review" data-testid="render-out-of-date">
+                {t('office.render_setup.renders.out_of_date')}
               </span>
             ) : null}
             {r.status === 'failed' && state.retryTiers.includes(r.tier) ? (

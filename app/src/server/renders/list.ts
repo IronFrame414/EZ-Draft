@@ -10,6 +10,10 @@
 // 'bundle'), whose row reads Queued, Rendering, Done or Failed with the message for its error code.
 // EZD-3145 (AC-EZD-3145-2): a bundle render's row carries its quality level (render.quality), shown in place of the
 // tier.
+// EZD-3146 (2.5D build spec "Image rules": "A render from an older version is marked Out of date"; AC-EZD-3146-1 to -3):
+// outOfDate is true when an object of the project's model was saved after the render was requested, worked out in
+// this read's own query (the computed field public.render_out_of_date, 20270101090000_render_out_of_date.sql); no job
+// and no member's choice sets or clears it.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../db/database.types';
 import { SIGNED_DOWNLOAD_SECONDS, StorageError } from '../storage/objects';
@@ -34,6 +38,8 @@ export type RenderListRow = {
   tier: RenderTier;
   status: RenderStatus;
   modelChanged: boolean;
+  /** EZD-3146: an object of the project's model was saved after the render was requested ("Out of date"). */
+  outOfDate?: boolean;
   /** The failure's code (failed rows only). */
   errorText: string | null;
   createdAt: string;
@@ -62,6 +68,7 @@ type Row = {
   tier: RenderTier;
   status: RenderStatus;
   model_changed: boolean;
+  out_of_date: boolean;
   error_text: string | null;
   created_at: string;
   job_id: string | null;
@@ -80,7 +87,7 @@ export async function listRenders(
     .from('render')
     .select(
       'id, render_no, name, style, tier, status, model_changed, error_text, created_at, job_id, thumb_path, ' +
-        'credit_kind, render_kind:inputs->>renderKind, quality',
+        'credit_kind, render_kind:inputs->>renderKind, quality, out_of_date:render_out_of_date',
     )
     .eq('project_id', projectId);
   if (angle.kind === 'view') q = q.eq('camera_view_id', angle.cameraViewId);
@@ -145,6 +152,7 @@ export async function listRenders(
       tier: r.tier,
       status: r.status,
       modelChanged: r.model_changed,
+      outOfDate: r.out_of_date === true,
       errorText: r.status === 'failed' ? r.error_text : null,
       createdAt: r.created_at,
       progress:
