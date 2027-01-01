@@ -5,7 +5,9 @@
 // S13 Decision 10) of a project with board S04's back wall run (editor/cabinets/test-utils/board-run.ts) in a Kitchen,
 // SB36 (box 4) linked to the R23 seed item "Sink base" (model SB36), one client-ready render K01 and one render in needs
 // review B01, each with a stored 1600 px copy. No new table or policy (pdf-export.db.test.ts proves another company's
-// job finds nothing).
+// job finds nothing). EZD-3136 (AC-EZD-3136-1, -2): R-1's schedule reads the filled slots and the project's
+// selections: the run's counter slot holds a slab selection whose link is a supplier's address; SB36 still links its
+// catalog item, which R-1 no longer lists.
 import { CURRENT_SCHEMA_VERSION } from '@ezdraft/geometry';
 import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
@@ -23,7 +25,7 @@ import {
   signIn,
   type Session,
 } from '../../../../test-harness/rls/fixtures';
-import { boardModel, CAB_FLOOR, cabId } from '../../../editor/cabinets/test-utils/board-run';
+import { boardModel, CAB_FLOOR, CAB_RUN, cabId } from '../../../editor/cabinets/test-utils/board-run';
 import { roomValue } from '../../../editor/tools/test-utils/fixtures';
 import { RENDERS_BUCKET } from '../../renders/paths';
 import { getHandlers } from '../handlers';
@@ -109,6 +111,11 @@ describe('EZD-1119 R-1 in the exported PDF', () => {
     });
     if (made.error) throw made.error;
     pA = (made.data as { project_id: string }[])[0]!.project_id;
+    const [slab] = await harnessSql()<{ id: string }[]>`
+      insert into public.material_selection (tenant_id, project_id, kind, name, data)
+      values (${tA}::uuid, ${pA}::uuid, 'stone_slab', 'Calacatta',
+        ${harnessSql().json({ imagePath: null, width: 126, height: 63, vein: 'horizontal', link: 'https://stone.acmesupplyhouse.example/c' })})
+      returning id`;
     const [floor] = await harnessSql()<{ object_id: string }[]>`
       select object_id from public.model_object where project_id = ${pA}::uuid and type = 'floor'`;
     const level = floor!.object_id;
@@ -133,6 +140,8 @@ describe('EZD-1119 R-1 in the exported PDF', () => {
       if (data.level === CAB_FLOOR) data.level = level;
       if (id === cabId(4))
         data.attributes = { ...(data.attributes as Record<string, unknown>), catalogItemId: sb!.id };
+      if (id === CAB_RUN)
+        data.attributes = { ...(data.attributes as Record<string, unknown>), materials: { counter: { selectionId: slab!.id } } };
       return data;
     };
     const lock = await editor.serverDb.rpc('acquire_edit_lock', { p_project: pA, p_device_id: 'dev-1119' });
@@ -174,7 +183,7 @@ describe('EZD-1119 R-1 in the exported PDF', () => {
     }
   });
 
-  it('AC-EZD-1119-1, -2: R-1 lists the linked cabinet and holds the client-ready render image only', async () => {
+  it('AC-EZD-1119-1, -2, AC-EZD-3136-1, -2: R-1 lists the filled slot and holds the client-ready render image only', async () => {
     const id = await newJob({ set: 'client' });
     const result = await run({ set: 'client' }, { id, tenant_id: tA, project_id: pA });
     expect(result.files.map((f) => f.sheets)).toEqual([['R-1']]);
@@ -183,7 +192,11 @@ describe('EZD-1119 R-1 in the exported PDF', () => {
     const text = (await page.getTextContent()).items.map((i) => ('str' in i ? i.str : '')).join(' ');
     expect(text).toContain('Finish schedule');
     expect(text).toContain('Kitchen');
-    expect(text).toContain('Sink base - SB36');
+    expect(text).toContain('Counter');
+    // pdf.js reads each word as its own item: compare with the spaces folded.
+    expect(text.replace(/\s+/g, ' ')).toContain('Calacatta, 126" x 63"');
+    expect(text).not.toContain('Sink base');
+    expect(text).not.toMatch(/acmesupplyhouse|https?:/);
     expect(text).toContain('K-01');
     expect(text).toContain('·');
     expect(text).toContain('Island view');

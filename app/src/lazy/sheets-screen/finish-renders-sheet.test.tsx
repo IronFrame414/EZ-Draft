@@ -4,12 +4,13 @@
 // with room, item and finish and no price"). On the Sheets screen R-1 is drawn from the live model's finishes and the
 // answer of GET /api/projects/[id]/finish-renders (stubbed here: the server test proves only client-ready renders come
 // back). The model is board S04's back wall run (editor/cabinets/test-utils/board-run.ts) with a Kitchen room in front
-// of it and SB36 (box 4) linked to the R23 seed item "Sink base", model SB36.
+// of it. EZD-3136 (AC-EZD-3136-1, -2): R-1's schedule reads the filled slots and the project's selections; the run's
+// counter slot holds a slab selection, and SB36 (box 4) still links a catalog item, which R-1 no longer lists.
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { CURRENT_SCHEMA_VERSION } from '@ezdraft/geometry';
 import { defaultSheetSet, sheetsForSet, type SheetSetSummary } from '../../lib/sheets/sheet-set';
 import { createModelStore } from '../../editor/model/model-store';
-import { boardModel, CAB_FLOOR, cabId } from '../../editor/cabinets/test-utils/board-run';
+import { boardModel, CAB_FLOOR, CAB_RUN, cabId } from '../../editor/cabinets/test-utils/board-run';
 import { roomValue } from '../../editor/tools/test-utils/fixtures';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import { createSheetRenderer, type SheetRenderRequest } from '../sheets/renderer';
@@ -19,6 +20,7 @@ import { createSheetsScreen } from './sheets-screen-store';
 const PROJECT = '00000000-0000-4000-8000-000000000001';
 const KITCHEN = 'e0000000-0000-4000-8000-000000000001';
 const SEED_SB36 = 'a0000000-0000-4000-8000-000000000036';
+const SLAB = 'b0000000-0000-4000-8000-000000000004';
 const SETS: SheetSetSummary[] = [
   { id: null, kind: 'permit', size: '24x36', keyPlacement: 'every_sheet', lastIssuedVersionId: null, sheets: defaultSheetSet([]) },
   { id: null, kind: 'client', size: '11x17', keyPlacement: 'every_sheet', lastIssuedVersionId: null, sheets: sheetsForSet('client', []) },
@@ -68,6 +70,14 @@ function model(): Map<string, ObjectValue> {
       attributes: { ...(box.data as { attributes: object }).attributes, catalogItemId: SEED_SB36 },
     },
   });
+  const run = m.get(CAB_RUN)!;
+  m.set(CAB_RUN, {
+    ...run,
+    data: {
+      ...(run.data as object),
+      attributes: { ...(run.data as { attributes: object }).attributes, materials: { counter: { selectionId: SLAB } } },
+    },
+  });
   return m;
 }
 
@@ -94,7 +104,15 @@ function setup(renders: ReturnType<typeof render>[], now?: () => number) {
     if (url.includes('/finish-renders'))
       return new Response(
         JSON.stringify({
-          items: [{ id: SEED_SB36, name: 'Sink base', brand: null, model: 'SB36', finish: null, category: 'cabinets' }],
+          // A link in the answer would still not print (the server never sends one).
+          items: [
+            {
+              id: SLAB,
+              kind: 'stone_slab',
+              name: 'Calacatta',
+              data: { width: 126, height: 63, link: 'https://stone.acme-supply.example/c' },
+            },
+          ],
           renders,
         }),
         { status: 200 },
@@ -111,15 +129,15 @@ function setup(renders: ReturnType<typeof render>[], now?: () => number) {
 }
 
 describe('EZD-1119 R-1 on the Sheets screen', () => {
-  it('AC-EZD-1119-1: R-1 draws the linked cabinet row and the client-ready render through its signed link', async () => {
+  it('AC-EZD-1119-1, AC-EZD-3136-1: R-1 draws the filled slot row and the client-ready render through its signed link', async () => {
     const { store, screen, asked, markups, fetchFn } = setup([render(7, 'K01')]);
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    // The items the model's finishes name are asked for.
+    // The selections the model's filled slots name are asked for.
     await until(() =>
       expect(
-        fetchFn.mock.calls.some(([u]) => u === `/api/projects/${PROJECT}/finish-renders?items=${SEED_SB36}`),
+        fetchFn.mock.calls.some(([u]) => u === `/api/projects/${PROJECT}/finish-renders?items=${SLAB}`),
       ).toBe(true),
     );
     screen.open('R-1');
@@ -129,14 +147,16 @@ describe('EZD-1119 R-1 on the Sheets screen', () => {
       expect(screen.get().drawing?.sheet).toBe('R-1');
     });
     const req = asked.findLast((r) => r.sheet === 'R-1');
-    expect(req?.finish?.rows).toEqual([{ room: 'Kitchen', item: 'Sink base - SB36', finish: '—' }]);
+    expect(req?.finish?.rows).toEqual([{ room: 'Kitchen', surface: 'Counter', material: 'Calacatta, 126" x 63"' }]);
     const markup = markups.at(-1) ?? '';
     expect(markup).toContain('<image href="https://storage.example/r7/1600.jpg?token=x"');
     expect(markup).toContain('>K-01<');
     expect(markup).toContain('>·<');
     expect(markup).toContain('>For illustration; drawings govern<');
-    expect(markup).toContain('>Sink base - SB36<');
-    expect(markup).not.toMatch(/\$|price|cost/i);
+    expect(markup).toContain('>Counter<');
+    expect(markup).toContain('Calacatta, 126');
+    expect(markup).not.toContain('Sink base');
+    expect(markup).not.toMatch(/\$|price|cost|acme-supply/i);
     // R-1 has no viewport: no scale bar and no check dimension.
     expect(markup).not.toContain('data-print-mark');
   });

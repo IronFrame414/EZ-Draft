@@ -96,9 +96,9 @@ import { schedulePage, scheduleRowsOf, withScheduleSheets } from '../../lib/shee
 import { isElectricalSheet } from '../../lib/sheets/electrical-kinds';
 import { placedDetailSheets, withDetailSheets } from '../../lib/sheets/detail-series';
 import type {
-  FinishCatalogItem,
   FinishRef,
   FinishScheduleRow,
+  FinishSelection,
 } from '../../lib/sheets/finish-schedule';
 
 // EZD-1119: the finish schedule rules read the room index and cabinet footprints; loaded on first use so the Sheets
@@ -645,7 +645,8 @@ export function createSheetsScreen(
       countertopPieces(),
       liveTradeFacts(),
       detailSheets(),
-      finish === null ? null : [finish.rows.length, finish.renders.length],
+      // EZD-3136: the rows themselves, since a longer material wraps onto more lines and can add an R-1 page.
+      finish === null ? null : [finish.rows, finish.renders.length],
     ]);
     if (key === floorsKey) return;
     floorsKey = key;
@@ -1192,13 +1193,14 @@ export function createSheetsScreen(
   };
 
   // EZD-1119: R1.0's finish schedule and renders. The model's finishes (lib/sheets/finish-schedule.ts) are worked out
-  // once per model while the screen shows; the catalog items they name and the client-ready renders (with signed
-  // links to their 1600 px copies) are read from GET /api/projects/[id]/finish-renders when the named items change.
+  // once per model while the screen shows; the selections they name (EZD-3136: the filled slots' selections, material
+  // and spec only) and the client-ready renders (with signed links to their 1600 px copies) are read from
+  // GET /api/projects/[id]/finish-renders when the named selections change.
   type RenderWithUrl = SheetRender & { url: string | null };
   const storedOf = (objects: Objects): StoredObject[] =>
     [...objects].map(([id, v]) => ({ id, type: v.type, schema_version: v.schemaVersion, data: v.data }));
   let finishRefs: { objects: Objects; refs: FinishRef[]; ids: string } | null = null;
-  type FinishRead = { ids: string; items: FinishCatalogItem[]; renders: RenderWithUrl[] };
+  type FinishRead = { ids: string; items: FinishSelection[]; renders: RenderWithUrl[] };
   let finishRead: FinishRead | null = null;
   let finishAsked: string | null = null;
   let finishReadAt = 0;
@@ -1211,7 +1213,7 @@ export function createSheetsScreen(
     const objects = source.getState().objects;
     if (finishRefs === null || finishRefs.objects !== objects) {
       const refs = fs.finishScheduleRefs(fs.parsedObjects(storedOf(objects)));
-      finishRefs = { objects, refs, ids: fs.finishItemIds(refs).join(',') };
+      finishRefs = { objects, refs, ids: fs.finishSelectionIds(refs).join(',') };
     }
     return finishRefs;
   };
@@ -1235,13 +1237,13 @@ export function createSheetsScreen(
     return {
       rows,
       renders: read.renders,
-      pages: (sheets, size) => fs.withFinishRendersSheets(sheets, size, rows.length, read.renders.length),
+      pages: (sheets, size) => fs.withFinishRendersSheets(sheets, size, rows, read.renders.length),
     };
   };
   const loadFinish = async (ids: string) => {
     finishAsked = ids;
     finishBusy = true;
-    const body = await readJson<{ items?: FinishCatalogItem[]; renders?: RenderWithUrl[] }>(
+    const body = await readJson<{ items?: FinishSelection[]; renders?: RenderWithUrl[] }>(
       `/api/projects/${encodeURIComponent(projectId)}/finish-renders${ids === '' ? '' : `?items=${ids}`}`,
     );
     // A failed read is asked again when the model's finishes change or Sheets is shown again.

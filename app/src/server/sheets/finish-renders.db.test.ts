@@ -2,8 +2,8 @@
 // the warning"; vault/build/assumptions/EZD-1119.md Settled "Numbers for tests": fixture renders in each status,
 // written directly; expect only the client-ready ones on R1.0 and a needs-review count equal to the fixture's count; a
 // box linked to the R23 seed item lists its room, item and finish, with no price; CLAUDE.md rule 4). On the local stack
-// with members' sessions. No new table: render, catalog_item and model_object are read under their RLS, so another
-// company reads none of it.
+// with members' sessions. No new table: render, material_selection and model_object are read under their RLS, so
+// another company reads none of it. EZD-3136: the schedule reads the project's selections, no longer catalog items.
 import { randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import sharp from 'sharp';
@@ -22,7 +22,7 @@ import {
 import type { Database } from '../db/database.types';
 import type { PermissionContext } from '../permissions/context';
 import { RENDERS_BUCKET } from '../renders/paths';
-import { loadFinishRenders, readFinishItems, readSheetRenders } from './finish-renders';
+import { loadFinishRenders, readFinishSelections, readSheetRenders } from './finish-renders';
 import { loadIssueChecklist } from './issue-checklist';
 import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
 
@@ -54,6 +54,7 @@ describe('EZD-1119 R1.0 reads', () => {
   let seedSb36 = '';
   let deleted = '';
   let option = '';
+  let colorId = '';
   let no = 0;
   const uploaded: string[] = [];
   const ids: Record<string, string> = {};
@@ -153,24 +154,52 @@ describe('EZD-1119 R1.0 reads', () => {
     });
   });
 
-  it('the R23 seed item reads with name, model and finish only (no price); a deleted item still reads', async () => {
-    const items = await readFinishItems(db(memberS), [seedSb36, deleted]);
-    expect(items.find((i) => i.id === seedSb36)).toEqual({
-      id: seedSb36,
-      name: 'Sink base',
-      brand: null,
-      model: 'SB36',
-      finish: null,
-      category: 'cabinets',
+  // EZD-3136 (AC-EZD-3136-2, -3): R-1 reads the slots' selections, not the catalog, and only what it prints.
+  it('AC-EZD-3136-2: a selection reads its kind, name and printed values, never its link or image path', async () => {
+    const [color] = await harnessSql()<{ id: string }[]>`
+      insert into public.material_selection (tenant_id, project_id, kind, name, data)
+      values (${tA}::uuid, ${project}::uuid, 'color', 'Alabaster',
+        ${harnessSql().json({ brand: 'Sherwin-Williams', code: 'SW 7008', hex: '#EDEAE0', sheen: 'eggshell' })})
+      returning id`;
+    const [tile] = await harnessSql()<{ id: string }[]>`
+      insert into public.material_selection (tenant_id, project_id, kind, name, data)
+      values (${tA}::uuid, ${project}::uuid, 'tile_plank', 'Subway White',
+        ${harnessSql().json({
+          imagePath: null,
+          width: 3,
+          length: 12,
+          pattern: 'offset',
+          groutWidth: 0.125,
+          groutColor: '#FFFFFF',
+          link: 'https://tiles.acme-supply.example/s',
+        })})
+      returning id`;
+    colorId = color!.id;
+    const out = await readFinishSelections(db(memberS), project, [colorId, tile!.id]);
+    expect(out.find((s) => s.id === colorId)).toEqual({
+      id: colorId,
+      kind: 'color',
+      name: 'Alabaster',
+      data: { brand: 'Sherwin-Williams', code: 'SW 7008', sheen: 'eggshell' },
     });
-    expect(items.find((i) => i.id === deleted)).toMatchObject({ name: 'Subway 3x6', finish: 'Gloss white' });
-    expect(JSON.stringify(items)).not.toMatch(/cost|price/i);
+    expect(out.find((s) => s.id === tile!.id)).toEqual({
+      id: tile!.id,
+      kind: 'tile_plank',
+      name: 'Subway White',
+      data: { width: 3, length: 12, pattern: 'offset', groutWidth: 0.125, groutColor: '#FFFFFF' },
+    });
+    expect(JSON.stringify(out)).not.toMatch(/acme-supply|link|imagePath|cost|price/i);
+    // The screen answer carries the same: no catalog item, no supplier.
+    const answer = await loadFinishRenders(db(memberS), project, [colorId]);
+    expect(answer.items.map((s) => s.id)).toEqual([colorId]);
+    // A catalog item's id names no selection: the catalog is not read.
+    expect(await readFinishSelections(db(memberS), project, [seedSb36, deleted])).toEqual([]);
   });
 
-  it("another company reads none of the renders or items", async () => {
+  it('another company reads none of the renders or selections', async () => {
     expect(await readSheetRenders(db(otherS), project)).toEqual([]);
-    expect(await readFinishItems(db(otherS), [seedSb36, deleted])).toEqual([]);
-    const tenantB = await readFinishItems(adminDb() as unknown as SupabaseClient<Database>, [seedSb36], tB);
+    expect(await readFinishSelections(db(otherS), project, [colorId])).toEqual([]);
+    const tenantB = await readFinishSelections(adminDb() as unknown as SupabaseClient<Database>, project, [colorId], tB);
     expect(tenantB).toEqual([]);
   });
 });

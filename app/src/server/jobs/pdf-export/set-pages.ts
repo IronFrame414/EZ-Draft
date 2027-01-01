@@ -85,13 +85,13 @@ import { equipmentSheetFor, riserSheetFor, tileSheetLevel, tileSheetPlan } from 
 import { placedDetailSheets, withDetailSheets } from '../../../lib/sheets/detail-series';
 import { detailSheetParts } from '../../../lib/sheets/detail-sheet';
 import type { PdfImage, PdfSheet, PdfViewport } from './write-pdf';
-import { finishItemIds, finishScheduleRefs, finishScheduleRows, parsedObjects } from '../../../lib/sheets/finish-schedule';
+import { finishScheduleRefs, finishScheduleRows, finishSelectionIds, parsedObjects } from '../../../lib/sheets/finish-schedule';
 import {
   FINISH_RENDERS_SHEET,
   finishRendersSheetFor,
   withFinishRendersSheets,
 } from '../../../lib/sheets/renders-sheet';
-import { downloadRenderPreviews, readFinishItems, readSheetRenders } from '../../sheets/finish-renders';
+import { downloadRenderPreviews, readFinishSelections, readSheetRenders } from '../../sheets/finish-renders';
 import { KEYNOTES_TITLE, keynotesBlock, sheetKeynotes, sheetPointNotes } from '../../../lib/sheets/sheet-notes';
 import type { PdfSheetNotes } from './sheet-notes-pdf';
 import { readSavedViewCameras, sheet3dLines } from './sheet-3d-lines';
@@ -278,16 +278,17 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     if (parsed.ok && parsed.object.type === 'detail' && parsed.object.data.placement !== null)
       details.push({ id: parsed.object.id, data: parsed.object.data });
   }
-  // EZD-1119: R1.0's rows and renders, read only when the set holds it.
+  // EZD-1119: R-1's rows and renders, read only when the set holds it. EZD-3136: the rows read the filled slots and
+  // the project's selections (material and spec only), never the catalog's supplier, lead time or price.
   const hasR1 = sheetsForSet(data.kind, trades).some((x) => x.number === FINISH_RENDERS_SHEET);
   const finishRefs = hasR1 ? finishScheduleRefs(parsedObjects(input.objects)) : [];
-  const [finishItems, finishRenders] = hasR1
+  const [finishSelections, finishRenders] = hasR1
     ? await Promise.all([
-        readFinishItems(db, finishItemIds(finishRefs), input.tenantId),
+        readFinishSelections(db, input.projectId, finishSelectionIds(finishRefs), input.tenantId),
         readSheetRenders(db, input.projectId),
       ])
     : [[], []];
-  const finishRows = finishScheduleRows(finishRefs, finishItems);
+  const finishRows = finishScheduleRows(finishRefs, finishSelections);
   const previews = finishRenders.length === 0 ? new Map<string, Uint8Array>() : await downloadRenderPreviews(db, finishRenders);
   const sheets = withFinishRendersSheets(
     withDetailSheets(
@@ -305,7 +306,7 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     placedDetailSheets(details.map((d) => ({ type: 'detail', data: d.data }))),
   ),
     data.size,
-    finishRows.length,
+    finishRows,
     finishRenders.length,
   );
   const countertopNames = sheets.some((s) => isCountertopSheet(s.number))

@@ -1,9 +1,9 @@
 // EZD-1119 (AC-EZD-1119-1 "A client-ready render appears on R1.0", AC-EZD-1119-2 "an unapproved one does not";
 // vault/build/assumptions/EZD-1119.md Settled "Which renders print", "Numbers for tests"): the Sheets screen's R1.0 read
 // over HTTP. next/headers is mocked and members sign in as in ../sheet-sets/route.test.ts. Expected values: fixture
-// renders written directly (one needs review, two client-ready with the same code: the newer prints); the R23 seed
-// item (supabase migration 20261118120000: "Sink base", model SB36); the route header (View projects; 404 out of
-// scope; 400 for a bad items list).
+// renders written directly (one needs review, two client-ready with the same code: the newer prints); a slab
+// selection of the project (EZD-3136: the schedule reads selections, printed values only, never the link); the route
+// header (View projects; 404 out of scope; 400 for a bad items list).
 import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { setPermissions } from '../../../../../../test-harness/permissions/grant';
@@ -101,7 +101,7 @@ async function get(id: string, query = '') {
 describe('EZD-1119 /api/projects/[id]/finish-renders', () => {
   let tenant = '';
   let project = '';
-  let seedSb36 = '';
+  let slab = '';
   const ids: Record<string, string> = {};
   let viewerCookies: Map<string, string>;
   let noViewCookies: Map<string, string>;
@@ -110,13 +110,15 @@ describe('EZD-1119 /api/projects/[id]/finish-renders', () => {
   beforeAll(async () => {
     tenant = await createTenant();
     const tenantB = await createTenant();
-    await harnessSql()`select private.seed_catalog_generic_line(${tenant}::uuid)`;
-    const [sb] = await harnessSql()<{ id: string }[]>`
-      select id from public.catalog_item where tenant_id = ${tenant}::uuid and line = 'Generic' and model = 'SB36'`;
-    seedSb36 = sb!.id;
     const maker = await createMember({ tenantId: tenant, scope: 'all' });
     await setPermissions(tenant, maker.membershipId, ['view_projects', 'create_projects']);
     project = await created(await signIn(maker.email), 'Finish renders route');
+    const [sel] = await harnessSql()<{ id: string }[]>`
+      insert into public.material_selection (tenant_id, project_id, kind, name, data)
+      values (${tenant}::uuid, ${project}::uuid, 'stone_slab', 'Calacatta',
+        ${harnessSql().json({ imagePath: null, width: 126, height: 63, vein: 'horizontal', link: 'https://stone.acme-supply.example/c' })})
+      returning id`;
+    slab = sel!.id;
     const [v] = await harnessSql()<{ id: string }[]>`
       insert into public.model_version (project_id, tenant_id, model_json, schema_version)
       values (${project}::uuid, ${tenant}::uuid, '{"objects":[]}'::jsonb, 1) returning id`;
@@ -156,16 +158,16 @@ describe('EZD-1119 /api/projects/[id]/finish-renders', () => {
     await closeHarness();
   });
 
-  it('AC-EZD-1119-1, -2: 200 with the newest client-ready render of K01 only and the asked catalog item, no money', async () => {
+  it('AC-EZD-1119-1, -2, AC-EZD-3136-2: 200 with the newest client-ready render of K01 only and the asked selection, no money, no link', async () => {
     state.store = viewerCookies;
-    const a = await get(project, `?items=${seedSb36}`);
+    const a = await get(project, `?items=${slab}`);
     expect(a.res.status).toBe(200);
     expect(a.json.renders.map((r) => [r.id, r.code, r.name, r.option])).toEqual([[ids.new, 'K01', 'Kitchen', null]]);
     expect(a.json.renders[0]!.previewPath).toBe(`${tenant}/${project}/${ids.new}/1600.jpg`);
     expect(a.json.items).toEqual([
-      { id: seedSb36, name: 'Sink base', brand: null, model: 'SB36', finish: null, category: 'cabinets' },
+      { id: slab, kind: 'stone_slab', name: 'Calacatta', data: { width: 126, height: 63 } },
     ]);
-    expect(JSON.stringify(a.json)).not.toMatch(/cost|price/i);
+    expect(JSON.stringify(a.json)).not.toMatch(/cost|price|acme-supply|link/i);
   });
 
   it('401 with no session, 403 without View projects, 404 for another company or a malformed id, 400 for bad items', async () => {
