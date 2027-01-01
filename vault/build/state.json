@@ -1187,7 +1187,8 @@
     "EZD-3082",
     "EZD-3146",
     "EZD-3111",
-    "EZD-3086"
+    "EZD-3086",
+    "EZD-3147"
   ],
   "seeded_done": 324,
   "merged": [
@@ -8082,11 +8083,19 @@
       "ts": "2027-01-01T10:13:47Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-3147",
+      "title": "Render view: cameras panel, saved views, presets, current 3D view",
+      "commit": "1f1470f55",
+      "ts": "2027-01-01T11:22:22Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8289,7 +8298,8 @@
     "EZD-3075a": 2,
     "EZD-3088a": 1,
     "EZD-3081": 2,
-    "EZD-2227": 3
+    "EZD-2227": 3,
+    "EZD-3112": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -9343,22 +9353,15 @@
       "reason": "check red after merging newer develop",
       "try": 3,
       "model": "claude-opus-5-5"
+    },
+    "EZD-3112": {
+      "ts": "2027-01-01T12:08:38Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-3147": {
-      "lane": 2,
-      "title": "Render view: cameras panel, saved views, presets, current 3D view",
-      "started": "2027-01-01T08:40:06Z",
-      "develop": "0bc5cfb9b",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 61046,
-          "boot": "2026-12-29T01:52:03Z"
-        }
-      ]
-    },
     "EZD-3112": {
       "lane": 1,
       "title": "Wire: one run per circuit to the panel, confirmed on the sample kitchen",
@@ -9369,20 +9372,49 @@
         {
           "pgid": 24049,
           "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 49906,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 50133,
+          "boot": "2026-12-29T01:52:03Z"
+        }
+      ],
+      "merge_turn_taken": true,
+      "counted": true,
+      "carry": false
+    },
+    "EZD-3089": {
+      "lane": 3,
+      "title": "Plan scale: the largest standard scale that fits, with an override",
+      "started": "2027-01-01T10:13:56Z",
+      "develop": "32b99a415",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 48960,
+          "boot": "2026-12-29T01:52:03Z"
+        }
+      ]
+    },
+    "EZD-3117": {
+      "lane": 2,
+      "title": "Check markers in Elevation and 3D",
+      "started": "2027-01-01T11:22:29Z",
+      "develop": "1f1470f55",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 61852,
+          "boot": "2026-12-29T01:52:03Z"
         }
       ]
     }
   },
   "advisories_checked_at": "2027-01-01T10:13:48Z",
-  "hold": {
-    "EZD-3147": {
-      "holders": [
-        "EZD-3068"
-      ],
-      "ts": "2026-12-31T23:45:09Z",
-      "why": "needs a file held by EZD-3068"
-    }
-  },
+  "hold": {},
   "perf_trend_at": "2026-12-31T23:45:15Z",
   "set_aside_history": [
     {
@@ -9808,5 +9840,33 @@
   ],
   "backups_checked_at": "2026-12-31T21:21:26Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-3112",
+    "since": "2027-01-01T11:22:22Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(build): EZD-3147 merged",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-3147",
+        "ts": "2027-01-01T11:22:27Z"
+      },
+      {
+        "msg": "docs(build): assumptions index after EZD-3147",
+        "files": [
+          "vault/build/assumptions.md",
+          "vault/build/wording-for-josh.md"
+        ],
+        "owner": "EZD-3147",
+        "ts": "2027-01-01T11:22:27Z"
+      }
+    ],
+    "handed": true
+  }
 }
