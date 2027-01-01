@@ -25,15 +25,16 @@ import { useT } from '../../lib/messages';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
 import { fetchVersions, type VersionRow } from '../../lib/versions/versions';
 import type { MessageKey } from '../../server/messages/catalog';
+import type { EditorSession } from '../editor-session';
 import type { Tab as LeftTab } from '../layers/LeftPanel';
 import { STATUS_START_ORDER } from '../shared/feature-slots';
 import { lazyPart } from '../shared/lazy-part';
 import { useStoreValue } from '../shared/use-store-value';
+import { holdsLock } from './lock';
 import { newerVersionNo, versionLabel } from '../version-label';
 import type { CleanupList } from '../../lib/versions/cleanup';
 import { hubVersionEvents } from '../versions/version-events';
 import type { VersionView, VersionViewState } from '../versions/version-view';
-import { holdsLock } from './lock';
 import styles from './versions.module.css';
 import type { EditorFeature, EditorFeatureContext } from './types';
 
@@ -47,11 +48,6 @@ const versionsModule = lazyModule(() =>
   ),
 );
 
-const LazyVersions = lazyPart(versionsModule, 'VersionsPanel');
-const LazyVersionInspector = lazyPart(versionsModule, 'VersionInspector');
-const LazyVersionsStatus = lazyPart(versionsModule, 'VersionsStatus');
-const LazyCleanupSheet = lazyPart(versionsModule, 'CleanupSheet');
-const LazyDiffLayer = lazyPart(versionsModule, 'DiffLayer');
 // EZD-1420 (S22 Entry points "Tasks tab in the Plan left panel (beside Layers, Rooms, Versions)"; Q-0664): the Tasks
 // tab's body, given beside the tab this feature holds. Its code and its messages (screen "field-tasks") load when
 // the tab first opens, so the editor's first load carries only this loader (11 Budgets; CLAUDE.md rule 11).
@@ -64,8 +60,6 @@ const LazyTasks = lazyPart(
   ),
   'FieldTasksHost',
 );
-
-const CLEANUP_AGE_DEFAULT = 30;
 
 const noop = () => {};
 
@@ -83,9 +77,28 @@ const NOT_VIEWING: VersionViewState = {
 // (editor/versions/version-actions.ts), since only the version inspector and the cleanup sheet call them; a failed
 // load reads as a failed call.
 const ACTION_FAILED: MessageKey = 'office.versions.action_failed';
-const failedLoad = () => ({ ok: false as const, code: 'network_failed', key: ACTION_FAILED });
 
-type CleanupChoices = { keep: { id: string; name: string }[]; remove: string[] };
+export type CleanupChoices = { keep: { id: string; name: string }[]; remove: string[] };
+
+/** What the version actions read and set (editor/versions/version-slots.tsx). */
+export type VersionActionKit = {
+  readonly projectId: string;
+  readonly session: EditorSession | null;
+  readonly sync: EditorSession['sync'] | null;
+  readonly viewing: VersionRow | null;
+  readonly rows: VersionRow[] | null;
+  readonly t: ReturnType<typeof useT>;
+  readonly reopen: () => void;
+  readonly refresh: () => void;
+  readonly ownRevert: { current: string | null };
+  readonly cleanupSaving: boolean;
+  readonly reverting: boolean;
+  readonly setCleanupSaving: (on: boolean) => void;
+  readonly setCleanupError: (key: MessageKey | null) => void;
+  readonly setCleanupOpen: (on: boolean) => void;
+  readonly setReverting: (on: boolean) => void;
+  readonly setVersionError: (e: { id: string; key: MessageKey } | null) => void;
+};
 
 export type VersionsOwn = {
   readonly versionView: VersionView | null;
@@ -180,60 +193,43 @@ function useVersionsOwn(ctx: EditorFeatureContext): VersionsOwn {
         () => undefined,
       );
   }, [session, canEditModel, projectId]);
-  const saveCleanup = async (choices: CleanupChoices) => {
-    if (session === null || cleanupSaving) return;
-    setCleanupSaving(true);
-    setCleanupError(null);
-    // The sheet is open, so its module is loaded; a failed load reads as a failed save.
-    const key = await versionsModule
-      .load()
-      .then((m) => m.saveCleanupChoices(projectId, { lockEpoch: session.model.lockEpoch, ...choices }))
-      .catch(() => ACTION_FAILED);
-    setCleanupSaving(false);
-    if (key !== null) {
-      setCleanupError(key);
-      return;
-    }
-    setCleanupOpen(false);
-    refresh();
+  // EZD-2227 (CLAUDE.md rule 11): the cleanup save, Revert and Name snapshot run in editor/versions/version-slots.tsx
+  // with lazy/versions, whose parts (the cleanup sheet, the version inspector) are their only callers; a failed load
+  // reads as a failed call.
+  const kit: VersionActionKit = {
+    projectId,
+    session,
+    sync,
+    viewing,
+    rows,
+    t,
+    reopen,
+    refresh,
+    ownRevert,
+    cleanupSaving,
+    reverting,
+    setCleanupSaving,
+    setCleanupError,
+    setCleanupOpen,
+    setReverting,
+    setVersionError,
   };
-
-  // EZD-122 (Q-0700 03 "Revert"): the outbox drains, the route reverts, then the editor reopens with a new store.
-  const revert = async () => {
-    if (session === null || viewing === null || reverting) return;
-    setReverting(true);
-    setVersionError(null);
-    try {
-      await sync?.flush();
-    } catch {
-      /* the save-failed banner says it; the route refuses a stale generation */
-    }
-    // The row as the list has it now (a name given since it was opened included).
-    const current = rows?.find((row) => row.id === viewing.id) ?? viewing;
-    const r = await versionsModule
-      .load()
-      .then((m) => m.revertVersion(projectId, current, session.model.lockEpoch, t), failedLoad);
-    setReverting(false);
-    if (!r.ok) {
-      setVersionError({ id: viewing.id, key: r.key });
-      return;
-    }
-    ownRevert.current = r.id;
-    reopen();
+  const failedLoad = () => {
+    if (viewing !== null) setVersionError({ id: viewing.id, key: ACTION_FAILED });
+    return 'network_failed';
   };
-  const nameSnapshot = async (name: string): Promise<string | null> => {
-    if (viewing === null) return 'no_version';
-    const r = await versionsModule
-      .load()
-      .then((m) => m.snapshotVersion(projectId, viewing.id, name), failedLoad);
-    if (!r.ok) {
-      setVersionError({ id: viewing.id, key: r.key });
-      return r.code;
-    }
-    setVersionError(null);
-    refresh();
-    return null;
-  };
+  const saveCleanup = (choices: CleanupChoices) =>
+    versionsModule.load().then(
+      (m) => m.saveCleanupIn(kit, choices),
+      () => setCleanupError(ACTION_FAILED),
+    );
+  const revert = () =>
+    versionsModule.load().then(
+      (m) => m.revertIn(kit),
+      () => void failedLoad(),
+    );
+  const nameSnapshot = (name: string): Promise<string | null> =>
+    versionsModule.load().then((m) => m.nameSnapshotIn(kit, name), failedLoad);
 
   // The header's version text.
   const sentNo = useStoreValue(page?.sentNo, (s) => s.get(), null);
@@ -293,6 +289,11 @@ function useVersionsOwn(ctx: EditorFeatureContext): VersionsOwn {
   };
 }
 
+// EZD-2227 (CLAUDE.md rule 11): each slot's part is drawn by editor/versions/version-slots.tsx, which loads with the
+// Versions tab's module (lazy/versions); the feature keeps only when each slot shows, so the editor's first download
+// does not carry the parts' props.
+const LazySlot = lazyPart(versionsModule, 'VersionSlot');
+
 export const feature: EditorFeature = {
   id: 'versions',
   order: STATUS_START_ORDER.versions,
@@ -304,95 +305,33 @@ export const feature: EditorFeature = {
     const own = ownOf(ctx);
     if (ctx.ready === undefined || own === undefined || !own.cleanupOpen || own.cleanup === null)
       return null;
-    return (
-      <LazyCleanupSheet
-        rows={own.cleanup.rows}
-        graceDays={own.cleanup.graceDays}
-        ageDays={own.cleanup.ageDays}
-        canSave={holdsLock(ctx)}
-        saving={own.cleanupSaving}
-        error={own.cleanupError}
-        onSave={(choices) => void own.saveCleanup(choices)}
-        onLater={own.closeCleanup}
-      />
-    );
+    return <LazySlot slot="cleanup" own={own} ctx={ctx} holdsLock={holdsLock(ctx)} />;
   },
   leftPanelProps: (ctx) => {
     const own = ownOf(ctx);
-    const session = ctx.ready?.session;
-    if (own === undefined || session === undefined) return {};
-    const { versionView, view } = own;
-    const cleanupAge = session.defaults.get()['version_cleanup_age'];
+    if (own === undefined || ctx.ready === undefined) return {};
     return {
       tab: own.tab,
       onTab: own.setTab,
-      tasks: <LazyTasks projectId={ctx.projectId} ready={ctx.ready!} />,
-      versions:
-        versionView !== null ? (
-          <LazyVersions
-            rows={own.rows}
-            failed={own.failed}
-            openFailed={view.failed}
-            viewingId={view.viewing?.id ?? null}
-            openingId={view.opening}
-            cleanupAgeDays={typeof cleanupAge === 'number' ? cleanupAge : CLEANUP_AGE_DEFAULT}
-            onOpen={(row) => void versionView.open(row)}
-            onBack={versionView.back}
-            historyHref={`/projects/${encodeURIComponent(ctx.projectId)}/history`}
-            compare={view.diff}
-            objects={view.objects}
-            working={view.working}
-            plan={
-              ctx.ready === undefined
-                ? null
-                : { handle: ctx.ready.controllers.plan.handle, floors: ctx.ready.controllers.floors }
-            }
-          />
-        ) : undefined,
+      tasks: <LazyTasks projectId={ctx.projectId} ready={ctx.ready} />,
+      versions: own.versionView !== null ? <LazySlot slot="panel" own={own} ctx={ctx} /> : undefined,
     };
   },
   inspectorOver: (ctx) => {
     const own = ownOf(ctx);
-    const ready = ctx.ready;
-    const viewing = own?.view.viewing ?? null;
-    if (own === undefined || ready === undefined || viewing === null) return null;
-    return (
-      <LazyVersionInspector
-        row={own.rows?.find((r) => r.id === viewing.id) ?? viewing}
-        rows={own.rows ?? []}
-        canEditModel={ready.canEditModel}
-        canRevert={holdsLock(ctx)}
-        onName={own.nameSnapshot}
-        onRevert={() => void own.revert()}
-        reverting={own.reverting}
-        error={own.error?.id === viewing.id ? own.error.text : null}
-      />
-    );
+    if (own === undefined || ctx.ready === undefined || own.view.viewing === null) return null;
+    return <LazySlot slot="inspector" own={own} ctx={ctx} holdsLock={holdsLock(ctx)} />;
   },
   planLayer: (ctx) => {
     const own = ownOf(ctx);
-    const controllers = ctx.ready?.controllers;
-    if (own === undefined || controllers === undefined) return null;
+    if (own === undefined || ctx.ready === undefined) return null;
     return own.versionView !== null && own.view.viewing !== null ? (
-      <LazyDiffLayer
-        view={own.versionView}
-        handle={controllers.plan.handle}
-        floors={controllers.floors}
-      />
+      <LazySlot slot="diff" own={own} ctx={ctx} />
     ) : null;
   },
   statusStart: (ctx) => {
     const own = ownOf(ctx);
     if (own === undefined || (own.tab !== 'versions' && own.view.viewing === null)) return null;
-    return (
-      <LazyVersionsStatus
-        rows={own.rows}
-        viewing={own.view.viewing}
-        onBack={own.versionView?.back ?? noop}
-        diff={own.view.diff}
-        showChanges={own.view.showChanges}
-        onShowChanges={own.versionView?.setShowChanges ?? noop}
-      />
-    );
+    return <LazySlot slot="status" own={own} ctx={ctx} />;
   },
 };

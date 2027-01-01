@@ -16,6 +16,9 @@ type Win = {
 };
 
 const id = (page: Page, testId: string) => page.getByTestId(testId);
+// EZD-3068: Takeoff and Plan are header tabs.
+const headerTab = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name, exact: true });
 
 const ring = (depth: number): Point[] => [
   { x: 0, y: 0 },
@@ -84,14 +87,14 @@ test.describe('EZD-3113 Takeoff, current on every change', () => {
     await edit(page, [...walls, { id: roomId, value: roomValue(level, 120) }]);
 
     // AC-2: with the table open, a change shows with no further action.
-    await id(page, 'left-panel-tab-takeoff').click();
+    await headerTab(page, 'Takeoff').click();
     await expect(floorArea(page)).toHaveText('120.0', { timeout: 30_000 });
     await edit(page, [{ id: roomId, value: roomValue(level, 96) }]);
     await expect(floorArea(page)).toHaveText('96.0');
 
-    // AC-3: back on the Layers tab (the plan shows, no table), the room changes; when Takeoff opens again its first
+    // AC-3: back on the Plan tab (the plan shows, no table), the room changes; when Takeoff opens again its first
     // Floor area is the new one.
-    await id(page, 'left-panel-tab-layers').click();
+    await headerTab(page, 'Plan').click();
     await expect(id(page, 'takeoff-table')).toHaveCount(0);
     await edit(page, [{ id: roomId, value: roomValue(level, 72) }]);
     // The run is in the worker, with no table to show it; give it time to end (well over the 100 ms target).
@@ -107,7 +110,7 @@ test.describe('EZD-3113 Takeoff, current on every change', () => {
       };
       new MutationObserver(look).observe(document.body, { childList: true, subtree: true, characterData: true });
     });
-    await id(page, 'left-panel-tab-takeoff').click();
+    await headerTab(page, 'Takeoff').click();
     await expect(floorArea(page)).toHaveText('72.0');
     const seen = await page.evaluate(() => (window as unknown as Win).__floorAreaSeen ?? []);
     expect(seen.length).toBeGreaterThan(0);

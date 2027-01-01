@@ -57,6 +57,12 @@
 //   (placeOnRunSide: the click's x less the side's cabinetStart is the offset from the viewer's left end of the
 //   cabinets, the height the kind's mounting default, no over-counter rule), as one change. The side's devices draw at
 //   their true height (runSideDevices) and Select picks and drags them as on a wall face (runSideDragFace).
+// - EZD-3052 (2.5D build spec "Tools by view", Elevation "Cabinet"; "Placement behavior" Cabinet; AC-EZD-3052-1 to
+//   -4): the Cabinet tool (C) places the standard configuration chosen on its card (the Plan picker's list) on the shown
+//   wall face (elevation-cabinet-tool.ts): the click gives the offset, EZD-3020 the final place, the height rules the
+//   height. While the pointer (or the placing cursor) is over the face a dashed box shows where it will land. A
+//   refusal shows EZD-3020's message. On an island or peninsula side the tool places nothing (cabinets there are the
+//   Plan's island runs).
 import {
   CURRENT_SCHEMA_VERSION,
   isWallFixtureKind,
@@ -122,15 +128,18 @@ import type { ElevationFaceRef, ElevationTool } from '../../editor/shared/featur
 import { useStoreValue } from '../../editor/shared/use-store-value';
 import {
   ELEVATION_DEVICE_KINDS,
-  ELEVATION_ELECTRICAL_COMMAND,
-  ELEVATION_PLUMBING_COMMAND,
-  ELEVATION_WALL_LIGHTS_COMMAND,
   type ElevationDeviceKind,
   type ElevationPlaceKind,
   type ElevationPlumbingKind,
   type ElevationToolName,
 } from '../../editor/tools/tool-defs';
 import { isTypingTarget } from '../../editor/typed-entry/typed-entry';
+import {
+  ELEVATION_CABINET_COMMAND,
+  ELEVATION_ELECTRICAL_COMMAND,
+  ELEVATION_PLUMBING_COMMAND,
+  ELEVATION_WALL_LIGHTS_COMMAND,
+} from './elevation-rail';
 import {
   DEFAULT_BINDINGS,
   commandForKey,
@@ -142,7 +151,15 @@ import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
 import touch from '../../styles/touch.module.css';
 import styles from './ElevationView.module.css';
+import { elevationMarkers, type ElevationMarker } from './check-markers';
 import { ZoomStack } from '../../editor/plan/ZoomStack';
+import type { CabinetChoice } from '../../editor/cabinets/cabinet-tool';
+import {
+  cabinetPreviewAt,
+  loadElevationCabinets,
+  placeCabinetInElevation,
+  type CabinetPreview,
+} from './elevation-cabinet-tool';
 import {
   arrowStep,
   createDeviceDrag,
@@ -429,6 +446,44 @@ function Devices({
         );
       })}
     </>
+  );
+}
+
+// EZD-3117: a check marker's pin in elevation inches: a round head with the count of failing rules over a short stem
+// whose foot is the item's point (as the Plan's marker, CheckMarkers.module.css). Over the drawing, never picked.
+const MARK_R = 3;
+const MARK_STEM = 3;
+
+function CheckMarks({ marks }: { marks: readonly ElevationMarker[] }): ReactElement | null {
+  if (marks.length === 0) return null;
+  return (
+    <g className={styles.checkMarkers} data-testid="check-markers" aria-hidden="true">
+      {marks.map((m) => {
+        const cy = m.y + MARK_STEM + MARK_R;
+        return (
+          <g
+            key={m.objectId}
+            data-testid="check-marker"
+            data-object-id={m.objectId}
+            data-count={m.count}
+            data-x={m.x}
+            data-y={m.y}
+          >
+            <line className={styles.markStem} x1={m.x} y1={m.y} x2={m.x} y2={m.y + MARK_STEM} />
+            <circle className={styles.markHead} cx={m.x} cy={cy} r={MARK_R} />
+            <text
+              className={styles.markCount}
+              transform={`translate(${m.x} ${cy}) scale(1 -1)`}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize={MARK_R * 1.2}
+            >
+              {m.count}
+            </text>
+          </g>
+        );
+      })}
+    </g>
   );
 }
 
@@ -848,6 +903,7 @@ const isKeyOf = (bindings: ShortcutBindings, command: string, e: KeyEventLike): 
  * viewer may edit now; Esc or the Select key (V) turns it off. True when the key was used.
  * EZD-3050: the light key (L) turns Wall lights on the same way; it is read before the Plan's commands, since L is
  * the Plan's Dimension key until EZD-3069. The Fixtures key (F) turns Plumbing on.
+ * EZD-3052: the Cabinet key (C) turns Cabinet on.
  */
 export function elevationToolKey(
   tool: { get(): ElevationTool; set(next: ElevationTool): void },
@@ -868,6 +924,7 @@ export function elevationToolKey(
   const command = commandForKey(bindings, e as KeyboardEvent);
   if (command === ELEVATION_ELECTRICAL_COMMAND && mayEdit) return turnOn('electrical');
   if (command === ELEVATION_PLUMBING_COMMAND && mayEdit) return turnOn('plumbing');
+  if (command === ELEVATION_CABINET_COMMAND && mayEdit) return turnOn('cabinet');
   if (now.on && (e.key === 'Escape' || command === 'select')) {
     tool.set({ ...now, on: false });
     return true;
@@ -959,9 +1016,114 @@ function PlumbingCard({ tool }: { tool: ToolStore }): ReactElement {
   );
 }
 
+type CabinetLoad =
+  | { kind: 'loading' }
+  | { kind: 'failed' }
+  | { kind: 'ready'; cabinets: readonly CabinetChoice[] };
+
+/**
+ * EZD-3052: the Cabinet tool's card: the standard configuration to place (the Plan picker's list, read when the card
+ * first shows), and what a click does. A failed read offers Try again, as the Plan's picker does.
+ */
+export function CabinetCard({
+  tool,
+  initial = { kind: 'loading' },
+}: {
+  tool: ToolStore;
+  initial?: CabinetLoad;
+}): ReactElement {
+  const t = useT();
+  const selectId = useId();
+  const [load, setLoad] = useState<CabinetLoad>(initial);
+  const [seq, setSeq] = useState(0);
+  useEffect(() => {
+    if (initial.kind === 'ready') return;
+    let live = true;
+    loadElevationCabinets().then(
+      (cabinets) => live && setLoad({ kind: 'ready', cabinets }),
+      () => live && setLoad({ kind: 'failed' }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [seq, initial.kind]);
+  const chosen = tool.get().cabinet;
+  return (
+    <div className={styles.toolCard} data-testid="elevation-cabinet-tool">
+      <label className={styles.toolLabel} htmlFor={selectId}>
+        {t('office.cabinet_tool.title')}
+      </label>
+      {load.kind === 'loading' ? (
+        <span className={styles.toolHint} role="status">
+          {t('office.cabinet_tool.loading')}
+        </span>
+      ) : load.kind === 'failed' ? (
+        <span className={styles.toolHint} role="alert">
+          {t('office.cabinet_tool.failed')}{' '}
+          <button
+            type="button"
+            className={touch.hitArea}
+            onClick={() => {
+              setLoad({ kind: 'loading' });
+              setSeq((n) => n + 1);
+            }}
+          >
+            {t('office.cabinet_tool.retry')}
+          </button>
+        </span>
+      ) : load.cabinets.length === 0 ? (
+        <span className={styles.toolHint}>{t('office.cabinet_tool.empty')}</span>
+      ) : (
+        <select
+          id={selectId}
+          className={`${styles.toolSelect} ${touch.hitArea}`}
+          data-testid="elevation-cabinet-choice"
+          value={chosen?.id ?? ''}
+          onChange={(e) => {
+            const next = load.cabinets.find((c) => c.id === e.target.value);
+            if (next !== undefined) tool.set({ ...tool.get(), cabinet: next });
+          }}
+        >
+          {chosen === undefined ? (
+            <option value="" disabled>
+              {t('office.cabinet_tool.pick_first')}
+            </option>
+          ) : null}
+          {load.cabinets.map((c) => (
+            <option key={c.id} value={c.id} data-code={c.code}>
+              {`${c.code} ${c.name}`}
+            </option>
+          ))}
+        </select>
+      )}
+      <span className={styles.toolHint}>{t('office.elevation_view.cabinet_hint')}</span>
+    </div>
+  );
+}
+
+// EZD-3052: where the Cabinet tool's box will land, dashed in the accent, in the y-up group.
+function CabinetGhost({ at }: { at: CabinetPreview }): ReactElement {
+  return (
+    <rect
+      className={styles.cabinetPreview}
+      data-testid="elevation-cabinet-preview"
+      data-x0={at.x0}
+      data-x1={at.x1}
+      data-bottom={at.bottom}
+      data-top={at.top}
+      x={at.x0}
+      y={at.bottom}
+      width={at.x1 - at.x0}
+      height={at.top - at.bottom}
+      vectorEffect="non-scaling-stroke"
+    />
+  );
+}
+
 /** EZD-3050: what a click places with the tool that is on. */
 function kindToPlace(tool: ElevationTool): ElevationPlaceKind {
   const name = tool.tool ?? 'electrical';
+  // EZD-3052: the Cabinet tool places through placeCabinetInElevation, never a device kind.
   if (name === 'wall-lights') return ELEVATION_WALL_LIGHT_KIND;
   if (name === 'plumbing') return tool.plumbing ?? 'ice_maker_box';
   return tool.kind;
@@ -1215,7 +1377,7 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
     [model, runSide, islandBase],
   );
   // Read on each render: useModelLayers re-renders the canvas when an eye changes.
-  const { layers } = useModelLayers(ctx);
+  const { layers, bits } = useModelLayers(ctx);
   const shownLayer = (layer: ModelLayer) => layerShown(layers, layer);
   const layerOfId = useMemo(() => elevationLayerIndex(model), [model]);
   const shownObject = (objectId: string) => elevationItemShown(layerOfId, objectId, layers);
@@ -1247,6 +1409,8 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
   const [zoom, setZoom] = useState<{ key: string; box: ViewBox } | null>(null);
   const [cursorAt, setCursorAt] = useState<{ key: string; at: XY } | null>(null);
   const [cursorShown, setCursorShown] = useState(false);
+  // EZD-3052: the pointer's elevation x over the face while the Cabinet tool is on, for its preview.
+  const [hover, setHover] = useState<{ key: string; x: number } | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const gesture = useRef<Gesture>({ pointers: new Map(), pinch: null, pan: null });
   // EZD-3056: what the arrow keys read on a selected device, from the last render.
@@ -1314,8 +1478,23 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
     () => (face === undefined ? [] : elevationDimensions(model, face.wallId, face.side)),
     [model, face],
   );
+  // EZD-3117 (AC-EZD-3117-1, -3): the check markers of the run the list shows on the items this face draws (the drag's
+  // preview moves its marker too); a new run replaces them, and a deleted item is no longer drawn here.
+  const checkResults = useStoreValue(ctx.page?.checkResults, (v) => v.get(), null);
+  const marks = useMemo(
+    () =>
+      elevationMarkers(
+        checkResults,
+        face === undefined ? runDevices : devices,
+        cabinets?.cabinets ?? [],
+        // The eyes as read this render (the layer store is one object; `bits` changes when an eye does).
+        (layer) => bits[MODEL_LAYERS.indexOf(layer)] === '1',
+      ),
+    [checkResults, face, runDevices, devices, cabinets, bits],
+  );
   const step = (by: 1 | -1) => choose(ctx, faces[stepIndex(at, by, faces.length)]!);
   const placing = tool.on && mayEdit;
+  const cabinetTool = tool.on && tool.tool === 'cabinet';
   // EZD-3054: a drag on a run side moves in the side's frame.
   const dragFace = face ?? (runDrawing === null ? null : runSideDragFace(runDrawing));
   // EZD-3051: only the shown layers' devices can be picked.
@@ -1374,7 +1553,9 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
       mounting: ctx.defaults?.get() ?? null,
       layers,
     };
-    if (face !== undefined) placeInElevation(face, x, kindToPlace(tool), deps);
+    if (tool.tool === 'cabinet') {
+      if (face !== undefined) placeCabinetInElevation(face, x, tool.cabinet, deps);
+    } else if (face !== undefined) placeInElevation(face, x, kindToPlace(tool), deps);
     else if (runDrawing !== null) placeOnRunSide(runDrawing, x, kindToPlace(tool), deps);
   };
   const onClick = (e: MouseEvent<SVGSVGElement>) => {
@@ -1437,6 +1618,10 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
       return;
     }
     const p = atPointer(e);
+    if (placing && cabinetTool && p !== null) {
+      setHover({ key: shownKey, x: p.x });
+      return;
+    }
     if (placing || drag === null || p === null) return;
     const next = drag.move({ x: p.x, y: p.y }, { x: e.clientX, y: e.clientY });
     if (next !== null) setPreview(next);
@@ -1506,6 +1691,8 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
         <WallLightsCard />
       ) : tool.tool === 'plumbing' ? (
         <PlumbingCard tool={toolStore} />
+      ) : tool.tool === 'cabinet' ? (
+        <CabinetCard tool={toolStore} />
       ) : (
         <ElectricalCard tool={toolStore} />
       )
@@ -1523,6 +1710,7 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
     onKeyDown,
     onFocus,
     onBlur: () => setCursorShown(false),
+    onPointerLeave: () => setHover(null),
     tabIndex: 0,
     role: 'img',
     'aria-label': t('office.elevation_view.drawing', { face: name }),
@@ -1534,6 +1722,13 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
     'data-zoom': zoomOf(fit, box).toFixed(2),
   } as const;
   const cursorMark = placing && cursorShown ? <PlaceCursor at={cursor} b={bounds} /> : null;
+  // EZD-3052: the Cabinet tool's preview at the pointer, else at the placing cursor when it shows.
+  const previewX =
+    hover !== null && hover.key === shownKey ? hover.x : cursorShown ? cursor.x : null;
+  const ghost =
+    placing && cabinetTool && face !== undefined && previewX !== null
+      ? cabinetPreviewAt(model, face, previewX, tool.cabinet)
+      : null;
   if (face === undefined) {
     const side = entry as RunSideFace;
     return (
@@ -1552,7 +1747,12 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
         top={top}
         devices={runDevices}
         selected={selected}
-        cursor={cursorMark}
+        cursor={
+          <>
+            <CheckMarks marks={marks} />
+            {cursorMark}
+          </>
+        }
         over={
           <>
             {zoomStack}
@@ -1566,13 +1766,20 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
     <section className={styles.screen} data-testid="elevation-screen" data-state="face">
       <StepHead name={name} step={step} />
       <div className={styles.drawing}>
-        <svg {...svg} data-wall-id={face.wallId} data-side={face.side}>
+        <svg
+          {...svg}
+          data-wall-id={face.wallId}
+          data-side={face.side}
+          data-cabinet-preview={ghost === null ? undefined : ghost === 'refused' ? 'refused' : 'placed'}
+        >
           {/* Elevation inches with y up from the floor. */}
           <g ref={inner} transform={top}>
             {drawing === null ? null : <FaceDrawing e={drawing} shown={shownObject} />}
             {cabinets === null ? null : <Cabinets drawn={cabinets} shown={shownLayer} />}
             <Devices devices={devices} shown={shownLayer} selected={selected} />
             {shownLayer('dimensions') ? <Dimensions dims={dims} /> : null}
+            <CheckMarks marks={marks} />
+            {ghost !== null && ghost !== 'refused' ? <CabinetGhost at={ghost} /> : null}
             {cursorMark}
           </g>
         </svg>

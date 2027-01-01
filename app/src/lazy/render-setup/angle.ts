@@ -13,8 +13,11 @@ export type Angle =
   | { readonly kind: 'view'; readonly cameraViewId: string; readonly name: string }
   | {
       readonly kind: 'camera';
-      readonly source: 'model' | 'current3d';
+      /** EZD-3147: or a Cameras panel preset (presets.ts), with its id and name. */
+      readonly source: 'model' | 'current3d' | 'preset';
       readonly camera: ViewCamera;
+      readonly presetId?: string;
+      readonly name?: string;
       /** EZD-1107: the shaded model drawn from this camera when it was chosen (a page-local image link), if any. */
       readonly still?: string | null;
     }
@@ -61,6 +64,9 @@ export type RenderSetupState = {
   /** EZD-1118: Render A/B/C's options, each rendered on its own at Generate; none for a setup of one option. They
    * were drawn from the angle they came with, so another angle drops them. */
   readonly options?: readonly QueuedOption[] | null;
+  /** EZD-3147 (cameras.ts renderPathOf): the AI path (Angle, Style, Generate) when 'ai'; else a bundle render's
+   * Cameras panel, Quality and Render. */
+  readonly path?: 'bundle' | 'ai';
 };
 
 export const INITIAL_SETUP: RenderSetupState = { angle: null, step: 'angle', orbit: false };

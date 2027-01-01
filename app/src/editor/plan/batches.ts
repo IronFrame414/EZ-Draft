@@ -18,6 +18,8 @@
 // EZD-3039 (spec "Generated views > Working plan": "Wall cabinets draw dashed over base cabinets. Tall cabinets and
 // appliance spaces draw with an X."; vault/build/assumptions/EZD-3039.md): the hosted cabinets join the list
 // (geometry cabinetPlanItems), and a `dash` line is cut into the same dashes as demo.
+// EZD-3085 (spec "Working plan": "Stacked symbols are offset with leaders, the same as on sheets"; AC-EZD-3085-3): the
+// shown wall-hosted devices (those on the visible layers) are stacked 10" apart with leaders, as on the sheets.
 import {
   type AnnotationScale,
   PLUMBING_LOCATION_TYPE,
@@ -131,7 +133,7 @@ export function planDrawingList(
       roomLabelPt: PLAN_ROOM_LABEL_PT,
     },
     [],
-    options,
+    { stackSymbols: () => true, ...options },
   );
   const plumbing = shown.flatMap((o) =>
     o.type === 'fixture' &&

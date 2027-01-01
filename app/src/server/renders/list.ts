@@ -8,9 +8,16 @@
 // whose one free Redo is not taken yet (no render with it as redo_of made as the free redo).
 // EZD-3143 (2.5D build spec "Flow of one render" steps 3 to 6): bundle is true on a bundle render (inputs renderKind
 // 'bundle'), whose row reads Queued, Rendering, Done or Failed with the message for its error code.
+// EZD-3145 (AC-EZD-3145-2): a bundle render's row carries its quality level (render.quality), shown in place of the
+// tier.
+// EZD-3146 (2.5D build spec "Image rules": "A render from an older version is marked Out of date"; AC-EZD-3146-1 to -3):
+// outOfDate is true when an object of the project's model was saved after the render was requested, worked out in
+// this read's own query (the computed field public.render_out_of_date, 20270101090000_render_out_of_date.sql); no job
+// and no member's choice sets or clears it.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../db/database.types';
 import { SIGNED_DOWNLOAD_SECONDS, StorageError } from '../storage/objects';
+import { isRenderQuality, type RenderQuality } from '../../lib/renders/quality';
 import { RENDERS_BUCKET } from './paths';
 import type { RenderStatus, RenderTier } from './renders';
 
@@ -31,6 +38,8 @@ export type RenderListRow = {
   tier: RenderTier;
   status: RenderStatus;
   modelChanged: boolean;
+  /** EZD-3146: an object of the project's model was saved after the render was requested ("Out of date"). */
+  outOfDate?: boolean;
   /** The failure's code (failed rows only). */
   errorText: string | null;
   createdAt: string;
@@ -42,6 +51,8 @@ export type RenderListRow = {
   freeRedo?: boolean;
   /** EZD-3143: a bundle render (rendered by the worker in Blender; absent: no). */
   bundle?: boolean;
+  /** EZD-3145: a bundle render's quality level (absent: not a bundle render). */
+  quality?: RenderQuality;
 };
 
 export type RenderList = { renders: RenderListRow[]; nextRenderNo: number };
@@ -57,12 +68,14 @@ type Row = {
   tier: RenderTier;
   status: RenderStatus;
   model_changed: boolean;
+  out_of_date: boolean;
   error_text: string | null;
   created_at: string;
   job_id: string | null;
   thumb_path: string | null;
   credit_kind: string | null;
   render_kind: string | null;
+  quality: string | null;
 };
 
 export async function listRenders(
@@ -74,7 +87,7 @@ export async function listRenders(
     .from('render')
     .select(
       'id, render_no, name, style, tier, status, model_changed, error_text, created_at, job_id, thumb_path, ' +
-        'credit_kind, render_kind:inputs->>renderKind',
+        'credit_kind, render_kind:inputs->>renderKind, quality, out_of_date:render_out_of_date',
     )
     .eq('project_id', projectId);
   if (angle.kind === 'view') q = q.eq('camera_view_id', angle.cameraViewId);
@@ -139,6 +152,7 @@ export async function listRenders(
       tier: r.tier,
       status: r.status,
       modelChanged: r.model_changed,
+      outOfDate: r.out_of_date === true,
       errorText: r.status === 'failed' ? r.error_text : null,
       createdAt: r.created_at,
       progress:
@@ -150,6 +164,7 @@ export async function listRenders(
       thumbUrl: r.thumb_path === null ? null : (urls.get(r.thumb_path) ?? null),
       ...(extras.includes(r.id) && !taken.has(r.id) ? { freeRedo: true } : {}),
       ...(r.render_kind === 'bundle' ? { bundle: true } : {}),
+      ...(r.render_kind === 'bundle' && isRenderQuality(r.quality) ? { quality: r.quality } : {}),
     })),
     nextRenderNo: (last.data?.render_no ?? 0) + 1,
   };

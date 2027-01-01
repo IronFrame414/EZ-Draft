@@ -32,6 +32,8 @@ export default defineConfig({
     setupFiles: [
       'test-harness/net-guard/vitest.setup.ts',
       'test-harness/errors/vitest.setup.ts',
+      // EZD-2227: the plan's reference snap index, as lazy/reference provides it in the editor.
+      'test-harness/plan/reference-index.setup.ts',
       'test-harness/jobs/vitest.setup.ts',
     ],
     // EZD-008a: tests send through the stub transport, never a live provider (CLAUDE.md rule 6).

@@ -109,7 +109,7 @@ export const VENT_TERMINAL_RADIUS_IN = 2;
 // EZD-603 (S06 "Device height note toggle ... Shows a height note (e.g. "MW +66"") on the plan for that device";
 // AC-EZD-603-1; board S06Electrical "W +66"" beside the device; vault/build/assumptions.md EZD-603): a device whose
 // note is on, with a height, gets its note as text to the right of its symbol, on the device's own layer and id.
-// `heightNotes` false (the left panel's Height notes Off) draws none.
+// `heightNotes` false (the left panel's Height notes Off) draws none. EZD-3086: every plan sheet passes false.
 // EZD-630 (vault/build/assumptions/EZD-630.md Settled "Panel position"; Q-0705 standard drafting marks): a panel placed
 // on a wall draws as the panelboard mark, its rectangle in the wall behind the face it faces with one diagonal. A panel
 // on no wall draws nothing.

@@ -30,7 +30,6 @@
 // lines; the Architect DXF eye hides and shows it (`setReferenceShown`); the read-only notice is a flag here, set by a
 // Select click that hits only the reference.
 import {
-  createReferenceSnapIndex,
   createWallSnapIndex,
   snap as snapPoint,
   FLOOR_WALL_BOX,
@@ -43,6 +42,7 @@ import {
   type Point,
 } from '@ezdraft/geometry';
 import type { Camera, Object3D } from 'three';
+import { newReferenceIndex } from './reference-index-slot';
 import type { PlanSurface } from '../ceiling/surface';
 import type { PhaseFilter } from '../../lib/plan/phase-view';
 import { DEFAULT_PLAN_SCALE, isPlanScale, type PlanScale } from '../../lib/plan/plan-scale';
@@ -545,8 +545,9 @@ export function createPlanController(
 
   // EZD-901b: reference text and hatch lines follow the zoom; only a crossing of the threshold changes anything.
   let referenceLayers = 0;
-  // EZD-902: the reference snap index, its eye and the read-only notice.
-  const referenceIndex = createReferenceSnapIndex();
+  // EZD-902: the reference snap index, its eye and the read-only notice. EZD-2227: the index is made by the reference
+  // module (reference-index-slot.ts) when a reference is first placed or drawn; null before.
+  let referenceIndex: ReferenceSnapIndex | null = null;
   let referencePlaced = false;
   let referenceShown = true;
   let referenceNotice = false;
@@ -572,12 +573,12 @@ export function createPlanController(
     referenceShown &&
     referenceFloorOn &&
     !layoutHidden &&
-    referenceIndex.layerCount() > 0;
+    (referenceIndex?.layerCount() ?? 0) > 0;
   // The snap index as the plan sees it: the cursor goes into the file's inches and the snaps come back placed (a rigid
   // move keeps every distance, so radius and tolerance hold).
   // EZD-912: the index's other methods pass through as they are (they close over its state, not `this`), which keeps
   // this wrapper small in the editor's first download.
-  const placedReferenceIndex: ReferenceSnapIndex = {
+  const placedIndexOf = (referenceIndex: ReferenceSnapIndex): ReferenceSnapIndex => ({
     ...referenceIndex,
     // placeReferencePoint and unplaceReferencePoint pass a point through when there is no placement.
     candidates(cursor, radius, kinds) {
@@ -600,6 +601,15 @@ export function createPlanController(
     },
     // EZD-912: the layers as the file has them, with the placement, so the caller clips in the file's inches.
     shownLayers: () => ({ ...referenceIndex.shownLayers!(), placement: referencePlacement }),
+  });
+  let placedReferenceIndex: ReferenceSnapIndex | null = null;
+  // The index, made on first want (null before the reference module has loaded: then nothing is drawn either).
+  const indexNow = (): ReferenceSnapIndex | null => {
+    if (referenceIndex === null) {
+      referenceIndex = newReferenceIndex();
+      if (referenceIndex !== null) placedReferenceIndex = placedIndexOf(referenceIndex);
+    }
+    return referenceIndex;
   };
   // EZD-903: a click that picks an alignment point, in place of the tool's receiver.
   let picking: PlanPointerReceiver | null = null;
@@ -743,7 +753,7 @@ export function createPlanController(
     },
     referenceSnap: () => (referenceLive() ? placedReferenceIndex : null),
     referenceAt: (model, toleranceIn) =>
-      referenceLive() && placedReferenceIndex.hit(model, toleranceIn),
+      referenceLive() && placedReferenceIndex?.hit(model, toleranceIn) === true,
     onContextMenu(fn) {
       const entry = { fn };
       contextMenuListeners.push(entry);
@@ -1070,9 +1080,9 @@ export function createPlanController(
       if (disposed) return;
       scene.setReferenceOrigin(origin);
       referenceLayers = 0;
-      referenceIndex.clear();
+      referenceIndex?.clear();
       referencePlaced = origin !== null;
-      if (origin !== null) referenceIndex.setOrigin(origin);
+      if (origin !== null) indexNow()?.setOrigin(origin);
       else setNotice(false);
       redraw();
     },
@@ -1080,9 +1090,10 @@ export function createPlanController(
       if (disposed) return;
       scene.setReferenceDetail(referenceDetail());
       scene.addReferenceLayer(layer);
-      if (layer.snap !== undefined) {
-        referenceIndex.addLayer(layer.name, layer.snap);
-        referenceIndex.setLayerSnap(layer.name, !snapOff.has(layer.name));
+      const index = layer.snap === undefined ? null : indexNow();
+      if (layer.snap !== undefined && index !== null) {
+        index.addLayer(layer.name, layer.snap);
+        index.setLayerSnap(layer.name, !snapOff.has(layer.name));
       }
       referenceLayers += 1;
       redraw();
@@ -1111,7 +1122,7 @@ export function createPlanController(
     setReferenceLayerShown(name, shown) {
       if (disposed) return;
       scene.setReferenceLayerShown(name, shown);
-      referenceIndex.setLayerShown(name, shown);
+      indexNow()?.setLayerShown(name, shown); // EZD-904: kept for a layer added later
       if (!shown) setNotice(false);
       redraw();
     },
@@ -1123,7 +1134,7 @@ export function createPlanController(
     setReferenceLayerSnap(name, on) {
       if (on) snapOff.delete(name);
       else snapOff.add(name);
-      referenceIndex.setLayerSnap(name, on);
+      referenceIndex?.setLayerSnap(name, on);
     },
     setReferenceOpacity(opacity) {
       if (disposed) return;
@@ -1168,7 +1179,7 @@ export function createPlanController(
       return () => clickWatchers.delete(watch);
     },
     referenceEntityAt(model, tolerancePx) {
-      if (!referenceLive() || !(view.ppi > 0)) return null;
+      if (!referenceLive() || !(view.ppi > 0) || referenceIndex === null) return null;
       return referenceIndex.entityAt(
         unplaceReferencePoint(referencePlacement, model),
         tolerancePx / view.ppi,
@@ -1258,7 +1269,7 @@ export function createPlanController(
       if (zoomSettle !== null) clearTimeout(zoomSettle);
       zoomSettle = null;
       noticeListeners.clear();
-      referenceIndex.clear();
+      referenceIndex?.clear();
       unsubscribe();
       unsubscribePhase();
       unsubscribeFloors();

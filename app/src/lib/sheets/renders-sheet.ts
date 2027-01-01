@@ -31,7 +31,9 @@ const CONTINUATION = /^R-1\.([1-9]\d*)$/;
 // Printed English (S13 Decision 7); wording rows in vault/build/assumptions/EZD-1119.md.
 export const FINISH_RENDERS_TITLE_CONTINUED = 'Finish schedule + renders (continued)';
 export const FINISH_SCHEDULE_TITLE = 'Finish schedule';
-export const FINISH_SCHEDULE_HEADERS = ['Room', 'Item', 'Finish'] as const;
+// EZD-3136: the rows read the slots and selections (lib/sheets/finish-schedule.ts); wording in
+// vault/build/assumptions/EZD-3136.md.
+export const FINISH_SCHEDULE_HEADERS = ['Room', 'Surface', 'Material and spec'] as const;
 export const NO_FINISHES = 'No finishes placed yet.';
 export const NO_RENDERS = 'No client-ready renders yet.';
 export const RENDER_NOTE = 'For illustration; drawings govern';
@@ -106,7 +108,8 @@ export function finishRendersPage(number: string | undefined): number | null {
 
 // Paper inches on a 24x36 sheet; an 11x17 sheet takes them in proportion to its width (17/36).
 const ROW_IN = 0.2;
-const COLUMNS_IN = [1.6, 3.6, 1.8] as const;
+// Room, surface, material and spec (EZD-3136: the widest column is the material, wrapped onto further lines).
+const COLUMNS_IN = [1.4, 1.8, 3.8] as const;
 // The table never takes more than this share of the drawing area's width.
 const TABLE_MAX_SHARE = 0.4;
 const PAD_IN = 0.06;
@@ -193,14 +196,14 @@ export function finishRendersPlan(size: SheetSize, rowCount: number, renderCount
   return pages;
 }
 
-/** The set's sheets with one continuation sheet (R1.1, R1.2 ...) per further R1 page, right after R1.0. */
+/** The set's sheets with one continuation sheet (R-1.1, R-1.2 ...) per further R-1 page, right after R-1. */
 export function withFinishRendersSheets(
   sheets: readonly Sheet[],
   size: SheetSize,
-  rowCount: number,
+  rows: readonly FinishScheduleRow[],
   renderCount: number,
 ): Sheet[] {
-  const more = finishRendersPlan(size, rowCount, renderCount).length - 1;
+  const more = finishRendersPlan(size, finishTableLines(rows, size).length, renderCount).length - 1;
   const out: Sheet[] = [];
   for (const s of sheets) {
     const page = finishRendersPage(s.number);
@@ -274,6 +277,39 @@ function text(value: string, at: { x: number; y: number }, pt: number): DrawingI
   };
 }
 
+// EZD-3136 (AC-EZD-3136-1): a material and spec longer than its column wraps by words onto further table lines, so
+// every value prints (an 11x17 column holds about 30 characters). A further line has an empty room and surface. A word
+// longer than the whole column is cut to fit, as any cell is.
+const isMoreLine = (row: FinishScheduleRow): boolean => row.room === '' && row.surface === '';
+function wrapWords(value: string, maxIn: number, pt: number): string[] {
+  const words = monoSafe(value).split(' ').filter((w) => w !== '');
+  const out: string[] = [];
+  let cur = '';
+  for (const w of words) {
+    const next = cur === '' ? w : `${cur} ${w}`;
+    if (cur !== '' && measureTextPt(MONO, next, pt) / 72 > maxIn) {
+      out.push(cur);
+      cur = w;
+    } else cur = next;
+  }
+  if (cur !== '' || out.length === 0) out.push(cur);
+  return out;
+}
+
+/** The table's printed lines on a sheet of `size`: each row, then a line per further piece of its wrapped material. */
+export function finishTableLines(rows: readonly FinishScheduleRow[], size: SheetSize): FinishScheduleRow[] {
+  if (rows.length === 0) return [];
+  const area = sheetDrawingArea(size);
+  const k = paperInches(size).width / 36;
+  const full = COLUMNS_IN.reduce((a, b) => a + b, 0);
+  const width = Math.min(full * k, area.width * TABLE_MAX_SHARE);
+  const maxIn = (COLUMNS_IN[2] * width) / full - 2 * PAD_IN;
+  return rows.flatMap((row) => {
+    const [first, ...more] = wrapWords(row.material, maxIn, SHEET_NOTE_PT);
+    return [{ ...row, material: first! }, ...more.map((m) => ({ room: '', surface: '', material: m }))];
+  });
+}
+
 // The table in paper inches (x right, y up, its top-left corner at 0,0): the title row, the heading row, then one row
 // per schedule row, or the empty message.
 export function finishTableList(
@@ -298,7 +334,9 @@ export function finishTableList(
   line(W, 0, W, -H);
   line(W, -H, 0, -H);
   line(0, -H, 0, 0);
-  for (let r = 1; r < body + HEAD_ROWS; r++) line(0, -r * ROW_IN, W, -r * ROW_IN);
+  // A row's further material lines (EZD-3136, finishTableLines) stand under it with no rule between.
+  for (let r = 1; r < body + HEAD_ROWS; r++)
+    if (r <= HEAD_ROWS || options.empty || !isMoreLine(rows[r - HEAD_ROWS]!)) line(0, -r * ROW_IN, W, -r * ROW_IN);
   const xs = [0];
   for (const c of cols) xs.push(xs[xs.length - 1]! + c);
   const lastRow = options.empty ? HEAD_ROWS : body + HEAD_ROWS;
@@ -308,7 +346,7 @@ export function finishTableList(
   if (options.empty) cell(NO_FINISHES, 0, HEAD_ROWS, W, SHEET_NOTE_PT);
   else
     rows.forEach((row, i) =>
-      [row.room, row.item, row.finish].forEach((v, c) => cell(v, xs[c]!, i + HEAD_ROWS, cols[c]!, SHEET_NOTE_PT)),
+      [row.room, row.surface, row.material].forEach((v, c) => cell(v, xs[c]!, i + HEAD_ROWS, cols[c]!, SHEET_NOTE_PT)),
     );
   return { level: '', items, omitted: [] };
 }
@@ -378,13 +416,14 @@ export function finishRendersSheetFor(
 ): FinishRendersSheetParts | null {
   const page = finishRendersPage(sheet);
   if (page === null) return null;
-  const plan = finishRendersPlan(size, rows.length, renders.length)[page];
+  const lines = finishTableLines(rows, size);
+  const plan = finishRendersPlan(size, lines.length, renders.length)[page];
   if (plan === undefined) return null;
   const drawings: FinishRendersDrawing[] = [];
   const images: SheetImage[] = [];
   if (plan.table.height > 0)
     drawings.push({
-      list: finishTableList(rows.slice(plan.rows.from, plan.rows.to), {
+      list: finishTableList(lines.slice(plan.rows.from, plan.rows.to), {
         width: plan.table.width,
         empty: rows.length === 0,
       }),

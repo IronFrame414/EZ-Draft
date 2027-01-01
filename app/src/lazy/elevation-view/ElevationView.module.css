@@ -262,3 +262,34 @@
   stroke: var(--ez-cobalt);
   stroke-width: 1.5;
 }
+
+/* EZD-3052: where the Cabinet tool's box will land: a dashed outline in the accent over the face. */
+.cabinetPreview {
+  fill: none;
+  stroke: var(--ez-cobalt);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+
+/* EZD-3117: the check markers over the drawing, in the Plan marker's warning amber (CheckMarkers.module.css). They
+   take no pointer, so the item under one is picked and dragged as before. */
+.checkMarkers {
+  pointer-events: none;
+}
+
+.markStem {
+  stroke: var(--ez-amber-strong);
+  stroke-width: 0.6;
+}
+
+.markHead {
+  fill: var(--ez-amber-alert);
+  stroke: var(--ez-amber-alert-border);
+  stroke-width: 0.5;
+}
+
+.markCount {
+  fill: var(--ez-amber-strong);
+  font-weight: 600;
+}

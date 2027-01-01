@@ -403,4 +403,65 @@ describe('EZD-116 /api/settings/defaults', () => {
     expect(six.map((k) => eff[k])).toEqual([0, 8, 20, 24, 3, 400]);
     expect(eff.waste_tile).toBeNull();
   });
+
+  it('EZD-3109 AC-EZD-3109-4: the header table reads Not set, saves in rising width, and refuses a row with no size or out of order', async () => {
+    const tenant3 = await createTenant();
+    const owner3 = await createMember({ tenantId: tenant3, scope: 'all' });
+    await setPermissions(tenant3, owner3.membershipId, ['settings_defaults', 'view_projects']);
+    const owner3Cookies = await cookiesFor(owner3.email);
+    state.store = new Map(owner3Cookies);
+    expect(
+      ((await get()).json as { effective: Record<string, unknown> }).effective.header_table,
+    ).toBeNull();
+
+    // Every refusal names the row; the Settings page shows the table's own words for it (HeaderTable.tsx).
+    for (const bad of [
+      [{ width: 36, size: '' }],
+      [
+        { width: 72, size: 'B' },
+        { width: 36, size: 'A' },
+      ],
+      [
+        { width: 36, size: 'A' },
+        { width: 36, size: 'B' },
+      ],
+      [{ width: 0, size: 'A' }],
+      [],
+      { width: 36, size: 'A' },
+    ]) {
+      state.store = new Map(owner3Cookies);
+      const r = await patch({ changes: { header_table: bad } });
+      expect(r.res.status, JSON.stringify(bad)).toBe(400);
+      expect(
+        Object.keys((r.json as { error: { fields: Record<string, string> } }).error.fields),
+      ).toEqual(['header_table']);
+    }
+    expect(
+      (await harnessSql()`select defaults from public.tenant where id = ${tenant3}::uuid`)[0]
+        .defaults,
+    ).toEqual({});
+
+    const table = [
+      { width: 36, size: '2-2x6' },
+      { width: 72, size: '2-2x10' },
+    ];
+    state.store = new Map(owner3Cookies);
+    expect((await patch({ changes: { header_table: table } })).res.status).toBe(200);
+    expect(
+      (await harnessSql()`select defaults from public.tenant where id = ${tenant3}::uuid`)[0]
+        .defaults,
+    ).toEqual({ header_table: table });
+    state.store = new Map(owner3Cookies);
+    expect(
+      ((await get()).json as { effective: Record<string, unknown> }).effective.header_table,
+    ).toEqual(table);
+
+    // Cleared, it is Not set again.
+    state.store = new Map(owner3Cookies);
+    expect((await patch({ changes: { header_table: null } })).res.status).toBe(200);
+    expect(
+      (await harnessSql()`select defaults from public.tenant where id = ${tenant3}::uuid`)[0]
+        .defaults,
+    ).toEqual({});
+  });
 });

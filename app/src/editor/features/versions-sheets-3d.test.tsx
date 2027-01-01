@@ -160,8 +160,16 @@ describe('EZD-1913c AC-EZD-1913c-1 the 3D and Sheets screens', () => {
   });
 
   // EZD-1106 adds Render after Sheets with the plan canvas up (board S08Render: Plan, 3D, Sheets, Render).
-  it('the header tabs are Plan, 3D, Sheets, Render with the plan canvas up, and Plan, Sheets without it', () => {
-    expect(editorViews(features, ctxOf({ planUp: true }))).toEqual(['plan', '3d', 'sheets', 'render']);
+  // EZD-3068: Elevation and Takeoff join, in the 2.5D build spec's order; both need the plan canvas up, as 3D does.
+  it('the header tabs are Plan, Elevation, 3D, Sheets, Render, Takeoff with the plan canvas up, and Plan, Sheets without it', () => {
+    expect(editorViews(features, ctxOf({ planUp: true }))).toEqual([
+      'plan',
+      'elevation',
+      '3d',
+      'sheets',
+      'render',
+      'takeoff',
+    ]);
     expect(editorViews(features, ctxOf({ planUp: false }))).toEqual(['plan', 'sheets']);
   });
 

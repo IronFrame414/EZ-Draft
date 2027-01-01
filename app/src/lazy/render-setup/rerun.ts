@@ -7,6 +7,9 @@
 // view, the site photo, or the unsaved camera with the render's guide image as its still), style, typed instruction,
 // tapped finishes and painted mask, its tier picked, and the render as the setup's previousRenderId, on Step 2 (Style)
 // so the instruction can be edited. The rerun mark leaves the address once read.
+// EZD-3147 (vault/build/assumptions/EZD-3147.md "Rerun of an AI render"): a render that is not a bundle render was made
+// on the AI path, so its rerun opens there (its style, instruction and taps are AI settings); a bundle render's rerun
+// keeps the setup's path.
 import type { ValueStore } from '../../editor/shared/value-store';
 import type { RenderTier } from '../../lib/render-settings/registry';
 import type { ViewCamera } from '../scene-3d/saved-views';
@@ -133,8 +136,10 @@ export function rerunSetup(
 ): RenderSetupState {
   if (angle === null) return s;
   const chosen = chooseAngle(s, angle);
+  const bundle = settings.inputs.renderKind === 'bundle';
   return {
     ...chosen,
+    ...(bundle ? {} : { path: 'ai' as const }),
     step: 'style',
     ...(isPreset(settings.style) ? { style: settings.style } : {}),
     direct: directFromInputs(settings.inputs, settings.instructions),

@@ -24,10 +24,20 @@
 // EZD-810 (AC-EZD-810-1): on a details sheet the placed details are one more job (`details`), whatever its viewports.
 // EZD-1119 (AC-EZD-1119-1): R1.0 and its continuations are one job (`finishRenders`): the finish schedule rows and the
 // client-ready renders the Sheets screen read, with their signed links (lib/sheets/renders-sheet.ts).
-import { newSheetNumber, type SheetArea, type SheetSize, type SheetSvg, type StoredObject } from '@ezdraft/geometry';
+// EZD-3083 (AC-EZD-3083-1 to -3): the plan symbols of the catalog items the model links (`planSymbols`, as the Sheets
+// screen reads them) go with each plan viewport on A-1, A-2, D-1, E-1 and P-1, so each item draws its sheet's symbol.
+import type { SheetPlanSymbols } from '../../lib/sheets/catalog-symbols';
+import {
+  newSheetNumber,
+  type ModelLayer,
+  type SheetArea,
+  type SheetSize,
+  type SheetSvg,
+  type StoredObject,
+} from '@ezdraft/geometry';
 import type { FinishScheduleRow } from '../../lib/sheets/finish-schedule';
 import { isFinishRendersSheet, type SheetRender } from '../../lib/sheets/renders-sheet';
-import { isCountertopSheet } from '../../lib/sheets/sheet-set';
+import { CUSTOM_SHEET, isCountertopSheet } from '../../lib/sheets/sheet-set';
 import type { CountertopSheetNames } from '../../lib/sheets/countertop-sheet';
 import { createWorkerPool, type WorkerPool } from '../../editor/workers/worker-pool';
 import { resolveOpenFloor } from '../../editor/floors/floors';
@@ -59,7 +69,7 @@ import {
   tradeLayoutFloor,
 } from '../../lib/sheets/trade-sheets';
 import { tileSheetLevel, tileSheetPlan, wallTileFaces } from '../../lib/sheets/trade-tables';
-import type { SheetTileWallsJobInput, SheetTradeTableJobInput } from '../../workers/sheet-job';
+import type { SheetJobSvg, SheetTileWallsJobInput, SheetTradeTableJobInput } from '../../workers/sheet-job';
 
 export type SheetRenderRequest = {
   objects: Objects;
@@ -79,6 +89,10 @@ export type SheetRenderRequest = {
   // the names of the catalog items its fixture schedule links, by id (absent: the CATALOG column reads "Linked").
   rcpChecks?: SheetRcpChecks;
   catalog?: Readonly<Record<string, string>>;
+  // EZD-3083: the plan symbols of the catalog items the model links, by id; absent, none.
+  planSymbols?: SheetPlanSymbols;
+  // EZD-3082: X-1's saved layer combination (the set's customLayers); absent, X-1 draws all ten layers.
+  customLayers?: readonly ModelLayer[];
 };
 
 export type SheetRenderer = {
@@ -99,11 +113,15 @@ type AnyJobInput =
   | SheetTileWallsJobInput
   | SheetDetailsJobInput
   | SheetFinishRendersJobInput;
-export type RunSheetJob = (input: AnyJobInput) => Promise<SheetSvg>;
+export type RunSheetJob = (input: AnyJobInput) => Promise<SheetJobSvg>;
 
 // EZD-708b: the EC verification note job of an electrical sheet, or null on any other sheet.
-export function sheetEcNoteJobInput(request: SheetRenderRequest): SheetEcNoteJobInput | null {
-  if (request.sheet === undefined || !isElectricalSheet(request.sheet)) return null;
+// EZD-3085: with `stacked` (a plan viewport of the sheet moved a symbol), the general notes job of any sheet, which
+// also prints the stacked-symbols note.
+export function sheetEcNoteJobInput(request: SheetRenderRequest, stacked = false): SheetEcNoteJobInput | null {
+  if (request.sheet === undefined) return null;
+  if (stacked) return { ecNote: { sheet: request.sheet, size: request.size, stacked: true } };
+  if (!isElectricalSheet(request.sheet)) return null;
   return { ecNote: { sheet: request.sheet, size: request.size } };
 }
 
@@ -275,14 +293,28 @@ export function sheetJobInputs(request: SheetRenderRequest): SheetJobInput[] {
       input.rcp = true;
       if (request.rcpChecks !== undefined) input.rcpChecks = { ...request.rcpChecks };
     }
-    else if (electrical) input.electrical = true;
-    else if (trade === 'plumbing') input.plumbing = true;
+    else if (electrical) {
+      input.electrical = true;
+      if (request.planSymbols !== undefined) input.planSymbols = { ...request.planSymbols };
+    }
+    else if (trade === 'plumbing') {
+      input.plumbing = true;
+      if (request.planSymbols !== undefined) input.planSymbols = { ...request.planSymbols };
+    }
     else if (trade === 'mechanical') input.mechanical = true;
     // EZD-3080: K-1 draws the cabinet plan with its codes.
     else if (request.sheet === CABINET_PLAN_SHEET) input.cabinet = true;
+    // EZD-3082: X-1 draws the plan with the set's saved layer combination, all dark.
+    else if (request.sheet === CUSTOM_SHEET) {
+      input.custom = true;
+      if (request.customLayers !== undefined) input.customLayers = [...request.customLayers];
+    }
     else {
       // EZD-3076: A-1 and A-2 print their plans through the layer table (workers/sheet-job.ts viewportDrawingList).
-      if (planSheetKind(request.sheet) !== null) input.sheet = request.sheet;
+      if (planSheetKind(request.sheet) !== null) {
+        input.sheet = request.sheet;
+        if (request.planSymbols !== undefined) input.planSymbols = { ...request.planSymbols };
+      }
       if (request.removed !== undefined && request.removed.length > 0) input.removed = [...request.removed];
     }
     out.push(input);
@@ -296,7 +328,7 @@ function poolRun(): { run: RunSheetJob; pool: WorkerPool } {
       new Worker(new URL('../../workers/sheet.worker.ts', import.meta.url), { type: 'module' }),
     size: 1,
   });
-  return { run: (input) => pool.run<SheetSvg>(SHEET_JOB, input), pool };
+  return { run: (input) => pool.run<SheetJobSvg>(SHEET_JOB, input), pool };
 }
 
 export function createSheetRenderer(run?: RunSheetJob): SheetRenderer {
@@ -324,6 +356,15 @@ export function createSheetRenderer(run?: RunSheetJob): SheetRenderer {
       made ??= poolRun();
       const run = made.run;
       const svgs = await Promise.all(inputs.map((input) => run(input)));
+      // EZD-3085: a plan viewport that moved a symbol gives the sheet the stacked-symbols note, once, in the general
+      // notes block: that block is drawn again with the note, in the place of the one drawn without it.
+      const notes = svgs.some((s) => s.stackedSymbols === true) ? sheetEcNoteJobInput(request, true) : null;
+      if (notes !== null) {
+        const at = ecNote === null ? -1 : inputs.indexOf(ecNote);
+        const svg = await run(notes);
+        if (at === -1) svgs.push(svg);
+        else svgs[at] = svg;
+      }
       return {
         markup: svgs.map((s) => s.markup).join(''),
         shown: [...new Set(svgs.flatMap((s) => s.shown))].sort(),

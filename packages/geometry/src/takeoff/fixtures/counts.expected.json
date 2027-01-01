@@ -291,6 +291,40 @@
    "roomId": "00000000-0000-4000-8000-000000000031",
    "roomName": "Kitchen",
    "trade": "electrical",
+   "item": "box",
+   "key": "wall",
+   "unit": "EA",
+   "qty": 4,
+   "waste": null,
+   "total": 4,
+   "count": null,
+   "sourceIds": [
+    "00000000-0000-4000-8000-000000000081",
+    "00000000-0000-4000-8000-000000000083",
+    "00000000-0000-4000-8000-000000000085",
+    "00000000-0000-4000-8000-000000000084"
+   ]
+  },
+  {
+   "roomId": "00000000-0000-4000-8000-000000000031",
+   "roomName": "Kitchen",
+   "trade": "electrical",
+   "item": "box",
+   "key": "ceiling",
+   "unit": "EA",
+   "qty": 2,
+   "waste": null,
+   "total": 2,
+   "count": null,
+   "sourceIds": [
+    "00000000-0000-4000-8000-000000000086",
+    "00000000-0000-4000-8000-000000000087"
+   ]
+  },
+  {
+   "roomId": "00000000-0000-4000-8000-000000000031",
+   "roomName": "Kitchen",
+   "trade": "electrical",
    "item": "wire",
    "key": "00000000-0000-4000-8000-0000000000a1",
    "unit": "LF",
@@ -335,6 +369,21 @@
    "trade": "electrical",
    "item": "device",
    "key": "receptacle_duplex",
+   "unit": "EA",
+   "qty": 1,
+   "waste": null,
+   "total": 1,
+   "count": null,
+   "sourceIds": [
+    "00000000-0000-4000-8000-00000000008a"
+   ]
+  },
+  {
+   "roomId": null,
+   "roomName": null,
+   "trade": "electrical",
+   "item": "box",
+   "key": "wall",
    "unit": "EA",
    "qty": 1,
    "waste": null,

@@ -85,7 +85,8 @@ async function setUp(page: Page, signInAs: (email: string) => Promise<unknown>, 
   const user = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
   await setPermissions(tenant, user.membershipId, permissions as never);
   await signInAs(user.email);
-  await page.goto(`/projects/${ids.P1}`);
+  // EZD-3147: the AI path (Angle, Style, site photos), kept for its tests behind render=ai.
+  await page.goto(`/projects/${ids.P1}?render=ai`);
   await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready', { timeout: 30_000 });
   await page.evaluate(
@@ -195,8 +196,8 @@ test.describe('EZD-1118 Render A/B/C from 3D', () => {
     await expect(tid(page, 'render-generate-options')).toContainText(
       'Each option renders separately and is charged separately.',
     );
-    // Three Standard renders at $0.06.
-    await expect(tid(page, 'render-generate')).toHaveText('Generate · $0.18');
+    // EZD-3145: a model angle is a bundle render, so the button shows no dollar amount (three Standard renders).
+    await expect(tid(page, 'render-generate')).toHaveText('Generate');
     await tid(page, 'render-generate').click();
     await expect(tid(page, 'render-generate-queued')).toBeVisible({ timeout: 60_000 });
 
@@ -247,7 +248,8 @@ test.describe('EZD-1118 Render A/B/C from 3D', () => {
       await tid(page, 'scene-3d-fast-render').click();
       await expect(tid(page, 'render-style-panel')).toBeVisible({ timeout: 30_000 });
       await expect(tid(page, 'render-status-angle')).toBeVisible();
-      await expect(tid(page, 'render-tier-fast')).toHaveAttribute('aria-checked', 'true');
+      // EZD-3145: the 3D camera is a bundle render; Fast render starts it at Preview.
+      await expect(tid(page, 'render-quality-preview')).toHaveAttribute('aria-checked', 'true');
       // One render of what 3D showed: no options are queued, and nothing is queued until Generate is pressed.
       await expect(tid(page, 'render-generate-options')).toHaveCount(0);
       await expect(tid(page, 'render-generate')).toBeEnabled();

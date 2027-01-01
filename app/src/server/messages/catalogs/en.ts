@@ -284,6 +284,9 @@ export const en = {
   'office.header.view.3d': '3D',
   'office.header.view.sheets': 'Sheets',
   'office.header.view.render': 'Render',
+  // EZD-3068: the Elevation and Takeoff header tabs (2.5D build spec "Screen layout").
+  'office.header.view.elevation': 'Elevation',
+  'office.header.view.takeoff': 'Takeoff',
   // EZD-3043: the Elevation screen (lazy/elevation-view); wording in vault/build/assumptions/EZD-3043.md.
   'office.elevation_view.walls': 'Walls',
   'office.elevation_view.face': 'Wall {number} · {room}',
@@ -300,6 +303,8 @@ export const en = {
   'office.elevation_view.layers': 'Layers',
   // EZD-3049: the Electrical tool's card hint; wording in vault/build/assumptions/EZD-3049.md.
   'office.elevation_view.electrical_hint': 'Click the wall to place at its default height',
+  // EZD-3052: wording for Josh (vault/build/assumptions/EZD-3052.md).
+  'office.elevation_view.cabinet_hint': "Click the wall to add it to that wall's run",
   'office.header.share': 'Share',
   'office.header.export': 'Export',
   'office.header.issue_set': 'Issue set',
@@ -1167,6 +1172,18 @@ export const en = {
   'office.render_setup.angle.or_use': 'Or use',
   'office.render_setup.angle.name.model': 'Model view',
   'office.render_setup.angle.name.current3d': 'Current 3D camera',
+  // EZD-3147: a bundle render's Cameras panel and Render press (wording rows in vault/build/assumptions/EZD-3147.md).
+  'office.render_setup.cameras.title': 'Cameras',
+  'office.render_setup.cameras.hint': 'Pick a camera',
+  'office.render_setup.cameras.saved_views': 'Saved views',
+  'office.render_setup.cameras.no_views': 'No saved views yet. Save one in 3D.',
+  'office.render_setup.cameras.presets': 'Presets',
+  'office.render_setup.cameras.no_presets': 'No rooms yet',
+  'office.render_setup.cameras.preset_name': '{room} · corner {n}',
+  'office.render_setup.cameras.current': 'Current 3D view',
+  'office.render_setup.cameras.current_none': 'Loading the 3D view',
+  'office.render_setup.cameras.updating': 'Loading the 3D view',
+  'office.render_setup.generate.render': 'Render',
   'office.render_setup.model_view': 'Model view',
   'office.render_setup.model_view_mode': 'orbit',
   'office.render_setup.current_camera': 'Current 3D camera',
@@ -1256,6 +1273,9 @@ export const en = {
   'office.render_setup.quality.no_model': 'No model set. Choose one in Settings · Render models.',
   'office.render_setup.quality.count': 'Images',
   'office.render_setup.quality.load_failed': "Quality tiers couldn't be loaded.",
+  // EZD-3145: a bundle render's quality levels (spec "Image rules").
+  'office.render_setup.quality.name.preview': 'Preview',
+  'office.render_setup.quality.name.final': 'Final',
   // EZD-1105: Render on this device (wording for Josh, vault/build/assumptions/EZD-1105.md).
   'office.render_setup.device.link': 'Render on this device (free)',
   'office.render_setup.device.progress': 'Rendering on this device · {n} of {total} passes',
@@ -1286,7 +1306,11 @@ export const en = {
     "You're offline. Generate works again when you're back online.",
   // EZD-1104a: wording for Josh (vault/build/assumptions/EZD-1104a.md).
   'office.render_setup.generate.worker_offline': 'The local worker is offline, so renders run in the cloud.',
+  // EZD-3144: wording for Josh (vault/build/assumptions/EZD-3144.md).
+  'office.render_setup.generate.worker_waiting':
+    'No render worker is online. Queued renders wait and start when one connects.',
   'office.render_setup.status.tier': 'Tier',
+  'office.render_setup.status.quality': 'Quality',
   // EZD-1117 (board S08: left panel "Allowance left $42.50 · auto-refills", status bar "$42.50 allowance").
   'office.render_setup.allowance_left': 'Allowance left',
   'office.render_setup.allowance_value': '{amount} · auto-refills',
@@ -1327,6 +1351,8 @@ export const en = {
   'office.render_setup.renders.status.outdated': 'Outdated',
   'office.render_setup.renders.status.hidden': 'Hidden',
   'office.render_setup.renders.model_changed': 'Model changed',
+  // EZD-3146: spec "Image rules" text.
+  'office.render_setup.renders.out_of_date': 'Out of date',
   'office.render_setup.renders.time.fast': '~30 s',
   'office.render_setup.renders.time.standard': '~2 min',
   'office.render_setup.renders.time.photoreal': '~6 min',
@@ -1417,6 +1443,8 @@ export const en = {
   'office.render_view.error.lease_expired': 'The render worker stopped responding.',
   'office.render_view.error.other': "The render didn't finish.",
   'office.render_view.model_changed': 'Model changed',
+  // EZD-3146: spec "Image rules" text.
+  'office.render_view.out_of_date': 'Out of date',
   'office.render_view.edit': 'Edit code and name',
   'office.render_view.code_label': 'Code',
   'office.render_view.name_label': 'Name',
@@ -1942,6 +1970,17 @@ export const en = {
   'office.takeoff_defaults.row.waste_tile_diagonal': 'Tile on a diagonal',
   'office.takeoff_defaults.row.stud_spacing': 'Stud spacing',
   'office.takeoff_defaults.error.stud_spacing': 'Pick 12", 16" or 24"',
+  // EZD-3109: the Header table row and its table (wording listed in vault/build/assumptions/EZD-3109.md).
+  'office.takeoff_defaults.row.header_table': 'Header table',
+  'office.takeoff_defaults.header_table.summary': { one: '{count} row', other: '{count} rows' },
+  'office.takeoff_defaults.header_table.width': 'Openings up to',
+  'office.takeoff_defaults.header_table.size': 'Header size',
+  'office.takeoff_defaults.header_table.add': 'Add row',
+  'office.takeoff_defaults.header_table.remove': 'Remove row',
+  'office.takeoff_defaults.header_table.empty': 'No rows yet. Headers read Not set until you add one.',
+  'office.takeoff_defaults.error.header_table': 'Each row needs a width and a header size, widths going up',
+  'office.takeoff_defaults.error.header_size': 'Enter a header size for each row',
+  'office.takeoff_defaults.error.header_rising': 'Each row must be wider than the row above',
   'office.settings.draft_restored': 'Your unsaved changes from last time are still here.',
   'office.company.subtitle':
     'Identity used on the title block, client pages, selections PDF and email.',
@@ -6156,6 +6195,9 @@ export const en = {
   'office.shortcuts.cmd.tab_3d': '3D tab',
   'office.shortcuts.cmd.tab_sheets': 'Sheets tab',
   'office.shortcuts.cmd.tab_render': 'Render tab',
+  // EZD-3068: the keys of the Elevation and Takeoff header tabs; wording in vault/build/assumptions/EZD-3068.md.
+  'office.shortcuts.cmd.tab_elevation': 'Elevation tab',
+  'office.shortcuts.cmd.tab_takeoff': 'Takeoff tab',
   'office.shortcuts.cmd.save': 'Save',
   'office.rail.order_save_failed': 'Tool order not saved. Try again',
   'office.rail.more_tools': 'More tools',
@@ -7407,6 +7449,8 @@ export const en = {
   'client.after': 'After',
   'client.before_after': 'Before and after',
   'client.render_label': 'AI rendering · For illustration; drawings govern',
+  // EZD-3146: spec "Image rules" text.
+  'client.render_out_of_date': 'Out of date',
   'client.renders_failed': "Couldn't load the renderings.",
   // EZD-3135b: the Surfaces card, the send's surfaces by room with Approve on each (assumptions EZD-3135b).
   'client.surfaces': 'Surfaces',
@@ -7910,6 +7954,13 @@ export const en = {
   'office.takeoff.connection.drain': 'Drain',
   'office.takeoff.connection.gas': 'Gas',
   'office.takeoff.connection.electric': 'Electric',
+  // EZD-3111 (2.5D build spec "Electrical boxes: one per device by box type"; wording for Josh,
+  // vault/build/assumptions/EZD-3111.md): a box line is named by its box type alone.
+  'office.takeoff.item.box': 'Electrical box',
+  'office.takeoff.box.wall': 'Wall box',
+  'office.takeoff.box.ceiling': 'Ceiling box',
+  'office.takeoff.box.fan_rated': 'Fan-rated box',
+  'office.takeoff.box.floor': 'Floor box',
   'office.takeoff.item.fixture': 'Fixture',
   'office.takeoff.item.device': 'Device',
   'office.takeoff.item.wire': 'Wire (est.)',
@@ -7932,6 +7983,8 @@ export const en = {
   // EZD-3108 (2.5D build spec "Building materials": Studs, Plates; wording for Josh, vault/build/assumptions/EZD-3108.md).
   'office.takeoff.item.studs': 'Studs',
   'office.takeoff.item.plates': 'Plates',
+  // EZD-3109 (2.5D build spec "Building materials": Headers; wording for Josh, vault/build/assumptions/EZD-3109.md).
+  'office.takeoff.item.headers': 'Headers',
   // EZD-2033 (Q-0912; wording for Josh, vault/build/assumptions/EZD-2033.md): the phase 57 objects' count lines, in
   // the words of their tools and inspectors.
   'office.takeoff.object.stair': 'Stair',

@@ -67,7 +67,7 @@ import { useDevHooks } from './dev-hooks';
 import { useEditorOpen } from './session/use-editor-open';
 import { features } from './features/index.generated';
 import type { EditorFeatureContext, FeatureProps, FeatureReady } from './features/types';
-import { LazyNotice, PhoneNotice } from './shared/editor-notices';
+import { LazyNotice, PhoneNotice, withWallHeights } from './shared/editor-notices';
 import { createFeaturePage } from './shared/feature-page';
 import {
   CANVAS_END_ORDER,
@@ -553,7 +553,7 @@ export function ProjectEditor({
     </div>
   ) : undefined;
 
-  return (
+  return withWallHeights(props.wallHeights, session, (
     <DeviceLayout
       full={
         <EditorFrame
@@ -595,5 +595,5 @@ export function ProjectEditor({
       }
       phone={<PhoneNotice state={state} projectId={projectId} meshUrl={meshUrl} />}
     />
-  );
+  ), props.imported);
 }

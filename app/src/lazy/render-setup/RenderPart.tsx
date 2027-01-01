@@ -16,18 +16,30 @@
 // EZD-3137: Generate's bundle source: the bundle builder (bundle.ts), loaded by import() only when a press runs, from the
 // page's model at the press and the project's selections.
 // EZD-3138: and the press's scene: the angle's camera (the chosen unsaved camera, or the saved view's) and the output
-// size (bundle-size.ts).
+// size. EZD-3145 (bundle-size.ts removed): the size and samples of the press's quality level (lib/renders/quality.ts
+// qualityOutput); the 3D screen's Fast render ask picks Preview.
+// EZD-3147 (2.5D build spec "Flow of one render" step 1; AC-EZD-3147-1, -2, -3): a bundle render's screen (the setup's
+// path, cameras.ts) is the Cameras panel on the left (saved views, presets, Current 3D view), the scene from the pick in
+// the canvas, and Quality with Render in the inspector; no step bar, Style step or site photo, which stay on the AI path
+// (editor/features/render.tsx). The press's camera comes from cameras.ts cameraOfAngle.
 import { useEffect, useMemo, useSyncExternalStore, type ReactElement } from 'react';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import type { ValueStore } from '../../editor/shared/value-store';
 import type { RailScreen } from '../../editor/tools/DrawingRail';
 import type { Scene3dOwn } from '../scene-3d';
 import { alignRoom } from './align-room';
-import { bundleOutputSize } from './bundle-size';
+import { qualityOutput } from '../../lib/renders/quality';
 import { deviceRenderFor, type DeviceScene } from './device-render';
 import { DeviceRenderLink, type DeviceRenderInputs } from './DeviceRenderLink';
 import { takeCameraRequest, type RenderSetupState } from './angle';
 import { AnglePanel } from './AnglePanel';
+import { BundleCanvas } from './BundleCanvas';
+import { cameraOfAngle, renderPathOf, tabCameraFor } from './cameras';
+import { CamerasPanel } from './CamerasPanel';
+import { GenerateButton } from './GenerateButton';
+import { cameraPresets } from './presets';
+import { QualityPanel } from './QualityPanel';
+import styles from './RenderSetup.module.css';
 import { generateFor } from './generate';
 import { TierStatus } from './GenerateButton';
 import { AllowanceStatus, AngleStatus, RenderCanvas } from './RenderSetup';
@@ -74,12 +86,24 @@ export function RenderPart({
     const level = floorId === null ? 0 : (scene?.elevationOf(floorId) ?? 0);
     return alignRoom(objects, floorId, level);
   }, [objects, floorId, scene, part]);
+  // EZD-3147: the presets of every room, each on its own floor's level.
+  const presets = useMemo(() => {
+    if (objects === null || part !== 'left') return [];
+    return cameraPresets(objects, (floor) => scene?.elevationOf(floor) ?? 0);
+  }, [objects, scene, part]);
   const projectId = ctx.projectId;
   useEffect(() => {
     if (own === undefined) return;
     const data = setupDataFor(projectId, own.setup);
     void startRerun({ projectId, setup: own.setup, data, generate: generateFor(projectId, own.setup, data) });
   }, [own, projectId]);
+  // EZD-3147: the setup's path, read live (a rerun of an AI render moves the page onto the AI path).
+  const setupStore = own?.setup;
+  const path = useSyncExternalStore(
+    (l) => setupStore?.subscribe(l) ?? (() => {}),
+    () => (setupStore === undefined ? 'bundle' : renderPathOf(setupStore.get())),
+    () => 'bundle',
+  );
   const asks = parts?.renderRequest;
   const ask = useSyncExternalStore(
     (l) => asks?.subscribe(l) ?? (() => {}),
@@ -92,8 +116,12 @@ export function RenderPart({
     if (ask.projectId !== projectId || asks.get() !== ask) return;
     asks.set(null);
     own.setup.set(takeCameraRequest(own.setup.get(), ask));
-    if (ask.tier !== null)
-      generateFor(projectId, own.setup, setupDataFor(projectId, own.setup)).pick(ask.tier);
+    if (ask.tier !== null) {
+      const g = generateFor(projectId, own.setup, setupDataFor(projectId, own.setup));
+      g.pick(ask.tier);
+      // EZD-3145: the iPad Fast render is a quick look, so a bundle press starts at Preview.
+      if (ask.tier === 'fast') g.pickQuality('preview');
+    }
   }, [own, asks, ask, projectId]);
   if (own === undefined) return null;
   const setup = own.setup;
@@ -116,29 +144,35 @@ export function RenderPart({
   });
   // EZD-3137: a model angle's press builds the bundle from the model at the press.
   const bundleProject = ctx.projectId;
-  generate.setBundle(async () => {
+  generate.setBundle(async (quality) => {
     const objects = store?.getState().objects;
     if (objects === undefined) throw new Error('render_setup.no_model');
     const { renderBundleFor } = await import('./bundle');
-    const angle = setup.get().angle;
-    const camera =
-      angle?.kind === 'camera'
-        ? angle.camera
-        : angle?.kind === 'view'
-          ? (data.get().views.list.find((v) => v.id === angle.cameraViewId) ?? null)
-          : null;
+    const camera = cameraOfAngle(setup.get().angle, data.get().views.list);
     if (camera === null) throw new Error('render_setup.no_angle');
     const s3 = own3d?.get('scene-3d') as Scene3dOwn | undefined;
     const shown = s3?.scene?.camera as { aspect?: unknown } | undefined;
     const aspect = typeof shown?.aspect === 'number' ? shown.aspect : 4 / 3;
-    return renderBundleFor(bundleProject, objects, { camera, output: bundleOutputSize(aspect) });
+    return renderBundleFor(bundleProject, objects, { camera, output: qualityOutput(quality, aspect) });
   });
-  if (part === 'left') return <AnglePanel setup={setup} data={data} scene={scene} parts={parts} />;
+  const bundle = path === 'bundle';
+  if (part === 'left')
+    return bundle ? (
+      <CamerasPanel
+        setup={setup}
+        data={data}
+        presets={presets}
+        tabCamera={tabCameraFor(setup)}
+        modeLineOf={parts?.modeLineOf}
+      />
+    ) : (
+      <AnglePanel setup={setup} data={data} scene={scene} parts={parts} />
+    );
   if (part === 'status')
     return (
       <>
         <AngleStatus setup={setup} />
-        <StyleStatus setup={setup} />
+        {bundle ? null : <StyleStatus setup={setup} />}
         <TierStatus setup={setup} generate={generate} />
         <AllowanceStatus data={data} />
       </>
@@ -151,12 +185,7 @@ export function RenderPart({
         const sc = s3?.scene ?? null;
         const angle = s.angle;
         if (sc === null || angle === null) return null;
-        const camera =
-          angle.kind === 'camera'
-            ? angle.camera
-            : angle.kind === 'view'
-              ? (data.get().views.list.find((v) => v.id === angle.cameraViewId) ?? null)
-              : null;
+        const camera = cameraOfAngle(angle, data.get().views.list);
         if (camera === null) return null;
         const shown = sc.camera as { aspect?: unknown };
         const aspect = typeof shown.aspect === 'number' ? shown.aspect : 4 / 3;
@@ -176,21 +205,28 @@ export function RenderPart({
       },
       onSaved: () => void rendersListFor(ctx.projectId, setup).load(setup.get().angle),
     };
-    return (
-      <StylePanel
+    const device = (
+      <DeviceRenderLink
+        device={deviceRenderFor(ctx.projectId, setup, ctx.props?.devHooks === true)}
         setup={setup}
-        objects={objects}
-        generate={generate}
-        device={
-          <DeviceRenderLink
-            device={deviceRenderFor(ctx.projectId, setup, ctx.props?.devHooks === true)}
-            setup={setup}
-            inputs={deviceInputs}
-          />
-        }
+        inputs={deviceInputs}
       />
     );
+    // EZD-3147: a bundle render's inspector: Quality and Render.
+    if (bundle)
+      return (
+        <div className={styles.panel} data-testid="render-bundle-panel">
+          <QualityPanel generate={generate} device={device} />
+          <GenerateButton setup={setup} generate={generate} word="render" />
+        </div>
+      );
+    return <StylePanel setup={setup} objects={objects} generate={generate} device={device} />;
   }
+  const renders = (
+    <RendersList setup={setup} list={rendersListFor(ctx.projectId, setup)} generate={generate} />
+  );
+  if (bundle)
+    return <BundleCanvas setup={setup} data={data} scene={scene} parts={parts} renders={renders} />;
   return (
     <RenderCanvas
       setup={setup}
@@ -201,13 +237,7 @@ export function RenderPart({
       canSaveAngle={ctx.ready?.canEditModel === true}
       bindings={ctx.ready?.bindings}
       room={room}
-      renders={
-        <RendersList
-          setup={setup}
-          list={rendersListFor(ctx.projectId, setup)}
-          generate={generate}
-        />
-      }
+      renders={renders}
     />
   );
 }

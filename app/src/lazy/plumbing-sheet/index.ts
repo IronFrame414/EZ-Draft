@@ -14,6 +14,11 @@
 // point the supply and drain tag (one tag where a water and a drain point share a spot, as an appliance creates them,
 // EZD-3034), an ice maker box its IM box with no height note. Appliance fixtures (no model layer) are left off. The
 // riser sheet is not drawn here.
+//
+// EZD-3083 (spec "Flattened plan sheets" "a supply-and-drain tag on the plumbing sheet"; AC-EZD-3083-1 to -3): each
+// catalog-linked appliance and cabinet box draws the symbol its catalog item gives the plumbing sheet
+// (lib/sheets/catalog-symbols.ts): a dishwasher its box in the gray pen and its supply and drain tag dark at its place.
+// That tag stands for the water and drain points the appliance created (sourceCabinetId), so they draw no second tag.
 import {
   buildDrawingList,
   cabinetPlanItems,
@@ -21,6 +26,7 @@ import {
   planSymbol,
   plumbingLocationItems,
   sheetLayerDrawing,
+  sheetShowsObject,
   SHEET_ANNOTATION_SCALE,
   valvePlanItems,
   type DrawingItem,
@@ -34,6 +40,7 @@ import {
 } from '@ezdraft/geometry';
 import { devicePlanPoint } from '@ezdraft/geometry/electrical';
 import { SHEET_LABEL_PT, drawInArea, readInput, viewObjects } from '../../workers/sheet-job';
+import { catalogSymbolDrawing, withoutReplaced, type SheetPlanSymbols } from '../../lib/sheets/catalog-symbols';
 
 /** The fixture kinds that print a seeded library symbol on P-1, and that symbol (the seed's sub-category). */
 export const P1_FIXTURE_SYMBOLS: Readonly<Record<string, SymbolId>> = {
@@ -102,21 +109,27 @@ export function plumbingViewportDrawingList(
   objects: readonly StoredObject[],
   level: string,
   view?: SheetView,
+  planSymbols?: SheetPlanSymbols,
 ): DrawingList {
   const viewed = viewObjects(objects, view);
+  const catalog = catalogSymbolDrawing(viewed, level, 'plumbing', planSymbols, SHEET_LABEL_PT);
+  // A point the appliance created is drawn by the appliance's own tag.
+  const sourceOf = (o: ModelObject) => String(attrs(o).sourceCabinetId ?? '').toLowerCase();
   const model = viewed.map(asStored);
   const lvl = level.toLowerCase();
   const onLevel = (o: ModelObject) => String(rec(o.data).level ?? '').toLowerCase() === lvl;
   // Appliance fixtures have no model layer: P-1's row does not show them.
   const appliance = (o: ModelObject) => o.type === 'fixture' && modelLayerOf(asStored(o), model) === null;
   const symbols = viewed.filter((o) => onLevel(o) && symbolFixture(o));
-  const tags = viewed.filter((o) => onLevel(o) && taggedUtility(o));
-  const drawn = viewed.filter((o) => !symbolFixture(o) && !taggedUtility(o) && !appliance(o));
+  const tags = viewed.filter((o) => onLevel(o) && taggedUtility(o) && !catalog.drew.has(sourceOf(o)));
+  const drawn = withoutReplaced(viewed, catalog).filter((o) => !symbolFixture(o) && !taggedUtility(o) && !appliance(o));
   const list = buildDrawingList(
     { objects: drawn },
     { level, dimensionTextPt: SHEET_LABEL_PT, roomHatch: null, roomLabelPt: SHEET_LABEL_PT },
     [],
     {
+      // EZD-3085: the devices P-1 prints (its plumbing layer: the ice maker boxes) are stacked 10" apart with leaders.
+      stackSymbols: sheetShowsObject('plumbing'),
       extraItems: (onFloor, _lvl, pt) => [
         ...symbols.flatMap((o) => fixtureSymbol(o as FixtureObject, pt)),
         ...utilityTags(tags, pt),
@@ -129,11 +142,12 @@ export function plumbingViewportDrawingList(
       ],
     },
   );
-  return sheetLayerDrawing(list, 'plumbing', objects);
+  const printed = sheetLayerDrawing(list, 'plumbing', objects);
+  return catalog.items.length === 0 ? printed : { ...printed, items: [...printed.items, ...catalog.items] };
 }
 
 // One plumbing viewport's sheet SVG (a `plumbing` sheet job input), with its print marks.
 export function plumbingSheetJob(input: unknown): SheetSvg {
-  const { objects, level, scale, area, view } = readInput(input);
-  return drawInArea(plumbingViewportDrawingList(objects, level, view), scale, area);
+  const { objects, level, scale, area, view, planSymbols } = readInput(input);
+  return drawInArea(plumbingViewportDrawingList(objects, level, view, planSymbols), scale, area);
 }

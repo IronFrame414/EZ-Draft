@@ -126,8 +126,9 @@ async function fullShellChecks(page: Page, d: Dims): Promise<void> {
   expect((await box(tool(page, 'select'))).y).toBe(103);
   expect((await box(tool(page, 'help'))).y).toBe(d.helpY);
 
+  // EZD-3068: the six header tabs (Plan, Elevation, 3D, Sheets, Render, Takeoff).
   const tabs = header(page).locator('nav button');
-  await expect(tabs).toHaveCount(4);
+  await expect(tabs).toHaveCount(6);
   for (const b of await Promise.all((await tabs.all()).map(box))) {
     expect(b.width).toBeGreaterThanOrEqual(44);
     expect(b.height).toBe(58);
@@ -143,8 +144,8 @@ async function fullShellChecks(page: Page, d: Dims): Promise<void> {
   await expect(links).toHaveCount(1);
   expect((await box(links)).height).toBeGreaterThanOrEqual(44);
 
-  // EZD-2029: 12 before, plus the left panel's fold control.
-  expect(await expectTouchTargets(page, frame(page))).toBe(13);
+  // EZD-2029: 12 before, plus the left panel's fold control. EZD-3068: plus the Elevation and Takeoff tabs.
+  expect(await expectTouchTargets(page, frame(page))).toBe(15);
 
   const edges = await header(page)
     .locator('a[href], button')
@@ -154,7 +155,8 @@ async function fullShellChecks(page: Page, d: Dims): Promise<void> {
         return { x: r.x, right: r.x + r.width };
       }),
     );
-  expect(edges).toHaveLength(9);
+  // EZD-3068: plus the Elevation and Takeoff tabs.
+  expect(edges).toHaveLength(11);
   for (const e of edges) {
     expect(e.x).toBeGreaterThanOrEqual(17);
     expect(e.right).toBeLessThanOrEqual(d.maxRight);
@@ -341,7 +343,8 @@ test.describe('EZD-014c device layouts', () => {
       const ib = await box(issue);
       expect(ib.width).toBeGreaterThanOrEqual(44);
       expect(ib.height).toBeGreaterThanOrEqual(44);
-      expect(await expectTouchTargets(page, header(page))).toBe(9);
+      // EZD-3068: 9 before, plus the Elevation and Takeoff tabs.
+      expect(await expectTouchTargets(page, header(page))).toBe(11);
     },
   );
 

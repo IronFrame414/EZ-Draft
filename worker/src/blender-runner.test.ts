@@ -60,7 +60,7 @@ describe('EZD-3140 AC-EZD-3140-1: the runner starts the program once and returns
     const args = got[0]!;
     expect(args).toContain('--background');
     expect(args[args.indexOf('--python') + 1]).toBe(BLENDER_SCRIPT);
-    expect(args.slice(args.indexOf('--') + 1)).toEqual([folder]);
+    expect(args.slice(args.indexOf('--') + 1)).toEqual([folder, '--device', 'METAL']);
     // A script error must end Blender with a non-zero exit, before the script runs.
     expect(args.indexOf('--python-exit-code')).toBeLessThan(args.indexOf('--python'));
     expect(args[args.indexOf('--python-exit-code') + 1]).toBe('1');

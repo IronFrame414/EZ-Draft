@@ -10,15 +10,26 @@ import type { ReactElement } from 'react';
 import type { ReviewListState } from '../../components/shell/ReviewList';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { ReviewPill } from '../../components/shell/ReviewPill';
-import { reviewHttpApi, type ReviewApi } from './review-api';
+import type { ReviewApi } from './review-api';
+import { readReviewCount } from './review-count';
 
 export type EditorReviewProps = { projectId: string; api?: ReviewApi };
-
-const defaultApi = reviewHttpApi();
 
 // EZD-1401 (11 Budgets; EZD-120c B11): the list's code loads with the first press of the pill, alongside its read;
 // a failed download is tried again on the next press.
 const reviewListModule = lazyModule(() => import('../../lazy/review-list'));
+
+// EZD-2227 (CLAUDE.md rule 11): the open read takes the count alone (review-count.ts); the list's read comes with the
+// list's module (review-api.ts, lazy/review-list), and a failed download reads as a failed read.
+const defaultApi: ReviewApi = {
+  summary: (projectId, withList, signal) =>
+    withList
+      ? reviewListModule.load().then(
+          (m) => m.reviewHttpApi().summary(projectId, true, signal),
+          () => null,
+        )
+      : readReviewCount(projectId, signal),
+};
 
 export function EditorReview({
   projectId,

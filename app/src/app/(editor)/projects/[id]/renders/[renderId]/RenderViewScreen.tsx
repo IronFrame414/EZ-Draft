@@ -26,6 +26,7 @@
 // EZD-3143 (2.5D build spec "Flow of one render" steps 3 to 6): a bundle render's status reads Queued, Rendering, Done
 // or Failed, and a failed one shows the message for its error code (lib/renders/bundle-status.ts).
 import { bundleShown, failureMessage } from '../../../../../../lib/renders/bundle-status';
+import type { RenderQuality } from '../../../../../../lib/renders/quality';
 import { appNavigate } from '../../../../../../lib/nav/app-navigate';
 import {
   useCallback,
@@ -113,6 +114,12 @@ const MODE_KEY: Record<ViewMode, MessageKey> = {
   model: 'office.render_view.mode.model',
 };
 
+// EZD-3145 (AC-EZD-3145-2): a bundle render shows its quality level in place of the tier, and no dollar amount.
+const QUALITY_KEY: Record<RenderQuality, MessageKey> = {
+  preview: 'office.render_setup.quality.name.preview',
+  final: 'office.render_setup.quality.name.final',
+};
+
 const TIER_KEY: Record<RenderView['tier'], MessageKey> = {
   fast: 'office.render_view.tier.fast',
   standard: 'office.render_view.tier.standard',
@@ -135,9 +142,12 @@ function tone(status: RenderView['status']): 'review' | 'good' | 'bad' | 'muted'
   return 'muted';
 }
 
+// EZD-3068: and Elevation and Takeoff, which the editor opens from `?view=` too.
 const editorHref = (projectId: string, v: EditorView): string => {
   const base = `/projects/${encodeURIComponent(projectId)}`;
-  return v === 'sheets' || v === 'render' ? `${base}?view=${v}` : base;
+  return v === 'sheets' || v === 'render' || v === 'elevation' || v === 'takeoff'
+    ? `${base}?view=${v}`
+    : base;
 };
 
 export function RenderViewScreen({
@@ -851,6 +861,11 @@ export function RenderViewScreen({
                 {t('office.render_view.model_changed')}
               </span>
             ) : null}
+            {view.outOfDate ? (
+              <span className={styles.pill} data-tone="review" data-testid="render-out-of-date">
+                {t('office.render_view.out_of_date')}
+              </span>
+            ) : null}
             {showChoice ? (
               <div className={styles.actions} role="status" data-testid="render-model-change">
                 <p className={styles.sectionNote}>{t('office.render_view.model_change.note')}</p>
@@ -886,7 +901,7 @@ export function RenderViewScreen({
                 code: code ?? '—',
                 version: view.version,
                 count: view.versionCount,
-                tier: t(TIER_KEY[view.tier]),
+                tier: t(view.quality !== undefined ? QUALITY_KEY[view.quality] : TIER_KEY[view.tier]),
               })}
             </p>
             {canEdit && !editing ? (
@@ -959,12 +974,12 @@ export function RenderViewScreen({
                   )}
                 </Row>
               )}
-              {view.costUsd === undefined ? null : (
+              {view.costUsd === undefined || view.bundle === true ? null : (
                 <Row label={t('office.render_view.row.cost')} testId="render-meta-cost" mono>
                   {view.costUsd === null ? '—' : dollars(view.costUsd)}
                 </Row>
               )}
-              {allowanceLeftUsd === undefined ? null : (
+              {allowanceLeftUsd === undefined || view.bundle === true ? null : (
                 <Row label={t('office.render_view.row.allowance_left')} testId="render-meta-allowance" mono>
                   {t('office.render_view.allowance_value', { amount: dollars(allowanceLeftUsd) })}
                 </Row>
@@ -1110,7 +1125,7 @@ export function RenderViewScreen({
                     />
                   </label>
                   <div className={styles.fixRow}>
-                    {fixCostUsd === undefined ? null : (
+                    {fixCostUsd === undefined || view.bundle === true ? null : (
                       <span className={styles.mono} data-testid="render-fix-cost">
                         {t('office.render_view.fix_cost', { cost: dollars(fixCostUsd) })}
                       </span>

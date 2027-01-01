@@ -5,6 +5,8 @@
 export type GatedRpcCall = { fn: string; args: Record<string, unknown> };
 
 export const GATED_RPC_CALLS: GatedRpcCall[] = [
+  // EZD-3146: the renders' Out of date computed field (authenticated only, security invoker).
+  { fn: 'render_out_of_date', args: { r: null } },
   // EZD-124: the project card menu (authenticated only).
   { fn: 'rename_project', args: { p_project: null, p_name: null } },
   { fn: 'set_project_status', args: { p_project: null, p_status: null } },
@@ -363,6 +365,8 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'set_render_local_first', args: { p_on: true } },
   { fn: 'render_worker_summary', args: {} },
   { fn: 'render_worker_offline', args: {} },
+  // EZD-3144: the Render view's waiting note (authenticated only).
+  { fn: 'render_worker_waiting', args: { p_project: null } },
   // EZD-1101: request and retry a render, authenticated only.
   { fn: 'request_render', args: { p_project: null, p_tier: 'fast' } },
   { fn: 'retry_render', args: { p_render: null } },
@@ -370,7 +374,8 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   // EZD-1109: point an unqueued render at its uploaded mask, authenticated only.
   { fn: 'set_render_mask', args: { p_render: null } },
   // EZD-3137: record an unqueued render's uploaded bundle (model.glb, materials.json), authenticated only.
-  { fn: 'set_render_bundle', args: { p_render: null } },
+  // EZD-3145: with the render's quality level.
+  { fn: 'set_render_bundle', args: { p_render: null, p_quality: null } },
   // EZD-1105: Render on this device: make, complete-check and fail a device render, authenticated only.
   { fn: 'start_device_render', args: { p_project: null } },
   { fn: 'device_render_uploaded', args: { p_render: null } },

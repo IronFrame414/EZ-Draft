@@ -417,6 +417,8 @@ export type ClientRenderView = {
   designOptionId: string | null;
   cameraViewId: string | null;
   sitePhotoId: string | null;
+  /** EZD-3146: the model was edited after this render was requested; the slide shows "Out of date". */
+  outOfDate?: boolean;
 };
 
 export type ClientRendersResult =

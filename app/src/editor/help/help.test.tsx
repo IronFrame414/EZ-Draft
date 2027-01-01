@@ -95,7 +95,8 @@ describe('EZD-222 Help', () => {
     expect(rows).toContainEqual(['redo', 'Redo', 'Ctrl+Shift+Z']);
     // EZD-230: the full key map (04 rail table, Pan, Look up, tabs 1 to 4, the edit keys and Save).
     expect(rows).toContainEqual(['reference', 'Reference', 'Shift+R']);
-    expect(rows).toContainEqual(['tab-3d', '3D tab', '2']);
+    // EZD-3068: the tab keys follow the header's six tabs, so 3D is 3.
+    expect(rows).toContainEqual(['tab-3d', '3D tab', '3']);
     // EZD-516 (S05 Decision 9): and the eleven ceiling rail tools, 34 + 11.
     expect(rows).toContainEqual(['beam', 'Beam', 'B']);
     // EZD-1003: and the four walk movement keys, 45 + 4.
@@ -114,7 +115,8 @@ describe('EZD-222 Help', () => {
     // EZD-3061: + the Plan's Ceiling light (L since EZD-3069) and Floor and ceiling items (Shift+F) tools.
     expect(rows).toContainEqual(['ceiling-light', 'Ceiling light', 'L']);
     expect(rows).toContainEqual(['floor-ceiling-items', 'Floor and ceiling items', 'Shift+F']);
-    expect(rows).toHaveLength(61);
+    // EZD-3068: + the Elevation and Takeoff tab keys.
+    expect(rows).toHaveLength(63);
   });
 });
 

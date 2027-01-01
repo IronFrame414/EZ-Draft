@@ -42,7 +42,18 @@ export function heldAction(state: TypedEntryState, e: KeyboardEvent): TypedEntry
   return null;
 }
 
-function startState(tool: TypedTool, openOnMount: boolean | undefined): TypedEntryState {
+/**
+ * Where the held keys' listener starts: a closed bar, or open on its first field for `openOnMount`.
+ * EZD-3052 (a key lost under load in e2e/ezd-2027-touch-text-16.spec.ts): when it restarts for the same tool (the
+ * editor drew again between two keys with a new tool object), it goes on from the keys already held, so "12" stays
+ * "12".
+ */
+export function resumeHeld(
+  held: { toolId: string; state: TypedEntryState } | null,
+  tool: TypedTool,
+  openOnMount: boolean | undefined,
+): TypedEntryState {
+  if (held?.toolId === tool.id) return held.state;
   const closed = initialTypedEntryState(tool);
   return openOnMount === true
     ? reduceTypedEntry(tool, closed, { type: 'open', text: '', anchor: 'bar' }).state
@@ -75,7 +86,7 @@ export function LazyTypedEntryLayer(props: LayerProps): ReactNode {
   // effect, so it stops in the same commit as the layer starts listening and reads the held state (EZD-3019).
   useLayoutEffect(() => {
     if (!on || loaded || tool === null) return;
-    let state = startState(tool, openOnMount);
+    let state = resumeHeld(held, tool, openOnMount);
     const onKey = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target)) return;
       const action = heldAction(state, e);
@@ -90,7 +101,8 @@ export function LazyTypedEntryLayer(props: LayerProps): ReactNode {
     };
     window.addEventListener('keydown', onKey, { capture: true });
     return () => window.removeEventListener('keydown', onKey, { capture: true });
-  }, [on, loaded, tool, openOnMount]);
+    // EZD-3052: `held` too, so a restart (a new tool object for the same tool) goes on from the keys held.
+  }, [on, loaded, tool, openOnMount, held]);
 
   if (!mod) return null;
   // The layer reads it once, when it mounts.

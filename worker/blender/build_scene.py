@@ -7,8 +7,12 @@
 # It reads only the job folder (worker/src/runner.ts JOB_FILES): imports model.glb, adds one light per entry of
 # scene.json, sets the camera and the output size, sets the engine to Cycles with the denoiser on and no other image
 # change, and writes one PNG, render.png (worker/src/blender-runner.ts BLENDER_OUTPUT), into the folder. It imports
-# nothing from the network. The GPU device (Metal) and the pinned version are EZD-3142;
-# sample counts per quality level are EZD-3145.
+# nothing from the network. Sample counts per quality level are EZD-3145.
+#
+# Device (EZD-3142, "Render worker": "Cycles uses the Mac's GPU through Metal"): the worker passes the device choice
+# after the folder (`-- <folder> --device METAL`, worker/src/blender-version.ts BLENDER_DEVICE). The script turns on
+# Cycles' GPU rendering through that device type, uses every such device, and prints their names to Blender's log; when
+# Blender finds none it fails rather than render on the CPU. The pinned Blender version is checked by the worker.
 #
 # Materials (EZD-3141): the worker writes material-plan.json (worker/src/material-plan.ts) into the folder, and this
 # script only applies each entry to the mesh of the same name; every size, scale, turn and offset is worked out there.
@@ -51,7 +55,8 @@ CEILING_DROP_M = 0.0254
 CEILING_TYPES = ('recessed_light', 'pendant', 'ceiling_fan')
 # Blender's own default world: a dim even gray, so a room with no light fixtures is not black.
 WORLD_GRAY = 0.05
-# Cycles' samples until EZD-3145 sets them per quality level.
+# Cycles' samples for a scene.json with no output.samples (one written before EZD-3145). EZD-3145: scene.json's
+# output.samples is the render's quality level's sample count (app/src/lib/renders/quality.ts), used when present.
 SAMPLES = 128
 
 
@@ -60,20 +65,26 @@ def fail(message):
     sys.exit(1)
 
 
-def job_folder():
+DEVICES = ('METAL',)
+
+
+def job_args():
+    """The job folder and the device choice, from `-- <folder> --device <device>`."""
     argv = sys.argv
     if '--' not in argv:
         fail('no job folder given')
     rest = argv[argv.index('--') + 1:]
-    if len(rest) != 1:
-        fail('expected one job folder')
+    if len(rest) != 3 or rest[1] != '--device':
+        fail('expected one job folder and --device')
+    if rest[2] not in DEVICES:
+        fail('the device must be one of ' + ', '.join(DEVICES))
     folder = os.path.realpath(rest[0])
     if not os.path.isdir(folder):
         fail('the job folder is missing')
-    return folder
+    return folder, rest[2]
 
 
-FOLDER = job_folder()
+FOLDER, DEVICE = job_args()
 
 
 def job_file(name):
@@ -146,10 +157,27 @@ def set_world(scene):
     scene.world = world
 
 
+def use_gpu(scene):
+    """Cycles on the GPU through DEVICE (Metal), every such device on; fails when Blender finds none."""
+    prefs = bpy.context.preferences.addons['cycles'].preferences
+    prefs.compute_device_type = DEVICE
+    prefs.get_devices()
+    used = []
+    for device in prefs.devices:
+        device.use = device.type == DEVICE
+        if device.use:
+            used.append(device.name)
+    if not used:
+        fail('no %s GPU device found' % DEVICE)
+    scene.cycles.device = 'GPU'
+    print('build_scene: Cycles device %s: %s' % (DEVICE, ', '.join(used)))
+
+
 def set_render(scene, output):
     render = scene.render
     render.engine = 'CYCLES'
-    scene.cycles.samples = SAMPLES
+    use_gpu(scene)
+    scene.cycles.samples = int(output.get('samples', SAMPLES))
     scene.cycles.use_denoising = True
     render.resolution_x = int(output['width'])
     render.resolution_y = int(output['height'])

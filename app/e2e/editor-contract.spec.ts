@@ -132,6 +132,8 @@ test.describe('EZD-1901 editor feature contract', () => {
       // EZD-1007: whether a surface wears its finish texture, and a model point's viewport point.
       .toEqual([
         'camera',
+        // EZD-3117: the check markers shown, for the check markers spec.
+        'checkMarkers',
         'displayMode',
         'finishShown',
         // EZD-1022: the floor rows.

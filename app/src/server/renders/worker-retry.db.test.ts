@@ -114,7 +114,7 @@ describe('EZD-3143 a bundle render retries once, then reads Failed with the erro
       });
       expect(up.error, p).toBeNull();
     }
-    expect((await setRenderBundle(db(c.s), renderId)).ok).toBe(true);
+    expect((await setRenderBundle(db(c.s), renderId, 'final')).ok).toBe(true);
     const q = await queueRender(db(c.s), renderId);
     if (!q.ok) throw new Error(q.code);
     return { renderId, jobId: q.jobId };

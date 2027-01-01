@@ -47,6 +47,10 @@ const TABLE_B = {
   'open.cold': { kind: 'trend', unit: 'ms', value: 2500 },
   'projects.first-cards': { kind: 'trend', unit: 'ms', value: 1000 },
   autosave: { kind: 'trend', unit: 'ms', value: 300 },
+  // EZD-3157: 2.5D build spec "Performance targets for one floor of a house (about 40 walls and 300 items)".
+  'sheets.regenerate': { kind: 'trend', unit: 'ms', value: 2000 },
+  'pdf-export.full-set': { kind: 'trend', unit: 'ms', value: 10000 },
+  'takeoff.update': { kind: 'trend', unit: 'ms', value: 100 },
   'rows-per-save': { kind: 'gate', unit: 'relative', value: null, rule: 'value <= changed' },
   'buffers-per-edit': { kind: 'gate', unit: 'relative', value: null, rule: 'value <= changed' },
   // EZD-1701 (assumptions EZD-1701 Settled "draw-calls.frame has value null"): a relative rule like rows-per-save.
@@ -67,7 +71,7 @@ describe('EZD-017 budgets, frame statistics and evaluate', () => {
     assert.equal(buf.length, 10000);
     assert.equal(compressedSize(buf), zlib.gzipSync(buf, { level: 6 }).length);
 
-    assert.equal(Object.keys(BUDGETS).length, 36);
+    assert.equal(Object.keys(BUDGETS).length, 39);
     assert.deepEqual(Object.keys(BUDGETS).sort(), Object.keys(TABLE_B).sort());
     for (const [id, want] of Object.entries(TABLE_B)) {
       const b = BUDGETS[id];

@@ -43,9 +43,12 @@ export function cabinetKeyParts(key: string): { code: string; where: MessageKey 
 // EZD-3104: a connection line's key is its utility point's kind.
 const CONNECTION_KINDS: readonly string[] = ['water', 'drain', 'gas', 'electric'];
 
+// EZD-3111: a box line's key is its box type (@ezdraft/geometry TAKEOFF_BOX_TYPES), read here for the same reason.
+const BOX_TYPES: readonly string[] = ['wall', 'ceiling', 'fan_rated', 'floor'];
+
 /**
  * "Floor tile", "Fixture · Sink", "Cabinet · B36", "ACT tile · 2x2"; EZD-2033: "Stair", "Tubular skylight"; EZD-3104:
- * "Cabinet · B18 · North wall", "Connection · Water supply".
+ * "Cabinet · B18 · North wall", "Connection · Water supply"; EZD-3111: "Wall box".
  */
 export function lineLabel(line: TakeoffViewLine, t: T): string {
   if (line.item === 'cabinet' && line.key !== null && line.key !== '') {
@@ -55,6 +58,9 @@ export function lineLabel(line: TakeoffViewLine, t: T): string {
   }
   if (line.item === 'connection' && line.key !== null && CONNECTION_KINDS.includes(line.key))
     return `${t(itemKey(line.item))} · ${t(`office.takeoff.connection.${line.key}` as MessageKey)}`;
+  // EZD-3111: a box line is named by its box type alone ("Wall box").
+  if (line.item === 'box' && line.key !== null && BOX_TYPES.includes(line.key))
+    return t(`office.takeoff.box.${line.key}` as MessageKey);
   const k = keyLabel(line);
   const named = k === null ? null : 'key' in k ? t(k.key) : k.text;
   if (named !== null && KEY_ONLY_ITEMS.includes(line.item)) return named;

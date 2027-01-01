@@ -11,4 +11,7 @@ export const RENDER_VIEW = [
   // EZD-1714: Fix and Regenerate's credit refusals (render-view.ts actionErrorKey).
   'office.render_setup.trial',
   'office.render_setup.extra.refused',
+  // EZD-3145: a bundle render's quality level in place of the tier.
+  'office.render_setup.quality.name.preview',
+  'office.render_setup.quality.name.final',
 ] as const;

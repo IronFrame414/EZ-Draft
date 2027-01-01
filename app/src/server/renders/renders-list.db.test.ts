@@ -166,6 +166,7 @@ describe('EZD-1110 renders list reader', () => {
         'id',
         'modelChanged',
         'name',
+        'outOfDate',
         'progress',
         'renderNo',
         'status',

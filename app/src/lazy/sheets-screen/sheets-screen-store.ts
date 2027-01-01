@@ -54,9 +54,11 @@
 // views are read (GET /api/projects/[id]/camera-views) the first time a 3D viewport is shown or Add 3D line drawing is
 // pressed, and again on each showing after that. place3d() adds one through editViewport, one undo step.
 import {
+  MODEL_LAYERS,
   parseStoredObject,
   type CalloutKind,
   type KeyPlacement,
+  type ModelLayer,
   type ModelObject,
   type Point,
   type SheetAnnotation,
@@ -68,6 +70,7 @@ import { listFloors, resolveOpenFloor } from '../../editor/floors/floors';
 import type { Change, Objects } from '../../editor/model/patches';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import {
+  CUSTOM_SHEET,
   isCountertopSheet,
   withCountertopSheets,
 } from '../../lib/sheets/sheet-set';
@@ -96,9 +99,9 @@ import { schedulePage, scheduleRowsOf, withScheduleSheets } from '../../lib/shee
 import { isElectricalSheet } from '../../lib/sheets/electrical-kinds';
 import { placedDetailSheets, withDetailSheets } from '../../lib/sheets/detail-series';
 import type {
-  FinishCatalogItem,
   FinishRef,
   FinishScheduleRow,
+  FinishSelection,
 } from '../../lib/sheets/finish-schedule';
 
 // EZD-1119: the finish schedule rules read the room index and cabinet footprints; loaded on first use so the Sheets
@@ -168,6 +171,13 @@ import {
   type ApplianceDefaultsSource,
 } from '../../lib/appliance-ratings/defaults-source';
 import { createCatalogSpecs } from '../../lib/catalog/catalog-specs';
+// EZD-3083 (spec "Flattened plan sheets" "Each catalog item draws the symbol defined for that sheet"; AC-EZD-3083-1 to
+// -3): the plan symbols of the catalog items the model's appliances and cabinet boxes link are read from each item's
+// detail (GET /api/catalog/[id]) when the linked items change, and go to the renderer, so A-1, A-2, D-1, E-1 and P-1
+// draw each item's own symbol, as the PDF prints them; until read (or when a read fails) items draw by the layer table.
+// The store reads them with view-data alone, so it shares no new module (and no new chunk) with the sheet drawings.
+import type { SheetPlanSymbols } from '../../lib/sheets/catalog-symbols';
+import { viewDataOf } from '../../lib/catalog/view-data';
 import { new3dViewport } from '../../lib/sheets/viewport';
 import {
   createHiddenLineRunner,
@@ -310,6 +320,17 @@ export type AnnotationInput =
   | { kind: 'callout'; at: Point; callout: CalloutKind; target: string }
   | { kind: 'cloud'; boundary: Point[] };
 
+// EZD-3082: what the screen reads of the Plan's layer eyes.
+export type SheetsPlanLayers = { get(id: ModelLayer): { readonly visible: boolean } };
+
+// EZD-3082: the layers shown in `layers`, in the spec's order.
+export function planLayersShown(layers: SheetsPlanLayers): ModelLayer[] {
+  return MODEL_LAYERS.filter((l) => layers.get(l).visible);
+}
+
+const sameLayers = (a: readonly ModelLayer[] | undefined, b: readonly ModelLayer[]): boolean =>
+  a !== undefined && a.length === b.length && a.every((l, i) => l === b[i]);
+
 // The model the sheets draw (the editor's routed store).
 export type SheetsModelSource = {
   getState(): { objects: Objects };
@@ -441,6 +462,9 @@ export type SheetsScreen = {
   setRcpChecks(checks: SheetRcpChecks): void;
   // EZD-717: the outbox the issue drains first; null when there is none (a read-only screen).
   setSync(sync: SheetsSync | null): void;
+  // EZD-3082: the Plan's layer eyes (the editor session's model layer store, editor/layers/model-layer-state.ts); each
+  // time a member who may edit opens X-1, the layers on there are saved on the set as X-1's combination.
+  setPlanLayers(layers: SheetsPlanLayers | null): void;
   // EZD-717: issues the permit set as the next revision (Issue Rev n).
   issue(): Promise<void>;
   // EZD-717: reads the issued revisions again.
@@ -638,7 +662,8 @@ export function createSheetsScreen(
       countertopPieces(),
       liveTradeFacts(),
       detailSheets(),
-      finish === null ? null : [finish.rows.length, finish.renders.length],
+      // EZD-3136: the rows themselves, since a longer material wraps onto more lines and can add an R-1 page.
+      finish === null ? null : [finish.rows, finish.renders.length],
     ]);
     if (key === floorsKey) return;
     floorsKey = key;
@@ -665,6 +690,8 @@ export function createSheetsScreen(
     removed: readonly StoredObject[];
     // EZD-1119: R1's rows and renders as drawn ('' on any other sheet).
     finish: string;
+    // EZD-3082: X-1's saved layer combination as drawn ('' on any other sheet).
+    custom: string;
   } | null = null;
   // EZD-1975: the latest model found to draw the same as `drawn.objects`, so it is compared once.
   let same: Objects | null = null;
@@ -765,7 +792,11 @@ export function createSheetsScreen(
     sheet: string;
     abbreviations: readonly Abbreviation[];
     notes: SetNotes | null;
+    shownIds: readonly string[] | undefined;
   } | null = null;
+  // EZD-3087: the object ids of the open sheet's last drawing (SheetSvg.shown), so a discipline sheet's key lists and
+  // counts what its own drawing holds (sheet-key.ts).
+  let drawnIds: { sheet: string; ids: readonly string[] } | null = null;
   const refreshKey = () => {
     if (!shown || source === null || state.load !== 'ready') return;
     const set = setOf(state.kind);
@@ -776,21 +807,24 @@ export function createSheetsScreen(
       return;
     }
     const objects = source.getState().objects;
+    const shownIds = drawnIds !== null && drawnIds.sheet === sheet ? drawnIds.ids : undefined;
     if (
       keyed !== null &&
       keyed.objects === objects &&
       keyed.set === set &&
       keyed.sheet === sheet &&
       keyed.abbreviations === abbreviations &&
-      keyed.notes === state.notes
+      keyed.notes === state.notes &&
+      keyed.shownIds === shownIds
     )
       return;
-    keyed = { objects, set, sheet, abbreviations, notes: state.notes };
+    keyed = { objects, set, sheet, abbreviations, notes: state.notes, shownIds };
     // EZD-2176: the key's ABBREVIATIONS list reads the set's sheet notes, the cover's notes and the company's list.
     const key = sheetSymbolKey(set, sheet, objects, {
       abbreviations,
       annotations: setAnnotations(objects, set),
       notes: state.notes,
+      ...(shownIds === undefined ? {} : { drawn: shownIds }),
     });
     update({ key: key === null ? null : { kind: set.kind, sheet, key } });
   };
@@ -1124,14 +1158,68 @@ export function createSheetsScreen(
     refresh();
   };
 
+  // EZD-3083: the linked catalog items' plan symbols, read once per set of linked ids; null until read.
+  let planSymbols: SheetPlanSymbols | null = null;
+  let symbolsAsked: string | null = null;
+  let symbolsFor: { objects: Objects; ids: string } | null = null;
+  const linkedIds = (objects: Objects): string => {
+    if (symbolsFor !== null && symbolsFor.objects === objects) return symbolsFor.ids;
+    const ids = new Set<string>();
+    for (const [, v] of objects) {
+      if (v.type !== 'fixture' && v.type !== 'cabinet_box') continue;
+      const id = (v.data as { attributes?: { catalogItemId?: unknown } } | null)?.attributes?.catalogItemId;
+      if (typeof id === 'string' && id.length > 0) ids.add(id.toLowerCase());
+    }
+    symbolsFor = { objects, ids: [...ids].sort().join(',') };
+    return symbolsFor.ids;
+  };
+  const loadSymbols = async (ids: string) => {
+    symbolsAsked = ids;
+    const read = await Promise.all(
+      ids
+        .split(',')
+        .map(async (id) => [id, await readJson<{ item?: { planSymbols?: unknown } }>(`/api/catalog/${encodeURIComponent(id)}`)] as const),
+    );
+    if (symbolsAsked !== ids) return;
+    const next: Record<string, NonNullable<ReturnType<typeof viewDataOf>['planSymbols']>> = {};
+    for (const [id, body] of read) {
+      const symbols = viewDataOf({
+        shape: null,
+        plan_symbols: body?.item?.planSymbols,
+        elevation_symbol: null,
+        mounting_height: null,
+        discipline: null,
+        layer: null,
+      }).planSymbols;
+      if (symbols !== null) next[id] = symbols;
+    }
+    planSymbols = next;
+    // Drawn again with the symbols.
+    drawn = null;
+    same = null;
+    refresh();
+  };
+  const refreshSymbols = () => {
+    if (source === null || !shown) return;
+    const ids = linkedIds(source.getState().objects);
+    if (ids === symbolsAsked) return;
+    if (ids === '') {
+      symbolsAsked = ids;
+      planSymbols = null;
+      return;
+    }
+    void loadSymbols(ids);
+  };
+
   // EZD-1119: R1.0's finish schedule and renders. The model's finishes (lib/sheets/finish-schedule.ts) are worked out
-  // once per model while the screen shows; the catalog items they name and the client-ready renders (with signed
-  // links to their 1600 px copies) are read from GET /api/projects/[id]/finish-renders when the named items change.
+  // once per model while the screen shows; the selections they name (EZD-3136: the filled slots' selections, material
+  // and spec only) and the client-ready renders (with signed links to their 1600 px copies) are read from
+  // GET /api/projects/[id]/finish-renders when the named selections change.
   type RenderWithUrl = SheetRender & { url: string | null };
   const storedOf = (objects: Objects): StoredObject[] =>
     [...objects].map(([id, v]) => ({ id, type: v.type, schema_version: v.schemaVersion, data: v.data }));
   let finishRefs: { objects: Objects; refs: FinishRef[]; ids: string } | null = null;
-  type FinishRead = { ids: string; items: FinishCatalogItem[]; renders: RenderWithUrl[] };
+  type FinishRead = { ids: string; items: FinishSelection[]; renders: RenderWithUrl[] };
   let finishRead: FinishRead | null = null;
   let finishAsked: string | null = null;
   let finishReadAt = 0;
@@ -1144,7 +1232,7 @@ export function createSheetsScreen(
     const objects = source.getState().objects;
     if (finishRefs === null || finishRefs.objects !== objects) {
       const refs = fs.finishScheduleRefs(fs.parsedObjects(storedOf(objects)));
-      finishRefs = { objects, refs, ids: fs.finishItemIds(refs).join(',') };
+      finishRefs = { objects, refs, ids: fs.finishSelectionIds(refs).join(',') };
     }
     return finishRefs;
   };
@@ -1168,13 +1256,13 @@ export function createSheetsScreen(
     return {
       rows,
       renders: read.renders,
-      pages: (sheets, size) => fs.withFinishRendersSheets(sheets, size, rows.length, read.renders.length),
+      pages: (sheets, size) => fs.withFinishRendersSheets(sheets, size, rows, read.renders.length),
     };
   };
   const loadFinish = async (ids: string) => {
     finishAsked = ids;
     finishBusy = true;
-    const body = await readJson<{ items?: FinishCatalogItem[]; renders?: RenderWithUrl[] }>(
+    const body = await readJson<{ items?: FinishSelection[]; renders?: RenderWithUrl[] }>(
       `/api/projects/${encodeURIComponent(projectId)}/finish-renders${ids === '' ? '' : `?items=${ids}`}`,
     );
     // A failed read is asked again when the model's finishes change or Sheets is shown again.
@@ -1281,8 +1369,12 @@ export function createSheetsScreen(
             hidden: h,
             rev: n,
             removed: removedIds,
+            // EZD-3082: X-1 draws no removed object (lazy/custom-sheet), so it places no cloud for one.
             placesRemoved: (sh) =>
-              !isRcpSheet(sh) && !isElectricalSheet(sh) && tradeLayoutFloor(sh, floorCount) === null,
+              !isRcpSheet(sh) &&
+              !isElectricalSheet(sh) &&
+              tradeLayoutFloor(sh, floorCount) === null &&
+              sh !== CUSTOM_SHEET,
           });
     const sentSheets: Record<number, string[]> = {};
     for (const r of iss.revisions)
@@ -1309,6 +1401,7 @@ export function createSheetsScreen(
   const refresh = () => {
     refreshEmpty();
     refreshFinish();
+    refreshSymbols();
     refreshFloors();
     refreshChecklist();
     refreshKey();
@@ -1344,6 +1437,7 @@ export function createSheetsScreen(
     ) {
       // No plan or elevation viewport left on the open sheet: its old drawing goes.
       drawn = null;
+      drawnIds = null;
       same = null;
       if (state.drawing !== null && state.drawing.sheet === sheet.number) update({ drawing: null });
       return;
@@ -1351,6 +1445,9 @@ export function createSheetsScreen(
     const viewports = state.viewports;
     // EZD-718: on the permit set, where the draft's removed objects were (for their clouds).
     const removed = set.kind === 'permit' ? state.issue.removed : NO_REMOVED;
+    // EZD-3082: X-1 draws the set's saved combination, never the Plan's eyes (a viewer sees what was saved).
+    const customLayers =
+      sheet.number === CUSTOM_SHEET ? readSetData(source.getState().objects, set).customLayers : undefined;
     const asked = {
       objects: source.getState().objects,
       sheet: sheet.number,
@@ -1358,6 +1455,7 @@ export function createSheetsScreen(
       vps: vpKey,
       removed,
       finish: finish === null ? '' : JSON.stringify([finish.rows, finish.renders]),
+      custom: sheet.number === CUSTOM_SHEET ? JSON.stringify(customLayers ?? null) : '',
     };
     if (
       drawn !== null &&
@@ -1365,7 +1463,8 @@ export function createSheetsScreen(
       drawn.size === asked.size &&
       drawn.vps === asked.vps &&
       drawn.removed === asked.removed &&
-      drawn.finish === asked.finish
+      drawn.finish === asked.finish &&
+      drawn.custom === asked.custom
     ) {
       if (drawn.objects === asked.objects || same === asked.objects) return;
       if (sameDrawing(drawn.objects, asked.objects)) {
@@ -1392,11 +1491,14 @@ export function createSheetsScreen(
             : {}),
           ...(finish === null ? {} : { finish: { rows: finish.rows, renders: finish.renders } }),
           ...(removed.length > 0 ? { removed } : {}),
+          ...(planSymbols === null || Object.keys(planSymbols).length === 0 ? {} : { planSymbols }),
+          ...(customLayers === undefined ? {} : { customLayers }),
         }),
       )
       .then(
         (svg) => {
           busy = false;
+          if (drawn === asked) drawnIds = svg === null ? null : { sheet: asked.sheet, ids: svg.shown };
           if (drawn === asked)
             update({
               drawing: svg === null ? null : { sheet: asked.sheet, size: asked.size, markup: svg.markup },
@@ -1410,6 +1512,24 @@ export function createSheetsScreen(
           if (drawn === asked) drawn = null;
         },
       );
+  };
+
+  // EZD-3082 (ticket "Each time a user with edit rights opens X-1 on the Sheets screen, the Plan's current combination
+  // is written to it"; AC-EZD-3082-1): with X-1 open, a member who may edit and the Plan's eyes, the layers on there
+  // are saved on the open set as one change; nothing is written when the saved combination is the same.
+  let planLayers: SheetsPlanLayers | null = null;
+  const saveCustomLayers = () => {
+    if (state.open !== CUSTOM_SHEET || !canEdit || planLayers === null || state.load !== 'ready') return;
+    const set = setOf(state.kind);
+    if (source?.applyEdit === undefined || set === null) return;
+    const layers = planLayersShown(planLayers);
+    const c = setDataChange(
+      source.getState().objects,
+      set,
+      (data) => (sameLayers(data.customLayers, layers) ? null : { ...data, customLayers: layers }),
+      newId,
+    );
+    if (c !== null) source.applyEdit([c]);
   };
 
   const screen: SheetsScreen = {
@@ -1452,6 +1572,7 @@ export function createSheetsScreen(
         abbreviations = parseAbbreviations(await notesBody);
         const keep = setOf(state.kind)?.sheets.some((s) => s.number === state.open);
         update({ load: 'ready', open: keep ? state.open : firstOf(state.kind) });
+        if (shown) saveCustomLayers();
         refresh();
       } catch {
         update({ load: 'failed' });
@@ -1460,12 +1581,14 @@ export function createSheetsScreen(
     chooseSet(kind) {
       if (kind === state.kind) return;
       update({ kind, open: firstOf(kind), selected: null, pan: { x: 0, y: 0 } });
+      saveCustomLayers();
       refresh();
     },
     open(number) {
       if (number === state.open) return;
       if (!setOf(state.kind)?.sheets.some((s) => s.number === number)) return;
       update({ open: number, selected: null, pan: { x: 0, y: 0 } });
+      saveCustomLayers();
       refresh();
     },
     setZoom(zoom) {
@@ -1494,6 +1617,8 @@ export function createSheetsScreen(
       if (shown) finishAsked = null;
       // EZD-3095: views saved or deleted on the 3D tab meanwhile.
       if (shown && state.savedViews.status !== 'idle') void loadSavedViews();
+      // EZD-3082: coming back to X-1 from the Plan opens it again, so the Plan's combination is saved.
+      if (shown) saveCustomLayers();
       refresh();
     },
     editViewport(change) {
@@ -1529,6 +1654,9 @@ export function createSheetsScreen(
     },
     setCanEdit(next) {
       canEdit = next;
+    },
+    setPlanLayers(next) {
+      planLayers = next;
     },
     setRcpChecks(next) {
       if (

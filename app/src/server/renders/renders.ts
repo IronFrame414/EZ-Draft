@@ -6,7 +6,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database, Json } from '../db/database.types';
 import { kickJobRunner } from '../jobs/kick';
-import { sceneFileValid } from '../../lib/renders/scene-schema';
+import { outputMatchesQuality, type RenderQuality } from '../../lib/renders/quality';
+import { parseSceneFile } from '../../lib/renders/scene-schema';
 import { readObject } from '../storage/objects';
 import { bundleFiles, RENDERS_BUCKET } from './paths';
 
@@ -223,21 +224,37 @@ export async function setRenderMask(
 // bundle render and where its uploaded model.glb and materials.json are, before queueRender. Refused while either file
 // is missing, so a bundle render is never queued before both are uploaded.
 // EZD-3138 (20261226120000_render_bundle_scene.sql): and its scene.json, the third file; all three are needed.
+// EZD-3145 (20261231200000_render_quality.sql): and the render's quality level (lib/renders/quality.ts), written with
+// the bundle; a render without one is refused render_quality_missing.
 export type SetRenderBundleResult =
-  | { ok: true; renderId: string; gltf: string; materials: string; scene: string }
+  | { ok: true; renderId: string; gltf: string; materials: string; scene: string; quality: RenderQuality }
   | {
       ok: false;
       code:
-        'permission_denied' | 'render_not_found' | 'render_already_queued' | 'render_bundle_missing';
+        | 'permission_denied'
+        | 'render_not_found'
+        | 'render_already_queued'
+        | 'render_bundle_missing'
+        | 'render_quality_missing'
+        | 'invalid_input';
     };
 
 export async function setRenderBundle(
   client: Client,
   renderId: string,
+  quality: RenderQuality | null,
 ): Promise<SetRenderBundleResult> {
-  const { data, error } = await client.rpc('set_render_bundle', { p_render: renderId });
+  const { data, error } = await client.rpc('set_render_bundle', {
+    p_render: renderId,
+    // A null is sent as it is so the database refuses it (render_quality_missing).
+    p_quality: quality as string,
+  });
   if (error) {
     if (error.code === '42501') return { ok: false, code: 'permission_denied' };
+    if (error.code === '22023' && error.message === 'render_quality_missing')
+      return { ok: false, code: 'render_quality_missing' };
+    if (error.code === '22023' && error.message === 'invalid_input')
+      return { ok: false, code: 'invalid_input' };
     if (error.code === '22023') return { ok: false, code: 'render_already_queued' };
     if (error.code === 'P0002' && error.message === 'render_bundle_missing')
       return { ok: false, code: 'render_bundle_missing' };
@@ -252,19 +269,25 @@ export async function setRenderBundle(
     gltf: String(row.gltf),
     materials: String(row.materials),
     scene: String(row.scene),
+    quality: row.quality as RenderQuality,
   };
 }
 
 // EZD-3138 (ticket "The server checks scene.json against a schema before the job is queued"; AC-EZD-3138-3): whether
 // a bundle render's uploaded scene.json is there and valid (lib/renders/scene-schema.ts), read under the caller's
 // session (storage_renders_select: their own company's folder, a project in their scope).
+// EZD-3145 (AC-EZD-3145-1): with `quality`, the file's output must also be that level's width and sample count
+// (lib/renders/quality.ts outputMatchesQuality).
 export async function renderSceneValid(
   client: Client,
   r: { tenantId: string; projectId: string; renderId: string },
+  quality?: RenderQuality,
 ): Promise<boolean> {
   const bytes = await readObject(client, {
     bucket: RENDERS_BUCKET,
     path: bundleFiles(r).scene,
   });
-  return sceneFileValid(bytes);
+  const scene = parseSceneFile(bytes);
+  if (scene === null) return false;
+  return quality === undefined || outputMatchesQuality(scene.output, quality);
 }

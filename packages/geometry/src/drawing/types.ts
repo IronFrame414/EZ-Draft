@@ -55,7 +55,15 @@ export type OmittedObject = {
   id: string;
   reason: 'zero_length' | 'not_on_wall' | 'host_not_found';
 };
-export type DrawingList = { level: string; items: DrawingItem[]; omitted: OmittedObject[] };
+// EZD-3085: a wall-hosted device the drawing moved off its true place (stacked-drawing.ts), model inches.
+export type StackedSymbol = { readonly id: string; readonly at: Point; readonly trueAt: Point };
+// EZD-3085: `stackedSymbols`, present only when the drawing moved at least one symbol (DrawingListOptions.stackSymbols).
+export type DrawingList = {
+  level: string;
+  items: DrawingItem[];
+  omitted: OmittedObject[];
+  stackedSymbols?: readonly StackedSymbol[];
+};
 
 export const drawingViewSchema = z.strictObject({
   level: z.uuid(),

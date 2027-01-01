@@ -17,6 +17,7 @@
 // in its column, worked out as the Sheets screen works it (pdf-export/sheet-3d-lines.ts).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
+  customSheetLayers,
   parseStoredObject,
   type DetailData,
   type DrawingList,
@@ -26,6 +27,7 @@ import {
 } from '@ezdraft/geometry';
 import { isScopeTrade } from '../../../lib/projects/new-project';
 import {
+  CUSTOM_SHEET,
   defaultSheetSetData,
   sheetDrawingArea,
   isCountertopSheet,
@@ -49,6 +51,8 @@ import {
 } from '../../../lib/sheets/viewport';
 import { AS_NOTED } from '../../../lib/title-block/sheet-title-block';
 import { elevationViewportLists, removedDrawingList, viewportDrawingList } from '../../../workers/sheet-job';
+import { catalogItemIdOf, planSymbolsOf, type SheetPlanSymbols } from '../../../lib/sheets/catalog-symbols';
+import type { PlanSymbols } from '../../../lib/catalog/view-data';
 import {
   catalogNames,
   fixtureRowsOf,
@@ -60,7 +64,7 @@ import {
 import { effectiveDefaults } from '../../../lib/defaults/values';
 import { rcpChecksOf, type SheetRcpChecks } from '../../../lib/sheets/rcp-checks';
 import { projectCopyOf } from '../../defaults/defaults';
-import { ecNoteFor, isElectricalSheet } from '../../../lib/sheets/electrical-kinds';
+import { isElectricalSheet, sheetGeneralNotesFor } from '../../../lib/sheets/electrical-kinds';
 import { livePanelSheets, panelSheetTables } from '../../../lib/sheets/panel-sheet-table';
 import {
   SCHEDULE_SHEET,
@@ -83,13 +87,13 @@ import { equipmentSheetFor, riserSheetFor, tileSheetLevel, tileSheetPlan } from 
 import { placedDetailSheets, withDetailSheets } from '../../../lib/sheets/detail-series';
 import { detailSheetParts } from '../../../lib/sheets/detail-sheet';
 import type { PdfImage, PdfSheet, PdfViewport } from './write-pdf';
-import { finishItemIds, finishScheduleRefs, finishScheduleRows, parsedObjects } from '../../../lib/sheets/finish-schedule';
+import { finishScheduleRefs, finishScheduleRows, finishSelectionIds, parsedObjects } from '../../../lib/sheets/finish-schedule';
 import {
   FINISH_RENDERS_SHEET,
   finishRendersSheetFor,
   withFinishRendersSheets,
 } from '../../../lib/sheets/renders-sheet';
-import { downloadRenderPreviews, readFinishItems, readSheetRenders } from '../../sheets/finish-renders';
+import { downloadRenderPreviews, readFinishSelections, readSheetRenders } from '../../sheets/finish-renders';
 import { KEYNOTES_TITLE, keynotesBlock, sheetKeynotes, sheetPointNotes } from '../../../lib/sheets/sheet-notes';
 import type { PdfSheetNotes } from './sheet-notes-pdf';
 import { readSavedViewCameras, sheet3dLines } from './sheet-3d-lines';
@@ -182,6 +186,35 @@ async function readRcpFacts(
   };
 }
 
+// EZD-3083 (spec "Flattened plan sheets" "Each catalog item draws the symbol defined for that sheet"; AC-EZD-3083-1
+// to -3): the plan symbols of the catalog items the model's appliances and cabinet boxes link, as the Sheets screen
+// reads them, so A-1, A-2, D-1, E-1 and P-1 print each item's own symbol. Filtered by the company id; none read when
+// nothing is linked.
+async function readPlanSymbols(
+  db: Db,
+  tenantId: string,
+  objects: readonly StoredObject[],
+): Promise<SheetPlanSymbols | undefined> {
+  const ids = [
+    ...new Set(
+      objects.flatMap((o) => {
+        if (o.type !== 'fixture' && o.type !== 'cabinet_box') return [];
+        const id = catalogItemIdOf(o);
+        return id === null ? [] : [id.toLowerCase()];
+      }),
+    ),
+  ];
+  if (ids.length === 0) return undefined;
+  const items = await db.from('catalog_item').select('id, plan_symbols').eq('tenant_id', tenantId).in('id', ids);
+  if (items.error) throw items.error;
+  const out: Record<string, PlanSymbols> = {};
+  for (const i of items.data as { id: string; plan_symbols: unknown }[]) {
+    const symbols = planSymbolsOf(i.plan_symbols);
+    if (symbols !== null) out[i.id] = symbols;
+  }
+  return out;
+}
+
 const removedOf = (removed: DrawingList | undefined): { removed?: DrawingList } =>
   removed === undefined ? {} : { removed };
 
@@ -247,16 +280,17 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     if (parsed.ok && parsed.object.type === 'detail' && parsed.object.data.placement !== null)
       details.push({ id: parsed.object.id, data: parsed.object.data });
   }
-  // EZD-1119: R1.0's rows and renders, read only when the set holds it.
+  // EZD-1119: R-1's rows and renders, read only when the set holds it. EZD-3136: the rows read the filled slots and
+  // the project's selections (material and spec only), never the catalog's supplier, lead time or price.
   const hasR1 = sheetsForSet(data.kind, trades).some((x) => x.number === FINISH_RENDERS_SHEET);
   const finishRefs = hasR1 ? finishScheduleRefs(parsedObjects(input.objects)) : [];
-  const [finishItems, finishRenders] = hasR1
+  const [finishSelections, finishRenders] = hasR1
     ? await Promise.all([
-        readFinishItems(db, finishItemIds(finishRefs), input.tenantId),
+        readFinishSelections(db, input.projectId, finishSelectionIds(finishRefs), input.tenantId),
         readSheetRenders(db, input.projectId),
       ])
     : [[], []];
-  const finishRows = finishScheduleRows(finishRefs, finishItems);
+  const finishRows = finishScheduleRows(finishRefs, finishSelections);
   const previews = finishRenders.length === 0 ? new Map<string, Uint8Array>() : await downloadRenderPreviews(db, finishRenders);
   const sheets = withFinishRendersSheets(
     withDetailSheets(
@@ -274,7 +308,7 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     placedDetailSheets(details.map((d) => ({ type: 'detail', data: d.data }))),
   ),
     data.size,
-    finishRows.length,
+    finishRows,
     finishRenders.length,
   );
   const countertopNames = sheets.some((s) => isCountertopSheet(s.number))
@@ -295,6 +329,8 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
             ),
           ),
         ]);
+  // EZD-3083: the linked catalog items' plan symbols.
+  const planSymbols = await readPlanSymbols(db, input.tenantId, input.objects);
   // EZD-708b: the electrical plan drawing is a lazy module too, loaded only when the set has an electrical sheet.
   const electricalSheet = sheets.some((s) => isElectricalSheet(s.number))
     ? await import('../../../lazy/electrical-sheet')
@@ -311,6 +347,10 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
   const tileSheet = sheets.some((s) => tileSheetLevel(s.number, floors) !== null)
     ? await import('../../../lazy/tile-sheet')
     : null;
+  // EZD-3082: the X-1 Custom sheet, loaded only when the set has X-1; it prints the set's saved layer combination
+  // (all ten when none was saved), never the layer eyes of whoever exports.
+  const customSheet = sheets.some((s) => s.number === CUSTOM_SHEET) ? await import('../../../lazy/custom-sheet') : null;
+  const customLayers = customSheetLayers(data.customLayers);
   // EZD-727: a stamp box other than the default is drawn in its corner of the drawing area on every permit sheet, and
   // the drawings move clear of it.
   const stampBox = data.kind === 'permit' && input.stamp ? stampBoxArea(data.size, input.stamp) : null;
@@ -344,6 +384,7 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     const trade = isTradeSheet(sheet.number) ? tradeLayoutFloor(sheet.number, floors.length)?.trade : undefined;
     // EZD-3080: K-1 prints its plans as the cabinet plan with its codes, as the preview draws them.
     const cabinetPlan = sheet.number === CABINET_PLAN_SHEET && cabinetSheet !== null;
+    const customPlan = sheet.number === CUSTOM_SHEET && customSheet !== null;
     const tileLevel = tileSheetLevel(sheet.number, floors);
     const tileWalls =
       tileLevel === null || tileSheet === null ? [] : tileSheet.tileWallDrawings(input.objects, tileLevel, data.size);
@@ -386,19 +427,21 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
           rcp && rcpSheet !== null
             ? rcpSheet.rcpViewportDrawingList(input.objects, level, vp.view, rcpFacts?.checks)
             : electrical && electricalSheet !== null
-              ? electricalSheet.electricalViewportDrawingList(input.objects, level, vp.view)
+              ? electricalSheet.electricalViewportDrawingList(input.objects, level, vp.view, planSymbols)
               : trade === 'plumbing' && plumbingSheet !== null
-                ? plumbingSheet.plumbingViewportDrawingList(input.objects, level, vp.view)
+                ? plumbingSheet.plumbingViewportDrawingList(input.objects, level, vp.view, planSymbols)
                 : trade === 'mechanical' && mechanicalSheet !== null
                   ? mechanicalSheet.mechanicalViewportDrawingList(input.objects, level, vp.view)
                   : cabinetPlan
                     ? cabinetSheet.cabinetViewportDrawingList(input.objects, level, vp.view)
-                    : viewportDrawingList(input.objects, level, vp.view, planKind),
+                    : customPlan
+                      ? customSheet.customViewportDrawingList(input.objects, level, customLayers)
+                      : viewportDrawingList(input.objects, level, vp.view, planKind, planSymbols),
         scale: viewportScaleFactor(vp.scale),
         area: areas[i]!,
-        ...(rcp || electrical || trade === 'plumbing' || trade === 'mechanical' || cabinetPlan
+        ...(rcp || electrical || trade === 'plumbing' || trade === 'mechanical' || cabinetPlan || customPlan
           ? {}
-          : removedOf(removedDrawingList(input.objects, input.removed ?? [], level, vp.view, planKind))),
+          : removedOf(removedDrawingList(input.objects, input.removed ?? [], level, vp.view, planKind, planSymbols))),
       });
     });
     // EZD-3096: the sheet's 3D line drawings, each in its viewport's column.
@@ -416,7 +459,9 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
       ...equipmentSheetFor(sheet.number, data.size, input.objects, floors),
     ])
       viewports.push({ list: t.list, scale: t.scale, area: t.area, marks: false });
-    for (const line of ecNoteFor(sheet.number, data.size) ?? [])
+    // EZD-3085: the general notes carry the stacked-symbols note, once, when a plan viewport moved a symbol.
+    const stacked = viewports.some((v) => (v.list.stackedSymbols?.length ?? 0) > 0);
+    for (const line of sheetGeneralNotesFor(sheet.number, data.size, stacked) ?? [])
       viewports.push({ list: line.list, scale: 1, area: line.area, marks: false });
     // EZD-708c (AC-EZD-708c-1): the panel sheet prints what Add to E2.0 placed on the set, as the preview: only
     // the panels still in the model.

@@ -16,6 +16,8 @@
 // card to its group's first slide. Compare opens the side-by-side sheet (CompareSheet.tsx).
 // EZD-1204 (S18 Layout "Render card: image with before/after slider and comment pins; ... comment list below"): each
 // slide carries its comment pins, and the current slide's comment list sits under the image (ClientComments.tsx).
+// EZD-3146 (2.5D build spec "Image rules"): a slide whose render is out of date (the model was edited after it was
+// requested) shows "Out of date" over the image.
 import {
   useCallback,
   useEffect,
@@ -236,6 +238,11 @@ export function RenderGallery({
                   {t('client.render_label')}
                 </span>
               )}
+              {r?.outOfDate ? (
+                <span className={styles.outOfDate} data-testid="client-render-out-of-date">
+                  {t('client.render_out_of_date')}
+                </span>
+              ) : null}
               {r === null ? null : <CommentPins target={{ renderId: r.id }} />}
             </div>
             );

@@ -126,7 +126,7 @@ const CEILING_RAIL = [
 ];
 // Section 2.3: every entry of the company key map, with its default key. Status (grep, section 2.3): wired are the
 // rail tool keys, help, undo, redo, copy, paste; reserved (kept in the map and in Settings, no handler yet) are
-// tab-plan, tab-3d, tab-sheets, tab-render, look-up, pan, and the keys of the unbuilt tools catalog, dimension, text,
+// look-up, pan (EZD-3068 wired the tab keys tab-plan to tab-takeoff), and the keys of the unbuilt tools catalog, dimension, text,
 // detail-callout, revision-cloud, reference, markup, supplier-markup, check, save.
 const KEY_MAP: Readonly<Record<string, string>> = {
   ...FLOOR_RAIL,
@@ -135,10 +135,13 @@ const KEY_MAP: Readonly<Record<string, string>> = {
   redo: 'Mod+Shift+Z',
   copy: 'Mod+C',
   paste: 'Mod+V',
+  // EZD-3068: 1 to 6 in the header's tab order.
   'tab-plan': '1',
-  'tab-3d': '2',
-  'tab-sheets': '3',
-  'tab-render': '4',
+  'tab-elevation': '2',
+  'tab-3d': '3',
+  'tab-sheets': '4',
+  'tab-render': '5',
+  'tab-takeoff': '6',
   'look-up': 'U',
   catalog: 'P',
   dimension: 'Shift+N',

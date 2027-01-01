@@ -3,6 +3,7 @@
 // devDependency @playwright/test only.
 // EZD-235b Build step 13: the worker-job collector branch (runWorkerJob).
 // EZD-1995 (AC-EZD-1995-3): the inline-messages collector branch (measureInlineMessages).
+// EZD-3157 (AC-EZD-3157-2): the house collector branch (runHouse) and the `{house}` token (--house-project).
 import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -17,6 +18,7 @@ import { measureInlineMessages } from './inline-messages.mjs';
 import { measureJsContents } from './js-contents.mjs';
 import { measureCssSize, measureDocumentSize, measureJsSize } from './js-size.mjs';
 import { editorInput, runEditor } from './editor-run.mjs';
+import { houseInput, runHouse } from './house-run.mjs';
 import { frameStats, runPan } from './pan-script.mjs';
 import { runWorkerJob, workerJobInput } from './worker-job.mjs';
 import { laneAppPorts, readLane } from '../db/lane.mjs';
@@ -161,6 +163,15 @@ export const BENCHMARK_TOKEN = '{benchmark}';
 export function fillBenchmark(url, benchmark) {
   if (typeof url !== 'string' || !url.includes(BENCHMARK_TOKEN)) return url;
   return benchmark ? url.split(BENCHMARK_TOKEN).join(benchmark) : null;
+}
+
+// EZD-3157: a config URL may name the seeded one-floor house (EZD-3002) as `{house}` (--house-project).
+export const HOUSE_TOKEN = '{house}';
+
+/** EZD-3157: the URL with `{house}` filled, or null when it needs the house project and none was given. */
+export function fillHouse(url, house) {
+  if (typeof url !== 'string' || !url.includes(HOUSE_TOKEN)) return url;
+  return house ? url.split(HOUSE_TOKEN).join(house) : null;
 }
 
 /** EZD-2000: the sessions a config row may name; a `{project}` row with none opens with the field session. */
@@ -344,6 +355,24 @@ async function collect(browser, profile, baseUrl, panUrl, plan, states) {
       await context.close();
     }
   }
+  // EZD-3157: one house run per profile and URL, in its own context with the office session.
+  const houses = new Map();
+  for (const r of plan) {
+    if (r.status !== 'active' || r.collector !== 'house' || !r.url || states.office === undefined) continue;
+    const key = `${r.profile} ${r.url}`;
+    if (houses.has(key)) continue;
+    const pp = PROFILES[r.profile];
+    if (!pp) throw new Error(`no profile ${r.profile}`);
+    const context = await browser.newContext({ ...contextOptions(pp), storageState: states.office });
+    try {
+      houses.set(key, await runHouse(context, baseUrl, r.url, pp));
+    } catch (e) {
+      logStack(e);
+      houses.set(key, { unexpected: true });
+    } finally {
+      await context.close();
+    }
+  }
   const inputs = [];
   for (const r of plan) {
     const base = { id: r.id, budgetId: r.budget, owner: r.owner };
@@ -363,6 +392,13 @@ async function collect(browser, profile, baseUrl, panUrl, plan, states) {
         continue;
       }
       const got = editorInput(r.id, editors.get(`${r.profile} ${r.url}`), r.profile);
+      inputs.push({ ...base, ...got, details: { ...got.details, url: r.url } });
+    } else if (r.collector === 'house') {
+      if (!r.url) {
+        inputs.push({ ...base, error: 'no_url' });
+        continue;
+      }
+      const got = houseInput(r.id, houses.get(`${r.profile} ${r.url}`), r.profile);
       inputs.push({ ...base, ...got, details: { ...got.details, url: r.url } });
     } else if (
       r.collector === 'js-size' ||
@@ -542,11 +578,15 @@ export async function runCheck(options) {
   if (options.benchmarkProject !== undefined && !PROJECT_ID.test(options.benchmarkProject)) {
     throw new UsageError(`--benchmark-project ${options.benchmarkProject} is not a project id`);
   }
+  // EZD-3157: the seeded one-floor house the house rows open.
+  if (options.houseProject !== undefined && !PROJECT_ID.test(options.houseProject)) {
+    throw new UsageError(`--house-project ${options.houseProject} is not a project id`);
+  }
   for (const r of plan) {
     // Only the project's pages and (EZD-2000) office-session rows open signed in; the other pages (sign-in among them)
     // are measured signed out.
     r.signedIn = (typeof r.url === 'string' && r.url.includes(PROJECT_TOKEN)) || r.session === 'office';
-    r.url = fillUrl(fillBenchmark(r.url, options.benchmarkProject), options.project);
+    r.url = fillUrl(fillHouse(fillBenchmark(r.url, options.benchmarkProject), options.houseProject), options.project);
   }
   let storageState;
   if (options.storageState !== undefined) {

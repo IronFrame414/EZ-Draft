@@ -1,3 +1,5 @@
+import type { TakeoffBoxType } from '@ezdraft/geometry/takeoff';
+
 // EZD-3029 (2.5D model build spec "Model data > Catalog item": "Takeoff items it adds" and "Items it creates on other
 // sheets (a dishwasher adds a dedicated circuit and a supply and drain)"; audit decision row "Spec Q8";
 // 20261220140000_catalog_item_creates_takeoff.sql): the items a catalog item creates when placed and the takeoff items it
@@ -78,4 +80,40 @@ export function createsDataOf(row: CreatesDataRow): CatalogCreatesData {
     creates: listOf(row.creates, CREATES_MAX, createdOf),
     takeoffItems: listOf(row.takeoff_items, TAKEOFF_ITEMS_MAX, takeoffItemOf),
   };
+}
+
+// EZD-3111 (2.5D build spec "Takeoff > Building materials": "Electrical boxes: one per device by box type"; the ticket:
+// "A catalog item that names its own box type in its takeoff items (EZD-3029) uses that instead";
+// vault/build/assumptions/EZD-3111.md): a takeoff item names a box type when its name, trimmed and in any case, is that
+// box type's line name (the Takeoff screen's "Wall box", "Ceiling box", "Fan-rated box", "Floor box"). The first such
+// item wins; an item naming none leaves the box to the device's host.
+export const BOX_TYPE_NAMES = {
+  'wall box': 'wall',
+  'ceiling box': 'ceiling',
+  'fan-rated box': 'fan_rated',
+  'floor box': 'floor',
+} as const satisfies Readonly<Record<string, TakeoffBoxType>>;
+
+/** The box type a catalog item's takeoff items name, or null for none. */
+export function boxTypeOfTakeoffItems(
+  items: readonly CatalogTakeoffItem[] | null,
+): TakeoffBoxType | null {
+  for (const item of items ?? []) {
+    const name = item.name.trim().toLowerCase();
+    if (Object.hasOwn(BOX_TYPE_NAMES, name))
+      return BOX_TYPE_NAMES[name as keyof typeof BOX_TYPE_NAMES];
+  }
+  return null;
+}
+
+/** The takeoff's boxTypeByItem: each catalog item (by lower-case id) whose takeoff items name a box type. */
+export function boxTypeByItemOf(
+  rows: readonly { id: string; takeoffItems: readonly CatalogTakeoffItem[] | null }[],
+): Record<string, TakeoffBoxType> {
+  const out: Record<string, TakeoffBoxType> = {};
+  for (const row of rows) {
+    const t = boxTypeOfTakeoffItems(row.takeoffItems);
+    if (t !== null) out[row.id.toLowerCase()] = t;
+  }
+  return out;
 }

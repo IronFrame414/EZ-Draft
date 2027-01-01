@@ -123,14 +123,15 @@ describe('EZD-3138 AC-EZD-3138-3 scene.json in storage', () => {
     const files = bundleFiles(r);
     await put(files.gltf, new Uint8Array([0x67, 0x6c, 0x54, 0x46, 2, 0, 0, 0]));
     await put(files.materials, encode({ version: 1, entries: [] }));
-    expect(await setRenderBundle(db(sA), r.renderId)).toEqual({ ok: false, code: 'render_bundle_missing' });
+    expect(await setRenderBundle(db(sA), r.renderId, 'final')).toEqual({ ok: false, code: 'render_bundle_missing' });
     await put(files.scene, encode(VALID));
-    expect(await setRenderBundle(db(sA), r.renderId)).toEqual({
+    expect(await setRenderBundle(db(sA), r.renderId, 'final')).toEqual({
       ok: true,
       renderId: r.renderId,
       gltf: files.gltf,
       materials: files.materials,
       scene: files.scene,
+      quality: 'final',
     });
   });
 });

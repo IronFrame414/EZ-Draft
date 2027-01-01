@@ -153,14 +153,14 @@ describe('EZD-3137 renders route: bundle render', () => {
     const order: string[] = [];
     vi.mocked(setRenderBundle).mockImplementation(async (_c, id) => {
       order.push(`bundle:${id}`);
-      return { ok: true, renderId: id, gltf: 'g', materials: 'm', scene: 's' };
+      return { ok: true, renderId: id, gltf: 'g', materials: 'm', scene: 's', quality: 'final' };
     });
     vi.mocked(queueRender).mockImplementation(async (_c, id) => {
       order.push(`queue:${id}`);
       return { ok: true, renderId: id, jobId: 'job-1' };
     });
     guard.mockResolvedValueOnce(permitted(['run_standard_renders']));
-    const res = await post({ step: 'queue', renderIds: [R1], mask: false, bundle: true });
+    const res = await post({ step: 'queue', renderIds: [R1], mask: false, bundle: true, quality: 'final' });
     expect(res.status).toBe(202);
     expect(order).toEqual([`bundle:${R1}`, `queue:${R1}`]);
   });
@@ -168,7 +168,7 @@ describe('EZD-3137 renders route: bundle render', () => {
   it('a render whose bundle files are not both uploaded is refused 409 and not queued', async () => {
     vi.mocked(setRenderBundle).mockResolvedValue({ ok: false, code: 'render_bundle_missing' });
     guard.mockResolvedValueOnce(permitted(['run_standard_renders']));
-    const res = await post({ step: 'queue', renderIds: [R1], mask: false, bundle: true });
+    const res = await post({ step: 'queue', renderIds: [R1], mask: false, bundle: true, quality: 'final' });
     expect(res.status).toBe(409);
     expect(((await res.json()) as { error: { code: string } }).error.code).toBe('render_bundle_missing');
     expect(queueRender).not.toHaveBeenCalled();

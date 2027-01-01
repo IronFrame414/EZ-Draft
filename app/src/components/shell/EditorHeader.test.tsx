@@ -80,7 +80,7 @@ function tabs(html: string): { open: string; text: string }[] {
 }
 
 describe('EZD-011b EditorHeader', () => {
-  it('H1 (a)(b)(c): one header; wordmark, divider, name button with chevron, subtitle, nav with 4 tabs, slots in order', () => {
+  it('H1 (a)(b)(c): one header; wordmark, divider, name button with chevron, subtitle, nav with 6 tabs (EZD-3068), slots in order', () => {
     const html = withProvider(<EditorHeader {...HP} />);
     expect(html.split('<header').length - 1).toBe(1);
 
@@ -117,9 +117,9 @@ describe('EZD-011b EditorHeader', () => {
     expect(navStart).toBeGreaterThan(subHit.index);
     expect(html.slice(navStart, html.indexOf('>', navStart))).toContain('aria-label="Views"');
     const t = tabs(html);
-    expect(t.length).toBe(4);
+    expect(t.length).toBe(6);
     for (const tab of t) expect(tab.open).toContain('type="button"');
-    expect(t.map((x) => x.text)).toEqual(['Plan', '3D', 'Sheets', 'Render']);
+    expect(t.map((x) => x.text)).toEqual(['Plan', 'Elevation', '3D', 'Sheets', 'Render', 'Takeoff']);
 
     const afterNav = html.slice(html.indexOf('</nav>'));
     const slots = [...afterNav.matchAll(/data-slot="(\w+)"/g)].map((m) => m[1]);
@@ -133,9 +133,11 @@ describe('EZD-011b EditorHeader', () => {
 
   it('H2: the active tab follows activeView (aria-current and styles.active on that tab only)', () => {
     const cases = [
+      ['elevation', 'Elevation'],
       ['3d', '3D'],
       ['sheets', 'Sheets'],
       ['render', 'Render'],
+      ['takeoff', 'Takeoff'],
     ] as const;
     for (const [view, label] of cases) {
       const html = withProvider(<EditorHeader {...HP} activeView={view} />);
@@ -160,7 +162,7 @@ describe('EZD-011b EditorHeader', () => {
     const one = withProvider(<EditorHeader {...MIN} />);
     expect(one.slice(one.indexOf('</nav>') + '</nav>'.length, one.indexOf('</header>'))).toBe('');
     expect(one).not.toContain('expand_more');
-    expect(one.split('<button').length - 1).toBe(4);
+    expect(one.split('<button').length - 1).toBe(6);
     const nameHit = findByClass(one, styles.name)!;
     expect(nameHit.open.startsWith('<span')).toBe(true);
     expect(nameHit.open).toContain('title="P1"');
@@ -197,9 +199,11 @@ describe('EZD-011b EditorHeader', () => {
       'office.header.wordmark_draft',
       'office.header.views',
       'office.header.view.plan',
+      'office.header.view.elevation',
       'office.header.view.3d',
       'office.header.view.sheets',
       'office.header.view.render',
+      'office.header.view.takeoff',
     ];
     const messages: Record<string, unknown> = { ...catalogFor('office', 'en') };
     for (const k of keys) messages[k] = `X:${k}`;
@@ -212,11 +216,13 @@ describe('EZD-011b EditorHeader', () => {
     expect(html).toContain('aria-label="X:office.header.views"');
     expect(tabs(html).map((x) => x.text)).toEqual([
       'X:office.header.view.plan',
+      'X:office.header.view.elevation',
       'X:office.header.view.3d',
       'X:office.header.view.sheets',
       'X:office.header.view.render',
+      'X:office.header.view.takeoff',
     ]);
-    for (const word of ['Plan', '3D', 'Sheets', 'Render', 'Views', 'ezdraft']) {
+    for (const word of ['Plan', 'Elevation', '3D', 'Sheets', 'Render', 'Takeoff', 'Views', 'ezdraft']) {
       expect(html, word).not.toContain(word);
     }
   });
@@ -260,12 +266,15 @@ describe('EZD-011b exports, memo and view constants', () => {
   });
 
   it('H17 (b): EDITOR_VIEWS and VIEW_LABEL_KEYS hold the contract values', () => {
-    expect([...EDITOR_VIEWS]).toEqual(['plan', '3d', 'sheets', 'render']);
+    // EZD-3068: the six tabs in the 2.5D build spec's order.
+    expect([...EDITOR_VIEWS]).toEqual(['plan', 'elevation', '3d', 'sheets', 'render', 'takeoff']);
     expect(VIEW_LABEL_KEYS).toEqual({
       plan: 'office.header.view.plan',
+      elevation: 'office.header.view.elevation',
       '3d': 'office.header.view.3d',
       sheets: 'office.header.view.sheets',
       render: 'office.header.view.render',
+      takeoff: 'office.header.view.takeoff',
     });
   });
 

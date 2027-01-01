@@ -1,6 +1,9 @@
 // EZD-901b (11 rule 7 "Load code on first use"; AC-EZD-901b-2): the reference drawing, loaded through lazyModule only
 // when the project has a ready or converting reference (editor/plan/ReferenceDrawing.tsx), so the worker pool, the
 // job watch and the realtime client stay out of the editor's first load.
+import { createReferenceSnapIndex } from '@ezdraft/geometry';
+import { provideReferenceIndex } from '../../editor/plan/reference-index-slot';
+
 export {
   REFERENCE_CHUNK_MARK,
   ReferencePart,
@@ -34,3 +37,8 @@ export {
   type ReferenceModePlan,
   type ReferenceStores,
 } from './reference-mode';
+
+// EZD-2227 (CLAUDE.md rule 11): the plan's reference snap index is made by this module (it is the only code that
+// draws a reference into the plan), so the index's code stays out of the editor's first download.
+
+provideReferenceIndex(createReferenceSnapIndex);

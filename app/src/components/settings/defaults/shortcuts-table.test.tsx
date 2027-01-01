@@ -75,9 +75,11 @@ describe('EZD-222 Keyboard shortcuts table', () => {
       'pan',
       'look-up',
       'tab-plan',
+      'tab-elevation',
       'tab-3d',
       'tab-sheets',
       'tab-render',
+      'tab-takeoff',
       'undo',
       'redo',
       'copy',
@@ -109,14 +111,16 @@ describe('EZD-222 Keyboard shortcuts table', () => {
     // EZD-230: the Shift combos and digits of 04 / S15d.
     expect(keyCell(html, 'reference')).toBe('Shift+R');
     expect(keyCell(html, 'check')).toBe('Shift+C');
-    expect(keyCell(html, 'tab-3d')).toBe('2');
+    // EZD-3068: 1 to 6 in the header's tab order, so 3D is 3.
+    expect(keyCell(html, 'tab-3d')).toBe('3');
     expect(keyCell(html, 'save')).toBe('Ctrl+S');
     // Board S15dDefaults: subtitle with the command count, the view filter, the note.
     // EZD-1003: 45 + the four walk keys. EZD-2146: + Viewport, Title block, Symbol key. EZD-3062: + Cased opening.
     // EZD-3057: + the Plan's Cabinet tool.
     // EZD-3040b: 58 with the Plan's Devices tool. EZD-3060: 59 with the Room line tool.
     // EZD-3061: 61 with the Ceiling light and Floor and ceiling items tools.
-    expect(html).toContain('Click a key, then press the new one · 61 commands');
+    // EZD-3068: 63 with the Elevation and Takeoff tab keys.
+    expect(html).toContain('Click a key, then press the new one · 63 commands');
     const filter = [...html.matchAll(/data-testid="shortcuts-filter-([a-z0-9]+)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]]);
     expect(filter).toEqual([
       ['all', 'All'],

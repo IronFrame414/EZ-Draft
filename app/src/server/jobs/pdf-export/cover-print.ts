@@ -162,10 +162,14 @@ export async function withCoverSheet(pages: Map<string, PdfSheet>, print: CoverP
   };
   const column = sheetNotesColumn(print.data.size);
   for (const [n, page] of pages) {
+    // EZD-3087: the discipline sheets' key lists and counts what the page's own drawings hold (its plan lists, not its
+    // tables); a page given no drawing reads the model.
+    const plans = (page.viewports ?? []).filter((v) => v.marks !== false);
     const key = keys.sheetSymbolKey(set, n, objects, {
       abbreviations: print.abbreviations ?? [],
       annotations: print.data.annotations ?? [],
       notes: print.notes,
+      ...(plans.length === 0 ? {} : { drawn: plans.flatMap((v) => v.list.items.map((i) => i.objectId)) }),
     });
     let next: PdfSheet =
       key === null

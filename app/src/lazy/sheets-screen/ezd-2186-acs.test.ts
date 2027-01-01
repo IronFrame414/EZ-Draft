@@ -38,21 +38,23 @@ describe('EZD-2186 the record and the Sheets screen unit tests', () => {
       expect(count(file, 'vi.waitFor(')).toBe(1);
       expect(file).toContain('const until = (check: () => void) => vi.waitFor(check, { interval: 5 });');
     }
-    // The read itself is waited for: the request for the items the model's finishes name.
+    // The read itself is waited for: the request for the items the model's finishes name (EZD-3136: the selections
+    // its filled slots name).
     expect(finish).toContain(
-      'await until(() =>\n      expect(\n        fetchFn.mock.calls.some(([u]) => u === `/api/projects/${PROJECT}/finish-renders?items=${SEED_SB36}`),\n      ).toBe(true),\n    );',
+      'await until(() =>\n      expect(\n        fetchFn.mock.calls.some(([u]) => u === `/api/projects/${PROJECT}/finish-renders?items=${SLAB}`),\n      ).toBe(true),\n    );',
     );
     // AC-EZD-1119-1's checks, as they were: the linked cabinet row, the render through its signed link, no price.
     // EZD-3075a: R1.0 is R-1 now.
-    expect(finish).toContain("it('AC-EZD-1119-1: R-1 draws the linked cabinet row and the client-ready render");
+    // EZD-3136: the row is a filled slot's, no longer a linked cabinet's.
+    expect(finish).toContain("it('AC-EZD-1119-1, AC-EZD-3136-1: R-1 draws the filled slot row and the client-ready render");
     for (const check of [
-      "expect(req?.finish?.rows).toEqual([{ room: 'Kitchen', item: 'Sink base - SB36', finish: '—' }]);",
+      "expect(req?.finish?.rows).toEqual([{ room: 'Kitchen', surface: 'Counter', material: 'Calacatta, 126\" x 63\"' }]);",
       "expect(markup).toContain('<image href=\"https://storage.example/r7/1600.jpg?token=x\"');",
       "expect(markup).toContain('>K-01<');",
       "expect(markup).toContain('>·<');",
       "expect(markup).toContain('>For illustration; drawings govern<');",
-      "expect(markup).toContain('>Sink base - SB36<');",
-      'expect(markup).not.toMatch(/\\$|price|cost/i);',
+      "expect(markup).toContain('>Counter<');",
+      'expect(markup).not.toMatch(/\\$|price|cost|acme-supply/i);',
       "expect(markup).not.toContain('data-print-mark');",
     ]) {
       expect(finish, check).toContain(check);

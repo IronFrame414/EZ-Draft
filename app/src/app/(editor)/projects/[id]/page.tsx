@@ -10,9 +10,7 @@ import { connection } from 'next/server';
 import type { ReactElement } from 'react';
 import { StateHost } from '../../../../components/states/StateHost';
 import { ProjectEditor } from '../../../../editor/ProjectEditor';
-import { ImportedNotice } from '../../../../editor/plan/ImportedNotice';
 import { parseImported } from '../../../../editor/plan/imported';
-import { WallHeightsEditor } from '../../../../editor/plan/WallHeightsEditor';
 import { MessagesProvider } from '../../../../lib/messages';
 import { requireSession } from '../../../../server/auth/session';
 import { createSessionClient } from '../../../../server/auth/supabase-server';
@@ -88,12 +86,13 @@ export default async function EditorPage({
   // EZD-313 (S02 Decisions): `?imported=walls.windows.doors.rooms` shows the Finish import notice once.
   const imported = parseImported(query?.imported);
   // EZD-3153: `?heights=1` (a layout import's Confirm) opens Plan with the Wall heights step.
-  const Editor = query?.heights === '1' ? WallHeightsEditor : ProjectEditor;
+  // EZD-2227: one editor component on the page (the step loads inside it), so its lazy parts' loaders come once.
+  const wallHeights = query?.heights === '1' ? { wallHeights: true } : {};
   // EZD-3155: `?tool=wall` (Trace by hand from a layout import) opens Plan with the Wall tool on.
   const firstTool = query?.tool === 'wall' ? { initialTool: 'wall' as const } : {};
   // EZD-1991 (Q-0813): `?view=sheets` opens the Sheets screen (Settings > Title block "Open Sheets").
   // EZD-1111 (S08b Controls "New render | Filmstrip, last tile | Opens Render setup (08)"): `?view=render` opens Render.
-  // EZD-3043: `?view=elevation` opens the Elevation screen.
+  // EZD-3043: `?view=elevation` opens the Elevation screen. EZD-3068: `?view=takeoff` opens the Takeoff screen.
   const view =
     query?.view === 'sheets'
       ? { initialView: 'sheets' as const }
@@ -101,7 +100,9 @@ export default async function EditorPage({
         ? { initialView: 'render' as const }
         : query?.view === 'elevation'
           ? { initialView: 'elevation' as const }
-          : {};
+          : query?.view === 'takeoff'
+            ? { initialView: 'takeoff' as const }
+            : {};
   if (ctx === 'failed') {
     await reportError(new Error('editor_permissions_load_failed'), {
       source: 'function',
@@ -132,8 +133,7 @@ export default async function EditorPage({
   return (
     <MessagesProvider language="en" messages={pageMessages('editor')}>
       <StateHost>
-        {imported ? <ImportedNotice counts={imported} /> : null}
-        <Editor
+        <ProjectEditor
           projectId={id}
           railOrder={railOrder}
           {...(meshUrl === null ? {} : { meshUrl })}
@@ -147,6 +147,8 @@ export default async function EditorPage({
           {...defaultsLink}
           {...view}
           {...firstTool}
+          {...wallHeights}
+          {...(imported ? { imported } : {})}
         />
       </StateHost>
     </MessagesProvider>

@@ -1,8 +1,10 @@
 /* EZD-1613 (board S19): the Takeoff screen's left panel part, table and inspector. */
+/* EZD-3068: the table is the screen's canvas now (the plan under it is hidden), so it sits under the iPad's open left
+   panel (EditorFrame .leftPanel[data-open], z-index 2) instead of over it. */
 .screen {
   position: absolute;
   inset: 0;
-  z-index: 3;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   background: var(--ez-surface);
@@ -165,24 +167,12 @@
   opacity: 0.5;
 }
 
-.back {
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  z-index: 3;
-  transform: translateX(-50%);
-  min-height: var(--ez-touch-target);
-  padding: 0 16px;
-  border: 1px solid var(--ez-border);
-  border-radius: var(--ez-radius-999);
-  background: var(--ez-surface);
-  box-shadow: var(--ez-shadow-floating);
-  color: var(--ez-ink);
-  font: inherit;
-  cursor: pointer;
-}
-
+/* EZD-3068: the screen's own left panel now (no longer inside the Plan left panel's scrolling body), so it scrolls
+   itself, as the Elevation screen's panel does. */
 .panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 16px;

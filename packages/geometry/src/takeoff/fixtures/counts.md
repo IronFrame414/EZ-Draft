@@ -61,6 +61,8 @@ totals round up to whole feet. Count lines (EA) have no waste; their total is th
 13. Device duplex receptacle: R1, R2, R3 = **3** (the Demo one and the Existing one are left out; the one at
     (244.5,50) is in no room).
 14. Device single switch: **1**. Kinds in the device list's order. The smoke detector is Existing.
+14a. (EZD-3111) Box, wall: one per New wall-hosted device, R1, R2, R3 and S1 = **4** (model order R1, R2, R3, S1).
+14b. (EZD-3111) Box, ceiling: the two New recessed lights = **2**. Box types in the box type order: wall, ceiling.
 15. Wire "Kitchen counter" (the settled example): no stored order, so model order R1, R2 (Demo left out). Every point
     is taken to the south wall line y = -2.25: panel x = 12, R1 x = 132, R2 x = 228. Legs 120 + 96 = 216". Rise:
     panel (96 - 60) = 36; R1 2 x (96 - 16) = 160; R2 at 16": 160. 216 + 356 = 572" =
@@ -74,3 +76,4 @@ totals round up to whole feet. Count lines (EA) have no waste; their total is th
 ## Not in a room
 
 17. Device duplex receptacle: the New one at (244.5,50) = **1**.
+18. (EZD-3111) Box, wall: that receptacle's = **1**.

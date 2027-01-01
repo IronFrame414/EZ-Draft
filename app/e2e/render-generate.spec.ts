@@ -6,6 +6,7 @@
 // live provider call (the stub model, CLAUDE.md rule 5).
 import type { Page } from '@playwright/test';
 import {
+  adminDb,
   cleanup,
   closeHarness,
   createMember,
@@ -42,7 +43,8 @@ async function company(keys: string[]) {
 }
 
 async function openRender(page: Page, projectId: string) {
-  await page.goto(`/projects/${projectId}`);
+  // EZD-3147: the AI path (Angle, Style, site photos), kept for its tests behind render=ai.
+  await page.goto(`/projects/${projectId}?render=ai`);
   await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
   await tab(page, 'Render').click();
@@ -185,5 +187,75 @@ test.describe('EZD-1109 Tiers and Generate', () => {
     expect(direct.instruction).toBe('warm afternoon light');
     expect(direct.mask?.strokes.map((k) => k.mode)).toEqual(['paint']);
     expect(r.inputs.style).toBe(r.style);
+  });
+});
+
+// EZD-3145 (2.5D build spec "Image rules": "Quality levels: Preview (low samples, small size) and Final (full samples,
+// 1920 wide or larger)"; AC-EZD-3145-1, -2): a saved view's press is a bundle render, whose quality is exactly Preview or
+// Final with no tier name, dollar amount or credit count (even with See company costs); the level chosen is stored in
+// render.quality, scene.json is at its size and samples, and the Renders list row shows it.
+test.describe('EZD-3145 Preview and Final', () => {
+  test.afterAll(async () => {
+    try {
+      await cleanup();
+    } finally {
+      await closeHarness();
+    }
+  });
+
+  test('AC-EZD-3145-2 a saved view offers Preview and Final; Preview is stored and listed', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(180_000);
+    const c = await company([
+      'view_projects',
+      'run_fast_renders',
+      'run_standard_renders',
+      'run_photoreal_renders',
+      'see_company_costs',
+    ]);
+    await harnessSql()`
+      insert into public.camera_view (tenant_id, project_id, name, mode, position, target, up, fov)
+      values (${c.tenant}::uuid, ${c.projectId}::uuid, 'Kitchen, fam rm', 'orbit', '{0,-240,96}', '{0,0,48}',
+        '{0,0,1}', 60)`;
+    await signInAs(c.email);
+    await openRender(page, c.projectId);
+    const tile = tid(page, 'render-view-tile').filter({ hasText: 'Kitchen, fam rm' });
+    await tile.click();
+    await expect(tile).toHaveAttribute('aria-pressed', 'true');
+
+    const quality = tid(page, 'render-quality');
+    await expect(quality.getByRole('radio')).toHaveText(['Preview', 'Final'], { timeout: 30_000 });
+    await expect(tid(page, 'render-quality-final')).toHaveAttribute('aria-checked', 'true');
+    await expect(quality.locator('[data-testid^="render-tier-"]')).toHaveCount(0);
+    for (const text of ['Fast', 'Standard', 'Photoreal', '$', 'credit']) {
+      await expect(quality).not.toContainText(text);
+      await expect(tid(page, 'render-generate')).not.toContainText(text);
+    }
+    await expect(tid(page, 'render-generate')).toHaveText('Generate');
+    await expect(tid(page, 'render-status-quality')).toHaveText('QualityFinal');
+
+    await tid(page, 'render-quality-preview').click();
+    await expect(tid(page, 'render-quality-preview')).toHaveAttribute('aria-checked', 'true');
+    await expect(tid(page, 'render-status-quality')).toHaveText('QualityPreview');
+    await tid(page, 'render-generate').click();
+    await expect(tid(page, 'render-generate-queued')).toBeVisible({ timeout: 60_000 });
+
+    const rows = await harnessSql()<{ id: string; quality: string | null; kind: string | null }[]>`
+      select id, quality, inputs ->> 'renderKind' as kind from public.render
+      where tenant_id = ${c.tenant}::uuid and project_id = ${c.projectId}::uuid`;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ quality: 'preview', kind: 'bundle' });
+    // scene.json is at Preview's size and samples: under 1920 wide.
+    const [file] = await harnessSql()<{ name: string }[]>`select name from storage.objects
+      where bucket_id = 'renders' and name like ${`%/${rows[0]!.id}/bundle/scene.json`}`;
+    const blob = (await adminDb().storage.from('renders').download(file!.name)).data;
+    const scene = JSON.parse(await blob!.text()) as { output: { width: number; samples: number } };
+    expect(scene.output.width).toBeLessThan(1920);
+    expect(scene.output.samples).toBeGreaterThan(0);
+    await expect(page.locator('[data-testid="render-row"][data-render-no="1"]')).toContainText('Preview ·', {
+      timeout: 30_000,
+    });
   });
 });

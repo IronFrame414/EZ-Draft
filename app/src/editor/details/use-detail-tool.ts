@@ -8,7 +8,7 @@
 import { appNavigate } from '../../lib/nav/app-navigate';
 import { useCallback, useEffect } from 'react';
 import type { DrawingController } from '../tools/controller/types';
-import { detailHref, readLastDetail } from './detail-rail';
+import { detailHref, readLastDetail } from './detail-link';
 
 /** What the plan does with `?tool=<asked>`: run a rail action (Check, Help) or turn on a drawing tool. */
 export function planRequest(asked: string): 'check' | 'help' | 'tool' {

@@ -5,6 +5,7 @@
 // EZD-901b (AC-EZD-901b-3; 11 Budgets "a 150,000-entity reference DXF"): the pan and zoom over the benchmark with its
 // reference drawing (perf.config.mjs gives these rows their page), on the pan budgets.
 // EZD-1701 (AC-EZD-1701-1): the last pending rows made active on the editor collector (editor-run.mjs).
+// EZD-3157 (AC-EZD-3157-2): the sheet set, PDF export and takeoff rows on the house collector (house-run.mjs).
 
 const row = (id, budget, status, collector, owner, profile = null) =>
   Object.freeze({ id, budget, status, owner, collector, profile });
@@ -151,4 +152,9 @@ export const MEASUREMENTS = Object.freeze([
   row('autosave-ms', 'autosave', 'active', 'editor', 'EZD-1701', 'desktop'),
   row('tool-pick-ms', 'tool-pick', 'active', 'editor', 'EZD-1701', 'desktop'),
   row('projects-first-cards-ms', 'projects.first-cards', 'active', 'editor', 'EZD-1701', 'desktop'),
+  // EZD-3157 (AC-EZD-3157-2): the 2.5D timed rows, measured on the seeded one-floor house (EZD-3002; perf.config.mjs
+  // `{house}`; scripts/perf/house-run.mjs) with the office session, as trend rows at the desktop profile.
+  row('sheets-regenerate-ms', 'sheets.regenerate', 'active', 'house', 'EZD-3157', 'desktop'),
+  row('pdf-export-full-set-ms', 'pdf-export.full-set', 'active', 'house', 'EZD-3157', 'desktop'),
+  row('takeoff-update-ms', 'takeoff.update', 'active', 'house', 'EZD-3157', 'desktop'),
 ]);

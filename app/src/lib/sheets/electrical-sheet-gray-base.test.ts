@@ -190,8 +190,28 @@ describe('EZD-3078 AC-EZD-3078-1: walls, the door and the window gray on E-1, da
   });
 });
 
+// EZD-3085 (spec "Stacked symbols on flattened sheets" rules 1 and 2; EZD-3084 ties by id): the sconce copies the
+// switch's west wall spot, offset 79 3/4" on the wall along x 0 running south to north, where the receptacle also is;
+// E-1 shows all three, so they draw 10" apart up the wall in id order. The ice maker box is not on E-1 and does not
+// take part.
+const WEST_SPOT = [SWITCH, SCONCE, ...devices('receptacle_duplex')].filter((d) => {
+  const h = (d.data as { geometry: { host?: { kind: string; wallId?: string; offset?: number } } }).geometry.host;
+  const sh = (SWITCH.data as { geometry: { host: { wallId: string } } }).geometry.host;
+  return h?.kind === 'wall' && h.wallId === sh.wallId && h.offset === 79.75;
+});
+function stackedAt(x: StoredObject): { x: number; y: number } | null {
+  const i = WEST_SPOT.map((d) => d.id).sort().indexOf(x.id);
+  return i === -1 ? null : { x: 0, y: 79.75 + 10 * i };
+}
+
 describe('EZD-3078 AC-EZD-3078-2: devices and lights draw their seeded symbols dark; plumbing does not draw', () => {
   const list = e1();
+  it('EZD-3085: the three devices at the west wall spot are the ones E-1 moves', () => {
+    expect(WEST_SPOT).toHaveLength(3);
+    expect(new Set((list.stackedSymbols ?? []).map((s) => s.id))).toEqual(
+      new Set(WEST_SPOT.map((d) => d.id).sort().slice(1)),
+    );
+  });
   for (const [name, x, symbol] of [
     ['a receptacle', RECEPTACLE, 'receptacle'],
     ['a switch', SWITCH, 'switch'],
@@ -201,7 +221,7 @@ describe('EZD-3078 AC-EZD-3078-2: devices and lights draw their seeded symbols d
   ] as [string, StoredObject, SymbolId][]) {
     it(`${name} draws the ${symbol} symbol in the dark pen`, () => {
       expectDark(list, x);
-      const at = devicePlanPoint(x as never, MODEL as never);
+      const at = stackedAt(x) ?? devicePlanPoint(x as never, MODEL as never);
       expect(at).not.toBeNull();
       const mark = shape(planSymbol(symbol, at!, 0, { textPt: SHEET_LABEL_PT }));
       const drawn = shape(itemsOf(list, x.id));

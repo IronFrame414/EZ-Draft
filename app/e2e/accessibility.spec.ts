@@ -458,10 +458,17 @@ test.describe('EZD-1708 accessibility pass', () => {
       const { ids } = await ownerCompany(signInAs);
       await openEditor(page, ids.P1);
       await viewTab(page, 'Render').click();
-      await expect(tid(page, 'render-angle-panel')).toBeVisible({ timeout: 60_000 });
+      // EZD-3147: the Render view opens on the bundle render's Cameras panel.
+      await expect(tid(page, 'render-cameras-panel')).toBeVisible({ timeout: 60_000 });
       await expectAllNamed(page, 'Render');
       for (const id of await railIds(page)) await expectKeyed(page, id, 'Render');
-      // The Style panel, shown once an angle is chosen (EZD-1106's site photo, as render-style.spec.ts).
+      // The Style panel, on the kept AI path (render=ai), shown once an angle is chosen (EZD-1106's site photo, as
+      // render-style.spec.ts).
+      await page.goto(`/projects/${ids.P1}?render=ai`);
+      await expectEditorReady(page);
+      await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready', { timeout: 30_000 });
+      await viewTab(page, 'Render').click();
+      await expect(tid(page, 'render-angle-panel')).toBeVisible({ timeout: 60_000 });
       await tid(page, 'render-photo-input').setInputFiles('e2e/fixtures/assistant/photo.heic');
       await expect(tid(page, 'render-style-panel')).toBeVisible({ timeout: 30_000 });
       await expectAllNamed(page, 'Render › Style');
@@ -548,11 +555,12 @@ test.describe('EZD-1708 accessibility pass', () => {
       }
     });
 
-    test('Takeoff: the left panel Takeoff tab', async ({ page, signInAs }) => {
+    // EZD-3068: Takeoff is a header tab now, not a left panel tab.
+    test('Takeoff: the header Takeoff tab', async ({ page, signInAs }) => {
       test.setTimeout(120_000);
       const { ids } = await ownerCompany(signInAs);
       await openEditor(page, ids.P1);
-      await tid(page, 'left-panel-tab-takeoff').click();
+      await viewTab(page, 'Takeoff').click();
       await expect(tid(page, 'takeoff-table')).toBeVisible({ timeout: 30_000 });
       await expectAllNamed(page, 'Takeoff');
     });

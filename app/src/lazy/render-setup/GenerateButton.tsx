@@ -10,13 +10,18 @@
 // every option's images.
 // EZD-1104a (vault/build/assumptions/EZD-1104a.md Settled "a note shows on the Render screen"): one grey note line
 // above the button when Use local worker first is on and the connected worker is offline.
+// EZD-3144 (AC-EZD-3144-3): while the project has a Queued bundle render and no worker is online, the waiting note
+// shows in place of that one.
 // EZD-1714 (Q-0372 "an extra render needs a confirm ("This render is extra: $N on your next bill") every time"; "Trial:
 // renders blocked with a notice"; AC-EZD-1714-2, -4): for a company on credits the button shows the press's credits
 // (never a dollar price), an extra press waits for the confirm in place of the button, and a trialing company sees
 // the notice with Generate disabled.
+// EZD-3147: a bundle render's button says Render.
 // EZD-2133 (a11y audit 2026-12-11 A16; AC-EZD-2133-1, -2): the confirm is the shared inline dialog: focus moves to its
 // Cancel, Tab stays inside, Escape is Cancel (nothing is spent), and when it closes focus goes back to Generate (as
 // soon as Generate can take it).
+// EZD-3145 (AC-EZD-3145-2): a bundle press's button shows no dollar amount or credit count, needs no AI model for its
+// tier, and the status bar shows its quality level (Preview or Final) in place of the tier.
 import { useEffect, useRef, type ReactElement } from 'react';
 import { InlineDialog } from '../../a11y/InlineDialog';
 import { Icon } from '../../components/icon/Icon';
@@ -25,7 +30,7 @@ import { useOnline } from '../../lib/network/online';
 import { useT } from '../../lib/messages';
 import type { RenderSetupState } from './angle';
 import type { Generate } from './generate';
-import { TIER_NAME, useGenerate } from './QualityPanel';
+import { QUALITY_NAME, TIER_NAME, useGenerate } from './QualityPanel';
 import { useSetup } from './StepBar';
 import { estimateCredits, estimateUsd, formatUsd, selectedTier, sizeLabel } from './tiers';
 import styles from './RenderSetup.module.css';
@@ -33,9 +38,12 @@ import styles from './RenderSetup.module.css';
 export function GenerateButton({
   setup,
   generate,
+  word = 'generate',
 }: {
   setup: ValueStore<RenderSetupState>;
   generate: Generate;
+  /** EZD-3147: a bundle render's press is Render (the 2.5D spec's word), with no estimate on it. */
+  word?: 'generate' | 'render';
 }): ReactElement | null {
   const t = useT();
   const s = useSetup(setup);
@@ -46,7 +54,7 @@ export function GenerateButton({
   const cancel = useRef<HTMLButtonElement>(null);
   const confirmed = useRef(false);
   const options = s.options ?? [];
-  const each = estimateUsd(card, g.count);
+  const each = g.bundle ? null : estimateUsd(card, g.count);
   const estimate =
     each === null || options.length === 0 ? each : Math.round(each * 100 * options.length) / 100;
   const [a, b, c] = options.map((o) => o.label);
@@ -67,9 +75,14 @@ export function GenerateButton({
             : t('office.render_setup.options.three', { a, b, c });
   const sending = g.result.status === 'sending';
   const trial = g.credits?.mode === 'trial' || g.result.status === 'trial';
-  const credits = estimateCredits(card, g.count * Math.max(1, options.length));
+  const credits = g.bundle ? null : estimateCredits(card, g.count * Math.max(1, options.length));
   const disabled =
-    s.angle === null || card === null || !card.hasModel || !online || sending || trial;
+    s.angle === null ||
+    card === null ||
+    (!card.hasModel && !g.bundle) ||
+    !online ||
+    sending ||
+    trial;
   const confirming = g.result.status === 'confirm';
   // The confirm takes Generate's place, so the dialog cannot hand focus back itself: once it has closed and Generate
   // can take focus (it is off while the render is sent), focus goes to it unless the user has moved on.
@@ -147,7 +160,11 @@ export function GenerateButton({
           {t('office.render_setup.trial')}
         </p>
       ) : null}
-      {g.workerOffline === true ? (
+      {g.workerWaiting === true ? (
+        <p className={styles.hint} role="status" data-testid="render-generate-worker-waiting">
+          {t('office.render_setup.generate.worker_waiting')}
+        </p>
+      ) : g.workerOffline === true ? (
         <p className={styles.hint} data-testid="render-generate-worker-offline">
           {t('office.render_setup.generate.worker_offline')}
         </p>
@@ -166,8 +183,10 @@ export function GenerateButton({
         data-testid="render-generate"
         onClick={() => void generate.run()}
       >
-        <Icon name="auto_awesome" size={16} />
-        {credits !== null
+        <Icon name={word === 'render' ? 'photo_camera' : 'auto_awesome'} size={16} />
+        {word === 'render'
+          ? t('office.render_setup.generate.render')
+          : credits !== null
           ? t('office.render_setup.generate.button_credits', { count: credits })
           : estimate === null
             ? t('office.render_setup.generate.button')
@@ -190,6 +209,14 @@ export function TierStatus({
   const g = useGenerate(generate);
   const card = selectedTier(g.tiers.list, g.picked);
   if (s.angle === null || card === null) return null;
+  if (g.bundle) {
+    return (
+      <span className={styles.statusItem} data-testid="render-status-quality">
+        <span className={styles.statusKey}>{t('office.render_setup.status.quality')}</span>
+        {t(QUALITY_NAME[g.quality])}
+      </span>
+    );
+  }
   return (
     <span className={styles.statusItem} data-testid="render-status-tier">
       <span className={styles.statusKey}>{t('office.render_setup.status.tier')}</span>

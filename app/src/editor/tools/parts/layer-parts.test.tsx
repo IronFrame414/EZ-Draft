@@ -5,13 +5,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { MessagesProvider } from '../../../lib/messages';
 import { catalogFor } from '../../../server/messages/catalog';
 import { createSurfaceSetting } from '../../ceiling/surface';
 import type { PlanCanvasHandle } from '../../plan/controller';
 import { editorRail, PAUSED_TOOL_IDS } from '../../selection/selection-controller';
-import { DrawingLayer } from '../DrawingLayer';
+import { DrawingLayer, drawingLayerModule } from '../DrawingLayer';
 import { DrawingRail } from '../DrawingRail';
 import type { DrawingController, DrawingUi } from '../drawing-controller';
 import { barModule } from './dimension';
@@ -205,6 +205,9 @@ const IDLE: DrawingUi = {
   dimensionMode: null,
   textBox: null,
 };
+
+// EZD-2227: the layer's body is lazy (first input in the page); here it is loaded first, so the layer draws it at once.
+beforeAll(() => drawingLayerModule.load());
 
 function layerHtml(ui: DrawingUi) {
   const controller = {

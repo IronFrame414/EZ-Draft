@@ -158,6 +158,7 @@ import { createFrameCapture } from '../../editor/plan/frame-capture';
 import { sceneLights, sceneSurfaceMaterial } from '../../editor/plan/scene-warmup';
 import { CAPTURE_TIMEOUT_MS } from '../../lib/thumbnail/thumbnail';
 import { edgePositions } from './edges';
+import { createCheckMarks3d, type CheckMark3d, type CheckMarkTarget } from './check-markers-3d';
 import { boxCorners, createNavigation, type Navigation } from './navigation';
 import { createSection, type Section } from './section';
 import { createMeasureTool3d, snapMeasurePoint, type MeasureTool3d, type Snap3d, type Xyz } from './measure';
@@ -293,6 +294,8 @@ export type Scene3dDevHook = {
   // EZD-1010: the lowest and highest z of an object's mesh as drawn now (null with none), so a spec reads which
   // design option the viewport shows.
   heightsOf(id: string): [number, number] | null;
+  // EZD-3117: the check markers shown now (their object, count and place).
+  checkMarkers(): CheckMark3d[];
 };
 
 export type Scene3d = {
@@ -367,6 +370,12 @@ export type Scene3d = {
   // EZD-1004 the section plane and the display mode; EZD-1005 each Layers row with its materials' opacities.
   devHook(): Scene3dDevHook;
   meshOf(id: string): Object3D | undefined;
+  // EZD-3117: the code check's markers (check-markers-3d.ts): one per marked object the scene draws. Empty until set,
+  // and only the editor's scene sets them.
+  checkMarkers: {
+    set(targets: readonly CheckMarkTarget[]): void;
+    list(): CheckMark3d[];
+  };
   // EZD-1001b: a room's ceiling mesh (meshOf gives its floor).
   ceilingOf(roomId: string): Object3D | undefined;
   // EZD-1015: the lighter mode.
@@ -842,6 +851,23 @@ export function createScene3d(o: {
     });
   };
   object.add(probe);
+  // EZD-3117: how many frame captures wait (the markers are hidden while one does).
+  let capturing = 0;
+  // EZD-3117: the check markers, placed after each sync and each change of what is shown; out of the box and the picks.
+  const checkMarks = createCheckMarks3d({
+    parent: object,
+    ids: () => o.store.getState().objects.keys(),
+    meshOf: (id) =>
+      walls.get(id)?.mesh ??
+      floors.get(id)?.mesh ??
+      ceilingParts.get(id)?.mesh ??
+      beams.get(id)?.mesh ??
+      things.get(id)?.group ??
+      undefined,
+    drawn: (node) => drawn(node),
+    color: rgb('--ez-amber-strong'),
+    invalidate: () => invalidate?.(),
+  });
 
   const walls = new Map<string, Entry>();
   const floors = new Map<string, Entry>();
@@ -1155,7 +1181,7 @@ export function createScene3d(o: {
     const box = new Box3();
     object.updateMatrixWorld(true);
     const walk = (node: Object3D) => {
-      if (!node.visible || node === probe || node === scanObject) return;
+      if (!node.visible || node === probe || node === scanObject || node === checkMarks.group) return;
       if (node instanceof Mesh) {
         const g = node.geometry as BufferGeometry;
         if (g.boundingBox === null) g.computeBoundingBox();
@@ -1841,6 +1867,7 @@ export function createScene3d(o: {
     empty = nowEmpty;
     if (rebuilt.length > 0 || moved || emptyChanged) invalidate?.();
     if (emptyChanged) for (const l of [...listeners]) l();
+    checkMarks.place();
   };
 
   // Objects that did not change keep their meshes; the store, the phase view and the open floor all re-sync.
@@ -1922,6 +1949,7 @@ export function createScene3d(o: {
     for (const map of [walls, floors, ceilings, ceilingParts, beams])
       for (const [id, e] of map) if (e.mesh !== null) e.mesh.visible = shownRow(e.layer, e.floor, id);
     for (const [id, t] of things) t.group.visible = shownRow(t.layer, t.floor, id);
+    checkMarks.place();
   };
   const loadScan = () => {
     if (o.scan == null || scanLoading || scanObject !== null) return;
@@ -2249,10 +2277,22 @@ export function createScene3d(o: {
       capRatio();
     },
     afterFrame(read) {
-      return capture.request(() => {
+      // EZD-3117: a captured frame is kept or sent (a saved view's thumbnail, an option snapshot, a render's input), so
+      // the check markers, a working-view overlay, are left out of it: hidden until the capture ends either way.
+      capturing += 1;
+      checkMarks.group.visible = false;
+      const done = () => {
+        capturing -= 1;
+        if (capturing > 0) return;
+        checkMarks.group.visible = true;
+        invalidate?.();
+      };
+      const p = capture.request(() => {
         if (drawnBy === null) throw new Error('scene.no_frame');
         return read(drawnBy);
       });
+      p.then(done, done);
+      return p;
     },
     isEmpty: () => empty,
     subscribe(listener) {
@@ -2331,6 +2371,7 @@ export function createScene3d(o: {
         contextLost: memory?.lost?.() ?? false,
       }),
       finishShown,
+      checkMarkers: () => checkMarks.list(),
       heightsOf: (id) => {
         const m = beams.get(id)?.mesh ?? walls.get(id)?.mesh ?? things.get(id)?.group;
         if (!m) return null;
@@ -2351,6 +2392,7 @@ export function createScene3d(o: {
       things.get(id)?.group ??
       undefined,
     ceilingOf: (id) => ceilings.get(id)?.mesh ?? undefined,
+    checkMarkers: { set: checkMarks.set, list: checkMarks.list },
     lighter: {
       on: () => lighter,
       set(on) {
@@ -2403,6 +2445,7 @@ export function createScene3d(o: {
         scanObject = null;
       }
       measure.set(false);
+      checkMarks.dispose();
       layerListeners.clear();
       lighterListeners.clear();
       wallMaterial.dispose();

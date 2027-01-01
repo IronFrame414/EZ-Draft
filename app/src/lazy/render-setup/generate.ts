@@ -32,6 +32,17 @@
 // press is not a bundle render.
 // EZD-3138 (AC-EZD-3138-2): the bundle's third file, scene.json (the lights, the angle's camera and the output size),
 // goes up with the other two through the start's third signed upload, before the queue step.
+// EZD-3144 (2.5D build spec "Render worker": "When no worker is online, jobs wait in the queue and the UI says so.";
+// AC-EZD-3144-3): the tiers answer's workerWaiting (a Queued bundle render and no worker online) is read with the
+// tiers, again after a bundle press, and every waitPollMs while it is true and the Generate area is on screen, so the
+// waiting note goes when a worker comes online.
+// EZD-3145 (2.5D build spec "Image rules": "Quality levels: Preview (low samples, small size) and Final (full samples,
+// 1920 wide or larger)"; AC-EZD-3145-1, -2): a bundle press is at a quality level, Preview or Final (lib/renders/
+// quality.ts), picked in the Quality panel in place of the tier cards. `bundle` is true while the press would be a
+// bundle render (a bundle source is set and the angle is not a site photo). The bundle source builds scene.json at the
+// level's size and samples, and the queue step sends the level. A bundle press still sends the selected tier (the
+// server checks Run <tier> renders) but needs no AI model for it.
+import { DEFAULT_QUALITY, type RenderQuality } from '../../lib/renders/quality';
 import type { RenderCredits } from '../../lib/render-settings/credits';
 import type { ValueStore } from '../../editor/shared/value-store';
 import { createListeners } from '../../editor/shared/value-store';
@@ -59,6 +70,10 @@ export type GenerateState = {
   };
   /** The tier picked on a card; null until one is (the selected card is then Standard, else the first). */
   readonly picked: RenderTier | null;
+  /** EZD-3145: the quality level of a bundle press. */
+  readonly quality: RenderQuality;
+  /** EZD-3145: the press would be a bundle render (the Quality panel offers Preview and Final). */
+  readonly bundle: boolean;
   readonly count: number;
   readonly result: GenerateResult;
   /**
@@ -66,6 +81,11 @@ export type GenerateState = {
    * worker is offline, so renders run in the cloud. Read with the tiers; absent or false shows no note.
    */
   readonly workerOffline?: boolean;
+  /**
+   * EZD-3144: the project has a Queued bundle render and the company has no worker online, so it waits for one. Shown in
+   * place of the workerOffline note.
+   */
+  readonly workerWaiting?: boolean;
   /** EZD-1714: the company's credits (absent: not on credits, as Worth Properties). */
   readonly credits?: RenderCredits;
 };
@@ -99,8 +119,8 @@ export type BundleBytes = {
   readonly scene: Uint8Array;
 };
 
-/** EZD-3137: builds the press's bundle from the model as it is now. */
-export type BundleSource = () => Promise<BundleBytes>;
+/** EZD-3137: builds the press's bundle from the model as it is now; EZD-3145: at the press's quality level. */
+export type BundleSource = (quality: RenderQuality) => Promise<BundleBytes>;
 
 type MaskInput = NonNullable<DirectionInputs['direct']['mask']>;
 
@@ -112,6 +132,8 @@ export type Generate = {
   subscribe(listener: () => void): () => void;
   loadTiers(): Promise<void>;
   pick(tier: RenderTier): void;
+  /** EZD-3145: picks a bundle press's quality level. */
+  pickQuality(quality: RenderQuality): void;
   setCount(n: number): void;
   /** The Generate press; resolves when the renders are queued, the press failed or it waits for the extra confirm. */
   run(): Promise<void>;
@@ -138,7 +160,12 @@ export type GenerateDeps = {
   retryDelaysMs?: readonly number[];
   /** EZD-3137: the bundle source; without it (and before setBundle) no press is a bundle render. */
   bundle?: BundleSource | null;
+  /** EZD-3144: how often workerWaiting is read again while it is true (default WAIT_POLL_MS). */
+  waitPollMs?: number;
 };
+
+/** EZD-3144: the renders list's pace (renders-list.ts POLL_MS). */
+export const WAIT_POLL_MS = 5000;
 
 /**
  * render.inputs holds at most 65,536 bytes as the database writes it (20261206220000_render.sql; jsonb text puts a
@@ -277,7 +304,12 @@ type Started = {
 async function readTierAnswer(
   projectId: string,
   fetchImpl: typeof fetch,
-): Promise<{ tiers: TierCard[]; workerOffline?: boolean; credits?: RenderCredits }> {
+): Promise<{
+  tiers: TierCard[];
+  workerOffline?: boolean;
+  workerWaiting?: boolean;
+  credits?: RenderCredits;
+}> {
   const res = await fetchImpl(`/api/projects/${encodeURIComponent(projectId)}/renders`, {
     credentials: 'same-origin',
     cache: 'no-store',
@@ -286,6 +318,7 @@ async function readTierAnswer(
   return (await res.json()) as {
     tiers: TierCard[];
     workerOffline?: boolean;
+    workerWaiting?: boolean;
     credits?: RenderCredits;
   };
 }
@@ -317,6 +350,8 @@ export function createGenerate(d: GenerateDeps): Generate {
   let state: GenerateState = {
     tiers: { status: 'loading', list: [] },
     picked: null,
+    quality: DEFAULT_QUALITY,
+    bundle: false,
     count: 1,
     result: { status: 'idle' },
   };
@@ -327,9 +362,34 @@ export function createGenerate(d: GenerateDeps): Generate {
   };
   const fetchImpl = d.fetchImpl ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
   const base = `/api/projects/${encodeURIComponent(d.projectId)}/renders`;
+  // EZD-3144: the waiting note's re-read, only while it shows and someone is subscribed.
+  const waitPollMs = d.waitPollMs ?? WAIT_POLL_MS;
+  let subscribers = 0;
+  let waitTimer: ReturnType<typeof setTimeout> | null = null;
+  const stopWaitPoll = () => {
+    if (waitTimer !== null) clearTimeout(waitTimer);
+    waitTimer = null;
+  };
+  const scheduleWaitPoll = () => {
+    stopWaitPoll();
+    if (state.workerWaiting === true && subscribers > 0) {
+      waitTimer = setTimeout(() => {
+        waitTimer = null;
+        void refreshAnswer();
+      }, waitPollMs);
+    }
+  };
   let designOption = d.designOptionId ?? (() => null);
   let visibleIds: ((s: RenderSetupState) => string[]) | null = null;
   let bundleSource: BundleSource | null = d.bundle ?? null;
+  // EZD-3145: whether the press would be a bundle render, kept in the state as the angle or the source changes.
+  const bundleNow = () => bundleSource !== null && d.setup.get().angle?.kind !== 'photo';
+  const syncBundle = () => {
+    const bundle = bundleNow();
+    if (bundle !== state.bundle) set({ bundle });
+  };
+  state = { ...state, bundle: bundleNow() };
+  d.setup.subscribe(syncBundle);
 
   // The image the preview shows for a model angle (a saved view's thumbnail is read again for a live link).
   async function guideUrl(s: RenderSetupState): Promise<string | null> {
@@ -342,7 +402,19 @@ export function createGenerate(d: GenerateDeps): Generate {
 
   const g: Generate = {
     get: () => state,
-    subscribe: (l) => listeners.add(l),
+    subscribe(l) {
+      const off = listeners.add(l);
+      subscribers += 1;
+      if (subscribers === 1) scheduleWaitPoll();
+      let on = true;
+      return () => {
+        if (!on) return;
+        on = false;
+        off();
+        subscribers -= 1;
+        if (subscribers === 0) stopWaitPoll();
+      };
+    },
     async loadTiers() {
       set({ tiers: { ...state.tiers, status: 'loading' } });
       try {
@@ -350,11 +422,13 @@ export function createGenerate(d: GenerateDeps): Generate {
         set({
           tiers: { status: 'ready', list: answer.tiers },
           workerOffline: answer.workerOffline === true,
+          workerWaiting: answer.workerWaiting === true,
           ...(answer.credits === undefined ? {} : { credits: answer.credits }),
         });
       } catch {
         set({ tiers: { ...state.tiers, status: 'failed' } });
       }
+      scheduleWaitPoll();
     },
     setDesignOption(read) {
       designOption = read;
@@ -364,9 +438,13 @@ export function createGenerate(d: GenerateDeps): Generate {
     },
     setBundle(source) {
       bundleSource = source;
+      syncBundle();
     },
     pick(tier) {
       if (state.picked !== tier) set({ picked: tier });
+    },
+    pickQuality(quality) {
+      if (state.quality !== quality) set({ quality });
     },
     setCount(n) {
       const count = clampCount(n);
@@ -383,7 +461,9 @@ export function createGenerate(d: GenerateDeps): Generate {
     if (state.result.status === 'sending') return;
     const s = d.setup.get();
     const card = selectedTier(state.tiers.list, state.picked);
-    if (s.angle === null || card === null || !card.hasModel) return;
+    // EZD-3145: a bundle press (rendered by the worker) needs no AI model for its tier.
+    const willBundle = bundleSource !== null && (s.angle?.kind === 'view' || s.angle?.kind === 'camera');
+    if (s.angle === null || card === null || (!card.hasModel && !willBundle)) return;
     if (state.credits?.mode === 'trial') {
       set({ result: { status: 'trial' } });
       return;
@@ -416,10 +496,8 @@ export function createGenerate(d: GenerateDeps): Generate {
             }))
           : [{ designOptionId: designOption(), url: await guideUrl(s), visibleObjectIds: seen() }];
       // EZD-3137: a model angle's bundle, built once before anything is started.
-      const bundle =
-        bundleSource !== null && (s.angle.kind === 'view' || s.angle.kind === 'camera')
-          ? await bundleSource()
-          : null;
+      const quality = state.quality;
+      const bundle = bundleSource !== null && willBundle ? await bundleSource(quality) : null;
       const ready: { body: StartBody; guide: Blob | null }[] = [];
       for (const r of runs) {
         const made = startBody(s, {
@@ -487,14 +565,15 @@ export function createGenerate(d: GenerateDeps): Generate {
             renderIds: renders.map((r) => r.id),
             mask: mask !== null,
             ...(confirmExtra ? { confirmExtra: true } : {}),
-            ...(bundle !== null ? { bundle: true } : {}),
+            ...(bundle !== null ? { bundle: true, quality } : {}),
           }),
         );
         if (!queueRes.ok) throw await refusal(queueRes);
       }
       set({ result: { status: 'queued', renderNos: started.flat().map((r) => r.renderNo) } });
-      // EZD-1714: the balance moved; read the credits again (a failed read keeps the old ones).
-      if (state.credits !== undefined) await refreshCredits();
+      // EZD-1714: the balance moved; read the credits again (a failed read keeps the old ones). EZD-3144: a bundle
+      // render may now wait for a worker; read the waiting note again.
+      if (state.credits !== undefined || bundle !== null) await refreshAnswer();
     } catch (e) {
       if (e instanceof ExtraConfirm) set({ result: { status: 'confirm', extraUsd: e.extraUsd } });
       else if (e instanceof Error && e.message === 'render_trial')
@@ -503,13 +582,20 @@ export function createGenerate(d: GenerateDeps): Generate {
     }
   }
 
-  async function refreshCredits(): Promise<void> {
+  async function refreshAnswer(): Promise<void> {
     try {
       const answer = await readTierAnswer(d.projectId, fetchImpl);
       if (answer.credits !== undefined) set({ credits: answer.credits });
+      if (Array.isArray(answer.tiers)) {
+        set({
+          workerOffline: answer.workerOffline === true,
+          workerWaiting: answer.workerWaiting === true,
+        });
+      }
     } catch {
-      /* the old balance stays until the next read */
+      /* the old balance and notes stay until the next read */
     }
+    scheduleWaitPoll();
   }
   return g;
 }

@@ -51,9 +51,8 @@ import {
   floorTileRow,
   roomAttributeChange,
   type FloorTileEdit,
-  type RoomField,
-  type RoomRow,
-} from './rooms';
+} from './room-edits';
+import type { RoomField, RoomRow } from './rooms';
 import {
   floorLevelText,
   roomFloorAndPhotos,

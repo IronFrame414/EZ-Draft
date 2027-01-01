@@ -64,6 +64,12 @@ vi.mock('../../../../../server/renders/credits', async (actual) => ({
   quoteRenderCredits: vi.fn(async () => ({ mode: 'none' })),
   assignRenderCredits: vi.fn(async () => ({ ok: true, extraUsd: 0 })),
 }));
+// EZD-3144: the Render screen's notes (server/renders/worker.ts), stubbed; no by default.
+vi.mock('../../../../../server/renders/worker', async (actual) => ({
+  ...(await actual<typeof import('../../../../../server/renders/worker')>()),
+  loadWorkerOffline: vi.fn(async () => false),
+  loadWorkerWaiting: vi.fn(async () => false),
+}));
 vi.mock('../../../../../server/renders/renders', async (actual) => ({
   ...(await actual<typeof import('../../../../../server/renders/renders')>()),
   requestRenders: vi.fn(),
@@ -82,6 +88,7 @@ import {
 } from '../../../../../server/renders/credits';
 import { queueRender, requestRenders, setRenderMask } from '../../../../../server/renders/renders';
 import { loadTierCards } from '../../../../../server/renders/tier-estimate';
+import { loadWorkerOffline, loadWorkerWaiting } from '../../../../../server/renders/worker';
 import { createSignedUpload } from '../../../../../server/storage/objects';
 import { GET, POST } from './route';
 
@@ -196,6 +203,19 @@ describe('EZD-1109 renders route', () => {
     vi.mocked(loadAllowanceLeft).mockResolvedValueOnce(null);
     guard.mockResolvedValueOnce(permitted(['view_projects', 'see_company_costs']));
     expect(await (await get()).json()).toEqual({ tiers: [], allowanceLeftUsd: null });
+  });
+
+  // EZD-3144 AC-EZD-3144-3: workerWaiting for this project, beside workerOffline; each key only when true.
+  it('GET sends workerWaiting: true for the URL project when its bundle render waits for a worker', async () => {
+    vi.mocked(loadTierCards).mockResolvedValue([]);
+    guard.mockResolvedValueOnce(permitted(['view_projects']));
+    vi.mocked(loadWorkerWaiting).mockResolvedValueOnce(true);
+    vi.mocked(loadWorkerOffline).mockResolvedValueOnce(true);
+    expect(await (await get()).json()).toEqual({ tiers: [], workerOffline: true, workerWaiting: true });
+    expect(vi.mocked(loadWorkerWaiting).mock.calls[0]?.[1]).toBe(P);
+
+    guard.mockResolvedValueOnce(permitted(['view_projects']));
+    expect(await (await get()).json()).toEqual({ tiers: [] });
   });
 
   it("GET outside the viewer's listed projects and a malformed id are 404 (the project is not shown)", async () => {

@@ -75,6 +75,9 @@ type Win = {
 type SignIn = (email: string) => Promise<unknown>;
 
 const tid = (page: Page, id: string): Locator => page.getByTestId(id);
+// EZD-3068: Takeoff and Plan are header tabs.
+const viewTab = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name, exact: true });
 const REGION_ATTR = 'data-ezd2131-region';
 // A region is at most this tall, so centred on the iPad screen (820 px) it is whole on the screen.
 const REGION_MAX = 440;
@@ -286,8 +289,8 @@ async function takeoffTab(page: Page, signInAs: SignIn) {
     },
   };
   await page.evaluate((c) => (window as unknown as Win).__ezdraftEditor.edit(c), [...walls, room]);
+  await viewTab(page, 'Takeoff').click();
   await openLeftPanel(page);
-  await tid(page, 'left-panel-tab-takeoff').click();
   await expect(tid(page, 'takeoff-table')).toBeVisible({ timeout: 30_000 });
   await expect(tid(page, 'takeoff-line').first()).toBeVisible({ timeout: 30_000 });
 }
@@ -500,11 +503,15 @@ test.describe('EZD-2131 Reference, Takeoff and catalog card touch targets of at 
         await expectAllTouchTargets(page, tid(page, 'takeoff-inspector')),
       ).toBeGreaterThanOrEqual(1);
 
-      // The left panel part: the source select, All rooms and the room, All trades, a tick box per trade and the
-      // note's link. On
-      // the iPad the table lies over the open left panel, so the part is measured with the plan shown.
+      // EZD-3068: Show on plan chooses the Plan tab; the Takeoff tab brings the screen back.
       await tid(page, 'takeoff-show-on-plan').click();
       await expect(tid(page, 'takeoff-table')).toHaveCount(0);
+      await expect(viewTab(page, 'Plan')).toHaveAttribute('aria-current', 'page');
+      await viewTab(page, 'Takeoff').click();
+      await openLeftPanel(page);
+
+      // The left panel part: the source select, All rooms and the room, All trades, a tick box per trade and the
+      // note's link (EZD-3068: the Takeoff screen's own left panel).
       const panel = tid(page, 'takeoff-panel');
       await expect(panel).toBeVisible();
       const rooms = await tid(page, 'takeoff-room').count();

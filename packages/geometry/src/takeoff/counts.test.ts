@@ -137,6 +137,8 @@ describe('EZD-1611b countertop, cabinet, fixture, device and wire takeoff', () =
       ...kitchen,
       ea('fixtures', 'fixture', 'sink', 0x171),
       ea('electrical', 'device', 'receptacle_duplex', 0x181),
+      // EZD-3111: the receptacle's box (a wall device: a wall box).
+      ea('electrical', 'box', 'wall', 0x181),
       {
         ...loft,
         trade: 'electrical',

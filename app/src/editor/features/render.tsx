@@ -31,6 +31,19 @@ const LazyRender = lazyPart(renderModule, 'RenderPart');
 // not import the module).
 const INITIAL: RenderSetupState = { angle: null, step: 'angle', orbit: false };
 
+// EZD-3147 (decision "3. AI render code": "Leave it switched off"; vault/build/assumptions/EZD-3147.md "AI path kept for
+// its tests"): the Render view is a bundle render's (Cameras panel, Quality, Render). The AI path (Angle, Style,
+// Generate, site photos) opens only where the page has dev hooks (never in production) and its address has render=ai.
+function initialSetup(ctx: EditorFeatureContext): RenderSetupState {
+  const ai =
+    ctx.props?.devHooks === true &&
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('render') === 'ai';
+  return ai ? { ...INITIAL, path: 'ai' } : INITIAL;
+}
+
+const bundlePath = (s: RenderSetupState | undefined): boolean => s !== undefined && s.path !== 'ai';
+
 const shows = (ctx: EditorFeatureContext): boolean =>
   ctx.planUp === true && ctx.chosenView === 'render';
 
@@ -38,7 +51,7 @@ const ownOf = (ctx: EditorFeatureContext): RenderOwn | undefined =>
   ctx.own?.get('render') as RenderOwn | undefined;
 
 function useRenderOwn(ctx: EditorFeatureContext): RenderOwn {
-  const [setup] = useState(() => createValueStore<RenderSetupState>(INITIAL));
+  const [setup] = useState(() => createValueStore<RenderSetupState>(initialSetup(ctx)));
   const state = useSyncExternalStore(setup.subscribe, setup.get, setup.get);
   const show = shows(ctx);
   const mod = useLazy(renderModule, show);
@@ -46,7 +59,8 @@ function useRenderOwn(ctx: EditorFeatureContext): RenderOwn {
   const rail = useMemo(() => mod?.railRender(page), [mod, page]);
   const controllers = ctx.ready?.controllers;
   const scene = (ctx.own?.get('scene-3d') as Scene3dOwn | undefined)?.scene ?? null;
-  const orbit = show && state.orbit;
+  // EZD-3147: a bundle render's canvas shows the scene from the picked camera (lazy/render-setup/BundleCanvas.tsx).
+  const orbit = show && (state.orbit || bundlePath(state));
   useEffect(() => {
     if (!orbit || scene === null || controllers === undefined) return;
     controllers.plan.showScene(scene);
@@ -72,8 +86,11 @@ export const feature: EditorFeature = {
   screenStatusStart: (ctx) => (ctx.ready ? <LazyRender ctx={ctx} part="status" /> : null),
   // EZD-1108 (S08 Layout "Inspector (Step 2)"): Step 2's inspector, once an angle is chosen (Steps 2 and 3 are locked
   // until then).
+  // EZD-3147: a bundle render's inspector (Quality and Render) shows before a camera is picked, with Render disabled.
   screenInspector: (ctx) =>
-    ctx.ready && shows(ctx) && ownOf(ctx)?.setup.get().angle != null ? (
+    ctx.ready &&
+    shows(ctx) &&
+    (ownOf(ctx)?.setup.get().angle != null || bundlePath(ownOf(ctx)?.setup.get())) ? (
       <LazyRender ctx={ctx} part="inspector" />
     ) : null,
 };

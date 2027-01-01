@@ -59,7 +59,8 @@ async function openPhoto(
     insert into public.catalog_item (tenant_id, category, name)
     values (${tenant}::uuid, 'paint', ${FINISH}) returning id`;
   await signInAs(m.email);
-  await page.goto(`/projects/${ids.P1}`);
+  // EZD-3147: the AI path (Angle, Style, site photos), kept for its tests behind render=ai.
+  await page.goto(`/projects/${ids.P1}?render=ai`);
   await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
   await tab(page, 'Render').click();

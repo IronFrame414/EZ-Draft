@@ -47,13 +47,11 @@ import {
   type DimensionObject,
   type TextObject,
   type RevisionCloudObject,
-  beamSetPickShape,
   blockingPickShape,
   type BlockingObject,
   type BeamData,
   type SwitchZoneData,
   type ActGridData,
-  actGridLayout,
   createSpatialIndex,
   engineerMark,
   engineerMarkCenter,
@@ -150,23 +148,18 @@ const isLoose = (o: ModelObject): o is LooseObject =>
 /** EZD-511: the start mark's pick box half size, in model inches. */
 export const ACT_START_PICK_IN = 6;
 
-// EZD-511: the box around the grid's start mark. The mark's place depends on the Defaults minimum border, which the
-// index does not read, so the box holds the start at each of the three choices (1/4, 1/3, 1/2), plus 6".
-const ACT_SHARES = [1 / 4, 1 / 3, 1 / 2];
-function actStartPickShape(grid: ActGridData, room: RoomObject['data']): PickShape {
-  const starts = ACT_SHARES.map((share) => actGridLayout(grid, room, share).start);
-  const h = ACT_START_PICK_IN;
-  const x0 = Math.min(...starts.map((p) => p.x)) - h;
-  const x1 = Math.max(...starts.map((p) => p.x)) + h;
-  const y0 = Math.min(...starts.map((p) => p.y)) - h;
-  const y1 = Math.max(...starts.map((p) => p.y)) + h;
-  const points: [Point, Point, Point, Point] = [
-    { x: x0, y: y0 },
-    { x: x1, y: y0 },
-    { x: x1, y: y1 },
-    { x: x0, y: y1 },
-  ];
-  return { kind: 'quad', points, area: (x1 - x0) * (y1 - y0) };
+// EZD-2227 (CLAUDE.md rule 11): a beam set's and an ACT grid's start mark's pick shapes are worked out by a module
+// loaded on first need (selection/ceiling-pick.ts), as EZD-3013's hosted devices are below, so the ceiling layout
+// code stays out of the editor's first download. Until it loads, they pick by their room's outline (so a set the
+// tool has just placed is selected); once it is in, they are placed again with their own shapes.
+let ceilingPick: typeof import('./ceiling-pick') | null = null;
+let ceilingLoad: Promise<void> | null = null;
+
+/** EZD-2227: loads the beam set and ACT grid pick shapes, once; the index asks on first need (a test may first). */
+export function loadCeilingPick(): Promise<void> {
+  return (ceilingLoad ??= import('./ceiling-pick').then((m) => {
+    ceilingPick = m;
+  }));
 }
 
 export type PickIndex = {
@@ -305,6 +298,10 @@ function annotationPickShape(
 // EZD-3013: a wall or run-side device picks at its plan point, worked out from its host by a module loaded on first
 // need (electrical/hosted-device-pick.ts), so the editor's first download keeps within its budget (CLAUDE.md rule 11;
 // e2e EZD-2080). Until it loads, a hosted device picks at its stored point if it has one.
+// EZD-3085 (ticket "Selecting or dragging a moved symbol on the working plan acts on the device at its true
+// location"): a wall device the plan draws moved off a stacked spot picks where it is drawn, worked out with the other
+// indexed (shown) devices of its wall; so a click on the moved symbol selects that device, and a drag moves it from
+// its stored offset by the pointer's travel. Its siblings are placed again when one of them changes.
 let hostedPick: typeof import('../electrical/hosted-device-pick').hostedDevicePickPoint | null = null;
 let hostedLoad: Promise<unknown> | null = null;
 
@@ -335,6 +332,7 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
   let lastObjects: Objects = new Map();
   let lastPhase: PhaseFilter | null = null;
   let waiting = false;
+  let ceilingWaiting = false;
 
   const dropOpening = (key: string) => {
     const old = hostOf.get(key);
@@ -401,6 +399,18 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
 
   // EZD-3039: what a cabinet's footprint reads: its host wall or run, read from the last synced objects whatever their
   // layer, so a cabinet still picks while the Walls layer is off.
+  // EZD-3085: the indexed devices hosted on the same wall as the key's device (the device itself included).
+  const wallSiblingKeys = (key: string): string[] => {
+    const host = hostOf.get(key);
+    if (host === undefined || host === null) return [];
+    return [...(byHost.get(host) ?? [])].filter((k) => {
+      const o = loose.get(k);
+      return o?.type === 'device' && o.data.geometry.host?.kind === 'wall';
+    });
+  };
+  const wallSiblings = (key: string) =>
+    wallSiblingKeys(key).map((k) => loose.get(k) as Extract<LooseObject, { type: 'device' }>);
+
   const cabinetHostObjects = (cabinet: CabinetRunMember): ModelObject[] => {
     const h = cabinet.data.geometry?.host;
     if (h === undefined) return [];
@@ -442,8 +452,11 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
       // host; one with none does not pick. Any other device picks at its point below.
       let at = free.data.geometry.point ?? null;
       if (hostedPick !== null)
-        at = hostedPick(free, walls, () =>
-          [...lastObjects.keys()].flatMap((id) => parseOnFloor(id, lastObjects, floor, lastPhase) ?? []),
+        at = hostedPick(
+          free,
+          walls,
+          () => [...lastObjects.keys()].flatMap((id) => parseOnFloor(id, lastObjects, floor, lastPhase) ?? []),
+          wallSiblings(key),
         );
       else if (!waiting) {
         waiting = true;
@@ -492,15 +505,26 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
     const beam = beams.get(key);
     if (beam !== undefined) {
       const room = rooms.get(beam.data.geometry.roomId.toLowerCase());
+      const pick = ceilingPick;
+      if (pick === null && beam.type !== 'switch_zone' && !ceilingWaiting) {
+        // EZD-2227: the beam set or ACT grid picks once its module is in.
+        ceilingWaiting = true;
+        void loadCeilingPick().then(() => {
+          for (const k of beams.keys()) place(k);
+        });
+      }
       // EZD-510: a zone's outline picks as a room's does (a ring with area).
       const shape =
         room === undefined
           ? null
-          : beam.type === 'beam'
-            ? beamSetPickShape(beam.data, room.data)
-            : beam.type === 'act_grid'
-              ? actStartPickShape(beam.data, room.data)
-              : roomPickShape(beam as unknown as RoomObject);
+          : beam.type === 'switch_zone'
+            ? roomPickShape(beam as unknown as RoomObject)
+            : pick === null
+              ? // EZD-2227: until the module is in, by its room's outline, so a set just placed is selected.
+                roomPickShape(room)
+              : beam.type === 'beam'
+                ? pick.beamSetPickShape(beam.data, room.data)
+                : pick.actStartPickShape(beam.data, room.data, ACT_START_PICK_IN);
       return shape === null ? null : { id: beam.id, shape, hosted: false };
     }
     const opening = openings.get(key);
@@ -595,10 +619,13 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
         affected.add(key);
         for (const o of byHost.get(key) ?? []) affected.add(o);
       }
+      // EZD-3085: a wall device's siblings on its wall, before and after the change, as their stacking may change.
+      for (const id of changedIds) for (const k of wallSiblingKeys(id.toLowerCase())) affected.add(k);
       for (const id of changedIds)
         record(id.toLowerCase(), parseOnFloor(id, objects, floorId, phase));
       for (const id of changedIds)
         for (const o of byHost.get(id.toLowerCase()) ?? []) affected.add(o);
+      for (const id of changedIds) for (const k of wallSiblingKeys(id.toLowerCase())) affected.add(k);
       const gone = changedIds.some((id) => !objects.has(id));
       if (measured || gone)
         for (const [k, o] of annotations) if (o.type === 'dimension') affected.add(k);

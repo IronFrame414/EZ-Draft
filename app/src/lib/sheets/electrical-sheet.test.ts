@@ -336,11 +336,13 @@ describe('EZD-671 an EV charger prints on E-1', () => {
     expect(texts(items, EV)).not.toContain('+48"');
   });
 
-  it('its height note prints when toggled on', async () => {
+  // EZD-3086 (AC-EZD-3086-1 "no mounting height on any plan sheet"): with its note toggled on, E-1 still prints none.
+  it('its height note does not print on E-1 even when toggled on', async () => {
     const [vp] = inputsFor([...BASE, charger(true)], 'E-1');
-    expect((await runSheetJob(vp)).markup).toContain('+48&quot;');
+    expect((await runSheetJob(vp)).markup).not.toContain('+48&quot;');
     const items = electricalViewportDrawingList([...BASE, charger(true)], F1, 'proposed').items;
-    expect(texts(items, EV)).toEqual(expect.arrayContaining(['EV', '+48"']));
+    expect(texts(items, EV)).toEqual(expect.arrayContaining(['EV', '14']));
+    expect(texts(items, EV)).not.toContain('+48"');
   });
 });
 

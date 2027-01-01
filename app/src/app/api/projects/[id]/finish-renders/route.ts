@@ -2,8 +2,9 @@
 // "The drawing list has no image item": "On screen: the 1600 px copy through a signed link"): what the Sheets screen
 // draws R1.0 with. Order as the sheet-sets route: 401, 403, 404 (a malformed id or a project out of scope), 400 (the
 // query), then the session client, whose RLS checks again.
-// GET (View projects) ?items=<id>,<id>...: 200 { items, renders }: the catalog items of the model's finishes the
-// screen asks for (name, brand, model, finish, group; never a price), and the client-ready renders R1.0 prints (one
+// GET (View projects) ?items=<id>,<id>...: 200 { items, renders }: the project's material selections the model's
+// filled slots name (EZD-3136: kind, name and the values the finish schedule prints; never a link, a supplier, a lead
+// time or a price), and the client-ready renders R1.0 prints (one
 // per code) with a signed link to each 1600 px copy (no cost field).
 import { z } from 'zod';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';

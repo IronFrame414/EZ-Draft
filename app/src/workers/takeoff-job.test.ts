@@ -9,7 +9,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { serveJobs, type JobReply, type JobScope } from './serve-jobs';
-import { TAKEOFF_JOB, readSettings, runTakeoff, takeoffSettingsFrom } from './takeoff-job';
+import {
+  TAKEOFF_JOB,
+  headerTableOf,
+  readSettings,
+  runTakeoff,
+  takeoffSettingsFrom,
+} from './takeoff-job';
 import { effectiveValue } from '../lib/defaults/values';
 
 const fixtures = path.join(
@@ -135,6 +141,8 @@ describe('EZD-1611a takeoff job', () => {
       plankWaste: 10,
       tileDiagonalWaste: 15,
       studSpacingIn: 16,
+      // EZD-3109: no header table until the owner enters one.
+      headerTable: [],
       countertopWaste: null,
       wireSlack: 15,
       // EZD-3102: the backsplash set height, 18" (84" wall cabinet top - 30" box - 36" counter top).
@@ -299,5 +307,32 @@ describe('EZD-3106 waste factors and spacings reach the takeoff', () => {
     const paint = lines.filter((l) => l.item === 'paint_walls');
     expect(paint.length).toBeGreaterThan(0);
     for (const l of paint) expect(l.count?.value).toBe(Math.ceil((l.qty * 3) / 400));
+  });
+});
+
+// EZD-3109 (AC-EZD-3109-1, -2): the Defaults header table reaches the takeoff, on the way to the worker too.
+describe('EZD-3109 the header table in the takeoff settings', () => {
+  const table = [
+    { width: 36, size: 'A' },
+    { width: 72, size: 'B' },
+  ];
+
+  it('reads the stored rows, and survives the trip to the worker', () => {
+    const settings = takeoffSettingsFrom((k) => effectiveValue(k, { header_table: table }));
+    expect(settings.headerTable).toEqual(table);
+    expect(readSettings(JSON.parse(JSON.stringify(settings))).headerTable).toEqual(table);
+  });
+
+  it('reads no table when none is entered or the rows do not hold', () => {
+    expect(takeoffSettingsFrom((k) => effectiveValue(k, {})).headerTable).toEqual([]);
+    expect(headerTableOf(null)).toEqual([]);
+    expect(
+      headerTableOf([
+        { width: 72, size: 'B' },
+        { width: 36, size: 'A' },
+      ]),
+    ).toEqual([]);
+    expect(headerTableOf([{ width: 36, size: ' ' }])).toEqual([]);
+    expect(headerTableOf([{ width: 0, size: 'A' }])).toEqual([]);
   });
 });

@@ -30,6 +30,8 @@ export type TakeoffPartProps = {
   readonly canSeeCosts: boolean;
   /** EZD-1615: the viewer holds Export (the table's Export CSV). */
   readonly canExport?: boolean;
+  /** EZD-3068: chooses the Plan header tab (the inspector's "Show on plan"); absent: the press only selects. */
+  readonly showPlan?: () => void;
 };
 
 /**

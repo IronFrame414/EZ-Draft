@@ -408,6 +408,19 @@ export async function loadWorkerOffline(client: Client): Promise<boolean> {
   }
 }
 
+/**
+ * EZD-3144: the Render screen's waiting note: the project has a Queued bundle render and the company has no worker
+ * online, so it waits for one (any member who can see the project; a yes or no only). A failed read answers false.
+ */
+export async function loadWorkerWaiting(client: Client, projectId: string): Promise<boolean> {
+  try {
+    const { data, error } = await client.rpc('render_worker_waiting', { p_project: projectId });
+    return !error && data === true;
+  } catch {
+    return false;
+  }
+}
+
 /** Connect worker: a new one-time token, shown once; the current worker is disconnected at once. */
 export async function connectWorker(
   client: Client,

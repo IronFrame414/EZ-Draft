@@ -10,6 +10,10 @@
 // Render on this device part, given by the Render part, under the cards when the Photoreal card is there.
 // EZD-1714 (Q-0372 "the tier picker shows credits per tier and the balance"): for a company on credits each card shows
 // its credits per render and the panel the credits left this month (left less those held by queued renders).
+// EZD-3145 (2.5D build spec "Image rules": "Quality levels: Preview (low samples, small size) and Final (full samples,
+// 1920 wide or larger)"; AC-EZD-3145-2): for a bundle press the panel offers exactly Preview and Final, with no tier
+// name, dollar amount or credit count; the tier cards stay for a site-photo (AI) press.
+import { RENDER_QUALITIES, type RenderQuality } from '../../lib/renders/quality';
 import { useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
 import type { RenderTier } from '../../lib/render-settings/registry';
 import { useT } from '../../lib/messages';
@@ -22,6 +26,12 @@ export const TIER_NAME: Record<RenderTier, MessageKey> = {
   fast: 'office.render_setup.quality.name.fast',
   standard: 'office.render_setup.quality.name.standard',
   photoreal: 'office.render_setup.quality.name.photoreal',
+};
+
+/** EZD-3145: a quality level's name. */
+export const QUALITY_NAME: Record<RenderQuality, MessageKey> = {
+  preview: 'office.render_setup.quality.name.preview',
+  final: 'office.render_setup.quality.name.final',
 };
 
 // The board's size where the tier has no model yet.
@@ -65,6 +75,7 @@ export function QualityPanel({
   // No tier the viewer may run: the cards are hidden (S08 Permissions).
   if (g.tiers.list.length === 0) return null;
   const chosen = selectedTier(g.tiers.list, g.picked);
+  if (g.bundle) return <BundleQuality generate={generate} device={device} />;
   // Left less those held by queued renders, never below 0.
   const left = g.credits?.mode === 'credits' ? Math.max(0, g.credits.left - g.credits.held) : null;
   return (
@@ -122,21 +133,70 @@ export function QualityPanel({
         </p>
       ) : null}
       {device !== null && g.tiers.list.some((c) => c.tier === 'photoreal') ? device : null}
-      <label className={styles.countField}>
-        <span className={styles.label}>{t('office.render_setup.quality.count')}</span>
-        <select
-          className={styles.countSelect}
-          value={g.count}
-          data-testid="render-count"
-          onChange={(e) => generate.setCount(Number(e.currentTarget.value))}
-        >
-          {Array.from({ length: COUNT_MAX - COUNT_MIN + 1 }, (_, i) => COUNT_MIN + i).map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
-      </label>
+      <CountField generate={generate} />
     </section>
+  );
+}
+
+// EZD-3145: Preview and Final, one radio each; Render on this device still shows with Run photoreal renders.
+function BundleQuality({
+  generate,
+  device,
+}: {
+  generate: Generate;
+  device: ReactNode;
+}): ReactElement {
+  const t = useT();
+  const g = useGenerate(generate);
+  return (
+    <section
+      className={styles.section}
+      aria-labelledby="render-quality-title"
+      data-testid="render-quality"
+    >
+      <h3 id="render-quality-title" className={styles.label}>
+        {t('office.render_setup.quality.title')}
+      </h3>
+      <div className={styles.tiers} role="radiogroup" aria-labelledby="render-quality-title">
+        {RENDER_QUALITIES.map((q) => (
+          <button
+            key={q}
+            type="button"
+            role="radio"
+            aria-checked={g.quality === q}
+            className={styles.tierCard}
+            data-testid={`render-quality-${q}`}
+            onClick={() => generate.pickQuality(q)}
+          >
+            <span className={styles.tierRadio} aria-hidden="true" />
+            <span className={styles.rowText}>{t(QUALITY_NAME[q])}</span>
+          </button>
+        ))}
+      </div>
+      {device !== null && g.tiers.list.some((c) => c.tier === 'photoreal') ? device : null}
+      <CountField generate={generate} />
+    </section>
+  );
+}
+
+function CountField({ generate }: { generate: Generate }): ReactElement {
+  const t = useT();
+  const g = useGenerate(generate);
+  return (
+    <label className={styles.countField}>
+      <span className={styles.label}>{t('office.render_setup.quality.count')}</span>
+      <select
+        className={styles.countSelect}
+        value={g.count}
+        data-testid="render-count"
+        onChange={(e) => generate.setCount(Number(e.currentTarget.value))}
+      >
+        {Array.from({ length: COUNT_MAX - COUNT_MIN + 1 }, (_, i) => COUNT_MIN + i).map((n) => (
+          <option key={n} value={n}>
+            {n}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

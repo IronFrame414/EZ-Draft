@@ -239,7 +239,8 @@ test.describe('EZD-1111 Render view', () => {
 
     await tid(page, 'render-new').click();
     await expect(page).toHaveURL(new RegExp(`/projects/${c.projectId}\\?view=render$`));
-    await expect(tid(page, 'render-angle-panel')).toBeVisible({ timeout: 60_000 });
+    // EZD-3147: the Render view of a bundle render opens on its Cameras panel.
+    await expect(tid(page, 'render-cameras-panel')).toBeVisible({ timeout: 60_000 });
     // The Renders list's row opens the Render view again.
     await page.getByTestId('render-row-open').filter({ hasText: 'Island view' }).click();
     await expect(page).toHaveURL(new RegExp(`/renders/${c.noPhoto}$`));

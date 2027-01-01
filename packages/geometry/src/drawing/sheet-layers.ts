@@ -5,7 +5,7 @@
 // print in the gray pen (SHEET_GRAY_INK, sheet-svg.ts), which the sheet SVG and the PDF writer both use.
 import type { StoredObject } from '../schema';
 import { hatchSegments } from './hatch';
-import { modelLayerOf, type ModelLayer } from './model-layers';
+import { MODEL_LAYERS, modelLayerOf, type ModelLayer } from './model-layers';
 import type { DrawingItem, DrawingList } from './types';
 
 /** The plan sheet kinds that carry a layer row. */
@@ -50,6 +50,17 @@ export const SHEET_LAYER_TABLE: Readonly<Record<Exclude<SheetKind, 'custom'>, Sh
 export function sheetLayerRow(kind: SheetKind, custom: readonly ModelLayer[] = []): SheetLayerRow {
   if (kind === 'custom') return { visible: [...custom], dark: [...custom] };
   return SHEET_LAYER_TABLE[kind];
+}
+
+/**
+ * EZD-3082 (spec "Generated views > Layers" "one custom sheet that uses the current combination"; AC-EZD-3082-3): the
+ * layers X-1 prints from its set's saved combination: all ten when none was saved, in the spec's order. A saved empty
+ * combination (every eye off) prints no layer (vault/build/assumptions/EZD-3082.md).
+ */
+export function customSheetLayers(saved: readonly ModelLayer[] | undefined): ModelLayer[] {
+  if (saved === undefined) return [...MODEL_LAYERS];
+  const on = new Set(saved);
+  return MODEL_LAYERS.filter((l) => on.has(l));
 }
 
 type Rec = Record<string, unknown>;

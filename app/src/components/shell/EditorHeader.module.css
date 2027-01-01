@@ -69,6 +69,13 @@ button.name {
   text-decoration: none;
 }
 
+/* EZD-3068 (AC-EZD-3068-1): each header tab shows a focus ring when reached by keyboard, as the Elevation screen's
+   buttons do. Inset, so the header card does not clip it. */
+.tab:focus-visible {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: -2px;
+}
+
 .active {
   font-weight: 600;
   color: var(--ez-cobalt-text);
@@ -101,5 +108,39 @@ button.name {
 
   .tab {
     min-width: var(--ez-touch-target);
+  }
+}
+
+/* EZD-3068: six tabs (Plan, Elevation, 3D, Sheets, Render, Takeoff), the project name and the header's buttons stay on
+   one line on an iPad held upright (EZD-2031: under 1024 px wide), so the tab row is compact there: no gap, narrow side
+   padding and 13 px labels; each tab keeps the 44 px touch width. */
+@media (width < 1024px) {
+  .views {
+    gap: 0;
+  }
+
+  /* The subtitle's text parts (the client, the save state) give way before its link (the version), so the link stays
+     whole and tappable when the title block is narrow. */
+  .subtitle {
+    display: flex;
+    min-width: 0;
+  }
+
+  .part {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .part:has(a, button) {
+    flex-shrink: 0;
+  }
+
+  .tab {
+    min-width: var(--ez-touch-target);
+    justify-content: center;
+    padding: 0 4px;
+    font-size: var(--ez-text-13);
   }
 }

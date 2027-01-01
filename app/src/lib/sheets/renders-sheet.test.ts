@@ -17,6 +17,7 @@ import {
   finishRendersPage,
   finishRendersPlan,
   finishRendersSheetFor,
+  finishTableLines,
   renderCaption,
   renderCodeText,
   sheetRenders,
@@ -62,13 +63,24 @@ describe('EZD-1119 R-1 layout', () => {
     const parts = finishRendersSheetFor(
       FINISH_RENDERS_SHEET,
       '24x36',
-      [{ room: 'Kitchen', item: 'Sink base - SB36', finish: '—' }],
+      [{ room: 'Kitchen', surface: 'Counter', material: 'Calacatta, 126" x 63"' }],
       [render(7, 'K01')],
     )!;
     expect(parts.images.map((i) => [i.id, i.path])).toEqual([['r7', 't/p/r7/1600.jpg']]);
     const t = texts(parts);
     expect(t).toEqual(
-      expect.arrayContaining(['Finish schedule', 'Room', 'Item', 'Finish', 'Kitchen', 'Sink base - SB36', 'K-01', '·', RENDER_NOTE]),
+      expect.arrayContaining([
+        'Finish schedule',
+        'Room',
+        'Surface',
+        'Material and spec',
+        'Kitchen',
+        'Counter',
+        'Calacatta, 126" x 63"',
+        'K-01',
+        '·',
+        RENDER_NOTE,
+      ]),
     );
     // The caption's middle dot is set in Instrument Sans (DM Mono's PDF subset has none); its parts in DM Mono.
     const items = parts.drawings.flatMap((d) => d.list.items);
@@ -112,7 +124,7 @@ describe('EZD-1119 R-1 layout', () => {
         { number: 'R-1', title: 'Finish schedule + renders', group: 'renderings', viewports: [] },
       ],
       '24x36',
-      0,
+      [],
       9,
     );
     expect(sheets.map((s) => [s.number, s.title])).toEqual([
@@ -121,7 +133,7 @@ describe('EZD-1119 R-1 layout', () => {
       ['R-1.1', FINISH_RENDERS_TITLE_CONTINUED],
     ]);
     // Applying it again gives the same list.
-    expect(withFinishRendersSheets(sheets, '24x36', 0, 9)).toEqual(sheets);
+    expect(withFinishRendersSheets(sheets, '24x36', [], 9)).toEqual(sheets);
   });
 
   it('only R1 sheets', () => {
@@ -142,5 +154,27 @@ describe('EZD-1119 printable text', () => {
     const parts = finishRendersSheetFor(FINISH_RENDERS_SHEET, '24x36', [], [render(1, 'K01')])!;
     const note = parts.drawings.flatMap((d) => d.list.items).find((i) => i.kind === 'text' && i.text === RENDER_NOTE);
     expect(note).toMatchObject({ font: 'instrument-sans-600' });
+  });
+});
+
+// EZD-3136 (AC-EZD-3136-1: each kind's material and spec prints): the 11x17 client set's material column is
+// 3.8 / 7 of a 7 x 17/36 = 3.31" table, 1.80" less 0.12" of padding, about 29 DM Mono characters at 6.75 pt, so a tile's
+// spec wraps onto a further line instead of being cut.
+describe('EZD-3136 the material and spec wraps, never cut', () => {
+  const tile = { room: 'Kitchen', surface: 'Backsplash', material: 'Subway White, 3" x 12", Offset, 1/8" grout #FFFFFF' };
+
+  it('on 11x17 the tile spec takes two lines that read back whole; on 24x36 one', () => {
+    const lines = finishTableLines([tile], '11x17');
+    expect(lines.length).toBeGreaterThan(1);
+    expect(lines[0]).toMatchObject({ room: 'Kitchen', surface: 'Backsplash' });
+    for (const l of lines.slice(1)) expect(l).toMatchObject({ room: '', surface: '' });
+    expect(lines.map((l) => l.material).join(' ')).toBe(tile.material);
+    expect(finishTableLines([tile], '24x36')).toEqual([tile]);
+  });
+
+  it('R-1 on 11x17 prints every piece of the spec and counts the further lines for its pages', () => {
+    const t = texts(finishRendersSheetFor(FINISH_RENDERS_SHEET, '11x17', [tile], [])!);
+    for (const l of finishTableLines([tile], '11x17')) expect(t).toContain(l.material);
+    expect(t.some((x) => x.endsWith('...'))).toBe(false);
   });
 });
