@@ -17,3 +17,12 @@ export {
   type BlenderFailure,
   type BlenderRunnerOptions,
 } from './blender-runner.ts';
+export {
+  decodePng,
+  SCENES,
+  SCENES_DIR,
+  verifyBlender,
+  type SceneResult,
+  type VerifyOptions,
+  type VerifyReport,
+} from './verify-blender.ts';

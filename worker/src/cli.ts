@@ -7,7 +7,10 @@
 // With a path, `run` first asks that program for its version; when it is not the pinned one (blender-version.ts), or
 // there is no program there, it logs why and stops before any heartbeat or claim. Without a path it runs the stub.
 // The key is saved in the home folder with owner-only permissions and never printed.
+// EZD-3148: `verify-blender <blender path> [--out <folder>]` renders the fixed scenes of worker/scenes with that program
+// and prints one line per scene (verify-blender.ts); it reads no settings and never contacts the server.
 import { hostname } from 'node:os';
+import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { createWorkerClient, WorkerHttpError, type Fetch } from './client.ts';
 import { createBlenderRunner } from './blender-runner.ts';
@@ -19,11 +22,13 @@ import { createWorkerLoop } from './loop.ts';
 import { flushWorkerSentry, initWorkerSentry, reportWorkerError } from './sentry.ts';
 import type { Runner } from './runner.ts';
 import { createStubRunner } from './stub-runner.ts';
+import { verifyBlender } from './verify-blender.ts';
 
 export const USAGE = [
   'Usage:',
   '  connect <token> --url <app address> [--name <name>] [--blender <path>]',
   '  run',
+  '  verify-blender <Blender path> [--out <folder>]',
 ].join('\n');
 
 export const MESSAGES = {
@@ -48,6 +53,9 @@ export type CliDeps = {
   log?: Logger;
   /** Stops a running worker when aborted, as Ctrl+C does (tests). */
   signal?: AbortSignal;
+  /** EZD-3148: where verify-blender makes its temporary job folders, and where its lines go (tests). */
+  tmpRoot?: string;
+  print?: (line: string) => void;
 };
 
 const VALUE_OPTIONS = new Set(['--url', '--name', '--blender']);
@@ -162,6 +170,30 @@ export async function run(deps: CliDeps = {}): Promise<number> {
   return reason === 'key_revoked' ? 1 : 0;
 }
 
+/** EZD-3148: render the fixed scenes with the Blender at the path given; exit 1 only when a scene failed. */
+export async function verify(args: string[], deps: Pick<CliDeps, 'tmpRoot' | 'print'> = {}): Promise<number> {
+  let parsed;
+  try {
+    parsed = parseArgs({ args, allowPositionals: true, options: { out: { type: 'string' } } });
+  } catch {
+    sayError(USAGE);
+    return 2;
+  }
+  const [given, ...extra] = parsed.positionals;
+  if (given === undefined || extra.length > 0) {
+    sayError(USAGE);
+    return 2;
+  }
+  const program = blenderPath(given);
+  const out = parsed.values.out === undefined ? undefined : resolve(parsed.values.out);
+  if (program === null) {
+    sayError(MESSAGES.badBlender);
+    return 2;
+  }
+  const report = await verifyBlender({ program, outDir: out, tmpRoot: deps.tmpRoot, print: deps.print ?? say });
+  return report.exitCode;
+}
+
 export async function main(argv: string[], deps: CliDeps = {}): Promise<number> {
   const [command, ...rest] = argv;
   if (command === '--version' || command === 'version') {
@@ -170,6 +202,7 @@ export async function main(argv: string[], deps: CliDeps = {}): Promise<number> 
   }
   if (command === 'connect') return connect(rest, deps);
   if (command === 'run' && rest.length === 0) return run(deps);
+  if (command === 'verify-blender') return verify(rest, deps);
   sayError(USAGE);
   return 2;
 }
