@@ -1182,7 +1182,8 @@
     "EZD-3148",
     "EZD-3157",
     "EZD-3145",
-    "EZD-3085"
+    "EZD-3085",
+    "EZD-3109"
   ],
   "seeded_done": 324,
   "merged": [
@@ -8037,11 +8038,19 @@
       "ts": "2027-01-01T05:39:41Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-3109",
+      "title": "Headers from a header table",
+      "commit": "c23b41191",
+      "ts": "2027-01-01T07:09:08Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -9301,19 +9310,6 @@
     }
   },
   "running": {
-    "EZD-3109": {
-      "lane": 1,
-      "title": "Headers from a header table",
-      "started": "2027-01-01T03:44:29Z",
-      "develop": "f320f9719",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 2496,
-          "boot": "2026-12-29T01:52:03Z"
-        }
-      ]
-    },
     "EZD-3146": {
       "lane": 2,
       "title": "Renders are marked Out of date by model version",
@@ -9327,6 +9323,41 @@
         },
         {
           "pgid": 98662,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 66340,
+          "boot": "2026-12-29T01:52:03Z"
+        }
+      ]
+    },
+    "EZD-3082": {
+      "lane": 3,
+      "title": "X-1 Custom sheet from the current layers",
+      "started": "2027-01-01T05:39:49Z",
+      "develop": "c729f9cf6",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 30370,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 26142,
+          "boot": "2026-12-29T01:52:03Z"
+        }
+      ],
+      "merge_turn_taken": true
+    },
+    "EZD-3111": {
+      "lane": 1,
+      "title": "Electrical boxes by box type",
+      "started": "2027-01-01T07:09:16Z",
+      "develop": "c23b41191",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 30861,
           "boot": "2026-12-29T01:52:03Z"
         }
       ]
@@ -9767,5 +9798,32 @@
   ],
   "backups_checked_at": "2026-12-31T21:21:26Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-3082",
+    "since": "2027-01-01T07:09:08Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(build): EZD-3109 merged",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-3109",
+        "ts": "2027-01-01T07:09:14Z"
+      },
+      {
+        "msg": "docs(build): assumptions index after EZD-3109",
+        "files": [
+          "vault/build/assumptions.md"
+        ],
+        "owner": "EZD-3109",
+        "ts": "2027-01-01T07:09:14Z"
+      }
+    ],
+    "handed": true
+  }
 }
