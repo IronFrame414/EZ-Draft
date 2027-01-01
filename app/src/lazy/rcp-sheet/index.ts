@@ -47,6 +47,6 @@ export function rcpViewportDrawingList(
 
 // One RCP viewport's sheet SVG (an `rcp` sheet job input), with its print marks.
 export function rcpSheetJob(input: unknown): SheetSvg {
-  const { objects, level, scale, area, view, rcpChecks } = readInput(input);
-  return drawInArea(rcpViewportDrawingList(objects, level, view, rcpChecks), scale, area);
+  const { objects, level, scale, fit, area, view, rcpChecks } = readInput(input);
+  return drawInArea(rcpViewportDrawingList(objects, level, view, rcpChecks), scale, area, undefined, fit);
 }

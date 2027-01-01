@@ -1502,6 +1502,16 @@ export function createSheetsScreen(
             update({
               drawing: svg === null ? null : { sheet: asked.sheet, size: asked.size, markup: svg.markup },
             });
+          // EZD-3089: a default plan viewport shows the scale its drawing was fitted at (status bar, title block,
+          // viewport tool), while the open sheet's viewports are still the ones drawn.
+          const fitted = svg?.viewportScales;
+          if (drawn === asked && fitted !== undefined && vpKey === asked.vps) {
+            const next = viewports.map((v, i) => {
+              const s = fitted[i];
+              return s === undefined || s === v.scale ? v : { ...v, scale: s };
+            });
+            if (next.some((v, i) => v.scale !== state.viewports[i]?.scale)) update({ viewports: next });
+          }
           refresh();
         },
         () => {
@@ -1624,7 +1634,7 @@ export function createSheetsScreen(
       const set = setOf(state.kind);
       const sheet = state.open;
       if (source?.applyEdit === undefined || set === null || sheet === null || state.load !== 'ready') return false;
-      const c = viewportEditChange(source.getState().objects, set, sheet, change, newId, state.floors);
+      const c = viewportEditChange(source.getState().objects, set, sheet, change, newId, state.floors, state.viewports);
       if (c === null) return false;
       source.applyEdit([c]);
       refresh();

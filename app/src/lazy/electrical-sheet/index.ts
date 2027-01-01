@@ -90,6 +90,6 @@ export function electricalViewportDrawingList(
 
 // One electrical viewport's sheet SVG (an `electrical` sheet job input), with its print marks.
 export function electricalSheetJob(input: unknown): SheetSvg {
-  const { objects, level, scale, area, view, planSymbols } = readInput(input);
-  return drawInArea(electricalViewportDrawingList(objects, level, view, planSymbols), scale, area);
+  const { objects, level, scale, fit, area, view, planSymbols } = readInput(input);
+  return drawInArea(electricalViewportDrawingList(objects, level, view, planSymbols), scale, area, undefined, fit);
 }

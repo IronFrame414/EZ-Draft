@@ -43,6 +43,7 @@ import {
   type CountertopSheetPiece,
 } from '../../../lib/sheets/countertop-sheet';
 import {
+  fitsPlanScale,
   sheetScaleLabel,
   sheetViewports,
   viewportAreas,
@@ -50,7 +51,12 @@ import {
   planSheetKind,
 } from '../../../lib/sheets/viewport';
 import { AS_NOTED } from '../../../lib/title-block/sheet-title-block';
-import { elevationViewportLists, removedDrawingList, viewportDrawingList } from '../../../workers/sheet-job';
+import {
+  elevationViewportLists,
+  fittedPlanScale,
+  removedDrawingList,
+  viewportDrawingList,
+} from '../../../workers/sheet-job';
 import { catalogItemIdOf, planSymbolsOf, type SheetPlanSymbols } from '../../../lib/sheets/catalog-symbols';
 import type { PlanSymbols } from '../../../lib/catalog/view-data';
 import {
@@ -403,6 +409,8 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     // EZD-3076: A-1 and A-2 print their plans through the layer table, as the preview draws them.
     const planKind = planSheetKind(sheet.number);
     const viewports: PdfViewport[] = [];
+    // EZD-3089: each viewport's scale as printed (the title block's), a fitted plan's once its drawing is known.
+    const shownScales = vps.map((v) => v.scale);
     vps.forEach((vp, i) => {
       if (vp.kind !== 'plan' && vp.kind !== 'elevation') return;
       const level = vp.level !== null && floorIds.has(vp.level) ? vp.level : floors[0]?.id;
@@ -421,20 +429,23 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
           viewports.push({ list: cell.list, scale, area: cell.area });
         return;
       }
+      const list =
+        rcp && rcpSheet !== null
+          ? rcpSheet.rcpViewportDrawingList(input.objects, level, vp.view, rcpFacts?.checks)
+          : electrical && electricalSheet !== null
+            ? electricalSheet.electricalViewportDrawingList(input.objects, level, vp.view, planSymbols)
+            : trade === 'plumbing' && plumbingSheet !== null
+              ? plumbingSheet.plumbingViewportDrawingList(input.objects, level, vp.view, planSymbols)
+              : cabinetPlan
+                ? cabinetSheet.cabinetViewportDrawingList(input.objects, level, vp.view)
+                : customPlan
+                  ? customSheet.customViewportDrawingList(input.objects, level, customLayers)
+                  : viewportDrawingList(input.objects, level, vp.view, planKind, planSymbols);
+      // EZD-3089: a default plan viewport prints at the largest standard scale that fits its column, as the preview.
+      if (fitsPlanScale(vp)) shownScales[i] = fittedPlanScale(list, areas[i]!);
       viewports.push({
-        list:
-          rcp && rcpSheet !== null
-            ? rcpSheet.rcpViewportDrawingList(input.objects, level, vp.view, rcpFacts?.checks)
-            : electrical && electricalSheet !== null
-              ? electricalSheet.electricalViewportDrawingList(input.objects, level, vp.view, planSymbols)
-              : trade === 'plumbing' && plumbingSheet !== null
-                ? plumbingSheet.plumbingViewportDrawingList(input.objects, level, vp.view, planSymbols)
-                : cabinetPlan
-                  ? cabinetSheet.cabinetViewportDrawingList(input.objects, level, vp.view)
-                  : customPlan
-                    ? customSheet.customViewportDrawingList(input.objects, level, customLayers)
-                    : viewportDrawingList(input.objects, level, vp.view, planKind, planSymbols),
-        scale: viewportScaleFactor(vp.scale),
+        list,
+        scale: viewportScaleFactor(shownScales[i]!),
         area: areas[i]!,
         ...(rcp || electrical || trade === 'plumbing' || cabinetPlan || customPlan
           ? {}
@@ -489,7 +500,7 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     pages.set(sheet.number, {
       number: sheet.number,
       title: sheet.title,
-      scaleLabel: sheetScaleLabel(vps) ?? AS_NOTED,
+      scaleLabel: sheetScaleLabel(shownScales.map((scale) => ({ scale }))) ?? AS_NOTED,
       stampAreas: data.kind === 'permit',
       ...(stampBox === null ? {} : { stampBox }),
       viewports,

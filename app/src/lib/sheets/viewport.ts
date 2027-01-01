@@ -79,6 +79,33 @@ export function sheetScaleLabel(viewports: readonly Pick<SheetViewport, 'scale'>
 // to its area (ticket "scaled to fit the viewport area"), so it is not to scale.
 export const DEFAULT_SCALE: Readonly<Record<ViewportKind, ViewportScale>> = { plan: '1/4', elevation: '1/2', '3d': 'nts' };
 
+// EZD-3089 (spec additions 2026-12-19-model-2-5d-build-spec.md "Scale and paper": "Plans use a standard architectural
+// scale ... chosen as the largest that fits the drawing area. The user can override it"; audit spec Q1 "Plan scale must
+// drop below 1/4\" = 1'-0\" where a plan does not fit on letter"): a plan viewport's default scale is the largest of
+// these at which the plan's extent fits its drawing area, width to width and height to height (a plan is never turned);
+// past the smallest it is not to scale, fitted as the countertop sheet is. The scale DEFAULT_SCALE.plan names is kept
+// only for a viewport the user stored (the stored viewport is the override) and a plan with nothing drawn.
+export const PLAN_FIT_SCALES = ['1/2', '3/8', '1/4', '3/16', '1/8'] as const satisfies readonly ViewportScale[];
+// Paper inches: how far past the area a drawing may reach and still fit (float error on an exact fit).
+const FIT_TOLERANCE_IN = 1e-6;
+
+export type Extent = { width: number; height: number };
+
+// The largest plan scale at which `extent` (model inches) fits `drawing` (paper inches), else NTS. Null extent (nothing
+// drawn) keeps DEFAULT_SCALE.plan.
+export function fitPlanScale(extent: Extent | null, drawing: Extent): ViewportScale {
+  if (extent === null) return DEFAULT_SCALE.plan;
+  const fits = (s: (typeof PLAN_FIT_SCALES)[number]) =>
+    (extent.width * INCHES_PER_FOOT[s]) / 12 <= drawing.width + FIT_TOLERANCE_IN &&
+    (extent.height * INCHES_PER_FOOT[s]) / 12 <= drawing.height + FIT_TOLERANCE_IN;
+  return PLAN_FIT_SCALES.find(fits) ?? 'nts';
+}
+
+// Whether a viewport takes the fitted scale: a plan viewport the set does not store (a sheet's default, id null).
+export function fitsPlanScale(vp: { kind: ViewportKind; id?: string | null }): boolean {
+  return vp.kind === 'plan' && vp.id === null;
+}
+
 // Which stored statuses a view shows (09h numbering: A1.0 Existing, A2.0 Demo, A3.0 Proposed; AC-EZD-703-1 "A1.0
 // shows existing only and A2.0 shows demo"; 09m row 4 "Existing wall set to Demo: Shown" in the Existing view):
 // Existing is the house as it stands before work, so it takes what is marked Demo too and draws it as existing
@@ -270,14 +297,21 @@ export type ViewportChange =
 // The set's stored viewport fields after one change to `sheet`'s viewports (index is within that sheet's list). The
 // sheet's defaults are written out first, each with a new id, and the sheet is marked changed; other sheets keep
 // what they had. Null when the index is not on the sheet.
+// EZD-3089: `shown` is the sheet's viewports as the screen shows them (a default plan at its fitted scale); a default
+// written out keeps the scale it was shown at, so a change to another viewport does not move its drawing.
 export function changeViewports(
   data: StoredViewports | null,
   sheet: string,
   change: ViewportChange,
   newId: () => string,
   floors: readonly SheetFloor[] = [],
+  shown: readonly Pick<SheetViewport, 'id' | 'kind' | 'scale'>[] = [],
 ): { viewports: Viewport[]; viewportSheets: string[] } | null {
-  let mine: Viewport[] = sheetViewports(data, sheet, floors).map((v) => ({ ...v, id: v.id ?? newId() }));
+  let mine: Viewport[] = sheetViewports(data, sheet, floors).map((v, i) => {
+    const seen = shown[i];
+    const scale = v.id === null && seen?.id === null && seen.kind === v.kind ? seen.scale : v.scale;
+    return { ...v, scale, id: v.id ?? newId() };
+  });
   if (change.kind === 'add') mine = [...mine, { ...change.viewport, sheet, id: newId() }];
   else {
     const old = mine[change.index];

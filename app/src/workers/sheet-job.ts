@@ -53,7 +53,14 @@ import type { FinishScheduleRow } from '../lib/sheets/finish-schedule';
 import { countertopSheetFor, type CountertopSheetNames, type CountertopSheetPiece } from '../lib/sheets/countertop-sheet';
 import { riserSheetFor } from '../lib/sheets/trade-tables';
 import type { SheetFloor } from '../lib/sheets/sheet-set';
-import { planSheetKind, viewDrawsAs, viewShows, type PlanSheetKind } from '../lib/sheets/viewport';
+import {
+  fitPlanScale,
+  planSheetKind,
+  viewDrawsAs,
+  viewShows,
+  viewportScaleFactor,
+  type PlanSheetKind,
+} from '../lib/sheets/viewport';
 import { catalogNames, fixtureTableFor } from '../lib/sheets/fixture-schedule-table';
 import { isSheetRcpChecks, type SheetRcpChecks } from '../lib/sheets/rcp-checks';
 import { sheetGeneralNotesFor } from '../lib/sheets/electrical-kinds';
@@ -94,6 +101,7 @@ import {
   type SheetSvg,
   type StoredObject,
   type ElevationFace,
+  type ViewportScale,
 } from '@ezdraft/geometry';
 import {
   elevationDrawingList,
@@ -115,6 +123,9 @@ export type SheetJobInput = {
   level: string;
   // Paper inches per model inch; null fits the drawing to the area (NTS).
   scale: number | null;
+  // EZD-3089: a plan viewport at its default scale: drawn at the largest of PLAN_FIT_SCALES at which its drawing fits
+  // the area (lib/sheets/viewport.ts fitPlanScale), `scale` unused; the job answers the scale it took.
+  fit?: boolean;
   area: SheetArea;
   // The statuses shown; absent draws every status.
   view?: SheetView;
@@ -162,7 +173,8 @@ export type SheetEcNoteJobInput = {
 
 // EZD-3085: a plan viewport's sheet SVG, marked `stackedSymbols` when its drawing moved a symbol, so the sheet prints
 // the stacked-symbols note once.
-export type SheetJobSvg = SheetSvg & { stackedSymbols?: true };
+// EZD-3089: `scale` is the scale a fitted plan viewport (`fit`) was drawn at.
+export type SheetJobSvg = SheetSvg & { stackedSymbols?: true; scale?: ViewportScale };
 
 // EZD-708c: the panel schedules and load calcs Add to E2.0 placed (the permit set's `panelSheets`), drawn on the panel
 // sheet, the sheet after the last electrical layout sheet of a model with `floorCount` floors.
@@ -223,6 +235,7 @@ export function readInput(input: unknown): SheetJobInput {
     (i.view !== undefined && !(SHEET_VIEWS as readonly unknown[]).includes(i.view)) ||
     (i.sheet !== undefined && typeof i.sheet !== 'string') ||
     (i.rcp !== undefined && typeof i.rcp !== 'boolean') ||
+    (i.fit !== undefined && typeof i.fit !== 'boolean') ||
     (i.rcpChecks !== undefined && !isSheetRcpChecks(i.rcpChecks)) ||
     (i.removed !== undefined && !Array.isArray(i.removed)) ||
     (i.electrical !== undefined && typeof i.electrical !== 'boolean') ||
@@ -396,22 +409,36 @@ export function removedDrawingList(
   return { ...list, items: list.items.filter((i) => ids.has(i.objectId.toLowerCase())) };
 }
 
-// One drawing in its area, above its print marks.
+// One drawing in its area, above its print marks. EZD-3089: with `fit`, at the largest standard plan scale at which it
+// fits the area above its print marks (NTS, fitted, when none does), and the scale taken is answered.
 export function drawInArea(
   list: DrawingList,
-  scale: number | null,
+  given: number | null,
   area: SheetArea,
   removed?: DrawingList,
+  fit?: boolean,
 ): SheetJobSvg {
   const { drawing } = splitPrintMarkBand(area);
+  const fitted = fit === true ? fittedPlanScale(list, area) : undefined;
+  const scale = fitted === undefined ? given : viewportScaleFactor(fitted);
+  const taken = fitted === undefined ? {} : { scale: fitted };
   const svg = sheetSvg(list, {
     scale: scale ?? ntsScale(list, drawing),
     area: drawing,
     ...(removed === undefined ? {} : { removed }),
   });
   const stacked = (list.stackedSymbols?.length ?? 0) > 0 ? ({ stackedSymbols: true } as const) : {};
-  if (svg.markup === '') return { ...svg, ...stacked };
-  return { ...svg, markup: svg.markup + printMarksSvg(printMarks(scale, area)), ...stacked };
+  if (svg.markup === '') return { ...svg, ...stacked, ...taken };
+  return { ...svg, markup: svg.markup + printMarksSvg(printMarks(scale, area)), ...stacked, ...taken };
+}
+
+// EZD-3089: the default scale of a plan viewport whose drawing is `list` in `area` (the viewport's column, print marks
+// included): the largest standard scale at which the drawing's extent fits the part above the print marks. Shared with
+// the PDF export (server/jobs/pdf-export/set-pages.ts), so the preview and the PDF take the same scale.
+export function fittedPlanScale(list: DrawingList, area: SheetArea): ViewportScale {
+  const b = drawingListBounds(list);
+  const extent = b === null ? null : { width: b.maxX - b.minX, height: b.maxY - b.minY };
+  return fitPlanScale(extent, splitPrintMarkBand(area).drawing);
 }
 
 function fixturesJob(input: SheetFixturesJobInput['fixtures']): SheetSvg {
@@ -595,6 +622,7 @@ export function sheetJob(input: unknown): SheetJobSvg {
     objects,
     level,
     scale,
+    fit,
     area,
     view,
     sheet,
@@ -624,6 +652,7 @@ export function sheetJob(input: unknown): SheetJobSvg {
       scale,
       area,
       removedDrawingList(objects, removed ?? [], level, view, kind, planSymbols),
+      fit,
     );
   }
   const svgs = elevationViewportLists(objects, level, view, elevation.walls, area, scale).map((c) => {

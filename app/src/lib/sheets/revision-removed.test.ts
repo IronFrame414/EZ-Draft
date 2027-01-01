@@ -4,6 +4,8 @@
 // with the draft's number, and its sheets carry the Δ. The screen runs the real sheet job (no worker) behind the
 // store, with the issue answer stubbed. Expected places are worked by hand: the two walls are 8'-0" (96") apart, so
 // at 1/4" = 1'-0" (1/48) their clouds are 2" apart on the paper, one above the other.
+// EZD-3089: the sheet's default plan now prints at the largest standard scale that fits; this 12'-0" plan fits at
+// 1/2" = 1'-0" (1/24), so the clouds are 4" apart.
 import { CURRENT_SCHEMA_VERSION, createWallData, type StoredObject } from '@ezdraft/geometry';
 import { describe, expect, it, vi } from 'vitest';
 import { createModelStore } from '../../editor/model/model-store';
@@ -78,7 +80,7 @@ const centre = (pts: readonly { x: number; y: number }[]) => ({
 });
 
 describe('EZD-718 a removed object is clouded where it was', () => {
-  it('clouds the removed wall on the proposed plan with the draft number, 2" above the wall that is left', async () => {
+  it('clouds the removed wall on the proposed plan with the draft number, 4" above the wall that is left', async () => {
     const screen = await ready([gone]);
     const s = screen.get();
     expect(s.drawing?.markup).toContain(`data-removed="" data-object-id="${GONE}"`);
@@ -89,7 +91,7 @@ describe('EZD-718 a removed object is clouded where it was', () => {
       .map((m) => ({ x: Number(m[1]), y: Number(m[2]) }));
     const cloud = centre(s.revision.clouds[0]!.boundary);
     const wall = centre(keptYs);
-    expect(wall.y - cloud.y).toBeCloseTo(2, 2);
+    expect(wall.y - cloud.y).toBeCloseTo(4, 2);
     // Its cloud is placed only in plain plan viewports, so of the sheets showing a new wall (the proposed plan, the
     // elevations, the electrical plan) only the proposed plan carries the Δ.
     expect(s.revision.sheets).toEqual(['A-2']);

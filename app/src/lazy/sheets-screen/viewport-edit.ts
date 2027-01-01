@@ -61,9 +61,11 @@ export function viewportEditChange(
   change: ViewportChange,
   newId: () => string,
   floors: readonly SheetFloor[] = [],
+  // EZD-3089: the sheet's viewports as shown, so a default written out keeps its fitted scale.
+  shown: readonly Pick<SheetViewport, 'id' | 'kind' | 'scale'>[] = [],
 ): Change | null {
   const { id, data } = setData(objects, set);
-  const changed = changeViewports(data, sheet, change, newId, floors);
+  const changed = changeViewports(data, sheet, change, newId, floors, shown);
   if (changed === null) return null;
   return {
     id: id ?? newId(),

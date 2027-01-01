@@ -34,6 +34,7 @@ import {
   type SheetSize,
   type SheetSvg,
   type StoredObject,
+  type ViewportScale,
 } from '@ezdraft/geometry';
 import type { FinishScheduleRow } from '../../lib/sheets/finish-schedule';
 import { isFinishRendersSheet, type SheetRender } from '../../lib/sheets/renders-sheet';
@@ -43,7 +44,13 @@ import { createWorkerPool, type WorkerPool } from '../../editor/workers/worker-p
 import { resolveOpenFloor } from '../../editor/floors/floors';
 import type { Objects } from '../../editor/model/patches';
 import { sheetDrawingArea } from '../../lib/sheets/sheet-set';
-import { planSheetKind, viewportAreas, viewportScaleFactor, type SheetViewport } from '../../lib/sheets/viewport';
+import {
+  fitsPlanScale,
+  planSheetKind,
+  viewportAreas,
+  viewportScaleFactor,
+  type SheetViewport,
+} from '../../lib/sheets/viewport';
 import { schedulePage, schedulePlan, scheduleRowsOf } from '../../lib/sheets/cabinet-schedule-table';
 import {
   SHEET_JOB,
@@ -73,7 +80,8 @@ import type { SheetJobSvg, SheetTileWallsJobInput, SheetTradeTableJobInput } fro
 export type SheetRenderRequest = {
   objects: Objects;
   size: SheetSize;
-  viewports: readonly Omit<SheetViewport, 'id' | 'sheet'>[];
+  // EZD-3089: a viewport with a null id (a sheet's default) is a plan drawn at its fitted scale (fitsPlanScale).
+  viewports: readonly (Omit<SheetViewport, 'id' | 'sheet'> & { id?: string | null })[];
   // EZD-707: the sheet's number; a schedule sheet (A4.0 and its continuations) also draws the cabinet schedule.
   sheet?: string;
   // EZD-720: the catalog, edge profile and open offer names a countertop sheet prints; none when absent.
@@ -97,7 +105,9 @@ export type SheetRenderRequest = {
 export type SheetRenderer = {
   // The sheet SVG of the sheet's plan and elevation viewports, or null when the model has no floor or the sheet
   // neither.
-  render(request: SheetRenderRequest): Promise<SheetSvg | null>;
+  // EZD-3089: when a plan was fitted, `viewportScales` holds each request viewport's scale in list order, a fitted
+  // plan's as it was drawn.
+  render(request: SheetRenderRequest): Promise<(SheetSvg & { viewportScales?: ViewportScale[] }) | null>;
   dispose(): void;
 };
 
@@ -267,6 +277,11 @@ export function sheetViewportAreas(request: SheetRenderRequest): SheetArea[] {
 // The jobs' inputs, one per plan or elevation viewport: every stored object (the worker keeps those on the floor and in the view)
 // and where the viewport goes. Empty when the model has no floor.
 export function sheetJobInputs(request: SheetRenderRequest): SheetJobInput[] {
+  return viewportJobInputs(request).map((j) => j.input);
+}
+
+// EZD-3089: each job input with the index of the viewport it draws.
+function viewportJobInputs(request: SheetRenderRequest): { input: SheetJobInput; at: number }[] {
   if (resolveOpenFloor(request.objects, null) === null) return [];
   const objects: StoredObject[] = [];
   for (const [id, v] of request.objects)
@@ -276,12 +291,13 @@ export function sheetJobInputs(request: SheetRenderRequest): SheetJobInput[] {
   // EZD-738: a plumbing layout sheet, and a tile sheet's plans above its tiled wall elevations.
   const trade = tradeLayoutFloor(request.sheet, listFloors(request.objects).length)?.trade;
   const areas = sheetViewportAreas(request);
-  const out: SheetJobInput[] = [];
+  const out: { input: SheetJobInput; at: number }[] = [];
   request.viewports.forEach((vp, i) => {
     if (vp.kind !== 'plan' && vp.kind !== 'elevation') return;
     const level = resolveOpenFloor(request.objects, vp.level);
     if (level === null) return;
     const input: SheetJobInput = { objects, level, scale: viewportScaleFactor(vp.scale), area: areas[i]!, view: vp.view };
+    if (fitsPlanScale(vp)) input.fit = true;
     if (vp.kind === 'elevation') {
       input.elevation = { walls: [...(vp.walls ?? [])] };
       // EZD-3081: K-2's elevation viewport draws the cabinet elevations (lazy/cabinet-sheet).
@@ -314,7 +330,7 @@ export function sheetJobInputs(request: SheetRenderRequest): SheetJobInput[] {
       }
       if (request.removed !== undefined && request.removed.length > 0) input.removed = [...request.removed];
     }
-    out.push(input);
+    out.push({ input, at: i });
   });
   return out;
 }
@@ -334,7 +350,8 @@ export function createSheetRenderer(run?: RunSheetJob): SheetRenderer {
   return {
     async render(request) {
       const table = sheetTableJobInput(request);
-      const inputs: AnyJobInput[] = sheetJobInputs(request);
+      const planInputs = viewportJobInputs(request);
+      const inputs: AnyJobInput[] = planInputs.map((j) => j.input);
       if (table !== null) inputs.push(table);
       const fixtures = sheetFixturesJobInput(request);
       if (fixtures !== null) inputs.push(fixtures);
@@ -362,9 +379,19 @@ export function createSheetRenderer(run?: RunSheetJob): SheetRenderer {
         if (at === -1) svgs.push(svg);
         else svgs[at] = svg;
       }
+      // EZD-3089: each fitted plan's scale, back on its viewport.
+      const viewportScales = request.viewports.map((v) => v.scale);
+      let fitted = false;
+      planInputs.forEach(({ input, at }, j) => {
+        const taken = svgs[j]?.scale;
+        if (input.fit !== true || taken === undefined) return;
+        viewportScales[at] = taken;
+        fitted = true;
+      });
       return {
         markup: svgs.map((s) => s.markup).join(''),
         shown: [...new Set(svgs.flatMap((s) => s.shown))].sort(),
+        ...(fitted ? { viewportScales } : {}),
       };
     },
     dispose() {
