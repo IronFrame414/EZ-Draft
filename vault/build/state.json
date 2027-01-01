@@ -8095,7 +8095,7 @@
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -9362,30 +9362,6 @@
     }
   },
   "running": {
-    "EZD-3112": {
-      "lane": 1,
-      "title": "Wire: one run per circuit to the panel, confirmed on the sample kitchen",
-      "started": "2027-01-01T09:25:37Z",
-      "develop": "2eb4b72f4",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 24049,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 49906,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 50133,
-          "boot": "2026-12-29T01:52:03Z"
-        }
-      ],
-      "merge_turn_taken": true,
-      "counted": true,
-      "carry": false
-    },
     "EZD-3089": {
       "lane": 3,
       "title": "Plan scale: the largest standard scale that fits, with an override",
@@ -9840,33 +9816,5 @@
   ],
   "backups_checked_at": "2026-12-31T21:21:26Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-3112",
-    "since": "2027-01-01T11:22:22Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-3147 merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3147",
-        "ts": "2027-01-01T11:22:27Z"
-      },
-      {
-        "msg": "docs(build): assumptions index after EZD-3147",
-        "files": [
-          "vault/build/assumptions.md",
-          "vault/build/wording-for-josh.md"
-        ],
-        "owner": "EZD-3147",
-        "ts": "2027-01-01T11:22:27Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
