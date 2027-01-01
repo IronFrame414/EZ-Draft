@@ -1183,7 +1183,8 @@
     "EZD-3157",
     "EZD-3145",
     "EZD-3085",
-    "EZD-3109"
+    "EZD-3109",
+    "EZD-3082"
   ],
   "seeded_done": 324,
   "merged": [
@@ -8046,6 +8047,14 @@
       "ts": "2027-01-01T07:09:08Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3082",
+      "title": "X-1 Custom sheet from the current layers",
+      "commit": "c9ddc4b42",
+      "ts": "2027-01-01T07:54:09Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -9329,23 +9338,6 @@
           "pgid": 66340,
           "boot": "2026-12-29T01:52:03Z"
         }
-      ]
-    },
-    "EZD-3082": {
-      "lane": 3,
-      "title": "X-1 Custom sheet from the current layers",
-      "started": "2027-01-01T05:39:49Z",
-      "develop": "c729f9cf6",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 30370,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 26142,
-          "boot": "2026-12-29T01:52:03Z"
-        }
       ],
       "merge_turn_taken": true
     },
@@ -9358,6 +9350,23 @@
       "groups": [
         {
           "pgid": 30861,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 33823,
+          "boot": "2026-12-29T01:52:03Z"
+        }
+      ]
+    },
+    "EZD-3086": {
+      "lane": 3,
+      "title": "No mounting height on any plan sheet",
+      "started": "2027-01-01T07:54:17Z",
+      "develop": "4ef750165",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 95159,
           "boot": "2026-12-29T01:52:03Z"
         }
       ]
@@ -9800,28 +9809,28 @@
   "interrupted": {},
   "carried": {},
   "merge_turn": {
-    "ticket": "EZD-3082",
-    "since": "2027-01-01T07:09:08Z",
+    "ticket": "EZD-3146",
+    "since": "2027-01-01T07:54:09Z",
     "round": 0,
     "held": [
       {
-        "msg": "docs(build): EZD-3109 merged",
+        "msg": "docs(build): EZD-3082 merged",
         "files": [
           "vault/build/state.json",
           "vault/build/set-aside.md",
           "vault/build/usage.jsonl",
           "vault/build/trial-report.md"
         ],
-        "owner": "EZD-3109",
-        "ts": "2027-01-01T07:09:14Z"
+        "owner": "EZD-3082",
+        "ts": "2027-01-01T07:54:14Z"
       },
       {
-        "msg": "docs(build): assumptions index after EZD-3109",
+        "msg": "docs(build): assumptions index after EZD-3082",
         "files": [
           "vault/build/assumptions.md"
         ],
-        "owner": "EZD-3109",
-        "ts": "2027-01-01T07:09:14Z"
+        "owner": "EZD-3082",
+        "ts": "2027-01-01T07:54:14Z"
       }
     ],
     "handed": true
