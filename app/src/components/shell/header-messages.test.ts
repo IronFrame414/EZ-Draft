@@ -13,13 +13,16 @@ const EXPECTED: Record<string, string> = {
   'office.header.view.3d': '3D',
   'office.header.view.sheets': 'Sheets',
   'office.header.view.render': 'Render',
+  // EZD-3068: the Elevation and Takeoff tabs (2.5D build spec "Screen layout").
+  'office.header.view.elevation': 'Elevation',
+  'office.header.view.takeoff': 'Takeoff',
   'office.header.share': 'Share',
   'office.header.export': 'Export',
   'office.header.issue_set': 'Issue set',
 };
 
 describe('EZD-011b header messages', () => {
-  it('H9: en holds exactly the 10 office.header keys with their values, es holds no office key, keys match KEY_PATTERN', () => {
+  it('H9: en holds exactly the 12 office.header keys with their values, es holds no office key, keys match KEY_PATTERN', () => {
     const headerEntries = Object.entries(en).filter(([k]) => k.startsWith('office.header.'));
     expect(Object.fromEntries(headerEntries)).toEqual(EXPECTED);
     expect(Object.keys(es).filter((k) => k.startsWith('office.'))).toEqual([]);

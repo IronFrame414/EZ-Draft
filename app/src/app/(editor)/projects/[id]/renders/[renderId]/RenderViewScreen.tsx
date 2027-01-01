@@ -135,9 +135,12 @@ function tone(status: RenderView['status']): 'review' | 'good' | 'bad' | 'muted'
   return 'muted';
 }
 
+// EZD-3068: and Elevation and Takeoff, which the editor opens from `?view=` too.
 const editorHref = (projectId: string, v: EditorView): string => {
   const base = `/projects/${encodeURIComponent(projectId)}`;
-  return v === 'sheets' || v === 'render' ? `${base}?view=${v}` : base;
+  return v === 'sheets' || v === 'render' || v === 'elevation' || v === 'takeoff'
+    ? `${base}?view=${v}`
+    : base;
 };
 
 export function RenderViewScreen({

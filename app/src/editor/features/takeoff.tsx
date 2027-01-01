@@ -1,14 +1,14 @@
 // EZD-1613 (S19 Takeoff: Entry points, Layout "left panel group by Room / Trade; main table; inspector with waste
 // factors and line source", Decisions 1-4; Q-0664; Q-0919; AC-EZD-1613-1 "Clicking a line highlights its objects on
 // the plan"; vault/build/assumptions/EZD-1613.md Settled rows): the Takeoff screen as a registry feature.
-// - A "Takeoff" tab in the Plan left panel (after Tasks); the tab itself is held with the others by the versions
-//   feature, so the header's version text and this tab share one state. The Export menu's "Takeoff" entry opens it
-//   (`openTakeoff`, features/export-menu.tsx), on the Plan tab.
-// - While the tab is open on Plan: its left panel part (source picker, rooms, trades, the waste warning), the table in
-//   the plan's place, and its inspector in the plan's inspector place.
+// - EZD-3068 (2.5D build spec "UI requirements > Screen layout": header tabs "Plan, Elevation, 3D, Sheets, Render,
+//   Takeoff"; AC-EZD-3068-2): Takeoff is the header's last tab, no longer a tab of the Plan left panel. While it shows,
+//   the screen covers the plan as Sheets does: its left panel part (source picker, rooms, trades, the waste warning) in
+//   the left panel's place, the table in the main area, and its inspector in the inspector's place. The Export menu's
+//   "Takeoff" entry chooses the tab (`openTakeoff`, features/export-menu.tsx).
 // - The three parts share one state (lib/takeoff/takeoff-ui.ts), which the lazy part makes once per page, keyed on the
 //   page (so the editor's first load carries none of it, CLAUDE.md rule 11).
-// - The parts, the takeoff worker and their messages load when the tab first opens (11 rule 7; CLAUDE.md rule 11),
+// - The parts, the takeoff worker and their messages load when the tab is first chosen (11 rule 7; CLAUDE.md rule 11),
 //   through the screen's loader.
 // - No "Push to EZ Binder estimate" (Q-0919).
 // - EZD-3113 (2.5D build spec "Takeoff": "computed from the model on every change"): the page's live takeoff
@@ -18,6 +18,7 @@
 import { useEffect } from 'react';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { lazyPart } from '../shared/lazy-part';
+import type { RailScreen } from '../tools/DrawingRail';
 import type { EditorFeature, EditorFeatureContext } from './types';
 
 // Through the screen's own loader (lazy/takeoff-screen/load.ts): the first load names one chunk for the screen.
@@ -63,38 +64,47 @@ function useLiveTakeoff(ctx: EditorFeatureContext): void {
   }, [session, page]);
 }
 
-// The left panel's tab, as the versions feature holds it.
-type HeldTab = { readonly tab: string; readonly setTab: (tab: 'takeoff') => void };
+const shows = (ctx: EditorFeatureContext): boolean =>
+  ctx.ready !== undefined && ctx.chosenView === 'takeoff';
 
-const heldTab = (ctx: Pick<EditorFeatureContext, 'own'>) =>
-  ctx.own?.get('versions') as HeldTab | undefined;
+/** EZD-3068: the Takeoff screen shows (its header tab chosen; its parts draw only once the editor is ready). */
+export const takeoffOpen = (ctx: EditorFeatureContext): boolean => ctx.shownView === 'takeoff';
 
-/** The Takeoff tab is open and the Plan tab shows (its parts still draw only once the editor is ready). */
-export const takeoffOpen = (ctx: EditorFeatureContext): boolean =>
-  heldTab(ctx)?.tab === 'takeoff' && (ctx.shownView ?? 'plan') === 'plan';
-
-/** Settled "Where it opens": opens the Takeoff tab on the Plan tab (the table shows each time the tab opens). */
-export function openTakeoff(ctx: Pick<EditorFeatureContext, 'own' | 'page'>): void {
-  ctx.page?.view.set('plan');
-  heldTab(ctx)?.setTab('takeoff');
+/** EZD-3068: chooses the Takeoff header tab (the Export menu's Takeoff entry; the table shows each time it opens). */
+export function openTakeoff(ctx: Pick<EditorFeatureContext, 'page'>): void {
+  const page = ctx.page;
+  if (page === undefined) return;
+  page.viewPressed.notify('takeoff');
+  page.view.set('takeoff');
 }
+
+/** EZD-3068: the rail while the screen shows: Select, with Check and Help at the bottom as on every tab. */
+export const TAKEOFF_RAIL: RailScreen = {
+  tools: ['select', 'check', 'help'],
+  activeId: 'select',
+  onSelect: () => false,
+};
 
 // One part of the screen, or null before the editor is ready.
 const part = (ctx: EditorFeatureContext, name: 'panel' | 'table' | 'inspector') =>
   ctx.ready && ctx.page ? <LazyTakeoff part={name} ctx={ctx} /> : null;
 
-// The part while the Takeoff tab is open on Plan.
-const shown = (name: 'table' | 'inspector') => (ctx: EditorFeatureContext) =>
-  takeoffOpen(ctx) ? part(ctx, name) : null;
-
 export const feature: EditorFeature = {
   id: 'takeoff',
   order: 780,
   active: (ctx) => !!ctx.ready,
-  // No Takeoff tab before the editor is ready (null: the left panel draws no tab button for it).
-  leftPanelProps: (ctx) => ({ takeoff: part(ctx, 'panel') }),
-  // Before the code check (CANVAS_END_ORDER.check 500), so the check pill and Help stay over the table.
-  canvasItems: [{ order: 450, part: shown('table') }],
-  inspectorOver: shown('inspector'),
+  // EZD-3068: the last header tab, listed once the plan canvas is up (as 3D, Render and Elevation). It covers the plan,
+  // which stays mounted (so the selection is kept for Plan).
+  screen: {
+    view: 'takeoff',
+    available: (ctx) => ctx.planUp === true,
+    shows,
+    hidesPlan: true,
+    standardRail: shows,
+  },
+  railProps: (ctx) => (shows(ctx) ? { screen: TAKEOFF_RAIL } : {}),
+  screenCanvas: (ctx) => part(ctx, 'table'),
+  screenLeftPanel: (ctx) => part(ctx, 'panel'),
+  screenInspector: (ctx) => (shows(ctx) ? part(ctx, 'inspector') : null),
   usePage: (ctx) => useLiveTakeoff(ctx),
 };

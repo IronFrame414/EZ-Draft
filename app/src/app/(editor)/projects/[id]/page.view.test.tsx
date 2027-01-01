@@ -64,4 +64,22 @@ describe('EZD-1991 editor page view query', () => {
     expect(await propsFor({ view: ['elevation'] })).toEqual(BASE);
     expect(await propsFor({ view: 'Elevation' })).toEqual(BASE);
   });
+
+  // EZD-3068: `?view=takeoff` opens the Takeoff screen (the render viewer's Takeoff tab links to it).
+  it('only the exact string takeoff adds initialView takeoff', async () => {
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    const propsFor = async (searchParams: Record<string, string | string[] | undefined>) => {
+      vi.mocked(ProjectEditor).mockClear();
+      renderToStaticMarkup(
+        (await EditorPage({
+          params: Promise.resolve({ id: ID }),
+          searchParams: Promise.resolve(searchParams),
+        })) as ReactElement,
+      );
+      return vi.mocked(ProjectEditor).mock.calls[0][0];
+    };
+    expect(await propsFor({ view: 'takeoff' })).toEqual({ ...BASE, initialView: 'takeoff' });
+    expect(await propsFor({ view: ['takeoff'] })).toEqual(BASE);
+    expect(await propsFor({ view: 'Takeoff' })).toEqual(BASE);
+  });
 });

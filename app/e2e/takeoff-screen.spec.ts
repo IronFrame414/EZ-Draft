@@ -1,5 +1,6 @@
 // EZD-1613 (AC-EZD-1613-1 "Clicking a line highlights its objects on the plan"; S19 Decision 1 "Takeoff opens from a
-// Takeoff item in the header Export menu and a Takeoff tab in the left panel on the Plan view"; S19 Permissions;
+// Takeoff item in the header Export menu"; S19 Permissions; EZD-3068: Takeoff is the header's last tab, not a left
+// panel tab;
 // vault/build/assumptions/EZD-1613.md Settled "Where it opens", "Line click", "Unit cost and Cost columns"). Desktop
 // 1600 x 1000, untagged. Each test makes its own company with fixture S and its own member; the model is seeded through
 // the `__ezdraftEditor` test hook and the plan's selection read through `__ezdraftSelection` (as rcp-make-options and
@@ -17,6 +18,9 @@ type Win = {
 };
 
 const id = (page: Page, testId: string) => page.getByTestId(testId);
+// EZD-3068: a header tab by its label.
+const headerTab = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name, exact: true });
 const selected = (page: Page) =>
   page.evaluate(() => [...(window as unknown as Win).__ezdraftSelection.ids()].map((s) => s.toLowerCase()).sort());
 
@@ -107,8 +111,8 @@ test.describe('EZD-1613 Takeoff screen', () => {
     await openReady(page, ids.P1);
     await seedRoom(page);
 
-    await id(page, 'left-panel-tab-takeoff').click();
-    await expect(id(page, 'left-panel-tab-takeoff')).toHaveText('Takeoff');
+    await headerTab(page, 'Takeoff').click();
+    await expect(id(page, 'left-panel-tab-takeoff')).toHaveCount(0);
     await expect(id(page, 'takeoff-table')).toBeVisible({ timeout: 30_000 });
     const line = id(page, 'takeoff-line').first();
     await expect(line).toBeVisible({ timeout: 30_000 });
@@ -128,12 +132,14 @@ test.describe('EZD-1613 Takeoff screen', () => {
     );
     for (const s of sources) expect(left).toContain(s.toLowerCase());
 
-    // Show on plan: the plan comes back in the table's place with the line's objects still selected.
+    // Show on plan (EZD-3068): the Plan tab with the line's objects still selected; the Takeoff tab brings the table
+    // back.
     await id(page, 'takeoff-show-on-plan').click();
     await expect(id(page, 'takeoff-table')).toHaveCount(0);
+    await expect(headerTab(page, 'Plan')).toHaveAttribute('aria-current', 'page');
     await expect(id(page, 'plan-canvas')).toBeVisible();
     expect(await selected(page)).toEqual(sources.map((s) => s.toLowerCase()).sort());
-    await id(page, 'takeoff-back').click();
+    await headerTab(page, 'Takeoff').click();
     await expect(id(page, 'takeoff-table')).toBeVisible();
   });
 
@@ -149,7 +155,8 @@ test.describe('EZD-1613 Takeoff screen', () => {
 
     await id(page, 'header-export').click();
     await id(page, 'export-menu').getByRole('menuitem', { name: 'Takeoff' }).click();
-    await expect(id(page, 'left-panel')).toHaveAttribute('data-tab', 'takeoff');
+    await expect(headerTab(page, 'Takeoff')).toHaveAttribute('aria-current', 'page');
+    await expect(id(page, 'takeoff-panel')).toBeVisible({ timeout: 30_000 });
     await expect(id(page, 'takeoff-line').first()).toBeVisible({ timeout: 30_000 });
     await expect(id(page, 'takeoff-table')).toContainText('Unit cost');
     await expect(id(page, 'takeoff-cost-note')).toBeVisible();
@@ -173,7 +180,7 @@ test.describe('EZD-1613 Takeoff screen', () => {
       page.evaluate(() => JSON.stringify((window as unknown as Win).__ezdraftEditor.objects()));
     const before = await model();
 
-    await id(page, 'left-panel-tab-takeoff').click();
+    await headerTab(page, 'Takeoff').click();
     await expect(id(page, 'takeoff-table')).toBeVisible({ timeout: 30_000 });
     await expect(id(page, 'takeoff-scope-all')).toHaveAttribute('aria-checked', 'true');
     await expect(id(page, 'takeoff-line').first()).toBeVisible({ timeout: 30_000 });

@@ -161,7 +161,7 @@ test.describe('EZD-218 left panel: Layers and Rooms', () => {
     await openReady(page, ids.P1);
 
     // AC-1: Layers and Rooms, Layers open; EZD-122 adds Versions after them (Q-0673 (c) "until EZD-122"),
-    // then EZD-1420 Tasks (Q-0664).
+    // then EZD-1420 Tasks (Q-0664). EZD-3068: Takeoff is a header tab now, not a left panel tab.
     const panel = page.locator('[data-shell-region="left-panel"]');
     await expect(panel).toHaveAttribute('aria-label', 'Left panel');
     await expect(panel.getByRole('tab')).toHaveText([
@@ -169,8 +169,7 @@ test.describe('EZD-218 left panel: Layers and Rooms', () => {
       'Rooms',
       'Versions',
       'Tasks',
-      'Takeoff',
-    ]); // EZD-1613: Takeoff after Tasks
+    ]);
     await expect(id(page, 'left-panel-tab-layers')).toHaveAttribute('aria-selected', 'true');
 
     const { room, walls } = await seedRoom(page);

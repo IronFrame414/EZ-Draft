@@ -92,7 +92,7 @@ export default async function EditorPage({
   const firstTool = query?.tool === 'wall' ? { initialTool: 'wall' as const } : {};
   // EZD-1991 (Q-0813): `?view=sheets` opens the Sheets screen (Settings > Title block "Open Sheets").
   // EZD-1111 (S08b Controls "New render | Filmstrip, last tile | Opens Render setup (08)"): `?view=render` opens Render.
-  // EZD-3043: `?view=elevation` opens the Elevation screen.
+  // EZD-3043: `?view=elevation` opens the Elevation screen. EZD-3068: `?view=takeoff` opens the Takeoff screen.
   const view =
     query?.view === 'sheets'
       ? { initialView: 'sheets' as const }
@@ -100,7 +100,9 @@ export default async function EditorPage({
         ? { initialView: 'render' as const }
         : query?.view === 'elevation'
           ? { initialView: 'elevation' as const }
-          : {};
+          : query?.view === 'takeoff'
+            ? { initialView: 'takeoff' as const }
+            : {};
   if (ctx === 'failed') {
     await reportError(new Error('editor_permissions_load_failed'), {
       source: 'function',

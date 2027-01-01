@@ -1,9 +1,10 @@
 // EZD-1613 (S19 Controls "Group by Room / Trade", "Line row ... click highlights source objects on plan"; S19 Data
 // shown; S19 States; AC-EZD-1613-1; board S19; vault/build/assumptions/EZD-1613.md Settled "Line click", "Unit cost and
-// Cost columns", "States", "Source picker"): the table in the plan's place while the Takeoff tab is open.
+// Cost columns", "States", "Source picker"): the table in the main area while the Takeoff tab is chosen.
 // - A line press selects the line's source objects on the plan and shows the first (highlightLine), and makes the
-//   line the inspector's. "Show on plan" (inspector) puts the plan in the table's place with that selection, and
-//   "Back to takeoff" brings the table back.
+//   line the inspector's. EZD-3068: "Show on plan" (inspector) chooses the Plan header tab with that selection; the
+//   Takeoff tab brings the table back (it replaces EZD-1613's "Back to takeoff" over the plan, which the Takeoff
+//   screen now hides).
 // - Unit cost and Cost only with See company costs; a line with no item shows "—".
 // - No Push to EZ Binder estimate (Q-0919).
 // EZD-1615 (S19 Controls "Export CSV | Header or table | Material list CSV. | Export permission."; S19 Decision 4;
@@ -15,7 +16,7 @@
 // the page's session (never a model change). A sent version's stored takeoff is all work, so with a version shown the
 // control rests on All work and is off; "{n} lines differ" compares only all-work lines with the stored takeoff.
 import type { TakeoffScope } from '@ezdraft/geometry/takeoff';
-import { useEffect, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { Tab, Tabs } from '../../components/panel/Tabs';
 import { downloadCsv } from '../../components/shell/export-actions';
 import { useT } from '../../lib/messages';
@@ -62,9 +63,12 @@ export function chooseScope(p: Pick<TakeoffPartProps, 'ui'>, scope: TakeoffScope
   p.ui.update({ scope, lineId: null });
 }
 
-export function showOnPlan(p: Pick<TakeoffPartProps, 'ui' | 'ready'>, line: TakeoffViewLine): void {
+export function showOnPlan(
+  p: Pick<TakeoffPartProps, 'ui' | 'ready' | 'showPlan'>,
+  line: TakeoffViewLine,
+): void {
   pressLine(p, line);
-  p.ui.update({ planShown: true });
+  p.showPlan?.();
 }
 
 /** EZD-1615: the shown source's CSV, handed to `save` (the browser's download outside tests). */
@@ -172,21 +176,6 @@ export function TakeoffTable(p: TakeoffPartProps): ReactElement {
   useTakeoffScreen(p, (row) => versionLabelOf(row, t));
   const s = useTakeoffUi(p.ui);
   const unitCosts = useUnitCosts(p.projectId, p.canSeeCosts);
-  // The table comes back each time the tab opens.
-  useEffect(() => p.ui.update({ planShown: false }), [p.ui]);
-
-  if (s.planShown)
-    return (
-      <button
-        type="button"
-        className={styles.back}
-        data-testid="takeoff-back"
-        onClick={() => p.ui.update({ planShown: false })}
-      >
-        {t('office.takeoff.back')}
-      </button>
-    );
-
   const all = s.lines ?? [];
   const lines = filterLines(all, { room: s.room, hiddenTrades: s.hiddenTrades });
   const groups = groupLines(lines, s.groupBy);

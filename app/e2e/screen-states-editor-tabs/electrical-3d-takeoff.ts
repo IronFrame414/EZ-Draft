@@ -409,8 +409,9 @@ const s06: Case[] = [
 
 // ---------------------------------------------------------------- S19 Takeoff
 
+// EZD-3068: the header's Takeoff tab (no longer a left panel tab).
 async function openTakeoff(page: Page) {
-  await tid(page, 'left-panel-tab-takeoff').click();
+  await tab(page, 'Takeoff').click();
   await expect(tid(page, 'takeoff-table')).toBeVisible({ timeout: 30_000 });
 }
 
@@ -491,7 +492,7 @@ const s19: Case[] = [
       await openEditor(page, ids.P1);
       await openTakeoff(page);
       await expect(tid(page, 'takeoff-empty')).toBeVisible();
-      await tid(page, 'left-panel-tab-layers').click();
+      await tab(page, 'Plan').click();
       await network.set(page, 'off');
       // Offline the takeoff still works out in the browser; the snapshots need a connection (EZD-1613 Settled).
       await roomWithWalls(page, 'Kitchen', 'new');

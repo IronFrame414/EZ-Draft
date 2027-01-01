@@ -86,9 +86,11 @@ export const WALK_KEPT_COMMANDS: ReadonlySet<string> = new Set([
   'measure',
   'look-up',
   'tab-plan',
+  'tab-elevation',
   'tab-3d',
   'tab-sheets',
   'tab-render',
+  'tab-takeoff',
   'save',
 ]);
 
@@ -149,13 +151,16 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   cmd('viewport', 'office.tool.keynote', ['sheets']),
   cmd('title-block', 'office.tool.keynote', ['sheets']),
   cmd('symbol-key', 'office.tool.keynote', ['sheets']),
-  // 04 Other default keys: Pan H (Sheets), Look up U (3D), the tabs 1 to 4 (every tab).
+  // 04 Other default keys: Pan H (Sheets), Look up U (3D), the tabs (every tab). EZD-3068: 1 to 6, the six header tabs
+  // in the spec's order.
   cmd('pan', 'office.shortcuts.cmd.pan', ['sheets']),
   cmd('look-up', 'office.shortcuts.cmd.look_up', ['3d']),
   cmd('tab-plan', 'office.shortcuts.cmd.tab_plan', EVERY_TAB),
+  cmd('tab-elevation', 'office.shortcuts.cmd.tab_elevation', EVERY_TAB),
   cmd('tab-3d', 'office.shortcuts.cmd.tab_3d', EVERY_TAB),
   cmd('tab-sheets', 'office.shortcuts.cmd.tab_sheets', EVERY_TAB),
   cmd('tab-render', 'office.shortcuts.cmd.tab_render', EVERY_TAB),
+  cmd('tab-takeoff', 'office.shortcuts.cmd.tab_takeoff', EVERY_TAB),
   // 04 Other default keys: Undo Ctrl/Cmd+Z, Redo Ctrl/Cmd+Shift+Z, Copy / Paste Ctrl/Cmd+C / V, Save Ctrl/Cmd+S.
   cmd('undo', 'office.shortcuts.cmd.undo', EVERY_TAB),
   cmd('redo', 'office.shortcuts.cmd.redo', EVERY_TAB),

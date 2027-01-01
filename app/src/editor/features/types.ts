@@ -50,7 +50,8 @@ export type FeatureProps = {
   readonly canUploadReferences?: boolean;
   readonly canSeeCosts?: boolean;
   // EZD-1991: Sheets; EZD-1111: Render (the Render view's New render opens Render setup); EZD-3043: Elevation.
-  readonly initialView?: 'sheets' | 'render' | 'elevation';
+  // EZD-3068: and `?view=takeoff`, the Takeoff screen.
+  readonly initialView?: 'sheets' | 'render' | 'elevation' | 'takeoff';
   // EZD-3155 (AC-EZD-3155-1): `?tool=wall`, Trace by hand from a layout import: the Wall tool is on once the plan opens.
   readonly initialTool?: 'wall';
   // EZD-3153 (AC-EZD-3153-2): `?heights=1`, a layout import's Confirm: the Wall heights step over the open plan
@@ -98,7 +99,7 @@ export type EditorFeatureContext = {
 
 /** EZD-1913c: a feature whose screen covers the plan when its header tab is chosen (3D, Sheets, EZD-3043 Elevation). */
 export type FeatureScreen = {
-  /** The header tab. The tabs list Plan, then each feature's `view` in feature order. */
+  /** The header tab. The header lists Plan and each available feature's `view` in EDITOR_VIEWS order (EZD-3068). */
   readonly view: EditorView;
   /** The tab is listed (default: always). */
   readonly available?: (ctx: EditorFeatureContext) => boolean;
@@ -144,7 +145,6 @@ export type FeatureLeftPanelProps = Partial<
     | 'versions'
     | 'tasks'
     | 'reference'
-    | 'takeoff'
   >
 >;
 

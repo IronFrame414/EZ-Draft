@@ -88,7 +88,8 @@ export const EditorHeader = memo(function EditorHeader({
             {parts.map((part, i) => (
               <Fragment key={i}>
                 {i > 0 ? <span aria-hidden="true"> · </span> : null}
-                {part}
+                {/* EZD-3068: each part its own box, so on a narrow header the text parts shrink before a link. */}
+                <span className={styles.part}>{part}</span>
               </Fragment>
             ))}
           </span>

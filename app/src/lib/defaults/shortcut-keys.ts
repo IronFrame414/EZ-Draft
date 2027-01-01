@@ -8,7 +8,7 @@
 
 // 04 Tool rail table and "Other default keys"; S15d Reset to default map. In command order.
 // EZD-230 (phase-02.md EZD-230 "all tools ... default keys including Shift combos"): every rail tool of the 04 table,
-// Pan, Look up, the four tabs and Save. A tool not built yet has its row but no rail button.
+// Pan, Look up, the tabs and Save. A tool not built yet has its row but no rail button.
 export const DEFAULT_KEYS = {
   select: 'V',
   move: 'M',
@@ -65,10 +65,13 @@ export const DEFAULT_KEYS = {
   'symbol-key': 'Shift+Y',
   pan: 'H',
   'look-up': 'U',
+  // EZD-3068 (2.5D build spec "Screen layout" tab order; AC-EZD-3068-3): 1 to 6 choose the six header tabs in order.
   'tab-plan': '1',
-  'tab-3d': '2',
-  'tab-sheets': '3',
-  'tab-render': '4',
+  'tab-elevation': '2',
+  'tab-3d': '3',
+  'tab-sheets': '4',
+  'tab-render': '5',
+  'tab-takeoff': '6',
   undo: 'Mod+Z',
   redo: 'Mod+Shift+Z',
   copy: 'Mod+C',
@@ -113,9 +116,11 @@ export const CEILING_KEPT_COMMANDS: ReadonlySet<string> = new Set([
   'pan',
   'look-up',
   'tab-plan',
+  'tab-elevation',
   'tab-3d',
   'tab-sheets',
   'tab-render',
+  'tab-takeoff',
   'save',
 ]);
 
@@ -193,4 +198,10 @@ export function ceilingToolForKey(bindings: ShortcutBindings, e: KeyEventLike): 
   if (commandBound(bindings, key) !== null) return null;
   const m = /^Shift\+([A-Z])$/.exec(key);
   return m ? bound(m[1]) : null;
+}
+
+// EZD-3068 (AC-EZD-3068-3): the header tab a key event chooses (the view of its 'tab-<view>' command), or null.
+export function tabForKey(bindings: ShortcutBindings, e: KeyEventLike): string | null {
+  const command = commandForKey(bindings, e);
+  return command !== null && command.startsWith('tab-') ? command.slice('tab-'.length) : null;
 }

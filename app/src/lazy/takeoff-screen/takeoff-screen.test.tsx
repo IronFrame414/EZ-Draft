@@ -144,15 +144,18 @@ describe('EZD-1613 Takeoff screen', () => {
     expect(draw('inspector', p)).toContain('Floor tile');
   });
 
-  it('Show on plan selects the objects and puts the plan in the table’s place; Back to takeoff brings it back', () => {
-    const p = propsWith({});
+  // EZD-3068: Takeoff is a header tab whose screen hides the plan, so Show on plan chooses the Plan tab with the
+  // selection; the Takeoff tab brings the table back.
+  it('Show on plan selects the objects and chooses the Plan tab; the table still draws its lines', () => {
+    const showPlan = vi.fn();
+    const p = propsWith({}, { showPlan });
     showOnPlan(p, LINES[2]!);
     expect(p.select).toHaveBeenCalledWith(['f1']);
     expect(p.showObject).toHaveBeenCalledWith('f1');
-    expect(p.ui.get().planShown).toBe(true);
+    expect(showPlan).toHaveBeenCalledTimes(1);
     const html = draw('table', p);
-    expect(html).toContain('Back to takeoff');
-    expect(html).not.toContain('data-testid="takeoff-line"');
+    expect(html).not.toContain('Back to takeoff');
+    expect(count(html, 'data-testid="takeoff-line"')).toBe(3);
   });
 
   it('draws the lines by room, then by trade, with the settled labels and units', () => {

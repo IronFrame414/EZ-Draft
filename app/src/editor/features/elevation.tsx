@@ -6,7 +6,7 @@
 // shows (CLAUDE.md rule 11), so this file holds only the switch.
 // - `?view=elevation` opens the editor on it (FeatureProps.initialView); `openElevation(ctx, wallId, side)` opens it on
 //   one face, for other tickets.
-// - The header tab is EZD-3068: until then `available` is false, so the header lists no Elevation tab.
+// - EZD-3068 (AC-EZD-3068-1): the header's Elevation tab, second, listed once the plan canvas is up (as 3D and Render).
 // - EZD-3049 (2.5D build spec "Tools by view", Elevation "Select, Electrical"; AC-EZD-3049-4): while the screen shows,
 //   the rail is the standard one with the screen's tools (elevationRail): Select, and the Electrical tool, which
 //   follows Wall (absent without Edit model, paused without the edit lock), with Check and Help at the bottom as on
@@ -73,7 +73,7 @@ export const feature: EditorFeature = {
   active: shows,
   screen: {
     view: 'elevation',
-    available: () => false,
+    available: (ctx) => ctx.planUp === true,
     shows,
     hidesPlan: true,
     // EZD-3049: the standard rail, with the screen's tools.

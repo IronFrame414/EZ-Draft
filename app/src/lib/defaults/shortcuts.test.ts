@@ -76,10 +76,13 @@ describe('EZD-222 default key map', () => {
       'symbol-key': 'Shift+Y',
       pan: 'H',
       'look-up': 'U',
+      // EZD-3068: 1 to 6 in the header's tab order (2.5D build spec "Screen layout").
       'tab-plan': '1',
-      'tab-3d': '2',
-      'tab-sheets': '3',
-      'tab-render': '4',
+      'tab-elevation': '2',
+      'tab-3d': '3',
+      'tab-sheets': '4',
+      'tab-render': '5',
+      'tab-takeoff': '6',
       undo: 'Mod+Z',
       redo: 'Mod+Shift+Z',
       copy: 'Mod+C',
@@ -293,7 +296,7 @@ describe('EZD-230 default key map', () => {
     expect(commandForKey(DEFAULT_BINDINGS, ev('S', { shift: true }))).toBe('supplier-markup');
     expect(commandForKey(DEFAULT_BINDINGS, ev('C', { shift: true }))).toBe('check');
     expect(commandForKey(DEFAULT_BINDINGS, ev('g'))).toBe('ceiling');
-    expect(commandForKey(DEFAULT_BINDINGS, ev('2'))).toBe('tab-3d');
+    expect(commandForKey(DEFAULT_BINDINGS, ev('3'))).toBe('tab-3d');
     expect(commandForKey(DEFAULT_BINDINGS, ev('s', { ctrl: true }))).toBe('save');
   });
 

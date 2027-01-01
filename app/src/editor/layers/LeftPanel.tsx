@@ -63,7 +63,7 @@ export type LeftPanelProps = {
   // EZD-122: the Versions tab's content; without it there is no Versions tab.
   versions?: ReactNode;
   tasks?: ReactNode; // EZD-1420 (Q-0664): the Tasks tab's content, after Versions; without it no Tasks tab.
-  takeoff?: ReactNode; // EZD-1613 (Q-0664): the Takeoff tab's content, after Tasks; without it no Takeoff tab.
+  // EZD-1613's Takeoff tab is gone: EZD-3068 made Takeoff a header tab (features/takeoff.tsx).
   // EZD-502: the plan's surface; without it there is no Floor / Ceiling / Both segment.
   surface?: SurfaceSetting;
   // EZD-601: the electrical panel while electrical mode is on; it replaces the floor tabs.
@@ -73,7 +73,7 @@ export type LeftPanelProps = {
   reference?: ReactNode; // EZD-904: the reference panel, in reference mode.
 };
 
-export type Tab = 'layers' | 'rooms' | 'versions' | 'tasks' | 'takeoff';
+export type Tab = 'layers' | 'rooms' | 'versions' | 'tasks';
 
 // EZD-229: the same lazy module also holds the plan marks of the existing details and floor transitions, which the
 // plan controller loads through this one handle (room-fields-module.ts).
@@ -91,7 +91,6 @@ export function LeftPanel({
   projectId,
   tab: heldTab,
   onTab,
-  takeoff,
   versions,
   tasks,
   surface,
@@ -164,7 +163,7 @@ export function LeftPanel({
     );
 
   const ctx = { layers, layerState, eyes, rows, selectedId, pick };
-  const given: Partial<Record<Tab, ReactNode>> = { versions, tasks, takeoff };
+  const given: Partial<Record<Tab, ReactNode>> = { versions, tasks };
   const body =
     tab === 'layers' ? sections.map(({ id, Section }) => <Section key={id} {...ctx} />) : given[tab];
   return (
@@ -175,7 +174,6 @@ export function LeftPanel({
         {tabButton('rooms')}
         {versions === undefined ? null : tabButton('versions')}
         {tasks && tabButton('tasks')}
-        {takeoff && tabButton('takeoff')}
       </Tabs>
       {body !== undefined ? (
         <div className={styles.body} role="tabpanel" data-testid={`left-panel-${tab}`}>

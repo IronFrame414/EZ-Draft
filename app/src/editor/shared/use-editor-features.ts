@@ -9,12 +9,15 @@
 // - EZD-1913c (EZD-5605): while a feature limits the tools, only Select is on the rail, no edit menu opens, and the
 //   tablet edit bar's clipboard is off (`limited`); EZD-299: a feature may quiet the save banners (`quiet`).
 // - EZD-1913a (editor plan 2.4, 2.5): the screen the slot functions read (feature-slots.tsx).
+// - EZD-3068 (AC-EZD-3068-3): once the editor is ready, the tab keys choose the header tabs listed now
+//   (use-tab-keys.ts), as a press of the tab does (ProjectEditor changeView).
 import { features } from '../features/index.generated';
 import type { EditorFeature, EditorFeatureContext } from '../features/types';
 import {
   activeFeatures,
   coversPlan,
   editorScreen,
+  editorViews,
   editsAllowed,
   featureFlag,
   shownView,
@@ -25,6 +28,7 @@ import {
   withOwn,
   type EditorScreen,
 } from './feature-slots';
+import { useTabKeys } from './use-tab-keys';
 
 export type EditorFeatures<S> = {
   readonly mayEdit: boolean;
@@ -65,6 +69,10 @@ export function useEditorFeatures<S extends { paused?: unknown } | null>(
   };
   const active = activeFeatures(features, featureCtx);
   useFeatureLeave(active, featureCtx);
+  useTabKeys(featureCtx.ready?.bindings, editorViews(features, featureCtx), featureCtx.shownView ?? 'plan', (v) => {
+    featureCtx.page?.viewPressed.notify(v);
+    featureCtx.page?.view.set(v);
+  });
   return {
     mayEdit,
     spec,

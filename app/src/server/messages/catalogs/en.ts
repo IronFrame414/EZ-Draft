@@ -284,6 +284,9 @@ export const en = {
   'office.header.view.3d': '3D',
   'office.header.view.sheets': 'Sheets',
   'office.header.view.render': 'Render',
+  // EZD-3068: the Elevation and Takeoff header tabs (2.5D build spec "Screen layout").
+  'office.header.view.elevation': 'Elevation',
+  'office.header.view.takeoff': 'Takeoff',
   // EZD-3043: the Elevation screen (lazy/elevation-view); wording in vault/build/assumptions/EZD-3043.md.
   'office.elevation_view.walls': 'Walls',
   'office.elevation_view.face': 'Wall {number} · {room}',
@@ -6161,6 +6164,9 @@ export const en = {
   'office.shortcuts.cmd.tab_3d': '3D tab',
   'office.shortcuts.cmd.tab_sheets': 'Sheets tab',
   'office.shortcuts.cmd.tab_render': 'Render tab',
+  // EZD-3068: the keys of the Elevation and Takeoff header tabs; wording in vault/build/assumptions/EZD-3068.md.
+  'office.shortcuts.cmd.tab_elevation': 'Elevation tab',
+  'office.shortcuts.cmd.tab_takeoff': 'Takeoff tab',
   'office.shortcuts.cmd.save': 'Save',
   'office.rail.order_save_failed': 'Tool order not saved. Try again',
   'office.rail.more_tools': 'More tools',

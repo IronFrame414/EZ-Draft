@@ -125,11 +125,12 @@ describe('EZD-2131 Reference, Takeoff and catalog card touch targets CSS', () =>
     for (const r of rules) {
       if (r.media === COARSE) for (const d of r.decls) expect(d, r.sels.join(', ')).toMatch(SIZING);
     }
-    // Outside the coarse block the token stays where it was before this ticket: Export CSV and Back to takeoff.
+    // Outside the coarse block the token stays where it was before this ticket: Export CSV (EZD-3068 removed Back to
+    // takeoff, which the Takeoff header tab replaced).
     const outside = rules
       .filter((r) => r.media !== COARSE && r.decls.some((d) => d.includes(T)))
       .flatMap((r) => r.sels);
-    expect(outside).toEqual(file === TAKEOFF ? ['.exportButton', '.back'] : []);
+    expect(outside).toEqual(file === TAKEOFF ? ['.exportButton'] : []);
   });
 
   it('AC-EZD-2131-2 the comment pin and the price-source dot carry the shared touch.hitArea class', () => {

@@ -1,5 +1,5 @@
 // EZD-3043 (2.5D build spec "Generated views > Elevations"; AC-EZD-3043-2, -4): the Elevation feature shows its screen
-// while Elevation is the chosen view and the editor is ready, covering the plan; lists no header tab yet (EZD-3068);
+// while Elevation is the chosen view and the editor is ready, covering the plan; EZD-3068: its header tab is listed second once the plan canvas is up;
 // `openElevation` opens it on one face; and its screen code is reached only by import() of the lazy part.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
@@ -39,10 +39,11 @@ describe('EZD-3043 Elevation feature', () => {
     expect(feature.screenCanvas!(ctxWith({ ready: undefined }))).toBeNull();
   });
 
-  it('is listed, may be chosen, and lists no header tab until EZD-3068', () => {
+  it('is listed, may be chosen, and (EZD-3068) lists its header tab after Plan once the plan canvas is up', () => {
     expect(features).toContain(feature);
     expect(knownView(features, 'elevation')).toBe(true);
-    expect(editorViews(features, ctxWith({ planUp: true }))).not.toContain('elevation');
+    expect(editorViews(features, ctxWith({ planUp: true })).slice(0, 2)).toEqual(['plan', 'elevation']);
+    expect(editorViews(features, ctxWith({ planUp: false }))).not.toContain('elevation');
   });
 
   it('?view=elevation starts the page on Elevation', () => {

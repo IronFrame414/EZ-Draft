@@ -181,9 +181,18 @@ test.describe('EZD-120c editor route', () => {
     const { ids, user } = await fixtureS();
     await signInAs(user.email);
     await openReady(page, ids.P1);
-    await expect(saveState(page).locator('xpath=..')).toHaveText('Zed Co · Working copy · Saved');
+    // EZD-3068: each subtitle part is in its own box, so the subtitle is the save state's grandparent.
+    await expect(saveState(page).locator('xpath=../..')).toHaveText('Zed Co · Working copy · Saved');
     // EZD-1001a: 3D ships, so its tab follows Plan (Q-0500). EZD-702a: Sheets ships and follows 3D.
-    await expect(page.locator('header nav button')).toHaveText(['Plan', '3D', 'Sheets', 'Render']);
+    // EZD-3068: the six tabs of the 2.5D build spec, in its order.
+    await expect(page.locator('header nav button')).toHaveText([
+      'Plan',
+      'Elevation',
+      '3D',
+      'Sheets',
+      'Render',
+      'Takeoff',
+    ]);
     await expect(page.locator('[data-shell-region="rail"]')).toHaveCount(1);
     await expect(
       page.locator('[data-shell-region="rail"] [data-rail="top"] [data-rail-tool]'),
