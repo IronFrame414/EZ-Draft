@@ -1178,7 +1178,8 @@
     "EZD-2227",
     "EZD-3144",
     "EZD-3136",
-    "EZD-3068"
+    "EZD-3068",
+    "EZD-3148"
   ],
   "seeded_done": 324,
   "merged": [
@@ -8001,11 +8002,19 @@
       "ts": "2027-01-01T01:00:34Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3148",
+      "title": "Fixed scenes for testing a Blender upgrade",
+      "commit": "d15a3af46",
+      "ts": "2027-01-01T02:59:21Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -9265,19 +9274,6 @@
     }
   },
   "running": {
-    "EZD-3148": {
-      "lane": 3,
-      "title": "Fixed scenes for testing a Blender upgrade",
-      "started": "2027-01-01T00:26:33Z",
-      "develop": "33412c2d8",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 76755,
-          "boot": "2026-12-29T01:52:03Z"
-        }
-      ]
-    },
     "EZD-3157": {
       "lane": 1,
       "title": "Budgets: sheet set, PDF export, takeoff",
@@ -9287,6 +9283,45 @@
       "groups": [
         {
           "pgid": 78920,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 31976,
+          "boot": "2026-12-29T01:52:03Z"
+        }
+      ],
+      "merge_turn_taken": true
+    },
+    "EZD-3145": {
+      "lane": 2,
+      "title": "Preview and Final quality",
+      "started": "2027-01-01T01:01:00Z",
+      "develop": "ad8766dd6",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 69816,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 77592,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 70660,
+          "boot": "2026-12-29T01:52:03Z"
+        }
+      ]
+    },
+    "EZD-3085": {
+      "lane": 3,
+      "title": "Stacked symbols on sheets and the working plan, with the sheet note",
+      "started": "2027-01-01T02:59:29Z",
+      "develop": "d15a3af46",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 36666,
           "boot": "2026-12-29T01:52:03Z"
         }
       ]
@@ -9727,5 +9762,33 @@
   ],
   "backups_checked_at": "2026-12-31T21:21:26Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-3157",
+    "since": "2027-01-01T02:59:21Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(build): EZD-3148 merged",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-3148",
+        "ts": "2027-01-01T02:59:26Z"
+      },
+      {
+        "msg": "docs(build): assumptions index after EZD-3148",
+        "files": [
+          "vault/build/assumptions.md",
+          "vault/build/wording-for-josh.md"
+        ],
+        "owner": "EZD-3148",
+        "ts": "2027-01-01T02:59:26Z"
+      }
+    ],
+    "handed": true
+  }
 }
