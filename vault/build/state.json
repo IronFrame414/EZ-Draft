@@ -1180,7 +1180,8 @@
     "EZD-3136",
     "EZD-3068",
     "EZD-3148",
-    "EZD-3157"
+    "EZD-3157",
+    "EZD-3145"
   ],
   "seeded_done": 324,
   "merged": [
@@ -8019,11 +8020,19 @@
       "ts": "2027-01-01T03:44:21Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3145",
+      "title": "Preview and Final quality",
+      "commit": "f9a2810cf",
+      "ts": "2027-01-01T04:32:26Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -9283,28 +9292,6 @@
     }
   },
   "running": {
-    "EZD-3145": {
-      "lane": 2,
-      "title": "Preview and Final quality",
-      "started": "2027-01-01T01:01:00Z",
-      "develop": "ad8766dd6",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 69816,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 77592,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 70660,
-          "boot": "2026-12-29T01:52:03Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
     "EZD-3085": {
       "lane": 3,
       "title": "Stacked symbols on sheets and the working plan, with the sheet note",
@@ -9775,32 +9762,5 @@
   ],
   "backups_checked_at": "2026-12-31T21:21:26Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-3145",
-    "since": "2027-01-01T03:44:21Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-3157 merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3157",
-        "ts": "2027-01-01T03:44:26Z"
-      },
-      {
-        "msg": "docs(build): assumptions index after EZD-3157",
-        "files": [
-          "vault/build/assumptions.md"
-        ],
-        "owner": "EZD-3157",
-        "ts": "2027-01-01T03:44:26Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
