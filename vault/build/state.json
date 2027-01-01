@@ -1186,7 +1186,8 @@
     "EZD-3109",
     "EZD-3082",
     "EZD-3146",
-    "EZD-3111"
+    "EZD-3111",
+    "EZD-3086"
   ],
   "seeded_done": 324,
   "merged": [
@@ -8073,11 +8074,19 @@
       "ts": "2027-01-01T09:25:29Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3086",
+      "title": "No mounting height on any plan sheet",
+      "commit": "ae40326a8",
+      "ts": "2027-01-01T10:13:47Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -9337,24 +9346,6 @@
     }
   },
   "running": {
-    "EZD-3086": {
-      "lane": 3,
-      "title": "No mounting height on any plan sheet",
-      "started": "2027-01-01T07:54:17Z",
-      "develop": "4ef750165",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 95159,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 19221,
-          "boot": "2026-12-29T01:52:03Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
     "EZD-3147": {
       "lane": 2,
       "title": "Render view: cameras panel, saved views, presets, current 3D view",
@@ -9382,7 +9373,7 @@
       ]
     }
   },
-  "advisories_checked_at": "2027-01-01T03:44:21Z",
+  "advisories_checked_at": "2027-01-01T10:13:48Z",
   "hold": {
     "EZD-3147": {
       "holders": [
@@ -9817,34 +9808,5 @@
   ],
   "backups_checked_at": "2026-12-31T21:21:26Z",
   "interrupted": {},
-  "carried": {},
-  "merge_turn": {
-    "ticket": "EZD-3086",
-    "since": "2027-01-01T09:25:29Z",
-    "round": 0,
-    "held": [
-      {
-        "msg": "docs(build): EZD-3111 merged",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-3111",
-        "ts": "2027-01-01T09:25:34Z"
-      },
-      {
-        "msg": "docs(build): assumptions index after EZD-3111",
-        "files": [
-          "vault/build/assumptions/EZD-3111.md",
-          "vault/build/assumptions.md",
-          "vault/build/wording-for-josh.md"
-        ],
-        "owner": "EZD-3111",
-        "ts": "2027-01-01T09:25:34Z"
-      }
-    ],
-    "handed": true
-  }
+  "carried": {}
 }
