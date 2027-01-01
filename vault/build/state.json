@@ -7987,7 +7987,7 @@
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -9257,6 +9257,14 @@
         {
           "pgid": 99689,
           "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 61206,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 64699,
+          "boot": "2026-12-29T01:52:03Z"
         }
       ]
     },
@@ -9270,13 +9278,31 @@
         {
           "pgid": 6939,
           "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 13285,
+          "boot": "2026-12-29T01:52:03Z"
         }
-      ]
+      ],
+      "merge_turn_taken": true
+    },
+    "PERF-TREND": {
+      "lane": 1,
+      "title": "perf trend on develop",
+      "started": "2026-12-31T23:45:15Z"
     }
   },
   "advisories_checked_at": "2026-12-31T21:42:00Z",
-  "hold": {},
-  "perf_trend_at": "2026-12-30T22:41:50Z",
+  "hold": {
+    "EZD-3147": {
+      "holders": [
+        "EZD-3068"
+      ],
+      "ts": "2026-12-31T23:45:09Z",
+      "why": "needs a file held by EZD-3068"
+    }
+  },
+  "perf_trend_at": "2026-12-31T23:45:15Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
@@ -9701,5 +9727,24 @@
   ],
   "backups_checked_at": "2026-12-31T21:21:26Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-3136",
+    "since": "2026-12-31T23:43:07Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(build): EZD-3147 wait",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-3147",
+        "ts": "2026-12-31T23:45:15Z"
+      }
+    ],
+    "first": true
+  }
 }
