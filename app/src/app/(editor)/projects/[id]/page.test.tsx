@@ -2,7 +2,7 @@
 // is required; `devHooks` is true except when VERCEL_ENV is production; the project id comes from the route).
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/server', () => ({ connection: async () => {} }));
 vi.mock('../../../../server/auth/session', () => ({
@@ -28,6 +28,12 @@ import { requireSession } from '../../../../server/auth/session';
 import EditorPage from './page';
 
 const ID = '11111111-1111-4111-8111-111111111111';
+
+// EZD-3149: these props are pinned with AI client renders off (production's default); aiRenders is the switch's own
+// test (lazy/render-setup/ezd-3149-ai-off.test.tsx).
+beforeEach(() => {
+  vi.stubEnv('AI_CLIENT_RENDERS', '');
+});
 
 afterEach(() => {
   vi.unstubAllEnvs();

@@ -21,12 +21,16 @@
 // EZD-3145 (20261231200000_render_quality.sql): Regenerate's bundle copy is recorded at the source's quality.
 // EZD-3138: the copy takes the source's scene.json too (lights, camera, output size), checked against its schema
 // (lib/renders/scene-schema.ts) before the copy is made; a source without a valid one cannot be regenerated.
+// EZD-3149 (AC-EZD-3149-1; ai-switch.ts): with AI client renders off, Fix marked area (an AI edit of the image) and a
+// Regenerate of a non-bundle render are refused ai_renders_off before any row is made, and Rerun with tweak answers no
+// settings for a non-bundle render. A bundle render's Regenerate is not an AI render and is not gated.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import sharp from 'sharp';
 import type { Database, Json } from '../db/database.types';
 import type { SignedUpload } from '../../lib/storage/upload';
 import { createSignedUpload, readObject } from '../storage/objects';
 import { isRenderQuality } from '../../lib/renders/quality';
+import { aiRendersOn } from './ai-switch';
 import { sceneFileValid } from '../../lib/renders/scene-schema';
 import { bundleFiles, renderFiles, RENDERS_BUCKET } from './paths';
 import {
@@ -102,7 +106,9 @@ type Refusal =
   | 'render_already_queued'
   | 'render_mask_missing'
   // EZD-1714: the caller's beforeQueue refused the new render (a credit refusal); it is not queued.
-  | 'render_not_queued';
+  | 'render_not_queued'
+  // EZD-3149: AI client renders are off.
+  | 'ai_renders_off';
 
 export type StartFixResult =
   | {
@@ -194,6 +200,7 @@ export async function startFix(
   client: Client,
   o: { projectId: string; sourceId: string; instructions: string | null },
 ): Promise<StartFixResult> {
+  if (!aiRendersOn()) return { ok: false, code: 'ai_renders_off' };
   const src = await readSource(client, o.projectId, o.sourceId);
   if (src === null) return { ok: false, code: 'render_not_found' };
   if (!canStartFrom(src) || src.output_path === null) return { ok: false, code: 'render_not_finished' };
@@ -227,6 +234,7 @@ export async function queueFix(
   client: Client,
   o: { projectId: string; sourceId: string; renderId: string },
 ): Promise<RegenerateResult> {
+  if (!aiRendersOn()) return { ok: false, code: 'ai_renders_off' };
   const { data, error } = await client
     .from('render')
     .select('id, tenant_id, tier, previous_render_id, design_option_id')
@@ -263,6 +271,7 @@ export async function regenerate(
 ): Promise<RegenerateResult> {
   const src = await readSource(client, o.projectId, o.sourceId);
   if (src === null) return { ok: false, code: 'render_not_found' };
+  if (!isBundle(src) && !aiRendersOn()) return { ok: false, code: 'ai_renders_off' };
   if (!canStartFrom(src)) return { ok: false, code: 'render_not_finished' };
   const srcFiles = renderFiles(
     { tenantId: src.tenant_id, projectId: src.project_id, renderId: src.id },
@@ -344,6 +353,7 @@ export async function renderSettings(
 ): Promise<RerunSettings | null> {
   const src = await readSource(client, o.projectId, o.sourceId);
   if (src === null) return null;
+  if (!isBundle(src) && !aiRendersOn()) return null;
   const files = renderFiles(
     { tenantId: src.tenant_id, projectId: src.project_id, renderId: src.id },
     'image/png',

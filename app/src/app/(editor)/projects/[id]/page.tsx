@@ -21,6 +21,7 @@ import { can } from '../../../../server/permissions';
 import { settingsPermissionContext } from '../../../../server/settings/shell-data';
 import { pageMessages } from '../../../../server/messages/page-messages';
 import { fieldMeasureReviewJob } from '../../../../server/field-measure/review-redirect';
+import { aiRendersOn } from '../../../../server/renders/ai-switch';
 
 // EZD-299 Build step 10 (vault/plans/EZD-299.md Decided D-Page; C14): `?conflicts=open` opens the conflict list.
 // EZD-1991: `?view=sheets` opens the Sheets screen. EZD-1111: `?view=render` opens the Render tab.
@@ -138,6 +139,7 @@ export default async function EditorPage({
           railOrder={railOrder}
           {...(meshUrl === null ? {} : { meshUrl })}
           devHooks={process.env.VERCEL_ENV !== 'production'}
+          {...(aiRendersOn() ? { aiRenders: true } : {})}
           {...open}
           {...bench}
           {...references}

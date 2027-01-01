@@ -3,6 +3,8 @@
 // (`render_models_load_failed`) and shows the inline error with Retry. Dollar figures are loaded only with
 // see_company_costs, so they never reach the browser without it. This static folder takes precedence over
 // [section].
+// EZD-3149 (AC-EZD-3149-2; server/renders/ai-switch.ts): with AI client renders off the page is not found.
+import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import {
   RenderModelsLoadError,
@@ -15,11 +17,13 @@ import { requireSession } from '../../../../server/auth/session';
 import { createSessionClient } from '../../../../server/auth/supabase-server';
 import { reportError } from '../../../../server/errors/report';
 import { can } from '../../../../server/permissions';
+import { aiRendersOn } from '../../../../server/renders/ai-switch';
 import { loadRenderModelsSettings } from '../../../../server/render-settings/render-settings';
 import { settingsPermissionContext } from '../../../../server/settings/shell-data';
 
 export default async function Page() {
   await connection();
+  if (!aiRendersOn()) notFound();
   await requireSession();
   const ctx = await settingsPermissionContext();
   // The layout shows the load error.

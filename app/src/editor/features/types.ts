@@ -61,6 +61,9 @@ export type FeatureProps = {
   readonly imported?: import('../plan/imported').ImportedCounts;
   // EZD-1105: the page's dev hooks switch (off in production); Render on this device's test size reads it.
   readonly devHooks?: boolean;
+  // EZD-3149 (server/renders/ai-switch.ts): AI client renders are on (the server switch); the Render tab's AI path
+  // (Angle, Style, Generate, site photos) opens only with it.
+  readonly aiRenders?: boolean;
 };
 
 /** What a feature reads to decide whether it is on and what it draws. Later tickets add fields as features need them. */
