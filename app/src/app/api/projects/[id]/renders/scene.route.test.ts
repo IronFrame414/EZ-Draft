@@ -95,10 +95,10 @@ const VALID = {
     },
   ],
   camera: { position: [0.254, 1.524, -0.508], target: [2.54, 1.2192, -1.27], fov: 50 },
-  output: { width: 1920, height: 1440 },
+  output: { width: 1920, height: 1440, samples: 512 },
 };
 const bytes = (v: unknown) => new TextEncoder().encode(typeof v === 'string' ? v : JSON.stringify(v));
-const queue = (renderIds: string[]) => post({ step: 'queue', renderIds, mask: false, bundle: true });
+const queue = (renderIds: string[]) => post({ step: 'queue', renderIds, mask: false, bundle: true, quality: 'final' });
 
 function expectNothingQueued() {
   expect(assignRenderCredits).not.toHaveBeenCalled();
@@ -167,4 +167,73 @@ describe('EZD-3138 AC-EZD-3138-3 the server checks scene.json before the job is 
     expect(setRenderBundle).not.toHaveBeenCalled();
     expect(queueRender).toHaveBeenCalledTimes(1);
   });
+});
+
+// EZD-3145 (spec "Image rules": "Preview (low samples, small size) and Final (full samples, 1920 wide or larger)";
+// AC-EZD-3145-1, -3): the queue step takes the press's quality level, refuses a bundle render without one, and checks
+// each scene.json's output against that level's width and samples (lib/renders/quality.ts) before anything is queued.
+describe('EZD-3145 the queue step and the quality level', () => {
+  afterEach(() => {
+    vi.clearAllMocks();
+    stored.clear();
+  });
+  const final = { ...VALID, output: { width: 1920, height: 1440, samples: 512 } };
+  const preview = { ...VALID, output: { width: 960, height: 720, samples: 32 } };
+  const queueAt = (quality: string | undefined) =>
+    post({ step: 'queue', renderIds: [R1], mask: false, bundle: true, ...(quality === undefined ? {} : { quality }) });
+
+  it('a bundle step without a quality is refused 400 render_quality_missing and nothing is queued', async () => {
+    stored.set(scenePath(R1), bytes(final));
+    guard.mockResolvedValueOnce(permitted(['run_standard_renders']));
+    const res = await queueAt(undefined);
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe('render_quality_missing');
+    expectNothingQueued();
+  });
+
+  it('a quality other than preview or final is refused 400', async () => {
+    stored.set(scenePath(R1), bytes(final));
+    guard.mockResolvedValueOnce(permitted(['run_standard_renders']));
+    expect((await queueAt('photoreal')).status).toBe(400);
+    expectNothingQueued();
+  });
+
+  it('a quality on a step that is not a bundle render is refused 400', async () => {
+    guard.mockResolvedValueOnce(permitted(['run_standard_renders']));
+    const res = await post({ step: 'queue', renderIds: [R1], mask: false, quality: 'final' });
+    expect(res.status).toBe(400);
+    expect(queueRender).not.toHaveBeenCalled();
+  });
+
+  it('Final queues a 1920 wide scene.json and records final on the render', async () => {
+    stored.set(scenePath(R1), bytes(final));
+    guard.mockResolvedValueOnce(permitted(['run_standard_renders']));
+    expect((await queueAt('final')).status).toBe(202);
+    expect(vi.mocked(setRenderBundle).mock.calls[0]?.[2]).toBe('final');
+  });
+
+  it('Preview queues its smaller, lower-sample scene.json and records preview', async () => {
+    stored.set(scenePath(R1), bytes(preview));
+    guard.mockResolvedValueOnce(permitted(['run_standard_renders']));
+    expect((await queueAt('preview')).status).toBe(202);
+    expect(vi.mocked(setRenderBundle).mock.calls[0]?.[2]).toBe('preview');
+  });
+
+  const mismatched: [string, string, unknown][] = [
+    ['a Final step with a Preview scene.json', 'final', preview],
+    ['a Preview step with a Final scene.json', 'preview', final],
+    ['a Final step whose scene.json is under 1920 wide', 'final', { ...final, output: { ...final.output, width: 1919 } }],
+    ['a Final step whose scene.json has no samples', 'final', { ...final, output: { width: 1920, height: 1440 } }],
+    ['a Preview step with Final samples', 'preview', { ...preview, output: { ...preview.output, samples: 512 } }],
+  ];
+  for (const [what, quality, scene] of mismatched) {
+    it(`${what} is refused 400 render_scene_invalid and nothing is queued`, async () => {
+      stored.set(scenePath(R1), bytes(scene));
+      guard.mockResolvedValueOnce(permitted(['run_standard_renders']));
+      const res = await queueAt(quality);
+      expect(res.status).toBe(400);
+      expect(((await res.json()) as { error: { code: string } }).error.code).toBe('render_scene_invalid');
+      expectNothingQueued();
+    });
+  }
 });

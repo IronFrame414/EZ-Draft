@@ -45,6 +45,8 @@ describe('EZD-2133 dialogs built on InlineDialog', () => {
         list: [{ tier: 'photoreal', hasModel: true, outputSize: '4k', credits: 5 }],
       },
       picked: 'photoreal',
+      quality: 'final',
+      bundle: false,
       count: 1,
       result: { status: 'confirm', extraUsd: 5 },
     };

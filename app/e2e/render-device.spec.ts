@@ -90,7 +90,8 @@ async function openModelAngle(page: Page, c: { projectId: string }, passes = 3) 
   const use = tid(page, 'render-use-angle');
   await expect(use).toBeEnabled({ timeout: 30_000 });
   await use.click();
-  await expect(tid(page, 'render-tier-photoreal')).toBeVisible({ timeout: 15_000 });
+  // EZD-3145: a model angle is a bundle render; its Quality is Preview and Final, Render on this device under it.
+  await expect(tid(page, 'render-quality-final')).toBeVisible({ timeout: 15_000 });
 }
 
 /** The traced canvas's distinct RGBA values (AC-1 "non-blank": more than one). */

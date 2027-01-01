@@ -459,3 +459,44 @@ describe('EZD-3143 a bundle render in the Render view', () => {
     expect(out).toMatch(/data-testid="render-view-state"[^>]*><span>Queued</);
   });
 });
+
+// EZD-3145 AC-EZD-3145-2: a bundle render's Render view shows its quality level in place of the tier and no dollar
+// amount (its cost, the allowance left and the Fix estimate), even with See company costs.
+describe('EZD-3145 a bundle render in the Render view', () => {
+  const bundleScreen = (v: RenderView) =>
+    html(
+      <RenderViewScreen
+        view={v}
+        project={{ name: 'Kitchen remodel', clientName: 'Hendricks residence' }}
+        canEdit
+        canRender
+        fixCostUsd={0.14}
+        allowanceLeftUsd={49.98}
+        fetchImpl={vi.fn() as never}
+      />,
+    );
+  const subtitle = (markup: string) =>
+    (markup.match(/data-testid="render-subtitle"[^>]*>([^<]*)</)?.[1] ?? '').replace(/&#x27;/g, "'");
+
+  for (const [quality, name] of [
+    ['preview', 'Preview'],
+    ['final', 'Final'],
+  ] as const) {
+    it(`a ${name} render reads ${name} where the tier was, with no tier name or dollars`, () => {
+      const markup = bundleScreen(view({ tier: 'photoreal', bundle: true, quality, costUsd: 0.14 }));
+      expect(subtitle(markup)).toBe(`K-01 · Render 3 of 3 · ${name}`);
+      const text = markup.replace(/<[^>]+>/g, ' ');
+      expect(text).not.toContain('Photoreal');
+      expect(text).not.toContain('$');
+      expect(markup).not.toContain('render-meta-cost');
+      expect(markup).not.toContain('render-meta-allowance');
+      expect(markup).not.toContain('render-fix-cost');
+    });
+  }
+
+  it('an AI render keeps its tier and, with See company costs, its cost', () => {
+    const markup = bundleScreen(view({ tier: 'photoreal', costUsd: 0.14 }));
+    expect(subtitle(markup)).toBe('K-01 · Render 3 of 3 · Photoreal');
+    expect(markup).toContain('render-meta-cost');
+  });
+});

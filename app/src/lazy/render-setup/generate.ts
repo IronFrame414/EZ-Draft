@@ -36,6 +36,13 @@
 // AC-EZD-3144-3): the tiers answer's workerWaiting (a Queued bundle render and no worker online) is read with the
 // tiers, again after a bundle press, and every waitPollMs while it is true and the Generate area is on screen, so the
 // waiting note goes when a worker comes online.
+// EZD-3145 (2.5D build spec "Image rules": "Quality levels: Preview (low samples, small size) and Final (full samples,
+// 1920 wide or larger)"; AC-EZD-3145-1, -2): a bundle press is at a quality level, Preview or Final (lib/renders/
+// quality.ts), picked in the Quality panel in place of the tier cards. `bundle` is true while the press would be a
+// bundle render (a bundle source is set and the angle is not a site photo). The bundle source builds scene.json at the
+// level's size and samples, and the queue step sends the level. A bundle press still sends the selected tier (the
+// server checks Run <tier> renders) but needs no AI model for it.
+import { DEFAULT_QUALITY, type RenderQuality } from '../../lib/renders/quality';
 import type { RenderCredits } from '../../lib/render-settings/credits';
 import type { ValueStore } from '../../editor/shared/value-store';
 import { createListeners } from '../../editor/shared/value-store';
@@ -63,6 +70,10 @@ export type GenerateState = {
   };
   /** The tier picked on a card; null until one is (the selected card is then Standard, else the first). */
   readonly picked: RenderTier | null;
+  /** EZD-3145: the quality level of a bundle press. */
+  readonly quality: RenderQuality;
+  /** EZD-3145: the press would be a bundle render (the Quality panel offers Preview and Final). */
+  readonly bundle: boolean;
   readonly count: number;
   readonly result: GenerateResult;
   /**
@@ -108,8 +119,8 @@ export type BundleBytes = {
   readonly scene: Uint8Array;
 };
 
-/** EZD-3137: builds the press's bundle from the model as it is now. */
-export type BundleSource = () => Promise<BundleBytes>;
+/** EZD-3137: builds the press's bundle from the model as it is now; EZD-3145: at the press's quality level. */
+export type BundleSource = (quality: RenderQuality) => Promise<BundleBytes>;
 
 type MaskInput = NonNullable<DirectionInputs['direct']['mask']>;
 
@@ -121,6 +132,8 @@ export type Generate = {
   subscribe(listener: () => void): () => void;
   loadTiers(): Promise<void>;
   pick(tier: RenderTier): void;
+  /** EZD-3145: picks a bundle press's quality level. */
+  pickQuality(quality: RenderQuality): void;
   setCount(n: number): void;
   /** The Generate press; resolves when the renders are queued, the press failed or it waits for the extra confirm. */
   run(): Promise<void>;
@@ -337,6 +350,8 @@ export function createGenerate(d: GenerateDeps): Generate {
   let state: GenerateState = {
     tiers: { status: 'loading', list: [] },
     picked: null,
+    quality: DEFAULT_QUALITY,
+    bundle: false,
     count: 1,
     result: { status: 'idle' },
   };
@@ -367,6 +382,14 @@ export function createGenerate(d: GenerateDeps): Generate {
   let designOption = d.designOptionId ?? (() => null);
   let visibleIds: ((s: RenderSetupState) => string[]) | null = null;
   let bundleSource: BundleSource | null = d.bundle ?? null;
+  // EZD-3145: whether the press would be a bundle render, kept in the state as the angle or the source changes.
+  const bundleNow = () => bundleSource !== null && d.setup.get().angle?.kind !== 'photo';
+  const syncBundle = () => {
+    const bundle = bundleNow();
+    if (bundle !== state.bundle) set({ bundle });
+  };
+  state = { ...state, bundle: bundleNow() };
+  d.setup.subscribe(syncBundle);
 
   // The image the preview shows for a model angle (a saved view's thumbnail is read again for a live link).
   async function guideUrl(s: RenderSetupState): Promise<string | null> {
@@ -415,9 +438,13 @@ export function createGenerate(d: GenerateDeps): Generate {
     },
     setBundle(source) {
       bundleSource = source;
+      syncBundle();
     },
     pick(tier) {
       if (state.picked !== tier) set({ picked: tier });
+    },
+    pickQuality(quality) {
+      if (state.quality !== quality) set({ quality });
     },
     setCount(n) {
       const count = clampCount(n);
@@ -434,7 +461,9 @@ export function createGenerate(d: GenerateDeps): Generate {
     if (state.result.status === 'sending') return;
     const s = d.setup.get();
     const card = selectedTier(state.tiers.list, state.picked);
-    if (s.angle === null || card === null || !card.hasModel) return;
+    // EZD-3145: a bundle press (rendered by the worker) needs no AI model for its tier.
+    const willBundle = bundleSource !== null && (s.angle?.kind === 'view' || s.angle?.kind === 'camera');
+    if (s.angle === null || card === null || (!card.hasModel && !willBundle)) return;
     if (state.credits?.mode === 'trial') {
       set({ result: { status: 'trial' } });
       return;
@@ -467,10 +496,8 @@ export function createGenerate(d: GenerateDeps): Generate {
             }))
           : [{ designOptionId: designOption(), url: await guideUrl(s), visibleObjectIds: seen() }];
       // EZD-3137: a model angle's bundle, built once before anything is started.
-      const bundle =
-        bundleSource !== null && (s.angle.kind === 'view' || s.angle.kind === 'camera')
-          ? await bundleSource()
-          : null;
+      const quality = state.quality;
+      const bundle = bundleSource !== null && willBundle ? await bundleSource(quality) : null;
       const ready: { body: StartBody; guide: Blob | null }[] = [];
       for (const r of runs) {
         const made = startBody(s, {
@@ -538,7 +565,7 @@ export function createGenerate(d: GenerateDeps): Generate {
             renderIds: renders.map((r) => r.id),
             mask: mask !== null,
             ...(confirmExtra ? { confirmExtra: true } : {}),
-            ...(bundle !== null ? { bundle: true } : {}),
+            ...(bundle !== null ? { bundle: true, quality } : {}),
           }),
         );
         if (!queueRes.ok) throw await refusal(queueRes);

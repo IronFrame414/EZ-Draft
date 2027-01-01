@@ -18,6 +18,7 @@
 // the source's own folder). Regenerate of a bundle render copies its model.glb and materials.json into the new render's
 // bundle/ and records them (set_render_bundle) before it is queued, so it is a bundle render again; Fix marked area
 // and Rerun with tweak start from the inputs without them (a Rerun's press builds a new bundle).
+// EZD-3145 (20261231200000_render_quality.sql): Regenerate's bundle copy is recorded at the source's quality.
 // EZD-3138: the copy takes the source's scene.json too (lights, camera, output size), checked against its schema
 // (lib/renders/scene-schema.ts) before the copy is made; a source without a valid one cannot be regenerated.
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -25,6 +26,7 @@ import sharp from 'sharp';
 import type { Database, Json } from '../db/database.types';
 import type { SignedUpload } from '../../lib/storage/upload';
 import { createSignedUpload, readObject } from '../storage/objects';
+import { isRenderQuality } from '../../lib/renders/quality';
 import { sceneFileValid } from '../../lib/renders/scene-schema';
 import { bundleFiles, renderFiles, RENDERS_BUCKET } from './paths';
 import {
@@ -59,11 +61,13 @@ type SourceRow = {
   name: string | null;
   output_path: string | null;
   mask: string | null;
+  /** EZD-3145: a bundle render's quality level; null on an AI render. */
+  quality: string | null;
 };
 
 const SOURCE_COLUMNS =
   'id, tenant_id, project_id, tier, status, camera_view_id, site_photo_id, style, instructions, inputs, ' +
-  'visible_object_ids, design_option_id, name, output_path, mask';
+  'visible_object_ids, design_option_id, name, output_path, mask, quality';
 
 /** A render with an image to start from: finished (not pending, running or failed) and with its output stored. */
 export function canStartFrom(r: { status: RenderStatus; output_path: string | null }): boolean {
@@ -294,8 +298,16 @@ export async function regenerate(
     await writeInput(client, to.gltf, gltf, 'model/gltf-binary');
     await writeInput(client, to.materials, materials, 'application/json');
     await writeInput(client, to.scene, scene, 'application/json');
-    const b = await setRenderBundle(client, made.renderId);
-    if (!b.ok) return { ok: false, code: b.code === 'render_bundle_missing' ? 'render_not_finished' : b.code };
+    // EZD-3145: at the source's quality level (its scene.json is copied as it is, so it is that level's size).
+    const b = await setRenderBundle(client, made.renderId, isRenderQuality(src.quality) ? src.quality : null);
+    if (!b.ok)
+      return {
+        ok: false,
+        code:
+          b.code === 'render_bundle_missing' || b.code === 'render_quality_missing'
+            ? 'render_not_finished'
+            : b.code,
+      };
   }
   if (o.beforeQueue !== undefined && !(await o.beforeQueue(made.renderId))) {
     return { ok: false, code: 'render_not_queued' };

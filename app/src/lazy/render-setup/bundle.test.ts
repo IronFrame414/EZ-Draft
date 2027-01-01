@@ -354,7 +354,7 @@ describe('EZD-3137 AC-EZD-3137-4 the bundle code loads only when Render is press
       expect(imports.some((i) => i.includes('GLTFExporter')), f).toBe(false);
     }
     // RenderPart loads the bundle builder inside the press's source only.
-    expect(src('RenderPart.tsx')).toMatch(/setBundle\(async \(\) => \{\n[^\n]*\n[^\n]*\n\s*const \{ renderBundleFor \} = await import\('\.\/bundle'\);/);
+    expect(src('RenderPart.tsx')).toMatch(/setBundle\(async \(quality\) => \{\n[^\n]*\n[^\n]*\n\s*const \{ renderBundleFor \} = await import\('\.\/bundle'\);/);
   });
 
   it('bundle.ts reaches the glTF writer, and it the scene and exporter, only by import()', () => {

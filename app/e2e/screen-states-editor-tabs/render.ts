@@ -445,11 +445,11 @@ const s08: Case[] = [
       await signInAs(c.user.email);
       await openRender(page, c.projectId);
       await pickView(page, 'Kitchen, fam rm');
-      // Tiers the user lacks are hidden (no Photoreal card); no dollars without See company costs.
-      await expect(tid(page, 'render-tier-standard')).toBeVisible({ timeout: 30_000 });
-      await expect(tid(page, 'render-tier-fast')).toBeVisible();
-      await expect(tid(page, 'render-tier-photoreal')).toHaveCount(0);
-      await expect(tid(page, 'render-tier-cost')).toHaveCount(0);
+      // EZD-3145: a saved view is a bundle render, whose quality is Preview or Final (no tier cards, no dollars).
+      await expect(tid(page, 'render-quality-final')).toBeVisible({ timeout: 30_000 });
+      await expect(tid(page, 'render-quality-preview')).toBeVisible();
+      await expect(tid(page, 'render-quality').locator('[data-testid^="render-tier-"]')).toHaveCount(0);
+      await expect(tid(page, 'render-generate')).toHaveText('Generate');
       // Actions the user lacks are hidden: Retry only on the tier the user may run.
       await expect(row(page, 2).getByTestId('render-retry')).toBeVisible();
       await expect(row(page, 1).getByTestId('render-pill')).toHaveText('Failed');

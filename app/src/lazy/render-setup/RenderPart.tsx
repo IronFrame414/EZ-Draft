@@ -16,14 +16,15 @@
 // EZD-3137: Generate's bundle source: the bundle builder (bundle.ts), loaded by import() only when a press runs, from the
 // page's model at the press and the project's selections.
 // EZD-3138: and the press's scene: the angle's camera (the chosen unsaved camera, or the saved view's) and the output
-// size (bundle-size.ts).
+// size. EZD-3145 (bundle-size.ts removed): the size and samples of the press's quality level (lib/renders/quality.ts
+// qualityOutput); the 3D screen's Fast render ask picks Preview.
 import { useEffect, useMemo, useSyncExternalStore, type ReactElement } from 'react';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import type { ValueStore } from '../../editor/shared/value-store';
 import type { RailScreen } from '../../editor/tools/DrawingRail';
 import type { Scene3dOwn } from '../scene-3d';
 import { alignRoom } from './align-room';
-import { bundleOutputSize } from './bundle-size';
+import { qualityOutput } from '../../lib/renders/quality';
 import { deviceRenderFor, type DeviceScene } from './device-render';
 import { DeviceRenderLink, type DeviceRenderInputs } from './DeviceRenderLink';
 import { takeCameraRequest, type RenderSetupState } from './angle';
@@ -92,8 +93,12 @@ export function RenderPart({
     if (ask.projectId !== projectId || asks.get() !== ask) return;
     asks.set(null);
     own.setup.set(takeCameraRequest(own.setup.get(), ask));
-    if (ask.tier !== null)
-      generateFor(projectId, own.setup, setupDataFor(projectId, own.setup)).pick(ask.tier);
+    if (ask.tier !== null) {
+      const g = generateFor(projectId, own.setup, setupDataFor(projectId, own.setup));
+      g.pick(ask.tier);
+      // EZD-3145: the iPad Fast render is a quick look, so a bundle press starts at Preview.
+      if (ask.tier === 'fast') g.pickQuality('preview');
+    }
   }, [own, asks, ask, projectId]);
   if (own === undefined) return null;
   const setup = own.setup;
@@ -116,7 +121,7 @@ export function RenderPart({
   });
   // EZD-3137: a model angle's press builds the bundle from the model at the press.
   const bundleProject = ctx.projectId;
-  generate.setBundle(async () => {
+  generate.setBundle(async (quality) => {
     const objects = store?.getState().objects;
     if (objects === undefined) throw new Error('render_setup.no_model');
     const { renderBundleFor } = await import('./bundle');
@@ -131,7 +136,7 @@ export function RenderPart({
     const s3 = own3d?.get('scene-3d') as Scene3dOwn | undefined;
     const shown = s3?.scene?.camera as { aspect?: unknown } | undefined;
     const aspect = typeof shown?.aspect === 'number' ? shown.aspect : 4 / 3;
-    return renderBundleFor(bundleProject, objects, { camera, output: bundleOutputSize(aspect) });
+    return renderBundleFor(bundleProject, objects, { camera, output: qualityOutput(quality, aspect) });
   });
   if (part === 'left') return <AnglePanel setup={setup} data={data} scene={scene} parts={parts} />;
   if (part === 'status')

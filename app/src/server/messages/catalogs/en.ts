@@ -1261,6 +1261,9 @@ export const en = {
   'office.render_setup.quality.no_model': 'No model set. Choose one in Settings · Render models.',
   'office.render_setup.quality.count': 'Images',
   'office.render_setup.quality.load_failed': "Quality tiers couldn't be loaded.",
+  // EZD-3145: a bundle render's quality levels (spec "Image rules").
+  'office.render_setup.quality.name.preview': 'Preview',
+  'office.render_setup.quality.name.final': 'Final',
   // EZD-1105: Render on this device (wording for Josh, vault/build/assumptions/EZD-1105.md).
   'office.render_setup.device.link': 'Render on this device (free)',
   'office.render_setup.device.progress': 'Rendering on this device · {n} of {total} passes',
@@ -1295,6 +1298,7 @@ export const en = {
   'office.render_setup.generate.worker_waiting':
     'No render worker is online. Queued renders wait and start when one connects.',
   'office.render_setup.status.tier': 'Tier',
+  'office.render_setup.status.quality': 'Quality',
   // EZD-1117 (board S08: left panel "Allowance left $42.50 · auto-refills", status bar "$42.50 allowance").
   'office.render_setup.allowance_left': 'Allowance left',
   'office.render_setup.allowance_value': '{amount} · auto-refills',

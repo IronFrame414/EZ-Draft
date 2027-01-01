@@ -55,7 +55,8 @@ CEILING_DROP_M = 0.0254
 CEILING_TYPES = ('recessed_light', 'pendant', 'ceiling_fan')
 # Blender's own default world: a dim even gray, so a room with no light fixtures is not black.
 WORLD_GRAY = 0.05
-# Cycles' samples until EZD-3145 sets them per quality level.
+# Cycles' samples for a scene.json with no output.samples (one written before EZD-3145). EZD-3145: scene.json's
+# output.samples is the render's quality level's sample count (app/src/lib/renders/quality.ts), used when present.
 SAMPLES = 128
 
 
@@ -176,7 +177,7 @@ def set_render(scene, output):
     render = scene.render
     render.engine = 'CYCLES'
     use_gpu(scene)
-    scene.cycles.samples = SAMPLES
+    scene.cycles.samples = int(output.get('samples', SAMPLES))
     scene.cycles.use_denoising = True
     render.resolution_x = int(output['width'])
     render.resolution_y = int(output['height'])

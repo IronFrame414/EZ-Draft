@@ -19,6 +19,8 @@
 // EZD-2133 (a11y audit 2026-12-11 A16; AC-EZD-2133-1, -2): the confirm is the shared inline dialog: focus moves to its
 // Cancel, Tab stays inside, Escape is Cancel (nothing is spent), and when it closes focus goes back to Generate (as
 // soon as Generate can take it).
+// EZD-3145 (AC-EZD-3145-2): a bundle press's button shows no dollar amount or credit count, needs no AI model for its
+// tier, and the status bar shows its quality level (Preview or Final) in place of the tier.
 import { useEffect, useRef, type ReactElement } from 'react';
 import { InlineDialog } from '../../a11y/InlineDialog';
 import { Icon } from '../../components/icon/Icon';
@@ -27,7 +29,7 @@ import { useOnline } from '../../lib/network/online';
 import { useT } from '../../lib/messages';
 import type { RenderSetupState } from './angle';
 import type { Generate } from './generate';
-import { TIER_NAME, useGenerate } from './QualityPanel';
+import { QUALITY_NAME, TIER_NAME, useGenerate } from './QualityPanel';
 import { useSetup } from './StepBar';
 import { estimateCredits, estimateUsd, formatUsd, selectedTier, sizeLabel } from './tiers';
 import styles from './RenderSetup.module.css';
@@ -48,7 +50,7 @@ export function GenerateButton({
   const cancel = useRef<HTMLButtonElement>(null);
   const confirmed = useRef(false);
   const options = s.options ?? [];
-  const each = estimateUsd(card, g.count);
+  const each = g.bundle ? null : estimateUsd(card, g.count);
   const estimate =
     each === null || options.length === 0 ? each : Math.round(each * 100 * options.length) / 100;
   const [a, b, c] = options.map((o) => o.label);
@@ -69,9 +71,14 @@ export function GenerateButton({
             : t('office.render_setup.options.three', { a, b, c });
   const sending = g.result.status === 'sending';
   const trial = g.credits?.mode === 'trial' || g.result.status === 'trial';
-  const credits = estimateCredits(card, g.count * Math.max(1, options.length));
+  const credits = g.bundle ? null : estimateCredits(card, g.count * Math.max(1, options.length));
   const disabled =
-    s.angle === null || card === null || !card.hasModel || !online || sending || trial;
+    s.angle === null ||
+    card === null ||
+    (!card.hasModel && !g.bundle) ||
+    !online ||
+    sending ||
+    trial;
   const confirming = g.result.status === 'confirm';
   // The confirm takes Generate's place, so the dialog cannot hand focus back itself: once it has closed and Generate
   // can take focus (it is off while the render is sent), focus goes to it unless the user has moved on.
@@ -196,6 +203,14 @@ export function TierStatus({
   const g = useGenerate(generate);
   const card = selectedTier(g.tiers.list, g.picked);
   if (s.angle === null || card === null) return null;
+  if (g.bundle) {
+    return (
+      <span className={styles.statusItem} data-testid="render-status-quality">
+        <span className={styles.statusKey}>{t('office.render_setup.status.quality')}</span>
+        {t(QUALITY_NAME[g.quality])}
+      </span>
+    );
+  }
   return (
     <span className={styles.statusItem} data-testid="render-status-tier">
       <span className={styles.statusKey}>{t('office.render_setup.status.tier')}</span>

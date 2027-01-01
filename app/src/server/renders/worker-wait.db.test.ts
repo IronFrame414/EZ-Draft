@@ -120,7 +120,7 @@ describe('EZD-3144 a bundle render waits for a worker and never runs on the clou
       });
       expect(up.error, p).toBeNull();
     }
-    expect((await setRenderBundle(db(c.s), renderId)).ok).toBe(true);
+    expect((await setRenderBundle(db(c.s), renderId, 'final')).ok).toBe(true);
     const q = await queueRender(db(c.s), renderId);
     if (!q.ok) throw new Error(q.code);
     return { renderId, jobId: q.jobId };

@@ -14,7 +14,8 @@
 //   Light strength is not in the model; the scene script applies one fixed strength per type.
 // - camera: a saved view's (or the current 3D camera's) position and target, converted, and its field of view in
 //   degrees.
-// - output: the width and height in pixels the press asked for.
+// - output: the width and height in pixels the press asked for. EZD-3145: and the render's sample count, from the
+//   press's quality level (quality.ts qualityOutput), so Preview and Final differ in scene.json.
 import { LIGHT_DEVICE_KINDS, type DeviceData, type ModelObject, type Point } from '@ezdraft/geometry';
 import { deviceMountHeight, devicePlanPoint } from '@ezdraft/geometry/electrical';
 import {
@@ -45,7 +46,8 @@ export type SceneLight = {
 };
 
 export type SceneCamera = { position: Vec3; target: Vec3; fov: number };
-export type SceneOutput = { width: number; height: number };
+/** EZD-3145: `samples` is the render's sample count (quality.ts); a scene.json built before it has none. */
+export type SceneOutput = { width: number; height: number; samples?: number };
 
 export type SceneFile = {
   version: typeof SCENE_FILE_VERSION;
@@ -163,7 +165,11 @@ export function renderSceneFile(
     version: SCENE_FILE_VERSION,
     lights: sceneLights(objects),
     camera: sceneCamera(camera),
-    output: { width: output.width, height: output.height },
+    output: {
+      width: output.width,
+      height: output.height,
+      ...(output.samples === undefined ? {} : { samples: output.samples }),
+    },
   };
 }
 

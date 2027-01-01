@@ -33,6 +33,10 @@
 //   lights, camera and output size, lib/renders/scene.ts), and set_render_bundle needs all three files. Before any
 //   render of the step is decided or queued, each one's scene.json is read and checked against its schema
 //   (lib/renders/scene-schema.ts); one missing or not valid refuses the step 400 render_scene_invalid, nothing queued.
+// EZD-3145 (2.5D build spec "Image rules"; AC-EZD-3145-1, -3; 20261231200000_render_quality.sql): queue with bundle: true
+//   also takes quality ('preview' or 'final', lib/renders/quality.ts); without one the step is refused 400
+//   render_quality_missing, and quality without bundle 400 invalid_input. Each scene.json's output must be that level's
+//   width and sample count (else 400 render_scene_invalid), and set_render_bundle records the level on the render.
 // - { step: 'redo', renderId, confirmExtra } → 202 { renders: [{ id, jobId, renderNo }] }: Redo, a new render with the
 //   source's input and settings (server/renders/regenerate.ts), free once after an extra render, else as any render.
 import { z } from 'zod';
@@ -49,6 +53,7 @@ import {
   type Permitted,
 } from '../../../../../server/permissions';
 import type { PermissionKey } from '../../../../../lib/permissions/catalog';
+import { RENDER_QUALITIES } from '../../../../../lib/renders/quality';
 import { bundleFiles, renderFiles } from '../../../../../server/renders/paths';
 import {
   MAX_RENDER_COUNT,
@@ -139,6 +144,8 @@ const bodySchema = z.discriminatedUnion('step', [
     confirmExtra: z.boolean().optional(),
     // EZD-3137: each render's bundle is recorded before it is queued.
     bundle: z.boolean().optional(),
+    // EZD-3145: a bundle render's quality level, recorded with its bundle.
+    quality: z.enum(RENDER_QUALITIES).optional(),
   }),
   z.strictObject({
     step: z.literal('quote'),
@@ -315,11 +322,20 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
     if (b.renderIds.some((r) => !rows.has(r))) {
       return fail(404, 'render_not_found', 'error.invalid_input');
     }
-    // EZD-3138: every render's scene.json is checked before any is decided or queued.
+    // EZD-3145: a bundle render has a quality level; no other has one.
+    if (b.bundle === true && b.quality === undefined)
+      return fail(400, 'render_quality_missing', 'error.invalid_input');
+    if (b.bundle !== true && b.quality !== undefined) return fail(400, 'invalid_input');
+    // EZD-3138: every render's scene.json is checked before any is decided or queued. EZD-3145: at its level's size.
     if (b.bundle === true) {
+      const quality = b.quality;
       const valid = await Promise.all(
         b.renderIds.map((renderId) =>
-          renderSceneValid(client, { tenantId: rows.get(renderId)!.tenantId, projectId: id, renderId }),
+          renderSceneValid(
+            client,
+            { tenantId: rows.get(renderId)!.tenantId, projectId: id, renderId },
+            quality,
+          ),
         ),
       );
       if (valid.includes(false)) return fail(400, 'render_scene_invalid', 'error.invalid_input');
@@ -337,7 +353,7 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
         if (!m.ok) return queueRefusal(m.code);
       }
       if (b.bundle === true) {
-        const set = await setRenderBundle(client, renderId);
+        const set = await setRenderBundle(client, renderId, b.quality ?? null);
         if (!set.ok) return queueRefusal(set.code);
       }
       const q = await queueRender(client, renderId);
@@ -487,8 +503,12 @@ function queueRefusal(
     | 'render_not_found'
     | 'render_already_queued'
     | 'render_mask_missing'
-    | 'render_bundle_missing',
+    | 'render_bundle_missing'
+    | 'render_quality_missing'
+    | 'invalid_input',
 ): Response {
+  if (code === 'invalid_input') return fail(400, 'invalid_input');
+  if (code === 'render_quality_missing') return fail(400, code, 'error.invalid_input');
   if (code === 'permission_denied') return fail(403, 'permission_denied', 'error.not_authorized');
   if (code === 'render_already_queued') return fail(409, code, 'error.invalid_input');
   if (code === 'render_mask_missing') return fail(409, code, 'error.invalid_input');

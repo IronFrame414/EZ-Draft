@@ -9,9 +9,11 @@
 // otherwise).
 // EZD-3143 (2.5D build spec "Flow of one render" steps 3 to 6): bundle is true on a bundle render (inputs renderKind
 // 'bundle'), which reads Queued, Rendering, Done or Failed with the message for its error code.
+// EZD-3145 (AC-EZD-3145-2): a bundle render also carries its quality level (render.quality).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../db/database.types';
 import type { Objects } from '../../editor/model/patches';
+import { isRenderQuality, type RenderQuality } from '../../lib/renders/quality';
 import { selectionsFromSends, selectionsOf, type Selection } from '../../lib/renders/selections';
 import { listProjectSelectionOffers } from '../sends/selections';
 import { listEdgeProfiles } from '../countertops/edge-profiles';
@@ -77,6 +79,8 @@ export type RenderView = {
   approval?: RenderApproval;
   /** EZD-3143: a bundle render (rendered by the worker in Blender; absent: no). */
   bundle?: boolean;
+  /** EZD-3145: a bundle render's quality level (absent: not a bundle render). */
+  quality?: RenderQuality;
 };
 
 /** The renders shown on the filmstrip. */
@@ -117,6 +121,7 @@ type RenderRow = {
   approver: { name: string | null } | null;
   readier: { name: string | null } | null;
   render_kind: string | null;
+  quality: string | null;
 };
 
 // EZD-1113: the previous render (previous_render_id) comes embedded, read under the same RLS.
@@ -127,7 +132,7 @@ const COLUMNS =
   // EZD-1114: the two approval steps' people, read under the same RLS.
   'approved_at, client_ready_at, approver:approved_by(name), readier:client_ready_by(name), ' +
   // EZD-3143: whether it is a bundle render.
-  'render_kind:inputs->>renderKind';
+  'render_kind:inputs->>renderKind, quality';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -310,6 +315,8 @@ export async function readRenderView(
   if (r.previous != null && previousUrl !== null) view.previous = { id: r.previous.id, previewUrl: previousUrl };
   if (o.canSeeCosts) view.costUsd = r.cost_usd == null ? null : Number(r.cost_usd);
   if (r.render_kind === 'bundle') view.bundle = true;
+  // EZD-3145: and its quality level, shown in place of the tier.
+  if (r.render_kind === 'bundle' && isRenderQuality(r.quality)) view.quality = r.quality;
   return view;
 }
 

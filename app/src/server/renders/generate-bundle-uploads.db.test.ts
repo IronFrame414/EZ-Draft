@@ -113,12 +113,13 @@ describe('EZD-3137 AC-EZD-3137-3 bundle uploads and downloads', () => {
 
   it('the requester has the server sign both bundle files of their unqueued render and records them', async () => {
     const r = await filled(sReq, tA, pA);
-    expect(await setRenderBundle(db(sReq), r.renderId)).toEqual({
+    expect(await setRenderBundle(db(sReq), r.renderId, 'final')).toEqual({
       ok: true,
       renderId: r.renderId,
       gltf: r.files.gltf,
       materials: r.files.materials,
       scene: r.files.scene,
+      quality: 'final',
     });
     // Their own company's member reads it through a signed link.
     const link = await renders(sReq.serverDb).createSignedUrl(r.files.gltf, 60);
@@ -133,7 +134,7 @@ describe('EZD-3137 AC-EZD-3137-3 bundle uploads and downloads', () => {
       expect(down.data?.signedUrl ?? null, p).toBeNull();
       expect((await renders(sReq.serverDb).download(p)).data, p).toBeNull();
     }
-    expect(await setRenderBundle(db(sReq), theirs.renderId)).toEqual({
+    expect(await setRenderBundle(db(sReq), theirs.renderId, 'final')).toEqual({
       ok: false,
       code: 'render_not_found',
     });
@@ -160,8 +161,8 @@ describe('EZD-3137 AC-EZD-3137-3 bundle uploads and downloads', () => {
       expect((await renders(sColleague.serverDb).createSignedUploadUrl(p)).error, p).not.toBeNull();
       expect((await renders(sReq.browserDb).createSignedUploadUrl(p)).error, p).not.toBeNull();
     }
-    expect(await setRenderBundle(db(sViewer), r.renderId)).toEqual({ ok: false, code: 'permission_denied' });
-    expect(await setRenderBundle(db(sColleague), r.renderId)).toEqual({ ok: false, code: 'render_not_found' });
+    expect(await setRenderBundle(db(sViewer), r.renderId, 'final')).toEqual({ ok: false, code: 'permission_denied' });
+    expect(await setRenderBundle(db(sColleague), r.renderId, 'final')).toEqual({ ok: false, code: 'render_not_found' });
     const dir = `${tA}/${pA}/${r.renderId}/bundle`;
     // EZD-3138: scene.json is a bundle file now; other names stay refused.
     for (const name of ['model.gltf', 'scene.jsn', 'other/model.glb', 'model.glb.png', 'other/scene.json']) {
@@ -174,7 +175,7 @@ describe('EZD-3137 AC-EZD-3137-3 bundle uploads and downloads', () => {
     await setPermissions(tA, requester.membershipId, ['view_projects', 'run_fast_renders']);
     const after = await signIn(requester.email);
     expect((await renders(after.serverDb).createSignedUploadUrl(files.gltf)).error).not.toBeNull();
-    expect(await setRenderBundle(db(after), r.renderId)).toEqual({ ok: false, code: 'permission_denied' });
+    expect(await setRenderBundle(db(after), r.renderId, 'final')).toEqual({ ok: false, code: 'permission_denied' });
     await setPermissions(tA, requester.membershipId, [
       'view_projects',
       'run_fast_renders',

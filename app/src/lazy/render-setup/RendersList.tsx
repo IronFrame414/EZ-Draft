@@ -7,6 +7,7 @@
 // row"; vault/build/assumptions/EZD-1110.md). EZD-1111: the row's name opens its Render view (08b).
 // EZD-3143 (2.5D build spec "Flow of one render" steps 3 to 6): a bundle render's pill reads Queued, Rendering, Done or
 // Failed (no tier time or progress), and a failed one's line is the message for its error code.
+// EZD-3145 (AC-EZD-3145-2): a bundle render's row shows its quality level (Preview or Final) in place of the tier.
 import { useEffect, useSyncExternalStore, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import type { ValueStore } from '../../editor/shared/value-store';
@@ -15,6 +16,7 @@ import { bundleShown, failureMessage } from '../../lib/renders/bundle-status';
 import type { MessageKey } from '../../server/messages/catalog';
 import { shortDay, type RenderSetupState } from './angle';
 import type { Generate } from './generate';
+import { QUALITY_NAME } from './QualityPanel';
 import { isRunning, type RenderListRow, type RendersList as List } from './renders-list';
 import { useSetup } from './StepBar';
 import styles from './RenderSetup.module.css';
@@ -117,7 +119,7 @@ export function RendersList({
                     ? t(`office.render_setup.renders.error.${failureMessage(r.errorText)}`)
                     : t('office.render_setup.renders.failed_note')
                   : t('office.render_setup.renders.row_meta', {
-                      tier: t(TIER_NAME[r.tier]),
+                      tier: t(r.quality !== undefined ? QUALITY_NAME[r.quality] : TIER_NAME[r.tier]),
                       date: shortDay(r.createdAt),
                     })}
               </span>
