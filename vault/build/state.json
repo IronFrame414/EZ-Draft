@@ -1204,7 +1204,8 @@
     "EZD-2240",
     "EZD-2232",
     "EZD-2241",
-    "EZD-2245"
+    "EZD-2245",
+    "EZD-2242"
   ],
   "seeded_done": 324,
   "merged": [
@@ -8235,6 +8236,14 @@
       "ts": "2027-01-02T08:05:30Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2242",
+      "title": "Fix: a catalog item's takeoff items and box type reach the takeoff",
+      "commit": "02fbb8899",
+      "ts": "2027-01-02T09:18:22Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -9531,18 +9540,22 @@
         {
           "pgid": 48815,
           "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 50730,
+          "boot": "2026-12-29T01:52:03Z"
         }
       ]
     },
-    "EZD-2242": {
-      "lane": 1,
-      "title": "Fix: a catalog item's takeoff items and box type reach the takeoff",
-      "started": "2027-01-02T06:13:24Z",
-      "develop": "725580469",
+    "EZD-2229": {
+      "lane": 2,
+      "title": "Fix: Elevation controls and zone rows are full finger size on a touch screen",
+      "started": "2027-01-02T08:06:12Z",
+      "develop": "36efb9ed0",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 9466,
+          "pgid": 38867,
           "boot": "2026-12-29T01:52:03Z"
         }
       ]
