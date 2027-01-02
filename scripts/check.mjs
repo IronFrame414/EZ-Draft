@@ -12,7 +12,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { markWaiting, release, slotsFrom, takeInTurn, tryTake, turnHolder, unmarkWaiting, waitLine } from './loop/heavy-lock.mjs';
+import { heavyLockBase, markWaiting, release, slotsFrom, takeInTurn, tryTake, turnHolder, unmarkWaiting, waitLine } from './loop/heavy-lock.mjs';
 import { dockerConfig, waitForDocker } from './loop/docker-wait.mjs';
 import { freePort, listenerGroups, portConfig } from './loop/free-port.mjs';
 import { sendSignal, signalLogPath } from './loop/signal-log.mjs';
@@ -136,7 +136,7 @@ function run(name, cmd, argv) {
 // limited number of lanes at a time (heavy_slots, below). The lock is taken just before the build and released as soon
 // as e2e ends; every other step (the scripts tests too, EZD-1947) runs in parallel. EZD_HEAVY_LOCK=0 skips it.
 const HEAVY = new Set(['build', 'database again', 'e2e']);
-const heavyLock = path.join(os.tmpdir(), 'ezdraft-check-heavy.lock');
+const heavyLock = heavyLockBase();
 // Josh 2026-11-20: up to `heavy_slots` lanes run the heavy stretch at once (scripts/loop/heavy-lock.mjs). The count is
 // read from vault/build/config.json in the build loop's checkout (EZD_BUILD_ROOT) each time a check waits; default 1.
 const heavySlots = () => slotsFrom(path.join(process.env.EZD_BUILD_ROOT || dir, 'vault/build/config.json'));
@@ -154,6 +154,8 @@ async function takeHeavy() {
   markWaiting(heavyLock, ticket);
   try {
     for (;;) {
+      // EZD-2249: the marker is rewritten on every poll, so the loop's check timer knows this check still waits.
+      markWaiting(heavyLock, ticket);
       const holder = turnHolder(path.join(buildDir, 'state.json'));
       heavyHeld = takeInTurn(heavyLock, heavySlots(), `lane ${lane} ${dir}`, { ticket, holder });
       if (heavyHeld) {

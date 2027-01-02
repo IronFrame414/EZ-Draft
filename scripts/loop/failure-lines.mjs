@@ -352,3 +352,13 @@ export function withoutBlock(out) {
   }
   return kept.join('\n');
 }
+
+// EZD-2249: a check stopped at its time limit says how long it ran and how long it waited for a heavy-check slot,
+// e.g. "check stopped at its time limit after 90 min running and 77 min waiting for a heavy-check slot (stage e2e); …".
+const mins = (ms) => Math.round((Number(ms) || 0) / 60000);
+export function withCheckTimes(summary, { ranMs = 0, waitedMs = 0 } = {}, max = MAX_LINE) {
+  const head = 'check stopped at its time limit';
+  const s = String(summary ?? '');
+  if (!s.startsWith(head)) return s;
+  return oneLine(`${head} after ${mins(ranMs)} min running and ${mins(waitedMs)} min waiting for a heavy-check slot${s.slice(head.length)}`, max);
+}

@@ -1,7 +1,8 @@
 // Heavy-check slots (2026-11-16; Josh 2026-11-20). The build, scripts tests and e2e stretch of scripts/check.mjs runs on
 // at most `slots()` lanes at once. Slot 1 is <base>, slot n is <base>.n; each is a directory holding a `pid` file, and a
 // slot whose process is gone is taken back. Node built-ins only.
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { pidAlive } from './pid.mjs';
 
@@ -89,3 +90,19 @@ export function takeInTurn(base, slots, label, { ticket, holder, pid = process.p
 // The loop.log line for a check that waited for a slot.
 export const waitLine = ({ ticket, held, secs }) =>
   `${ticket || 'unknown ticket'} waited ${secs}s for a heavy-check slot (${held ? 'held the merge turn' : 'did not hold the merge turn'})`;
+
+// EZD-2249 (overwatch 2027-01-02): a check's 90 minute limit counts only the time it runs, not the time it waits here.
+// The base path both scripts/check.mjs and the loop's check timer use (os.tmpdir() read at call time, so TMPDIR holds).
+export const heavyLockBase = () => path.join(os.tmpdir(), 'ezdraft-check-heavy.lock');
+// A waiting check rewrites its marker on every poll (5 s by default); a marker not rewritten for this long is left
+// behind (the check hung or ended without removing it), and the check's clock runs again.
+export const WAIT_STALE_MS = 60000;
+
+// True while process `pid` waits for a slot: its marker is there, was rewritten within staleMs, and the process lives.
+export function waitingNow(base, pid, { staleMs = WAIT_STALE_MS, now = Date.now() } = {}) {
+  if (!pid) return false;
+  try {
+    if (now - statSync(path.join(waitDir(base), String(pid))).mtimeMs > staleMs) return false;
+  } catch { return false; }
+  return pidAlive(pid);
+}
