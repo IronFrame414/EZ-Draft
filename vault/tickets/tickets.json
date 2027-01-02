@@ -37681,6 +37681,28 @@
     "AC-EZD-2248-2"
    ],
    "acs_source": "spec readiness audit 2027-01-02"
+  },
+  {
+   "id": "EZD-2249",
+   "phase": 10,
+   "title": "Fix: a check's 90 minute limit does not count the time it waits for a heavy-check slot",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2027-01-02 (vault/build/loop.log). EZD-2243 waited 4613 s for a heavy-check slot, got it at 08:27:28Z and was stopped at 08:28:57Z: \"check stopped at its time limit (stage e2e); no failing test named\". scripts/loop.mjs checkOnce gives runCheck (scripts/loop/check-run.mjs) timeoutMs 90 min from the spawn of scripts/check.mjs, and killAfter never pauses while check.mjs waits in takeHeavy (scripts/check.mjs, scripts/loop/heavy-lock.mjs markWaiting/unmarkWaiting). The wait then costs a fix round although nothing failed. loop.log names 12 checks stopped at the time limit, at least 6 of them still waiting for the slot. Wanted: only time spent running counts toward the same 90 minutes. Not changed: the 90 minute figure, heavy_slots, the order of waiting lanes, the merge-turn limit, any test or budget.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2249-1",
+    "AC-EZD-2249-2",
+    "AC-EZD-2249-3",
+    "AC-EZD-2249-4"
+   ],
+   "acs_source": "overwatch 2027-01-02 (EZD-2243 check stopped after a 77 min slot wait)"
   }
  ],
  "recut_applied": "2026-10-20"
