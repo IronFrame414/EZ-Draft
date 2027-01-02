@@ -1207,7 +1207,8 @@
     "EZD-2245",
     "EZD-2242",
     "EZD-2229",
-    "EZD-2246"
+    "EZD-2246",
+    "EZD-2243"
   ],
   "seeded_done": 324,
   "merged": [
@@ -8260,6 +8261,14 @@
       "title": "Fix: the check before issue uses the scale the plan is really printed at",
       "commit": "7f13706cc",
       "ts": "2027-01-02T11:47:14Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2243",
+      "title": "Fix: code checks see dedicated and floor receptacles",
+      "commit": "d64006cf4",
+      "ts": "2027-01-02T12:35:19Z",
       "kind": "ticket",
       "lane": 1
     }
