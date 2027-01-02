@@ -14,6 +14,7 @@ import {
   headerTableOf,
   readSettings,
   runTakeoff,
+  takeoffSelectionsOf,
   takeoffSettingsFrom,
 } from './takeoff-job';
 import { effectiveValue } from '../lib/defaults/values';
@@ -334,5 +335,50 @@ describe('EZD-3109 the header table in the takeoff settings', () => {
     ).toEqual([]);
     expect(headerTableOf([{ width: 36, size: ' ' }])).toEqual([]);
     expect(headerTableOf([{ width: 0, size: 'A' }])).toEqual([]);
+  });
+});
+
+// EZD-3134 (AC-EZD-3134-1 to -4): the job reads the selections map (names and kinds only) and passes it to the takeoff.
+describe('EZD-3134 the selections map', () => {
+  const SEL = '00000000-0000-4000-8000-00000000a0a1';
+  const settings = takeoffSettingsFrom((k) => effectiveValue(k, {}));
+  // The fixture's first room wears SEL on its floor.
+  const withFloor = (): unknown[] => {
+    let done = false;
+    return model.objects.map((o) => {
+      const s = o as { type: string; data: { attributes: Record<string, unknown> } };
+      if (done || s.type !== 'room') return o;
+      done = true;
+      return {
+        ...s,
+        data: {
+          ...s.data,
+          attributes: { ...s.data.attributes, materials: { floor: { selectionId: SEL } } },
+        },
+      };
+    });
+  };
+  const selLines = (selections: unknown) =>
+    runTakeoff({ objects: withFloor(), settings, selections }).filter((l) => l.trade === 'selections');
+
+  it('gives a material line named by the selection, and none without the map', () => {
+    const lines = selLines({ [SEL.toUpperCase()]: { name: 'Oak plank', kind: 'tile_plank' } });
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({
+      item: 'selection_material',
+      key: `${SEL}:sf`,
+      name: 'Oak plank',
+      unit: 'SF',
+      roomId: null,
+    });
+    expect(selLines(undefined)).toEqual([]);
+  });
+
+  it('leaves out a row that is not a name and a known kind, and takes nothing else from a row', () => {
+    expect(takeoffSelectionsOf({ a: { name: 'A', kind: 'paint' }, b: { kind: 'color' }, c: 3 })).toEqual({});
+    expect(
+      takeoffSelectionsOf({ D: { name: 'D', kind: 'color', price: 12, link: 'https://x.test' } }),
+    ).toEqual({ d: { name: 'D', kind: 'color' } });
+    expect(selLines({ [SEL]: { name: 'Oak', kind: 'paint' } })).toEqual([]);
   });
 });

@@ -223,12 +223,19 @@
 
 .toolLabel,
 .toolHint {
-  color: var(--ez-ink-2);
+  color: var(--ez-slate-700);
 }
 
 .toolSelect {
   font: inherit;
   min-height: 32px;
+}
+
+/* EZD-2229 (audit 2027-01-02 P2): a finger's height on touch, on the list itself (a select draws no ::after tap area). */
+@media (any-pointer: coarse) {
+  .toolSelect {
+    min-height: var(--ez-touch-target);
+  }
 }
 
 .toolSelect:focus-visible {
@@ -292,4 +299,111 @@
 .markCount {
   fill: var(--ez-amber-strong);
   font-weight: 600;
+}
+
+/* EZD-3132: the face's zones. Each band line runs the face in the ink; a chosen line and a dragged one draw in the
+   accent. A line's wide clear stroke is where a drag starts. Labels sit at each zone's left, in the dimension type. */
+.zoneLine {
+  stroke: var(--ez-slate-700);
+  stroke-width: 1;
+  stroke-dasharray: 6 3;
+}
+
+.zoneLineChosen {
+  stroke: var(--ez-cobalt);
+  stroke-width: 2;
+  stroke-dasharray: none;
+}
+
+.zoneLineHit {
+  stroke: transparent;
+  stroke-width: 14;
+  cursor: ns-resize;
+}
+
+/* EZD-2229 (audit 2027-01-02 P4): on touch the zone line is dragged from a strip the touch target high (a
+   non-scaling stroke, so screen pixels at any zoom). */
+@media (any-pointer: coarse) {
+  .zoneLineHit {
+    stroke-width: var(--ez-touch-target);
+  }
+}
+
+.zoneFill {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.zoneArea {
+  fill: none;
+  stroke: var(--ez-slate-700);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+
+.zoneText {
+  fill: var(--ez-slate-700);
+  font-family: var(--ez-font-mono);
+}
+
+.zonesCard {
+  flex-direction: column;
+  align-items: stretch;
+  max-width: 340px;
+}
+
+.zonesRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.zonesList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.zonesInput {
+  font: inherit;
+  min-height: 32px;
+  width: 7em;
+}
+
+.zonesButton {
+  font: inherit;
+  min-height: 32px;
+}
+
+/* EZD-2229 (audit 2027-01-02 P2, P3): the height box and the zone card's buttons are a finger high on touch, with no
+   unseen tap area reaching into the next row's. */
+@media (any-pointer: coarse) {
+  .zonesInput,
+  .zonesButton {
+    min-height: var(--ez-touch-target);
+  }
+
+  .zonesButton {
+    min-width: var(--ez-touch-target);
+  }
+}
+
+.zonesButton[aria-pressed='true'] {
+  color: var(--ez-cobalt);
+  font-weight: 600;
+}
+
+.zonesButton:focus-visible,
+.zonesInput:focus-visible {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 2px;
+}
+
+.zonesError {
+  color: var(--ez-red-text);
+  margin: 0;
 }

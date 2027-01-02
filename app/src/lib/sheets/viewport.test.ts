@@ -84,12 +84,13 @@ describe('EZD-703 viewport rules', () => {
     expect(changeViewports(null, 'A-4', { kind: 'remove', index: 0 }, newId)).toBeNull();
   });
 
-  it('a sheet never changed keeps its defaults: A-6 ticked in after A-1 was changed still draws its plan', () => {
+  // EZD-3090a: the RCP sheet (A-6) is gone, so P-1 (joining with the first plumbing fixture) is the sheet that joins.
+  it('a sheet never changed keeps its defaults: P-1 joining after A-1 was changed still draws its plan', () => {
     const changed = changeViewports(null, 'A-1', { kind: 'update', index: 0, patch: { scale: '1/2' } }, newId)!;
-    const withRcp = [...SHEETS.slice(0, 6), 'A-6', ...SHEETS.slice(6)];
-    const all = setViewports(changed, withRcp);
+    const withPlumbing = [...SHEETS, 'P-1'];
+    const all = setViewports(changed, withPlumbing);
     expect(all.find((v) => v.sheet === 'A-1')).toMatchObject({ scale: '1/2', view: 'existing' });
-    expect(all.find((v) => v.sheet === 'A-6')).toMatchObject({ kind: 'plan', view: 'proposed', scale: '1/4', id: null });
+    expect(all.find((v) => v.sheet === 'P-1')).toMatchObject({ kind: 'plan', view: 'proposed', scale: '1/4', id: null });
     // A removed viewport stays removed.
     const removed = changeViewports(changed, 'D-1', { kind: 'remove', index: 0 }, newId)!;
     expect(setViewports(removed, SHEETS).filter((v) => v.sheet === 'D-1')).toEqual([]);

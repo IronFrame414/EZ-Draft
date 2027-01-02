@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import {
   changedFields,
   checkFields,
+  DEFAULT_PROFILE_SHEET_SIZE,
+  PROFILE_SHEET_SIZES,
   checkNamingTemplate,
   NAMING_TOKENS,
   exampleName,
@@ -16,6 +18,7 @@ import {
   sortProfiles,
   type SubmittalProfile,
 } from './profiles';
+import { SHEET_SIZES } from '@ezdraft/geometry';
 
 const ROW = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -150,7 +153,7 @@ describe('EZD-712 profile rows and bodies', () => {
     expect(parsePatchBody({ setDefault: false })).toBeNull();
     expect(parsePatchBody({ setDefault: true, archived: true })).toBeNull();
     expect(parsePatchBody({ fields: {} })).toBeNull();
-    expect(parsePatchBody({ fields: { sheetSize: '11x17' } })).toBeNull();
+    expect(parsePatchBody({ fields: { sheetSize: '36x48' } })).toBeNull();
     expect(parsePatchBody({ fields: { namingTemplate: '{description}' } })).toBeNull();
     expect(parsePatchBody({ fields: { stampBoxWidthIn: 0 } })).toBeNull();
     expect(parsePatchBody({ fields: { signer: 'engineer' } })).toBeNull();
@@ -204,5 +207,30 @@ describe('EZD-727 naming tokens', () => {
     expect(checkNamingTemplate('{sheet}', 'same_name')).toEqual({ error: null, warnRev: false });
     expect(checkNamingTemplate('{address} {discipline}').error).toBeNull();
     expect(checkNamingTemplate('{discipline} {rev}').error).toBe('office.sheet_presets.naming_needs_address');
+  });
+});
+
+// EZD-2245 (2.5D build spec "Paper sizes: 11x17 by default, 24x36 as an option"; audit Spec Q1 "Three sizes: 8 1/2 x
+// 11 (letter), 11x17 (default), 24x36"; AC-EZD-2245-1, AC-EZD-2245-2).
+describe('EZD-2245 profile sheet size', () => {
+  it('the three sizes, letter first, 11x17 the default, the same values as a sheet set size', () => {
+    expect([...PROFILE_SHEET_SIZES]).toEqual(['8.5x11', '11x17', '24x36']);
+    expect(DEFAULT_PROFILE_SHEET_SIZE).toBe('11x17');
+    expect([...PROFILE_SHEET_SIZES].sort()).toEqual([...SHEET_SIZES].sort());
+  });
+
+  it('a stored size is read as it is; the form carries it and a change is saved', () => {
+    for (const size of ['8.5x11', '11x17', '24x36'] as const) {
+      const p = profileOf({ ...ROW, sheet_size: size });
+      expect(p.sheetSize).toBe(size);
+      expect(fieldsOf(p).sheetSize).toBe(size);
+      expect(parsePatchBody({ fields: { sheetSize: size } })).toEqual({
+        kind: 'fields',
+        columns: { sheet_size: size },
+      });
+    }
+    expect(changedFields(P, { ...fieldsOf(P), sheetSize: '8.5x11' })).toEqual({ sheetSize: '8.5x11' });
+    expect(parsePatchBody({ fields: { sheetSize: 'letter' } })).toBeNull();
+    expect(parsePatchBody({ fields: { sheetSize: '24 x 36' } })).toBeNull();
   });
 });

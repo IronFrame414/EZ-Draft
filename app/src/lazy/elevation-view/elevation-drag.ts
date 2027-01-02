@@ -41,6 +41,21 @@ const loadHostedPick = (): Promise<unknown> =>
 
 /** How near (elevation inches) a press must be to a device's centre to pick it: its symbol's radius and a margin. */
 export const PICK_IN = 6;
+/**
+ * EZD-2229 (audit 2027-01-02 P4; 11 Non-functional requirements, iPad touch targets at least 44 px): a finger picks
+ * within half the touch target, 22 screen pixels, of a device's centre at any zoom.
+ */
+export const TOUCH_PICK_PX = 22;
+
+/**
+ * The pick tolerance in elevation inches for a press by `pointerType` with `pxPerIn` screen pixels per inch: PICK_IN
+ * for a mouse or pen; for a touch the larger of PICK_IN and TOUCH_PICK_PX at the current zoom.
+ */
+export function pickToleranceIn(pointerType: string, pxPerIn: number | null): number {
+  if (pointerType !== 'touch' || pxPerIn === null || !(pxPerIn > 0)) return PICK_IN;
+  return Math.max(PICK_IN, TOUCH_PICK_PX / pxPerIn);
+}
+
 /** Screen pixels the pointer moves before a press on a device becomes a drag. */
 export const DRAG_PX = 6;
 
@@ -130,6 +145,7 @@ export type DeviceDrag = {
   /**
    * A press at elevation point `p` (screen point `screen`) on `face` among the drawn `devices`: selects what it hits
    * (or clears the selection) and, when `mayEdit` and it is a wall device, starts a drag. Returns the id it hit.
+   * `tolerance` is the pick distance in inches (pickToleranceIn; PICK_IN when left out).
    */
   press(
     face: DragFace,
@@ -137,6 +153,7 @@ export type DeviceDrag = {
     p: Point,
     screen: Point,
     mayEdit: boolean,
+    tolerance?: number,
   ): string | null;
   /** The pointer is at elevation point `p` (screen point `screen`): the drag's place, or null while there is none. */
   move(p: Point, screen: Point): DeviceDragPreview | null;
@@ -169,10 +186,10 @@ export function createDeviceDrag(deps: DeviceDragDeps): DeviceDrag {
   const previewOf = (): DeviceDragPreview | null =>
     press === null || press.place === null ? null : { id: press.id, place: press.place };
   return {
-    press(face, devices, p, screen, mayEdit) {
+    press(face, devices, p, screen, mayEdit, tolerance = PICK_IN) {
       press = null;
       const n = ++presses;
-      const hit = pickFaceDevice(devices, p);
+      const hit = pickFaceDevice(devices, p, tolerance);
       if (hit === null) {
         deps.selection.clear();
         return null;

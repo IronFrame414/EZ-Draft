@@ -2,7 +2,7 @@
 // with both diagonals, in the drawing list"; AC-EZD-649-1; vault/build/assumptions/EZD-649.md Settled "Where skylights
 // are placed and how they look", "RCP sheet optional"): the plan drawing of one skylight or tubular skylight. It sits
 // above the cut, so each side and both diagonals are dashed (the hidden role, as a loft's outline is). The RCP keeps the
-// same items from the floor list (lib/sheets/rcp-kinds.ts). Pure.
+// same items from the floor list (app editor/ceiling/rcp-list.ts). Pure.
 import type { DrawingItem } from './types';
 import { fixtureOutline } from '../fixtures/fixtures';
 import type { ModelObject } from '../schema';

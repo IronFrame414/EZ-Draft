@@ -525,7 +525,19 @@ function escapeWindow(o: ModelObject, ctx: RuleContext): Outcome {
 // Rooms in the work area (Level 2 and 3): ceilings, smoke alarms, receptacles, lights and ventilation.
 
 const isLight = (o: ModelObject) => live(o) && isKind(o, 'device', 'recessed_light', 'ceiling_fan');
-const isDuplex = (o: ModelObject) => live(o) && isKind(o, 'device', 'receptacle_duplex');
+// EZD-2243 (vault/build/assumptions/EZD-2243.md): the floor receptacle is a duplex receptacle to the check text of
+// EB-047, EB-048 and EB-049 ("duplex receptacle"); the dedicated receptacle an appliance creates serves that one
+// appliance and is left out by name, except the washer's 125 V one, which EB-049 names ("near the laundry equipment on
+// an independent circuit"). A dedicated receptacle on a 2-pole circuit is a 240 V one.
+const isDuplexOrFloor = (o: ModelObject) => live(o) && isKind(o, 'device', 'receptacle_duplex', 'receptacle_floor');
+const is240Dedicated = (o: ModelObject, model: RuleContext['model']) => {
+  if (!isKind(o, 'device', 'receptacle_dedicated') || o.type !== 'device') return false;
+  const id = o.data.attributes.circuit ?? null;
+  const c = id === null ? undefined : model.objects.find((k) => k.type === 'circuit' && lower(k.id) === lower(id));
+  return c !== undefined && c.type === 'circuit' && c.data.attributes.poles === 2;
+};
+const isLaundryReceptacle = (o: ModelObject, model: RuleContext['model']) =>
+  isDuplexOrFloor(o) || (live(o) && isKind(o, 'device', 'receptacle_dedicated') && !is240Dedicated(o, model));
 const countIn = (room: RoomObject, ctx: RuleContext, pred: (o: ModelObject) => boolean) => {
   const index = ix(ctx);
   return ctx.model.objects.filter((o) => pred(o) && inRoom(o, room, index)).length;
@@ -577,7 +589,7 @@ function smokeAlarms(o: ModelObject, ctx: RuleContext): Outcome {
 // EB-047: two duplex receptacles, or one plus a lighting outlet (a recessed light or ceiling fan).
 function roomOutlets(o: ModelObject, ctx: RuleContext): Outcome {
   const room = o as RoomObject;
-  const duplex = countIn(room, ctx, isDuplex);
+  const duplex = countIn(room, ctx, isDuplexOrFloor);
   const lights = countIn(room, ctx, isLight);
   const ok = duplex >= NUM.duplexes || (duplex >= 1 && lights >= 1);
   return askType(room, ok ? PASS : fail({ receptacles: duplex, lights }));
@@ -585,7 +597,7 @@ function roomOutlets(o: ModelObject, ctx: RuleContext): Outcome {
 
 // EB-048: two duplex receptacles in a kitchen.
 function kitchenOutlets(o: ModelObject, ctx: RuleContext): Outcome {
-  const duplex = countIn(o as RoomObject, ctx, isDuplex);
+  const duplex = countIn(o as RoomObject, ctx, isDuplexOrFloor);
   return duplex >= NUM.duplexes ? PASS : fail({ receptacles: duplex, required: NUM.duplexes });
 }
 
@@ -593,7 +605,7 @@ function kitchenOutlets(o: ModelObject, ctx: RuleContext): Outcome {
 function laundryOutlet(o: ModelObject, ctx: RuleContext): Outcome {
   const room = o as RoomObject;
   const index = ix(ctx);
-  const receptacles = ctx.model.objects.filter((d) => isDuplex(d) && inRoom(d, room, index));
+  const receptacles = ctx.model.objects.filter((d) => isLaundryReceptacle(d, ctx.model) && inRoom(d, room, index));
   if (receptacles.length === 0) return fail({ receptacles: 0 });
   let unset: ModelObject | undefined;
   for (const r of receptacles) {
@@ -705,8 +717,9 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'EB-013': once('EB-013', ['pin'], (o) => isKind(o, 'pin', 'damage_moisture')),
   'EB-014': once('EB-014', ELECTRICAL, isNewElectrical),
   // A New duplex receptacle on an Existing circuit: a receptacle replaced on wiring that may have no ground.
+  // EZD-2243: and a dedicated or floor receptacle, which the check text ("replacing two-prong receptacles") names too.
   'EB-015': once('EB-015', ['device'], (o, index) => {
-    if (!isDuplex(o) || !isNew(o) || o.type !== 'device') return false;
+    if (!(isDuplexOrFloor(o) || (live(o) && isKind(o, 'device', 'receptacle_dedicated'))) || !isNew(o) || o.type !== 'device') return false;
     const id = o.data.attributes.circuit ?? null;
     const circuit = id === null ? undefined : index.model.objects.find((c) => c.type === 'circuit' && lower(c.id) === lower(id));
     return circuit !== undefined && statusOf(circuit) === 'existing';
@@ -806,7 +819,10 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'EB-048': { appliesTo: ['room'], when: workRoomOf(['kitchen']), test: kitchenOutlets },
   'EB-049': located('EB-049', ['room', 'device'], workRoomOf(['laundry']), laundryOutlet),
   // Checklist item: a New receptacle; its GFCI is the NEC rule's (EZD-630, Settled row 1).
-  'EB-050': once('EB-050', ['device'], (o) => isNew(o) && isKind(o, 'device', 'receptacle_duplex', 'receptacle_240v')),
+  // EZD-2243: "New receptacle outlets": the dedicated and floor receptacles too.
+  'EB-050': once('EB-050', ['device'], (o) =>
+    isNew(o) && isKind(o, 'device', 'receptacle_duplex', 'receptacle_240v', 'receptacle_dedicated', 'receptacle_floor'),
+  ),
   'EB-051': { appliesTo: ['room'], when: workRoomOf(['bath', 'hallway', 'garage']), test: lightingOutlet },
   'EB-052': {
     appliesTo: ['room'],

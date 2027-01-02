@@ -10,6 +10,8 @@
 // 4. Cost: the tier's price per render saved in S15f, for each image (null price: $0).
 // Errors are the AI client's codes (ai_key_not_set and the rest, never retried by the render job, maxAttempts 1).
 // It sits under server/jobs because only jobs and the assistant import server/ai (EZD-021 T19).
+// EZD-3149 (AC-EZD-3149-1, -3; server/renders/ai-switch.ts): with AI client renders off it fails ai_renders_off before
+// the tier row, a guide image or a provider key is read (a backstop: the job and generate.ts refuse first).
 import sharp from 'sharp';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { modelOfRow } from '../../../lib/render-settings/registry';
@@ -21,6 +23,7 @@ import { RENDERS_BUCKET, renderFiles } from '../../renders/paths';
 import { MEDIA_BUCKET, sitePhotoDisplayPath } from '../../site-photos/paths';
 import { readJobSourceFiles } from '../../storage/source-files';
 import { JobError } from '../errors';
+import { AI_RENDERS_OFF, aiRendersOn } from '../../renders/ai-switch';
 
 export const RENDER_PURPOSE = 'render.generate';
 
@@ -93,6 +96,7 @@ async function asPng(bytes: Uint8Array, unreadable: string): Promise<AiImage> {
 }
 
 export async function generateWithProvider(req: RenderImageRequest): Promise<RenderImage> {
+  if (!aiRendersOn()) throw new JobError(AI_RENDERS_OFF, { retry: false });
   const db = req.db;
   const tierRow = await db
     .from('render_tier_model')

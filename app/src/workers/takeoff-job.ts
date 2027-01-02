@@ -11,17 +11,25 @@
 // EZD-3106: and the plank (LVP) waste, the diagonal floor tile waste and the stud spacing.
 // EZD-3109: and the header table (rows that do not read as the Defaults check them are left out: none set).
 // EZD-3111: and the box type each catalog item names (boxTypeByItem).
+// EZD-2242: and each placed catalog item's takeoff items (takeoffItemsByItem).
 // EZD-3097: the input may name a scope, `all` (every object that is not Demo, the default) or `new` (New objects
 // only); anything else reads as all.
+// EZD-3134: the input may carry `selections`, the project's selections' names and kinds by id (never their data, links
+// or prices); a row that is not a name and a known kind is left out. Without it there are no Selections lines.
 import { parseStoredObject, type ModelObject, type StoredObject } from '@ezdraft/geometry';
 import {
   BACKSPLASH_SET_HEIGHT_IN,
   TAKEOFF_BOX_TYPES,
+  TAKEOFF_ITEM_LINE_UNITS,
+  TAKEOFF_SELECTION_KINDS,
   takeoff,
   type TakeoffAllSettings,
   type TakeoffAnyLine,
   type TakeoffBoxType,
+  type TakeoffCatalogItem,
   type TakeoffScope,
+  type TakeoffSelectionInfo,
+  type TakeoffSelections,
 } from '@ezdraft/geometry/takeoff';
 import {
   DRYWALL_SHEET_SQ_FT,
@@ -37,6 +45,7 @@ export type TakeoffJobInput = {
   objects: readonly StoredObject[];
   settings: TakeoffAllSettings;
   scope?: TakeoffScope;
+  selections?: TakeoffSelections;
 };
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -134,6 +143,26 @@ export function boxTypeByItemOf(v: unknown): Record<string, TakeoffBoxType> {
   return out;
 }
 
+// EZD-2242: each catalog item's takeoff items by lower-case id; an entry that is not a name, a unit (EA, LF, SF) and a
+// quantity above 0 is left out, and an item with none left is left out.
+export function takeoffItemsByItemOf(v: unknown): Record<string, TakeoffCatalogItem[]> {
+  const out: Record<string, TakeoffCatalogItem[]> = {};
+  if (!isRecord(v)) return out;
+  for (const [id, list] of Object.entries(v)) {
+    if (!Array.isArray(list)) continue;
+    const items: TakeoffCatalogItem[] = [];
+    for (const e of list as unknown[]) {
+      if (!isRecord(e) || typeof e.name !== 'string' || e.name.trim() === '') continue;
+      const quantity = num(e.quantity);
+      if (quantity === null || quantity <= 0) continue;
+      if (!(TAKEOFF_ITEM_LINE_UNITS as readonly unknown[]).includes(e.unit)) continue;
+      items.push({ name: e.name, unit: e.unit as TakeoffCatalogItem['unit'], quantity });
+    }
+    if (items.length > 0) out[id.toLowerCase()] = items;
+  }
+  return out;
+}
+
 // EZD-3106: exported so a test can check that every setting sent with a job reaches the takeoff.
 export function readSettings(v: unknown): TakeoffAllSettings {
   if (!isRecord(v) || !isRecord(v.waste) || !isRecord(v.pattern)) throw new Error('takeoff_input');
@@ -144,6 +173,10 @@ export function readSettings(v: unknown): TakeoffAllSettings {
     tileBoxSqFtByItem: tileBoxSqFtByItemOf(v.tileBoxSqFtByItem),
     // EZD-3111: sent only when some catalog item names its own box type.
     ...(isRecord(v.boxTypeByItem) ? { boxTypeByItem: boxTypeByItemOf(v.boxTypeByItem) } : {}),
+    // EZD-2242: sent only when some catalog item the model places has takeoff items.
+    ...(isRecord(v.takeoffItemsByItem)
+      ? { takeoffItemsByItem: takeoffItemsByItemOf(v.takeoffItemsByItem) }
+      : {}),
   };
 }
 
@@ -179,6 +212,20 @@ function readDefaults(
   });
 }
 
+// EZD-3134: the selections map the job reads: each id's name and kind only; anything else is left out.
+export function takeoffSelectionsOf(v: unknown): Record<string, TakeoffSelectionInfo> {
+  const out: Record<string, TakeoffSelectionInfo> = {};
+  if (!isRecord(v)) return out;
+  for (const [id, row] of Object.entries(v)) {
+    if (!isRecord(row) || typeof row.name !== 'string') continue;
+    const kind = (TAKEOFF_SELECTION_KINDS as readonly unknown[]).includes(row.kind)
+      ? (row.kind as TakeoffSelectionInfo['kind'])
+      : null;
+    if (kind !== null) out[id.toLowerCase()] = { name: row.name, kind };
+  }
+  return out;
+}
+
 export function runTakeoff(input: unknown): TakeoffAnyLine[] {
   if (!isRecord(input) || !Array.isArray(input.objects)) throw new Error('takeoff_input');
   const settings = readSettings(input.settings);
@@ -188,5 +235,8 @@ export function runTakeoff(input: unknown): TakeoffAnyLine[] {
     const parsed = parseStoredObject(stored as StoredObject);
     if (parsed.ok) objects.push(parsed.object);
   }
-  return takeoff(objects, settings, { scope: input.scope === 'new' ? 'new' : 'all' });
+  return takeoff(objects, settings, {
+    scope: input.scope === 'new' ? 'new' : 'all',
+    selections: takeoffSelectionsOf(input.selections),
+  });
 }

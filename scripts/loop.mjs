@@ -30,7 +30,8 @@ import { TRACK as SECURITY_TRACK, readSeen, recordFixTicket, runAudit, unseen } 
 import { effectiveStatuses } from './loop/holds.mjs';
 import { BUILD_FILES } from './loop/build-files.mjs';
 import { runCheck } from './loop/check-run.mjs';
-import { createEvents, failureSummary, msToSecondEnd, oneLine, sameSecondEvents, secondOf, withoutBlock } from './loop/failure-lines.mjs';
+import { createEvents, failureSummary, msToSecondEnd, oneLine, sameSecondEvents, secondOf, withCheckTimes, withoutBlock } from './loop/failure-lines.mjs';
+import { heavyLockBase, waitingNow } from './loop/heavy-lock.mjs';
 import { withImportingTests } from './loop/import-graph.mjs';
 import { changedFiles, createSelfRestart, runDryRun } from './loop/self-restart.mjs';
 import { buildOrder, phaseRank } from './loop/order.mjs';
@@ -387,9 +388,9 @@ function check(cwd, lane = 0) {
 }
 function checkOnce(cwd, lane = 0) {
   const started = Date.now();
-  // Past 90 min: SIGTERM, then SIGKILL 10 s later if the check is still running (audit 2026-11-23 W6).
-  return runCheck({ cmd: 'node', args: [path.join(ROOT, 'scripts/check.mjs'), cwd], cwd, env: laneEnv(lane, cwd), timeoutMs: 90 * 60000, onSpawn: (p) => track(p, path.basename(cwd), false) })
-    .then(({ code, out, timedOut }) => {
+  // Past 90 min of running (EZD-2249: time waiting for a heavy-check slot does not count): SIGTERM, then SIGKILL 10 s later if the check is still running (audit 2026-11-23 W6).
+  return runCheck({ cmd: 'node', args: [path.join(ROOT, 'scripts/check.mjs'), cwd], cwd, env: laneEnv(lane, cwd), timeoutMs: 90 * 60000, onSpawn: (p) => track(p, path.basename(cwd), false), isWaiting: (p) => waitingNow(heavyLockBase(), p.pid) })
+    .then(({ code, out, timedOut, ranMs, waitedMs }) => {
       // EZD-2210: the failing-tests block check.mjs prints is taken out first, so pass, detail and summary read as before.
       out = withoutBlock(out);
       const pass = code === 0 && /CHECK PASS/.test(out);
@@ -402,6 +403,8 @@ function checkOnce(cwd, lane = 0) {
         try { if (statSync(fp).mtimeMs >= started - 1000) failures = readFileSync(fp, 'utf8'); } catch {}
         if (failures) detail += '\n' + failures.slice(0, 9000);
         summary = failureSummary({ failures, out, timedOut, root: cwd });
+        // EZD-2249: the 90 minutes count only running time; the line says how long the check ran and how long it waited.
+        if (timedOut) summary = withCheckTimes(summary, { ranMs, waitedMs });
       }
       return { pass, detail, summary, timedOut };
     });

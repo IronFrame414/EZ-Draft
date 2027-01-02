@@ -66,6 +66,11 @@ import {
   type Circuit,
   type Device,
   type Room,
+  untypedIs15or20,
+  DEDICATED_RECEPTACLE,
+  FLOOR_RECEPTACLE,
+  is240Receptacle,
+  receptacleWithout,
 } from './nec';
 
 export const FBC8 = 'fbc8_nec2020';
@@ -132,10 +137,11 @@ const receptacleAmps = (d: Device): number | null => {
   return v === null ? null : (AMPS[v] ?? null);
 };
 // A 125 V 15 or 20 A receptacle: a duplex not typed above 20 A, or a 240 V one typed 15 or 20 A.
-const is15or20 = (d: Device) => {
+// EZD-2243: with no rating typed, nec.ts untypedIs15or20 (the duplex, the floor receptacle, a 125 V dedicated one on a
+// circuit of 20 A or less).
+const is15or20 = (d: Device, model: ModelDocument) => {
   const a = receptacleAmps(d);
-  if (d.data.attributes.kind === 'receptacle_duplex') return a === null || a <= 20;
-  return a !== null && a <= 20;
+  return a === null ? untypedIs15or20(model, d) : a <= 20;
 };
 
 const circuitYes = (c: Circuit | null, key: string): boolean | null => (c === null ? null : yesNo(c, key));
@@ -344,6 +350,7 @@ const PLUG_APPLIANCES: ReadonlySet<string> = new Set([
 ]);
 
 const newSwitch = (o: ModelObject) => isSwitch(o);
+const notDedicated = receptacleWithout(DEDICATED_RECEPTACLE);
 const newReceptacle = (o: ModelObject) => isReceptacle(o);
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -450,7 +457,11 @@ function noGroundReplacement(o: ModelObject, ctx: RuleContext): RuleOutcome {
 // NE3-139: 120 V 15 and 20 A circuits (and 10 A at the 9th Edition).
 function afciReplacement(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const d = o as Device;
-  if (d.data.attributes.kind !== 'receptacle_duplex') return pass;
+  // EZD-2243: a 120 V receptacle: the duplex, the floor receptacle and a dedicated one not on a 2-pole circuit.
+  const kind = d.data.attributes.kind;
+  const at120 =
+    kind === 'receptacle_duplex' || kind === FLOOR_RECEPTACLE || (kind === DEDICATED_RECEPTACLE && !is240Receptacle(ctx.model, d));
+  if (!at120) return pass;
   if (afciProtected(ctx.model, d)) return pass;
   const room = inAfciRoom(ctx.model, d);
   if (room === false) return pass;
@@ -466,7 +477,7 @@ function afciReplacement(o: ModelObject, ctx: RuleContext): RuleOutcome {
 // circuit has no equipment ground) or, at the 9th Edition, a CO/ALR replacement on aluminum.
 function trReplacement(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const d = o as Device;
-  if (!is15or20(d) || !markedNo(d, 'tamper_resistant')) return pass;
+  if (!is15or20(d, ctx.model) || !markedNo(d, 'tamper_resistant')) return pass;
   const h = deviceMountHeight(d);
   if (typeof h === 'number' && h > N.trExemptAbove + tol) return pass;
   const c = circuitOf(ctx.model, d);
@@ -483,10 +494,13 @@ const dampOrWet = (o: ModelObject, ctx: RuleContext) => {
 const wrNo = (o: ModelObject): RuleOutcome =>
   markedNo(o as Device, 'weather_resistant') ? fail({ measure: 'weather_resistant', weather_resistant: false }) : pass;
 
+// EZD-2243: NE3-144 to 146 are about receptacles in or on a countertop or work surface; a floor receptacle is in the
+// floor (NE3-081), so it is left out even where its plan point falls inside a countertop outline (an island overhang).
+const notFloor = receptacleWithout(FLOOR_RECEPTACLE);
 // NE3-144 to 146 (Settled row 4): a receptacle in a countertop (its point strictly inside a countertop outline,
 // overhangs included) or typed on one. Surface typed None opts a receptacle out.
 function inCountertop(o: ModelObject, ctx: RuleContext): boolean {
-  if (!isReceptacle(o) || !isNew(o)) return false;
+  if (!notFloor(o) || !isNew(o)) return false;
   const surface = textOf(codeValue(o, 'surface_type'));
   if (surface === 'countertop') return true;
   if (surface === 'work_surface' || surface === 'none') return false;
@@ -496,7 +510,7 @@ function inCountertop(o: ModelObject, ctx: RuleContext): boolean {
     (t) => t.type === 'countertop_piece' && live(t) && sameLevel(t, o) && strictlyInside(p, t.data.geometry.outline),
   );
 }
-const onWorkSurface = (o: ModelObject) => isReceptacle(o) && isNew(o) && textOf(codeValue(o, 'surface_type')) === 'work_surface';
+const onWorkSurface = (o: ModelObject) => notFloor(o) && isNew(o) && textOf(codeValue(o, 'surface_type')) === 'work_surface';
 
 function listedFor(o: ModelObject, key: 'listed_popup' | 'listed_work_surface'): RuleOutcome {
   const v = yesNo(o, key);
@@ -679,7 +693,9 @@ const RULES_ALL: readonly CodeRule[] = [
     id: 'NE3-140',
     type: 'automatic',
     appliesTo: DEVICE,
-    when: (o) => isReceptacle(o) && replaced(o),
+    // EZD-2243: 406.12 leaves out a receptacle in the dedicated space of an appliance not easily moved (NE3-156's
+    // exception), which a dedicated receptacle is; the rule does not read it.
+    when: (o) => notDedicated(o) && replaced(o),
     test: trReplacement,
     // One result for one defect (EZD-630 grouping row): tamper-resistant NE3-140 before NE3-156.
     replaces: [{ ruleId: 'NE3-156', measure: 'tamper_resistant' }],
@@ -728,14 +744,14 @@ const RULES_ALL: readonly CodeRule[] = [
     id: 'NE3-151',
     type: 'automatic',
     appliesTo: DEVICE,
-    when: (o, ctx) => isReceptacle(o) && isNew(o) && is15or20(o) && deviceLocation(ctx.model, o) === 'damp',
+    when: (o, ctx) => isReceptacle(o) && isNew(o) && is15or20(o, ctx.model) && deviceLocation(ctx.model, o) === 'damp',
     test: wrNo,
   }),
   rule({
     id: 'NE3-152',
     type: 'automatic',
     appliesTo: DEVICE,
-    when: (o, ctx) => isReceptacle(o) && isNew(o) && is15or20(o) && deviceLocation(ctx.model, o) === 'wet',
+    when: (o, ctx) => isReceptacle(o) && isNew(o) && is15or20(o, ctx.model) && deviceLocation(ctx.model, o) === 'wet',
     test: (o) => {
       if (markedNo(o as Device, 'in_use_cover')) return fail({ measure: 'in_use_cover', in_use_cover: false });
       return wrNo(o);

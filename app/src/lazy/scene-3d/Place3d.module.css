@@ -20,12 +20,19 @@
 }
 
 .label {
-  color: var(--ez-ink-2);
+  color: var(--ez-slate-700);
 }
 
 .select {
   font: inherit;
   min-height: 32px;
+}
+
+/* EZD-2229 (audit 2027-01-02 P2): a finger's height on touch, on the list itself (a select draws no ::after tap area). */
+@media (any-pointer: coarse) {
+  .select {
+    min-height: var(--ez-touch-target);
+  }
 }
 
 .select:focus-visible {
@@ -34,7 +41,7 @@
 }
 
 .hint {
-  color: var(--ez-ink-2);
+  color: var(--ez-slate-700);
 }
 
 .chip {

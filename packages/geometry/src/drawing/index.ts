@@ -34,3 +34,8 @@ export * from './stacked-drawing';
 export * from './symbols';
 // EZD-3077: the DEMO tag each demo object carries on D-1 Demolition plan.
 export * from './demo-tags';
+// EZD-2244: the key swatches drawn from the plan's own drawings, the plan marks of the devices the symbol library does
+// not draw, and the rule for an appliance's created sheet symbol.
+export * from './symbol-swatch';
+export * from './device-marks';
+export * from './created-symbol';

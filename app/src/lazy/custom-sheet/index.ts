@@ -57,6 +57,12 @@ export function customViewportDrawingList(
 
 // One X-1 viewport's sheet SVG (a `custom` sheet job input), with its print marks; no saved layers draws all ten.
 export function customSheetJob(input: unknown): SheetSvg {
-  const { objects, level, scale, area, customLayers } = readInput(input);
-  return drawInArea(customViewportDrawingList(objects, level, customSheetLayers(customLayers)), scale, area);
+  const { objects, level, scale, fit, area, customLayers } = readInput(input);
+  return drawInArea(
+    customViewportDrawingList(objects, level, customSheetLayers(customLayers)),
+    scale,
+    area,
+    undefined,
+    fit,
+  );
 }

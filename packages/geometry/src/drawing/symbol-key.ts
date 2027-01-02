@@ -18,6 +18,8 @@ import {
 } from '../fixtures/utility-symbol';
 import type { UtilityPointObject } from '../fixtures/fixtures';
 import { FIXTURE_LETTERS } from '../fixtures/fixture-symbol';
+// EZD-2244: a type only, so the Libraries page still leaves the symbol library's drawing code (and its fonts) out.
+import type { SymbolId } from './symbols';
 
 // As schema/index.ts hasLevel: every type but these sits on a floor (EZD-801: a detail names no floor). A copy, not
 // an import, so this file keeps the object schema registry out of the Libraries page (see the header).
@@ -37,7 +39,13 @@ export type SymbolGlyph =
   | { kind: 'fan' }
   | { kind: 'triplex'; tag: string }
   | { kind: 'keynote' }
-  | { kind: 'delta' };
+  | { kind: 'delta' }
+  // EZD-2244 (spec readiness audit 2027-01-02 R5; AC-EZD-2244-1): the symbol library's own plan mark, drawn into the
+  // swatch by drawing/symbol-swatch.ts from planSymbol, the function the plan and sheets draw it with.
+  | { kind: 'symbol'; id: SymbolId }
+  // EZD-2244 (AC-EZD-2244-1): a device kind the library does not draw, its own plan mark (drawing/device-marks.ts
+  // deviceMark, the function the plan draws it with).
+  | { kind: 'device'; device: (typeof DEVICE_KINDS)[number] };
 
 export type SymbolGroup =
   | 'walls'
@@ -225,20 +233,49 @@ const ACCESS_LABEL: Record<(typeof ACCESS_KINDS)[number], string> = {
   access_panel: 'Access panel',
 };
 
+// EZD-2244 (spec readiness audit 2027-01-02 R5; AC-EZD-2244-1): the library symbol each device kind draws on the plan
+// and the sheets (moved here from app/src/editor/ceiling/detail-marks.ts, which draws with it), so the key draws the
+// same one. The kinds not listed draw their own marks: the detectors and low-voltage devices a lettered circle
+// (DEVICE_KEY_TEXT), the EV charger its box, the disconnect its box with one diagonal (drawing/device-marks.ts).
+export const DEVICE_PLAN_SYMBOL = {
+  receptacle_duplex: 'receptacle',
+  receptacle_gfci: 'receptacle_gfci',
+  receptacle_dedicated: 'receptacle_dedicated',
+  receptacle_240v: 'receptacle_240v',
+  receptacle_floor: 'receptacle_floor',
+  switch_single: 'switch',
+  switch_3way: 'switch_3way',
+  switch_dimmer: 'switch_dimmer',
+  wall_sconce: 'wall_sconce',
+  recessed_light: 'recessed_light',
+  pendant: 'pendant',
+  ceiling_fan: 'ceiling_fan',
+  ice_maker_box: 'ice_maker_box',
+} as const satisfies Partial<Record<(typeof DEVICE_KINDS)[number], SymbolId>>;
+export type LibraryDeviceKind = keyof typeof DEVICE_PLAN_SYMBOL;
+export const hasDevicePlanSymbol = (k: string): k is LibraryDeviceKind => Object.hasOwn(DEVICE_PLAN_SYMBOL, k);
+
+// EZD-2244: the plumbing fixtures P-1 draws with a library symbol (the seed's sub-category, EZD-3079; moved here from
+// app/src/lazy/plumbing-sheet/index.ts, which draws with it), so P-1's key draws the same one. Elsewhere a fixture
+// draws its outline.
+export const P1_FIXTURE_SYMBOLS = {
+  sink: 'sink',
+  toilet: 'toilet',
+  tub: 'tub',
+  shower_prefab: 'shower',
+} as const satisfies Partial<Record<(typeof FIXTURE_KINDS)[number], SymbolId>>;
+
+// EZD-2244 (AC-EZD-2244-2): the two symbols a catalog item or an appliance space draws for what it created, E-1's
+// dedicated-circuit symbol and P-1's supply-and-drain tag (also each water and drain point's on P-1). Their labels are
+// the library's names (drawing/symbols.ts SYMBOL_NAMES; a test keeps them the same).
+export const DEDICATED_CIRCUIT_KEY_ID = 'symbol.dedicated_circuit';
+export const SUPPLY_DRAIN_KEY_ID = 'symbol.supply_drain_tag';
+
 function deviceGlyph(kind: (typeof DEVICE_KINDS)[number]): SymbolGlyph {
-  if (kind === 'receptacle_duplex') return { kind: 'duplex' };
-  if (kind === 'ceiling_fan') return { kind: 'fan' };
-  if (kind === 'recessed_light') return { kind: 'circle', text: null };
-  // EZD-671 (Settled "EV charger symbol"): the plan's box, as an outline; the key's glyphs hold no lettered box, and its
-  // label names it (vault/build/assumptions/EZD-671.md Open "Symbol key").
-  if (kind === 'ev_charger') return { kind: 'outline' };
-  // EZD-668 (Settled "Disconnect symbol"): the plan's box with one diagonal.
-  if (kind === 'disconnect') return { kind: 'register', diagonals: 1 };
-  // EZD-3009 (assumptions EZD-3009 "Symbol key glyphs"): glyphs the key already has until the plan symbols ticket; the
-  // label tells them apart.
-  if (kind === 'receptacle_gfci' || kind === 'receptacle_dedicated' || kind === 'receptacle_floor') return { kind: 'duplex' };
-  if (kind === 'wall_sconce' || kind === 'pendant' || kind === 'ice_maker_box') return { kind: 'circle', text: null };
-  return { kind: 'circle', text: DEVICE_KEY_TEXT[kind] };
+  if (hasDevicePlanSymbol(kind)) return { kind: 'symbol', id: DEVICE_PLAN_SYMBOL[kind] };
+  // EZD-2244: the others (the lettered devices, the EV charger's box with EV, the disconnect's box with DS) their own
+  // plan mark (drawing/device-marks.ts).
+  return { kind: 'device', device: kind };
 }
 
 const hvacGlyph = (kind: (typeof HVAC_KINDS)[number]): SymbolGlyph =>
@@ -295,6 +332,13 @@ export const SYSTEM_SYMBOLS: readonly SystemSymbol[] = [
     label: u.label,
     glyph: u.glyph,
   })),
+  // EZD-2244 (AC-EZD-2244-2): the tag P-1 draws for water and drain points and an appliance's created supply and drain.
+  {
+    id: SUPPLY_DRAIN_KEY_ID,
+    group: 'plumbing',
+    label: 'Supply and drain',
+    glyph: { kind: 'symbol', id: 'supply_drain_tag' },
+  },
   {
     id: 'blocking',
     group: 'walls',
@@ -302,6 +346,13 @@ export const SYSTEM_SYMBOLS: readonly SystemSymbol[] = [
     glyph: { kind: 'register', diagonals: 2 },
   },
   { id: 'panel', group: 'electrical', label: 'Electrical panel', glyph: { kind: 'hatch' } },
+  // EZD-2244 (AC-EZD-2244-2): what an appliance's created circuit draws on E-1.
+  {
+    id: DEDICATED_CIRCUIT_KEY_ID,
+    group: 'electrical',
+    label: 'Dedicated circuit',
+    glyph: { kind: 'symbol', id: 'dedicated_circuit' },
+  },
   ...DEVICE_KINDS.filter((k) => DEVICE_GROUP[k] !== 'ceiling').map((k): SystemSymbol => ({
     id: `device.${k}`,
     group: DEVICE_GROUP[k],

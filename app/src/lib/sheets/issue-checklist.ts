@@ -31,6 +31,7 @@ import {
 import type { TitleBlockField } from '../title-block/title-block';
 import { ELECTRICAL_PLAN_SHEET, FINISH_RENDERS_SHEET, electricalStep } from './sheet-set';
 import type { BelowScale, FileSizeWarning } from '../submittal-profiles/enforcement';
+import type { SheetSize, ViewportScale } from '@ezdraft/geometry';
 
 export type OrphanFlagKind = 'not_on_wall' | 'off_ceiling';
 export type OrphanFlag = { objectId: string; kind: OrphanFlagKind };
@@ -161,6 +162,9 @@ export type ScaleFacts = {
   minimum: number;
   // The plan viewports below it, in set order.
   below: readonly BelowScale[];
+  // EZD-2246: each default plan viewport's scale as its sheet prints it (fitted to its column) on each paper size, by
+  // sheet and its index among the sheet's viewports; absent from an older answer.
+  fitted?: readonly { size: SheetSize; sheet: string; index: number; scale: ViewportScale }[];
 };
 
 // What the server reads for the checklist: every fact but the load calc, with the project's code edition for it.

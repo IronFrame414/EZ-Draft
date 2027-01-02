@@ -87,7 +87,7 @@
 .chip[aria-pressed='true'] {
   border-color: var(--ez-cobalt);
   background: var(--ez-cobalt-tint);
-  color: var(--ez-cobalt);
+  color: var(--ez-cobalt-text);
 }
 .chipCount {
   font-size: var(--ez-text-12);
@@ -175,7 +175,7 @@
   padding: 1px 6px;
   border-radius: var(--ez-radius-4);
   background: var(--ez-cobalt-tint);
-  color: var(--ez-cobalt);
+  color: var(--ez-cobalt-text);
   font-size: var(--ez-text-11);
   font-weight: 600;
 }

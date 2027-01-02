@@ -5,6 +5,7 @@ import type { TakeoffBoxType } from '@ezdraft/geometry/takeoff';
 // 20261220140000_catalog_item_creates_takeoff.sql): the items a catalog item creates when placed and the takeoff items it
 // adds, as the server reads and writes them. Each is null when the item has none. Nothing reads the values yet (placing
 // and removing the created items is EZD-3034; the takeoff lines are a takeoff ticket).
+// EZD-2242: the takeoff now reads the takeoff items (catalogTakeoffSettings, below).
 
 // The kinds of item a catalog item creates (decision row "Spec Q8": circuit, water supply, drain, gas, ice maker box).
 export const CREATED_KINDS = ['circuit', 'water_supply', 'drain', 'gas', 'ice_maker_box'] as const;
@@ -116,4 +117,36 @@ export function boxTypeByItemOf(
     if (t !== null) out[row.id.toLowerCase()] = t;
   }
   return out;
+}
+
+// EZD-2242 (spec readiness audit 2027-01-02 R3; AC-EZD-2242-1 to -4; vault/build/assumptions/EZD-2242.md): the live
+// takeoff and the sent-version snapshot read the takeoff items of the catalog items the model links, and only those,
+// and turn them into the takeoff's settings here, so both give the same lines.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const MODEL_ITEM_IDS_MAX = 500;
+
+/** The catalog item ids (lower case, uuids only, first-linked order) the objects link in `attributes.catalogItemId`. */
+export function modelCatalogItemIds(objects: Iterable<{ readonly data: unknown }>): string[] {
+  const out = new Set<string>();
+  for (const o of objects) {
+    const a = isObject(o.data) ? o.data.attributes : null;
+    const id = isObject(a) ? a.catalogItemId : null;
+    if (typeof id === 'string' && UUID.test(id.toLowerCase())) out.add(id.toLowerCase());
+    if (out.size >= MODEL_ITEM_IDS_MAX) break;
+  }
+  return [...out];
+}
+
+export type CatalogTakeoffRow = { id: string; takeoffItems: CatalogTakeoffItem[] | null };
+
+/** The takeoff settings the rows give: the box type each names (EZD-3111) and each item's takeoff items. */
+export function catalogTakeoffSettings(rows: readonly CatalogTakeoffRow[]): {
+  boxTypeByItem: Record<string, TakeoffBoxType>;
+  takeoffItemsByItem: Record<string, CatalogTakeoffItem[]>;
+} {
+  const takeoffItemsByItem: Record<string, CatalogTakeoffItem[]> = {};
+  for (const r of rows)
+    if (r.takeoffItems !== null && r.takeoffItems.length > 0)
+      takeoffItemsByItem[r.id.toLowerCase()] = r.takeoffItems;
+  return { boxTypeByItem: boxTypeByItemOf(rows), takeoffItemsByItem };
 }

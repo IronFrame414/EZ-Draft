@@ -230,23 +230,25 @@ describe('EZD-627 P-010 detail', () => {
 });
 
 // EZD-641 (AC-EZD-641-1..3; Q-0764 "a mismatch is a Check warning that can be accepted with a note"; wording:
-// vault/build/assumptions/EZD-641.md, the Reflected ceiling plan lines are its Settled row 4).
+// vault/build/assumptions/EZD-641.md). EZD-3090b: the Reflected ceiling plan rules SW-007/SW-008 are retired with
+// the box, so the Mechanical pair stands in for them.
 describe('EZD-641 scope of work match in the results list', () => {
   const PROJECT = '00000000-0000-4000-8000-0000000a6410';
   const scope = (ruleId: string): CheckResult =>
     r(ruleId, PROJECT, { objectType: 'project', unverified: false });
   const run: CodeCheckRun = {
     ...RUN,
-    results: [scope('SW-001'), scope('SW-002'), scope('SW-007'), scope('SW-008')],
+    results: [scope('SW-001'), scope('SW-002'), scope('SW-005'), scope('SW-006')],
   };
 
   it('lists each mismatch as a warning in its own words', () => {
     const html = render(<CheckResultsPanel {...props({ run })} />);
-    expect(items(html, 'warnings')).toEqual(['SW-001', 'SW-002', 'SW-007', 'SW-008']);
+    expect(items(html, 'warnings')).toEqual(['SW-001', 'SW-002', 'SW-005', 'SW-006']);
     expect(html).toContain('Electrical is ticked but no electrical work is drawn.');
     expect(html).toContain('Electrical work is drawn but Electrical is not ticked.');
-    expect(html).toContain('Reflected ceiling plan is ticked but no ceiling work is drawn.');
-    expect(html).toContain('Ceiling work is drawn but Reflected ceiling plan is not ticked.');
+    expect(html).toContain('Mechanical is ticked but no mechanical work is drawn.');
+    expect(html).toContain('Mechanical work is drawn but Mechanical is not ticked.');
+    expect(html).not.toContain('Reflected ceiling plan');
     expect(html).toMatch(/data-testid="check-open-count"[^>]*>4</);
   });
 

@@ -6,6 +6,8 @@
 // EZD-108 Step 17 (vault/plans/EZD-108.md Decided "Menu"): the avatar menu's account; Company settings
 // shows with at least one Settings section allowed (Q-0210; Q-0403).
 // EZD-1711 (AC-EZD-1711-2): Billing is in the nav only for a billed company (shell data `billed`).
+// EZD-3149 (AC-EZD-3149-2; server/renders/ai-switch.ts): Render models is not in the nav while AI client renders are off.
+// EZD-2240 (AC-EZD-2240-1): by section (aiOnly), so Render worker, under the same switch, stays in the nav.
 import { connection } from 'next/server';
 import type { ReactNode } from 'react';
 import { SettingsLoadError, SettingsShell } from '../../components/settings/SettingsShell';
@@ -17,6 +19,7 @@ import { createSessionClient } from '../auth/supabase-server';
 import { reportError } from '../errors/report';
 import { pageMessages } from '../messages/page-messages';
 import { can } from '../permissions';
+import { aiRendersOn } from '../renders/ai-switch';
 import { loadSettingsShellData, settingsPermissionContext } from './shell-data';
 
 export async function SettingsRoot({ children }: { children: ReactNode }) {
@@ -28,7 +31,7 @@ export async function SettingsRoot({ children }: { children: ReactNode }) {
   const allowed =
     ctx === 'failed' || data === null
       ? []
-      : allowedSections((p) => can(ctx, p), data.billed === true).map((s) => s.id);
+      : allowedSections((p) => can(ctx, p), data.billed === true, aiRendersOn()).map((s) => s.id);
   if (data === null) {
     await reportError(new Error('settings_shell_load_failed'), {
       source: 'function',

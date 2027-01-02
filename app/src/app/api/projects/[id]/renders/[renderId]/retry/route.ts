@@ -7,11 +7,14 @@
 // EZD-1714 (AC-EZD-1714-2, -4): Retry queues the render again, so its credits are decided again: 403 render_trial for
 // a company in its trial; 409 render_extra_confirm when the render would now be an extra (no credits left, or the $3
 // cap reached). An extra needs its confirm every time and Retry has none, so it is started again from Render setup.
+// EZD-3149 (AC-EZD-3149-1; server/renders/ai-switch.ts): with AI client renders off, Retry of a non-bundle render
+// answers 409 ai_renders_off and the render stays failed; a bundle render's Retry is not gated.
 import { z } from 'zod';
 import { endedSessionResponse } from '../../../../../../../server/auth/ended-session';
 import { createSessionClient } from '../../../../../../../server/auth/supabase-server';
 import { reportRouteFailure } from '../../../../../../../server/errors/route-failure';
 import { requireApiPermission, requirePermission } from '../../../../../../../server/permissions';
+import { aiRendersOffResponse, aiRendersOn, isBundleInputs } from '../../../../../../../server/renders/ai-switch';
 import { retryRender } from '../../../../../../../server/renders/renders';
 
 export const dynamic = 'force-dynamic';
@@ -38,12 +41,13 @@ export async function POST(_request: Request, { params }: Ctx): Promise<Response
     // The render must be this project's (retry_render checks company and scope only).
     const { data, error } = await client
       .from('render')
-      .select('id')
+      .select('id, inputs')
       .eq('project_id', id)
       .eq('id', renderId)
       .maybeSingle();
     if (error) throw error;
     if (data === null) return fail(404, 'render_not_found', 'error.invalid_input');
+    if (!isBundleInputs(data.inputs) && !aiRendersOn()) return aiRendersOffResponse();
     const r = await retryRender(client, renderId);
     if (!r.ok) {
       if (r.code === 'permission_denied')

@@ -22,6 +22,8 @@
 // path, cameras.ts) is the Cameras panel on the left (saved views, presets, Current 3D view), the scene from the pick in
 // the canvas, and Quality with Render in the inspector; no step bar, Style step or site photo, which stay on the AI path
 // (editor/features/render.tsx). The press's camera comes from cameras.ts cameraOfAngle.
+// EZD-3149 (AC-EZD-3149-2; server/renders/ai-switch.ts): without the page's aiRenders (AI client renders off) the
+// screen is always a bundle render's, whatever the setup's path (a Rerun with tweak of an AI render sets 'ai').
 import { useEffect, useMemo, useSyncExternalStore, type ReactElement } from 'react';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import type { ValueStore } from '../../editor/shared/value-store';
@@ -98,12 +100,11 @@ export function RenderPart({
     void startRerun({ projectId, setup: own.setup, data, generate: generateFor(projectId, own.setup, data) });
   }, [own, projectId]);
   // EZD-3147: the setup's path, read live (a rerun of an AI render moves the page onto the AI path).
+  // EZD-3149: the same read for the server snapshot (the store is the page's own, in memory), so a static render shows
+  // the path the browser does.
   const setupStore = own?.setup;
-  const path = useSyncExternalStore(
-    (l) => setupStore?.subscribe(l) ?? (() => {}),
-    () => (setupStore === undefined ? 'bundle' : renderPathOf(setupStore.get())),
-    () => 'bundle',
-  );
+  const pathNow = () => (setupStore === undefined ? 'bundle' : renderPathOf(setupStore.get()));
+  const path = useSyncExternalStore((l) => setupStore?.subscribe(l) ?? (() => {}), pathNow, pathNow);
   const asks = parts?.renderRequest;
   const ask = useSyncExternalStore(
     (l) => asks?.subscribe(l) ?? (() => {}),
@@ -155,7 +156,7 @@ export function RenderPart({
     const aspect = typeof shown?.aspect === 'number' ? shown.aspect : 4 / 3;
     return renderBundleFor(bundleProject, objects, { camera, output: qualityOutput(quality, aspect) });
   });
-  const bundle = path === 'bundle';
+  const bundle = path === 'bundle' || ctx.props?.aiRenders !== true;
   if (part === 'left')
     return bundle ? (
       <CamerasPanel

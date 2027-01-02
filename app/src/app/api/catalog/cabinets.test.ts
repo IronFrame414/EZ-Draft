@@ -82,6 +82,10 @@ describe('EZD-3057 GET /api/catalog?view=cabinets', () => {
     const other = await createTenant();
     for (const t of [tenant, other])
       await harnessSql()`select private.seed_catalog_generic_line(${t}::uuid)`;
+    // EZD-2241: the appliances the spaces link to (20261222090000_standard_appliances.sql), for both companies, so the
+    // single-entry lists below also show another company's appliances are never sent.
+    for (const t of [tenant, other])
+      await harnessSql()`select private.seed_catalog_appliances(${t}::uuid)`;
     const a = await createMember({ tenantId: tenant, scope: 'all' });
     await setPermissions(tenant, a.membershipId, ['view_projects']);
     const b = await createMember({ tenantId: tenant, scope: 'all' });
@@ -130,6 +134,35 @@ describe('EZD-3057 GET /api/catalog?view=cabinets', () => {
     expect(Object.keys(b24).sort()).toEqual(
       ['depth', 'height', 'id', 'installSpecs', 'model', 'name', 'subcategory', 'width'],
     );
+    expect(JSON.stringify(json)).not.toMatch(/unitCost|unit_cost|sellPrice|sell_price/);
+  });
+
+  // EZD-2241 (AC-EZD-2241-1): each appliance space carries the appliances whose install_specs.space names it, with the
+  // seed's creates list and electrical data; RNG30 lists the electric range first.
+  it('lists each appliance space with its appliances, the electric range first', async () => {
+    state.store = new Map(viewer);
+    const { json } = await cabinets();
+    type Space = Cabinet & { appliances?: { name: string; creates: { kind: string }[]; electrical: unknown }[] };
+    const list = (json.cabinets ?? []) as Space[];
+    const of = (code: string) => list.find((c) => c.model === code)!.appliances;
+    expect(of('DW24')).toEqual([
+      expect.objectContaining({
+        name: 'Dishwasher',
+        subcategory: 'dishwasher',
+        creates: [{ kind: 'circuit' }, { kind: 'water_supply' }, { kind: 'drain' }],
+        electrical: { va: 1200, volts: 120, dedicated: true },
+      }),
+    ]);
+    expect(of('REF36')).toEqual([
+      expect.objectContaining({
+        name: 'Refrigerator',
+        creates: [{ kind: 'circuit' }, { kind: 'ice_maker_box' }],
+        electrical: { va: 780, volts: 120, dedicated: true },
+      }),
+    ]);
+    expect(of('RNG30')?.map((a) => a.name)).toEqual(['Range, electric', 'Range, gas']);
+    expect(of('RNG30')?.[1]).toMatchObject({ creates: [{ kind: 'circuit' }, { kind: 'gas' }], electrical: null });
+    expect(of('B24')).toBeUndefined();
     expect(JSON.stringify(json)).not.toMatch(/unitCost|unit_cost|sellPrice|sell_price/);
   });
 

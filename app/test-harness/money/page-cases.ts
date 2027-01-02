@@ -39,6 +39,8 @@ const PAGE_FILES = [
   'app/src/app/(office)/settings/defaults/page.tsx',
   'app/src/app/(office)/settings/libraries/page.tsx',
   'app/src/app/(office)/settings/render-models/page.tsx',
+  // EZD-2240: the worker card (Cloud fallback dollars only with See company costs).
+  'app/src/app/(office)/settings/render-worker/page.tsx',
   'app/src/app/(office)/settings/sheet-presets/page.tsx',
   'app/src/app/(office)/settings/system-status/page.tsx',
   'app/src/app/(office)/settings/title-block/page.tsx',
@@ -106,6 +108,8 @@ const OWN_PAGES = new Set([
   'code-edition',
   'sheet-presets',
   'render-models',
+  // EZD-2240
+  'render-worker',
   'title-block',
 ]);
 

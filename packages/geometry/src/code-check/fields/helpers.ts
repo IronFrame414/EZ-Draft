@@ -46,7 +46,15 @@ export const LIGHT = t('device', 'recessed_light');
 export const FAN = t('device', 'ceiling_fan');
 export const SMOKE = t('device', 'smoke_detector', 'smoke_co_detector');
 // EZD-3120: and the GFCI receptacle type (EZD-3009), a receptacle to every rule (nec-240-410-3/nec.ts RECEPTACLE_KINDS).
-export const RECEPTACLE = t('device', 'receptacle_duplex', 'receptacle_240v', 'receptacle_gfci');
+// EZD-2243: and the dedicated and floor receptacles, so the values their rules ask for have a field.
+export const RECEPTACLE = t(
+  'device',
+  'receptacle_duplex',
+  'receptacle_240v',
+  'receptacle_gfci',
+  'receptacle_dedicated',
+  'receptacle_floor',
+);
 export const SWITCH = t('device', 'switch_single', 'switch_3way', 'switch_dimmer');
 export const DIMMER = t('device', 'switch_dimmer');
 export const BOX = t(
@@ -59,6 +67,8 @@ export const BOX = t(
   'receptacle_duplex',
   'receptacle_240v',
   'receptacle_gfci',
+  'receptacle_dedicated',
+  'receptacle_floor',
   'switch_single',
   'switch_3way',
   'switch_dimmer',

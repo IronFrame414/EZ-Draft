@@ -6,6 +6,8 @@
 // save_render_settings under the member's session (it checks all of this again). `render.model_config_updated`
 // is emitted when something changed; a failed emit is reported and does not fail the save.
 // EZD-1714: a company on credits gets `credits` and no dollar figure; its PATCH with a dollar figure is refused 403.
+// EZD-3149 (AC-EZD-3149-2; server/renders/ai-switch.ts): with AI client renders off, GET and PATCH answer 404 not_found
+// (the Local render worker's own route, ./worker, is not AI and stays open).
 import { createSessionClient } from '../../../../server/auth/supabase-server';
 import { endedSessionResponse } from '../../../../server/auth/ended-session';
 import { errorType } from '../../../../server/errors/fingerprint';
@@ -18,6 +20,7 @@ import {
   loadRenderModelsSettings,
   saveRenderModelsSettings,
 } from '../../../../server/render-settings/render-settings';
+import { aiRendersOn } from '../../../../server/renders/ai-switch';
 import { loadRenderCredits } from '../../../../server/renders/credits';
 import {
   availableModels,
@@ -36,6 +39,7 @@ const fail = (status: number, code: string, messageKey = `error.${code}`) =>
 
 export async function GET(): Promise<Response> {
   try {
+    if (!aiRendersOn()) return fail(404, 'not_found', 'error.invalid_input');
     const p = await requireApiPermission('settings_render_models');
     if (p instanceof Response) return p;
     const settings = await loadRenderModelsSettings(createSessionClient(), {
@@ -52,6 +56,7 @@ export async function GET(): Promise<Response> {
 
 export async function PATCH(request: Request): Promise<Response> {
   try {
+    if (!aiRendersOn()) return fail(404, 'not_found', 'error.invalid_input');
     const p = await requireApiPermission('settings_render_models');
     if (p instanceof Response) return p;
     const client = createSessionClient();

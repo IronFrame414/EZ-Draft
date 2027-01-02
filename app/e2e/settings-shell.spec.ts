@@ -31,6 +31,8 @@ const ALL = [
   'defaults',
   'catalog',
   'render_models',
+  // EZD-2240: Settings > Render worker.
+  'render_worker',
   'code_edition',
   'libraries',
   'system_status',
@@ -44,6 +46,7 @@ const SECTIONS: [string, string, string][] = [
   ['defaults', 'defaults', 'Defaults'],
   ['catalog', 'catalog', 'Catalog'],
   ['render_models', 'render-models', 'Render models'],
+  ['render_worker', 'render-worker', 'Render worker'],
   ['code_edition', 'code-edition', 'Code edition'],
   ['libraries', 'libraries', 'Libraries'],
   ['system_status', 'system-status', 'System status'],
@@ -161,6 +164,8 @@ test.describe('EZD-103a settings shell', () => {
           'code_edition',
           'sheet_presets',
           'render_models',
+          // EZD-2240
+          'render_worker',
           'title_block',
           'catalog',
         ].includes(id),

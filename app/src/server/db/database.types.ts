@@ -3555,6 +3555,9 @@ isOneToOne: false
 "render_worker_offline":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"render_worker_revoke":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "render_worker_summary":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

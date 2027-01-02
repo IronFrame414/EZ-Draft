@@ -52,6 +52,10 @@ import {
   type Circuit,
   type Device,
   type Room,
+  DEDICATED_RECEPTACLE,
+  FLOOR_RECEPTACLE,
+  is240Receptacle,
+  receptacleWithout,
 } from '../nec-240-410-3/nec';
 import { inGfciLocation } from '../nec-240-410-3/rules';
 
@@ -202,8 +206,17 @@ const isDevice = (o: ModelObject): o is Device => o.type === 'device';
 const isLight = isDeviceOf(new Set(['recessed_light', 'ceiling_fan']));
 // EZD-3120 (AC-EZD-3120-3): a 125 V duplex, with the GFCI receptacle type (EZD-3009), which before was a duplex with
 // protection 'gfci'.
-const isDuplex = isDeviceOf(new Set(['receptacle_duplex', 'receptacle_gfci']));
-const is240 = isDeviceOf(new Set(['receptacle_240v']));
+// EZD-2243 (vault/build/assumptions/EZD-2243.md): the floor receptacle is a 125 V general-use receptacle, read as the
+// duplex where the check text names floor receptacles (NE2-063 with NE2-097 "all wall, floor and countertop
+// receptacles") and for its rating (NE2-079, 080). The dedicated receptacle an appliance creates serves that one
+// appliance: out of the required-receptacle circuits of bathrooms and garages (NE2-065, 066, whose other outlets it
+// stays), out of the small-appliance circuits (NE2-097's individual-circuit exception) and not the HVAC service
+// receptacle (NE2-060). A 125 V one is a laundry receptacle (NE2-064, the washer receptacle).
+// The duplex set of EZD-3120 (duplex and GFCI receptacle) with the floor receptacle.
+const isDuplexOrFloor = isDeviceOf(new Set(['receptacle_duplex', 'receptacle_gfci', FLOOR_RECEPTACLE]));
+const notDedicated = receptacleWithout(DEDICATED_RECEPTACLE);
+const isLaundryReceptacle = (model: ModelDocument, d: Device) =>
+  d.data.attributes.kind === DEDICATED_RECEPTACLE ? !is240Receptacle(model, d) : isDuplexOrFloor(d);
 const isElectricPoint = (o: ModelObject): o is UtilityPoint => o.type === 'utility_point' && o.data.attributes.kind === 'electric';
 
 const SINK_KINDS: ReadonlySet<string> = new Set(['sink', 'lavatory']);
@@ -451,7 +464,7 @@ function servesHvac(model: ModelDocument, d: Device): Hvac | null {
     let nearest: Device | null = null;
     let nd = Infinity;
     for (const o of model.objects) {
-      if (!isReceptacle(o) || !live(o) || !sameLevel(o, h)) continue;
+      if (!notDedicated(o) || !live(o) || !sameLevel(o, h)) continue;
       const p = devicePoint(model, o);
       if (p === null) continue;
       const dist = distanceTo(p, outline);
@@ -682,7 +695,7 @@ const is20 = (c: Circuit) => c.data.attributes.breaker === N.requiredCircuitAmps
 
 // NE2-063: a Kitchen's receptacles on at least two 20 A circuits.
 function smallAppliance(o: ModelObject, ctx: RuleContext): RuleOutcome {
-  const list = receptaclesIn(ctx.model, o as Room, isDuplex);
+  const list = receptaclesIn(ctx.model, o as Room, isDuplexOrFloor);
   if (list.length === 0) return pass;
   const cs = circuitsOfAll(ctx.model, list);
   if (cs === null) return missing('circuit');
@@ -693,7 +706,7 @@ function smallAppliance(o: ModelObject, ctx: RuleContext): RuleOutcome {
 // NE2-064: a 20 A circuit for the laundry receptacles with no outlet outside the laundry room and no light.
 function laundryCircuit(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const room = o as Room;
-  const list = receptaclesIn(ctx.model, room, isDuplex);
+  const list = receptaclesIn(ctx.model, room, (d) => isLaundryReceptacle(ctx.model, d));
   if (list.length === 0) return pass;
   const cs = circuitsOfAll(ctx.model, list);
   if (cs === null) return missing('circuit');
@@ -709,7 +722,7 @@ function laundryCircuit(o: ModelObject, ctx: RuleContext): RuleOutcome {
 // bathroom's receptacles, lights and fans.
 function bathCircuit(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const room = o as Room;
-  const list = receptaclesIn(ctx.model, room);
+  const list = receptaclesIn(ctx.model, room, notDedicated);
   if (list.length === 0) return pass;
   const cs = circuitsOfAll(ctx.model, list);
   if (cs === null) return missing('circuit');
@@ -717,8 +730,8 @@ function bathCircuit(o: ModelObject, ctx: RuleContext): RuleOutcome {
     if (!is20(c)) return false;
     const { devices, points } = outletsLessSwitches(ctx.model, c);
     if (points.length > 0) return false;
-    const bathsOnly = devices.every((d) => isReceptacle(d) && deviceRooms(ctx.model, d).some((r) => isBathroom(ctx.model, r)));
-    const thisBath = devices.every((d) => (isReceptacle(d) || isLight(d)) && inRoom(ctx.model, d, room));
+    const bathsOnly = devices.every((d) => notDedicated(d) && deviceRooms(ctx.model, d).some((r) => isBathroom(ctx.model, r)));
+    const thisBath = devices.every((d) => (notDedicated(d) || isLight(d)) && inRoom(ctx.model, d, room));
     return bathsOnly || thisBath;
   };
   return cs.every(ok) ? pass : fail({ measure: 'bath_circuit' });
@@ -728,15 +741,15 @@ function bathCircuit(o: ModelObject, ctx: RuleContext): RuleOutcome {
 // garage of one vehicle bay, also the garage's other equipment.
 function garageCircuit(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const room = o as Room;
-  const list = receptaclesIn(ctx.model, room);
+  const list = receptaclesIn(ctx.model, room, notDedicated);
   if (list.length === 0) return pass;
   const cs = circuitsOfAll(ctx.model, list);
   if (cs === null) return missing('circuit');
-  const outdoorReceptacle = (d: Device) => isReceptacle(d) && outdoorsIn(deviceRooms(ctx.model, d));
+  const outdoorReceptacle = (d: Device) => notDedicated(d) && outdoorsIn(deviceRooms(ctx.model, d));
   let singleBayWould = false;
   for (const c of cs.filter(is20)) {
     const { devices, points } = outletsLessSwitches(ctx.model, c);
-    const strict = points.length === 0 && devices.every((d) => (isReceptacle(d) && inRoom(ctx.model, d, room)) || outdoorReceptacle(d));
+    const strict = points.length === 0 && devices.every((d) => (notDedicated(d) && inRoom(ctx.model, d, room)) || outdoorReceptacle(d));
     if (strict) return pass;
     const relaxed =
       points.every((p) => pointInRoom(ctx.model, p, room)) &&
@@ -941,7 +954,7 @@ const onMultiReceptacle = (o: ModelObject, ctx: RuleContext) => {
 
 // A receptacle's rating: typed; else a duplex reads as 15 A (the common device; a typed 20 A changes it), and a 240 V
 // receptacle names the value.
-const ratingOf = (d: Device): number | null => receptacleAmpsTyped(d) ?? (isDuplex(d) ? 15 : null);
+const ratingOf = (d: Device): number | null => receptacleAmpsTyped(d) ?? (isDuplexOrFloor(d) ? 15 : null);
 
 // NE2-079 (Needs data, nameplate amperes; Settled "Nameplate values"): the appliance plugged in behind a receptacle on
 // a multi-receptacle circuit draws at most 12 A on a 15 A receptacle, 16 A on 20 A, 24 A on 30 A.
@@ -982,7 +995,8 @@ const panelInWork = (o: ModelObject, ctx: RuleContext) =>
   (isNew(o) || ctx.model.objects.some((c) => isCircuit(c) && live(c) && isNew(c) && sameId(c.data.attributes.panel, o.id)));
 const newGfciReceptacle = (o: ModelObject, ctx: RuleContext) => isReceptacle(o) && isNew(o) && inGfciLocation(ctx.model, o, ctx.edition);
 const rangeReceptacle = (o: ModelObject, ctx: RuleContext) =>
-  is240(o) &&
+  isReceptacle(o) &&
+  is240Receptacle(ctx.model, o) &&
   isNew(o) &&
   (deviceRooms(ctx.model, o).some((r) => isKitchen(ctx.model, r)) || behind(ctx.model, o, new Set(['range'])).length > 0);
 

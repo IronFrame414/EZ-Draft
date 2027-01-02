@@ -39,7 +39,7 @@ const setOf = (kind: 'permit' | 'client'): SheetSetSummary => {
     size: d.size,
     keyPlacement: d.keyPlacement,
     lastIssuedVersionId: null,
-    sheets: sheetsForSet(kind, ['rcp']),
+    sheets: sheetsForSet(kind, []),
   };
 };
 const TODAY = new Date(2026, 9, 11);
@@ -48,7 +48,8 @@ describe('EZD-710 sheet title block values', () => {
   it('AC-EZD-710-1 every sheet of the permit set has a complete title block for a filled project', () => {
     expect(projectTitleBlockMissing(FILLED)).toEqual([]);
     const set = setOf('permit');
-    expect(set.sheets).toHaveLength(11);
+    // EZD-3090a: the RCP sheet is gone, so the box ticked still gives the ten default sheets.
+    expect(set.sheets).toHaveLength(10);
     set.sheets.forEach((sheet, i) => {
       const v = sheetTitleBlockValues(FILLED, set, sheet, TODAY);
       expect(v.company).toEqual({
@@ -69,7 +70,7 @@ describe('EZD-710 sheet title block values', () => {
       expect(v.sheetNumber).toBe(sheet.number);
       expect(v.sheetTitle).toBe(sheet.title);
       expect(v.revision).toBe('REV 0');
-      expect(v.sheetOf).toBe(`${i + 1} OF 11`);
+      expect(v.sheetOf).toBe(`${i + 1} OF 10`);
       expect(v.scale.length).toBeGreaterThan(0);
     });
   });

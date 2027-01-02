@@ -78,18 +78,16 @@ import { NO_COUNTERTOP_NAMES, type CountertopSheetNames } from '../../lib/sheets
 import {
   CABINET_ELEVATIONS_SHEET,
   factObjectsOf,
-  isEquipmentScheduleSheet,
   isRiserSheet,
   tradeFacts,
   tradeLayoutFloor,
   withTradeSheets,
   type TradeFacts,
 } from '../../lib/sheets/trade-sheets';
-import { isRcpSheet } from '../../lib/sheets/fixture-schedule-table';
-import type { SheetRcpChecks } from '../../lib/sheets/rcp-checks';
 import { withFloorSheets, type SetNotes, type Sheet, type SheetFloor, type SheetSetSummary } from '../../lib/sheets/sheet-set';
 import {
   addElevationChange,
+  fitsPlanScale,
   sheetDrawsModel,
   type SheetViewport,
   type ViewportChange,
@@ -399,6 +397,9 @@ export function liveDimensionFacts(
 
 // EZD-727: the "Plan scale" facts on the live permit set: its plan viewports below the profile's minimum (the server's
 // answer gives the profile and the minimum; none while it sets no minimum).
+// EZD-2246 (AC-EZD-2246-2, -3): a default plan viewport (fitsPlanScale) is checked at the scale the server worked out
+// its sheet prints it at (ScaleFacts `fitted`, from the PDF export's sheetPlans) on the live set's paper, not at its
+// 1/4" default; a viewport the user set keeps its own scale, live.
 export function liveScaleFacts(
   objects: Objects | null,
   saved: ScaleFacts | undefined,
@@ -406,8 +407,16 @@ export function liveScaleFacts(
   floors: readonly SheetFloor[],
 ): ScaleFacts | undefined {
   if (saved === undefined || set === null) return saved;
+  const size = (objects === null ? null : liveSheetSet(objects, set.kind))?.data.size ?? set.size;
+  const fitted = new Map(
+    (saved.fitted ?? []).filter((f) => f.size === size).map((f) => [`${f.sheet}#${f.index}`, f.scale]),
+  );
   const vps = set.sheets.flatMap((s) =>
-    openSheetViewports(objects, set, s.number, floors).map((v) => ({ sheet: s.number, kind: v.kind, scale: v.scale })),
+    openSheetViewports(objects, set, s.number, floors).map((v, i) => ({
+      sheet: s.number,
+      kind: v.kind,
+      scale: (fitsPlanScale(v) ? fitted.get(`${s.number}#${i}`) : undefined) ?? v.scale,
+    })),
   );
   return { ...saved, below: belowMinimumScale(saved.minimum, vps) };
 }
@@ -457,9 +466,6 @@ export type SheetsScreen = {
   dismissDimensions(): boolean;
   // EZD-724: whether the member may edit the model and holds the lock (an issue then dismisses through the model).
   setCanEdit(canEdit: boolean): void;
-  // EZD-2181 (audit N15): the ceiling checks the RCP sheet colours by, from the project's Defaults (the editor's
-  // Ceiling surface reads the same); the open RCP sheet is drawn again when they change.
-  setRcpChecks(checks: SheetRcpChecks): void;
   // EZD-717: the outbox the issue drains first; null when there is none (a read-only screen).
   setSync(sync: SheetsSync | null): void;
   // EZD-3082: the Plan's layer eyes (the editor session's model layer store, editor/layers/model-layer-state.ts); each
@@ -793,6 +799,7 @@ export function createSheetsScreen(
     abbreviations: readonly Abbreviation[];
     notes: SetNotes | null;
     shownIds: readonly string[] | undefined;
+    planSymbols: SheetPlanSymbols | null;
   } | null = null;
   // EZD-3087: the object ids of the open sheet's last drawing (SheetSvg.shown), so a discipline sheet's key lists and
   // counts what its own drawing holds (sheet-key.ts).
@@ -815,16 +822,19 @@ export function createSheetsScreen(
       keyed.sheet === sheet &&
       keyed.abbreviations === abbreviations &&
       keyed.notes === state.notes &&
-      keyed.shownIds === shownIds
+      keyed.shownIds === shownIds &&
+      keyed.planSymbols === planSymbols
     )
       return;
-    keyed = { objects, set, sheet, abbreviations, notes: state.notes, shownIds };
+    keyed = { objects, set, sheet, abbreviations, notes: state.notes, shownIds, planSymbols };
     // EZD-2176: the key's ABBREVIATIONS list reads the set's sheet notes, the cover's notes and the company's list.
     const key = sheetSymbolKey(set, sheet, objects, {
       abbreviations,
       annotations: setAnnotations(objects, set),
       notes: state.notes,
       ...(shownIds === undefined ? {} : { drawn: shownIds }),
+      // EZD-2244: the plan symbols the drawing was asked with, so the key counts what the catalog items printed.
+      planSymbols,
     });
     update({ key: key === null ? null : { kind: set.kind, sheet, key } });
   };
@@ -1125,8 +1135,6 @@ export function createSheetsScreen(
   // EZD-720: the names the countertop sheets print, read once; null until read (or while the read is out).
   let names: CountertopSheetNames | null = null;
   let namesAsked = false;
-  // EZD-2181: the RCP sheet's ceiling checks; null until the page hands them over (the default checks).
-  let rcpChecks: SheetRcpChecks | null = null;
   const readJson = async <T,>(url: string): Promise<T | null> => {
     try {
       const res = await fetchFn(url, { cache: 'no-store', credentials: 'same-origin' });
@@ -1371,7 +1379,6 @@ export function createSheetsScreen(
             removed: removedIds,
             // EZD-3082: X-1 draws no removed object (lazy/custom-sheet), so it places no cloud for one.
             placesRemoved: (sh) =>
-              !isRcpSheet(sh) &&
               !isElectricalSheet(sh) &&
               tradeLayoutFloor(sh, floorCount) === null &&
               sh !== CUSTOM_SHEET,
@@ -1416,12 +1423,10 @@ export function createSheetsScreen(
     if (set === null || sheet === null) return;
     // EZD-708b: an electrical sheet always draws, for its EC note, as the PDF prints it (R7).
     const countertop = isCountertopSheet(sheet.number);
-    // EZD-2181: an RCP sheet's fixture schedule prints the linked catalog items' names, read with the same list.
-    const rcpSheet = isRcpSheet(sheet.number);
-    if ((countertop || rcpSheet) && !namesAsked) void loadNames();
-    // EZD-738: the riser sheet and the equipment schedule always draw, from the model, as the PDF prints them.
+    if (countertop && !namesAsked) void loadNames();
+    // EZD-738: the riser sheet always draws, from the model, as the PDF prints it.
     const floorCount = listFloors(source.getState().objects).length;
-    const tradeTable = isRiserSheet(sheet.number, floorCount) || isEquipmentScheduleSheet(sheet.number, floorCount);
+    const tradeTable = isRiserSheet(sheet.number, floorCount);
     // EZD-810: a sheet a detail is placed on draws its details.
     const details = detailSheets()?.includes(sheet.number) === true;
     // EZD-1119: R1.0 and its continuations draw the finish schedule and renders once they are read.
@@ -1485,10 +1490,6 @@ export function createSheetsScreen(
           viewports,
           sheet: asked.sheet,
           ...(countertop ? { names: names ?? NO_COUNTERTOP_NAMES } : {}),
-          ...(rcpSheet && rcpChecks !== null ? { rcpChecks } : {}),
-          ...(rcpSheet && names !== null
-            ? { catalog: Object.fromEntries(names.materials.map((m) => [m.id, m.name])) }
-            : {}),
           ...(finish === null ? {} : { finish: { rows: finish.rows, renders: finish.renders } }),
           ...(removed.length > 0 ? { removed } : {}),
           ...(planSymbols === null || Object.keys(planSymbols).length === 0 ? {} : { planSymbols }),
@@ -1503,6 +1504,16 @@ export function createSheetsScreen(
             update({
               drawing: svg === null ? null : { sheet: asked.sheet, size: asked.size, markup: svg.markup },
             });
+          // EZD-3089: a default plan viewport shows the scale its drawing was fitted at (status bar, title block,
+          // viewport tool), while the open sheet's viewports are still the ones drawn.
+          const fitted = svg?.viewportScales;
+          if (drawn === asked && fitted !== undefined && vpKey === asked.vps) {
+            const next = viewports.map((v, i) => {
+              const s = fitted[i];
+              return s === undefined || s === v.scale ? v : { ...v, scale: s };
+            });
+            if (next.some((v, i) => v.scale !== state.viewports[i]?.scale)) update({ viewports: next });
+          }
           refresh();
         },
         () => {
@@ -1625,7 +1636,7 @@ export function createSheetsScreen(
       const set = setOf(state.kind);
       const sheet = state.open;
       if (source?.applyEdit === undefined || set === null || sheet === null || state.load !== 'ready') return false;
-      const c = viewportEditChange(source.getState().objects, set, sheet, change, newId, state.floors);
+      const c = viewportEditChange(source.getState().objects, set, sheet, change, newId, state.floors, state.viewports);
       if (c === null) return false;
       source.applyEdit([c]);
       refresh();
@@ -1657,19 +1668,6 @@ export function createSheetsScreen(
     },
     setPlanLayers(next) {
       planLayers = next;
-    },
-    setRcpChecks(next) {
-      if (
-        rcpChecks !== null &&
-        rcpChecks.fanClearance === next.fanClearance &&
-        rcpChecks.actMinShare === next.actMinShare
-      )
-        return;
-      rcpChecks = { ...next };
-      // Drawn again with the checks.
-      drawn = null;
-      same = null;
-      refresh();
     },
     setSync(next) {
       unwatchSync?.();

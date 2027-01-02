@@ -10,8 +10,13 @@
 // profile (its own, else the company default) and the saved permit set's plan viewports below its minimum scale; and
 // the files of the project's latest finished permit set export that were over the profile's max file size (the export
 // job's result warnings; they show until the next export).
+// EZD-2246 (AC-EZD-2246-2, -3): each plan viewport's scale is the one its sheet prints it at, from the PDF export's own
+// sheetPlans (server/jobs/pdf-export/set-pages.ts): a default plan viewport at the largest standard scale that fits its
+// column on the set's paper, clear of the profile's stamp box, so a plan fitted to 1/8" on letter is below Broward's
+// 3/16". The fitted scales, on each paper size, go in the answer too, so the Sheets screen's live row reads them
+// (sheets-screen-store.ts).
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { parseStoredObject, type ModelObject } from '@ezdraft/geometry';
+import { parseStoredObject, SHEET_SIZES, type ModelObject, type SheetSize, type ViewportScale } from '@ezdraft/geometry';
 import { projectEdition } from '../../lib/code-edition/editions';
 import {
   drawnOnlyDimensions,
@@ -35,8 +40,8 @@ import { loadModel } from '../model/model';
 import type { PermissionContext } from '../permissions';
 import { loadProjectTitleBlock } from '../title-block/sheet-title-block';
 import { loadProjectSheetSets } from './sheets';
-import { sheetViewports } from '../../lib/sheets/viewport';
-import type { SheetSetSummary } from '../../lib/sheets/sheet-set';
+import { profileOf } from '../../lib/submittal-profiles/profiles';
+import { setShownScales, type ShownScale } from '../jobs/pdf-export/set-pages';
 import { belowMinimumScale, type FileSizeWarning } from '../../lib/submittal-profiles/enforcement';
 import type { ScaleFacts } from '../../lib/sheets/issue-checklist';
 
@@ -50,13 +55,15 @@ export async function loadIssueChecklist(
 ): Promise<{ facts: ProjectIssueFacts; checklist: IssueChecklist } | null> {
   const project = await client
     .from('project')
-    .select('code_edition, permit_application_date, created_at, submittal_profile_id')
+    .select('tenant_id, code_edition, permit_application_date, created_at, submittal_profile_id')
     .eq('id', projectId)
     .maybeSingle();
   if (project.error) throw project.error;
   if (project.data === null) return null;
 
-  const profileQuery = client.from('submittal_profile').select('department, min_scale_in_per_ft');
+  const profileQuery = client
+    .from('submittal_profile')
+    .select('department, min_scale_in_per_ft, stamp_box_width_in, stamp_box_height_in, stamp_box_position');
   const [loaded, sets, titleBlock, run, tenant, renders, profile, lastExport] = await Promise.all([
     loadModel(client, projectId, ctx),
     loadProjectSheetSets(client, projectId),
@@ -120,14 +127,25 @@ export async function loadIssueChecklist(
   const permitSet = livePermitSet(objects);
   const p = profile.data[0];
   const minimum = p?.min_scale_in_per_ft == null ? null : Number(p.min_scale_in_per_ft);
-  const scale: ScaleFacts | undefined =
-    p === undefined || minimum === null || !Number.isFinite(minimum)
-      ? undefined
-      : {
-          profile: p.department,
-          minimum,
-          below: permit === undefined ? [] : permitScaleBelow(permit, objects, minimum),
-        };
+  let scale: ScaleFacts | undefined;
+  if (p !== undefined && minimum !== null && Number.isFinite(minimum)) {
+    const shown =
+      permit === undefined
+        ? null
+        : await setShownScales(client, {
+            tenantId: project.data.tenant_id,
+            objects: loaded.objects.map((o) => ({ id: o.id, type: o.type, schema_version: o.schemaVersion, data: o.data })),
+            kind: 'permit',
+            sheets,
+            stamp: profileOf(p),
+          });
+    scale = {
+      profile: p.department,
+      minimum,
+      below: shown === null ? [] : belowMinimumScale(minimum, shown.bySize[shown.size]),
+      fitted: shown === null ? [] : fittedScales(shown.bySize),
+    };
+  }
   const fileSize = exportWarnings(lastExport.data[0]?.result);
   const facts: ProjectIssueFacts = {
     sheets,
@@ -148,19 +166,20 @@ export async function loadIssueChecklist(
   return { facts, checklist: issueChecklist({ ...facts, loadCalc: null }) };
 }
 
-// EZD-727: the saved permit set's plan viewports below `minimum` (inches per foot), sheet by sheet in set order.
-function permitScaleBelow(set: SheetSetSummary, objects: readonly ModelObject[], minimum: number) {
-  const floors = objects
-    .flatMap((o) => (o.type === 'floor' ? [{ id: o.id, name: o.data.name, order: o.data.order }] : []))
-    .sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-    .map(({ id, name }) => ({ id, name }));
-  const stored = { viewports: set.viewports ?? [], viewportSheets: set.viewportSheets ?? [] };
-  return belowMinimumScale(
-    minimum,
-    set.sheets.flatMap((s) =>
-      sheetViewports(stored, s.number, floors).map((v) => ({ sheet: s.number, kind: v.kind, scale: v.scale })),
-    ),
-  );
+// EZD-2246: each default plan viewport's fitted scale on each paper size, by sheet and its place among the sheet's
+// viewports.
+function fittedScales(bySize: Record<SheetSize, readonly ShownScale[]>): NonNullable<ScaleFacts['fitted']> {
+  const out: { size: SheetSize; sheet: string; index: number; scale: ViewportScale }[] = [];
+  for (const size of SHEET_SIZES) {
+    let sheet: string | null = null;
+    let index = 0;
+    for (const v of bySize[size]) {
+      index = v.sheet === sheet ? index + 1 : 0;
+      sheet = v.sheet;
+      if (v.fitted) out.push({ size, sheet: v.sheet, index, scale: v.scale });
+    }
+  }
+  return out;
 }
 
 // EZD-727: the file size warnings of an export job's result.

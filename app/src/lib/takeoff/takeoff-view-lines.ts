@@ -17,6 +17,8 @@ export type TakeoffViewLine = {
   readonly total: number | null;
   readonly order: TakeoffOrder | null;
   readonly sourceIds: readonly string[];
+  /** EZD-3134: a Selections line's selection name (a stored line's `label`); absent on every other line. */
+  readonly name?: string;
 };
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -43,6 +45,8 @@ export function viewLineOf(raw: unknown): TakeoffViewLine | null {
   if (trade === null || item === null || qty === null) return null;
   const roomId = str(raw.roomId);
   const key = str(raw.key);
+  // EZD-3134: the worker's line names its selection in `name`, a stored line in `label`.
+  const name = str(raw.name) ?? str(raw.label);
   const w = raw.waste;
   const waste =
     isRecord(w) && typeof w.material === 'string'
@@ -67,6 +71,7 @@ export function viewLineOf(raw: unknown): TakeoffViewLine | null {
     total: num(raw.total),
     order,
     sourceIds: sources,
+    ...(name === null ? {} : { name }),
   };
 }
 

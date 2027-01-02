@@ -27,7 +27,6 @@ import { cabinetViewportDrawingList } from '../../lazy/cabinet-sheet';
 import { customViewportDrawingList } from '../../lazy/custom-sheet';
 import { electricalViewportDrawingList } from '../../lazy/electrical-sheet';
 import { ElevationPart } from '../../lazy/elevation-view/ElevationView';
-import { mechanicalViewportDrawingList } from '../../lazy/mechanical-sheet';
 import { plumbingViewportDrawingList } from '../../lazy/plumbing-sheet';
 import { planDetailItems } from '../../lazy/room-fields';
 import { MessagesProvider } from '../messages';
@@ -77,7 +76,6 @@ describe('EZD-3086 AC-EZD-3086-1 no mounting height on any plan sheet', () => {
     ['P-1', () => plumbingViewportDrawingList(MODEL, LEVEL, 'proposed')],
     ['K-1', () => cabinetViewportDrawingList(MODEL, LEVEL, 'proposed')],
     ['X-1', () => customViewportDrawingList(MODEL, LEVEL, [...MODEL_LAYERS])],
-    ['mechanical plan', () => mechanicalViewportDrawingList(MODEL, LEVEL, 'proposed')],
   ];
   for (const [sheet, list] of sheets)
     it(`${sheet}'s drawing list has no "+66"`, () => {

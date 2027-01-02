@@ -4,6 +4,7 @@
 // EZD-235b Build step 13: the worker-job collector branch (runWorkerJob).
 // EZD-1995 (AC-EZD-1995-3): the inline-messages collector branch (measureInlineMessages).
 // EZD-3157 (AC-EZD-3157-2): the house collector branch (runHouse) and the `{house}` token (--house-project).
+// EZD-3156 (AC-EZD-3156-2): the redraw collector branch (runRedraw), on the same `{house}`.
 import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -17,7 +18,7 @@ import { bundleReport, writeBundleReport } from './bundle-report.mjs';
 import { measureInlineMessages } from './inline-messages.mjs';
 import { measureJsContents } from './js-contents.mjs';
 import { measureCssSize, measureDocumentSize, measureJsSize } from './js-size.mjs';
-import { editorInput, runEditor } from './editor-run.mjs';
+import { editorInput, redrawInput, runEditor, runRedraw } from './editor-run.mjs';
 import { houseInput, runHouse } from './house-run.mjs';
 import { frameStats, runPan } from './pan-script.mjs';
 import { runWorkerJob, workerJobInput } from './worker-job.mjs';
@@ -373,6 +374,24 @@ async function collect(browser, profile, baseUrl, panUrl, plan, states) {
       await context.close();
     }
   }
+  // EZD-3156: one redraw run per profile and URL, in its own context with the office session.
+  const redraws = new Map();
+  for (const r of plan) {
+    if (r.status !== 'active' || r.collector !== 'redraw' || !r.url || states.office === undefined) continue;
+    const key = `${r.profile} ${r.url}`;
+    if (redraws.has(key)) continue;
+    const pp = PROFILES[r.profile];
+    if (!pp) throw new Error(`no profile ${r.profile}`);
+    const context = await browser.newContext({ ...contextOptions(pp), storageState: states.office });
+    try {
+      redraws.set(key, await runRedraw(context, baseUrl, r.url, pp));
+    } catch (e) {
+      logStack(e);
+      redraws.set(key, { unexpected: true });
+    } finally {
+      await context.close();
+    }
+  }
   const inputs = [];
   for (const r of plan) {
     const base = { id: r.id, budgetId: r.budget, owner: r.owner };
@@ -399,6 +418,13 @@ async function collect(browser, profile, baseUrl, panUrl, plan, states) {
         continue;
       }
       const got = houseInput(r.id, houses.get(`${r.profile} ${r.url}`), r.profile);
+      inputs.push({ ...base, ...got, details: { ...got.details, url: r.url } });
+    } else if (r.collector === 'redraw') {
+      if (!r.url) {
+        inputs.push({ ...base, error: 'no_url' });
+        continue;
+      }
+      const got = redrawInput(r.id, redraws.get(`${r.profile} ${r.url}`), r.profile);
       inputs.push({ ...base, ...got, details: { ...got.details, url: r.url } });
     } else if (
       r.collector === 'js-size' ||

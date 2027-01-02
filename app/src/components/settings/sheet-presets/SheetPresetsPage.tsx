@@ -3,8 +3,8 @@
 // EZD-712 (S15c; board S15cSubmittal; ARCH Settings shell and Unsaved edits page contracts): Settings > Sheet
 // presets. The main card lists the company's submittal profiles (the default first, marked Default; archived
 // rows muted) with a row menu (Set as default, Duplicate, Archive or Restore, Delete); New profile copies the
-// default. The inspector edits the EZD-712 fields: department name, submittal type, permit sheet size (fixed
-// 24x36), electrical signature, file naming template with its tokens, stamp box size and position, and shows the
+// default. The inspector edits the EZD-712 fields: department name, submittal type, permit sheet size (EZD-2245:
+// letter, 11x17 or 24x36, 11x17 the default), electrical signature, file naming template with its tokens, stamp box size and position, and shows the
 // PDF output line. EZD-713 adds the rest of the board's profile panel: file split and max file size, the name
 // length limit and letter case with the count, revision naming, flatten, export unsigned (turned on when a signer
 // is chosen), bookmarks, TOC sheet, minimum plan scale, resubmittal mode and transmittal letter. EZD-714 (S15c Required notes): a multi-select from the notes library, kept in
@@ -37,6 +37,8 @@ import {
   sortProfiles,
   STAMP_POSITIONS,
   stampPositionLabel,
+  PROFILE_SHEET_SIZES,
+  type ProfileSheetSize,
   SUBMITTAL_TYPES,
   submittalTypeLabel,
   type FileSplit,
@@ -60,6 +62,13 @@ import styles from './SheetPresets.module.css';
 
 const API = '/api/settings/sheet-presets';
 const LITERAL_TOKENS = { address: '{address}', rev: '{rev}' };
+
+// EZD-2245: the permit sheet size labels, letter first as the spec lists them.
+const sheetSizeLabel: Record<ProfileSheetSize, MessageKey> = {
+  '8.5x11': 'office.sheet_presets.size.8.5x11',
+  '11x17': 'office.sheet_presets.size.11x17',
+  '24x36': 'office.sheet_presets.size.24x36',
+};
 
 const positionShort: Record<StampPosition, string> = {
   bottom_right: 'BR',
@@ -267,6 +276,7 @@ export function SheetPresetsPage({
 
   const def = profiles.find((p) => p.isDefault) ?? null;
   const active = profiles.filter((p) => !p.archived).length;
+  const defSize = def?.sheetSize;
   const statusItems = useMemo<readonly SettingsStatusEntry[]>(
     () => [
       {
@@ -281,10 +291,10 @@ export function SheetPresetsPage({
       {
         id: 'size',
         label: 'office.sheet_presets.status_size',
-        value: t('office.sheet_presets.sheet_size_value'),
+        value: defSize ? t(sheetSizeLabel[defSize]) : '',
       },
     ],
-    [t, active, profiles.length, def?.department],
+    [t, active, profiles.length, def?.department, defSize],
   );
   useSettingsStatus(statusItems);
 
@@ -303,7 +313,7 @@ export function SheetPresetsPage({
   // The board's row chips: what sets this profile apart.
   const chips = (p: SubmittalProfile) => [
     t(submittalTypeLabel(p.submittalType)),
-    '24x36',
+    p.sheetSize,
     t(`office.sheet_presets.chip.${p.fileSplit}`),
     ...(p.maxFileMb !== null ? [t('office.sheet_presets.chip.max_mb', { mb: p.maxFileMb })] : []),
     p.namingTemplate,
@@ -666,11 +676,30 @@ function ProfileInspector({
             </div>
           </div>
           <div className={styles.field}>
-            <span className={styles.label}>{t('office.sheet_presets.sheet_size')}</span>
-            <span data-testid="sheet-presets-sheet-size" className={styles.locked}>
-              {t('office.sheet_presets.sheet_size_value')}
-              <Icon name="lock" size={14} />
+            <span className={styles.label} id="sp-size">
+              {t('office.sheet_presets.sheet_size')}
             </span>
+            <div
+              role="radiogroup"
+              aria-labelledby="sp-size"
+              data-testid="sheet-presets-sheet-size"
+              className={styles.segment}
+            >
+              {PROFILE_SHEET_SIZES.map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={form.sheetSize === v}
+                  data-testid={`sheet-presets-size-${v}`}
+                  className={styles.segmentItem}
+                  disabled={readOnly}
+                  onClick={() => set('sheetSize', v)}
+                >
+                  {t(sheetSizeLabel[v])}
+                </button>
+              ))}
+            </div>
           </div>
           <label className={styles.field}>
             <span className={styles.label}>{t('office.sheet_presets.signature')}</span>

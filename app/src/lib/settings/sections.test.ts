@@ -68,6 +68,8 @@ const ALL = [
   'defaults',
   'catalog',
   'render_models',
+  // EZD-2240: Settings > Render worker, after Render models.
+  'render_worker',
   'code_edition',
   'libraries',
   'system_status',
@@ -132,6 +134,16 @@ const ROWS = [
     'auto_awesome',
     null,
   ],
+  // EZD-2240 (AC-EZD-2240-1): the worker card's section, under the same switch as the card had on Render models.
+  [
+    'render_worker',
+    'render-worker',
+    'settings_render_models',
+    'Render worker',
+    `Settings ${DOT} Render worker`,
+    'key',
+    null,
+  ],
   [
     'code_edition',
     'code-edition',
@@ -167,7 +179,7 @@ const allowedIds = (keys: readonly PermissionKey[]) => {
 };
 
 describe('EZD-103a settings sections', () => {
-  it('U1 sections: the 10 rows of Decided "Sections" in order, no Translations or Billing', () => {
+  it('U1 sections: the 11 rows of Decided "Sections" in order, no Translations or Billing', () => {
     // EZD-1711: Billing (billed companies only) is checked in its own test below.
     const unbilled = SETTINGS_SECTIONS.filter((s) => s.billedOnly !== true);
     const mapped = unbilled.map((s) => [
@@ -239,8 +251,8 @@ describe('EZD-289 mayOpenSettings', () => {
     expect(mayOpenSettings((p) => onB.has(p))).toBe(false);
 
     // (c) each Settings section's switch alone
-    // EZD-1711: ten sections plus Billing, which shows only for a billed company.
-    expect(SETTINGS_SECTIONS).toHaveLength(11);
+    // EZD-1711: ten sections plus Billing, which shows only for a billed company; EZD-2240 adds Render worker.
+    expect(SETTINGS_SECTIONS).toHaveLength(12);
     for (const s of SETTINGS_SECTIONS) {
       const onC = new Set<PermissionKey>([s.permission]);
       const got = mayOpenSettings((p) => onC.has(p));
@@ -279,5 +291,28 @@ describe('EZD-1711 Billing section', () => {
     expect(allowedSections(companyOnly, true).map((s) => s.id)).toEqual(['company', 'billing']);
     const noCompany = (p: PermissionKey) => p !== 'settings_company';
     expect(allowedSections(noCompany, true).map((s) => s.id)).not.toContain('billing');
+  });
+});
+
+describe('EZD-2240 Render worker section', () => {
+  const all = (p: PermissionKey) => PERMISSION_KEYS.includes(p);
+  const renderOnly = (p: PermissionKey) => p === 'settings_render_models';
+
+  it('AC-EZD-2240-1 with AI client renders off, Render worker stays and only Render models goes', () => {
+    expect(allowedSections(renderOnly, false, false).map((s) => s.id)).toEqual(['render_worker']);
+    expect(allowedSections(all, false, false).map((s) => s.id)).toEqual(
+      ALL.filter((id) => id !== 'render_models'),
+    );
+    expect(sectionForPath('/settings/render-worker')?.id).toBe('render_worker');
+  });
+
+  it('AC-EZD-2240-2 with AI client renders on, both sections show; without the switch, neither', () => {
+    expect(allowedSections(renderOnly, false, true).map((s) => s.id)).toEqual([
+      'render_models',
+      'render_worker',
+    ]);
+    expect(allowedSections((p) => p === 'settings_company', false, false).map((s) => s.id)).toEqual([
+      'company',
+    ]);
   });
 });

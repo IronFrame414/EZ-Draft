@@ -40,7 +40,6 @@ import {
   isKitchen,
   isLaundry,
   isNew,
-  isReceptacle,
   isSwitch,
   devicePoint,
   live,
@@ -55,7 +54,11 @@ import {
   type Circuit,
   type Device,
   type Room,
+  DEDICATED_RECEPTACLE,
+  receptacleWithout,
 } from '../nec-240-410-3/nec';
+
+const notDedicated = receptacleWithout(DEDICATED_RECEPTACLE);
 
 export const FBC8 = 'fbc8_nec2020';
 export const FBC9 = 'fbc9_nec2023';
@@ -333,7 +336,9 @@ function switched(model: ModelDocument): Switched {
     for (const l of leg.devices) s.lights.add(l.id.toLowerCase());
     const ring = leg.zone.data.geometry.boundary;
     for (const r of model.objects) {
-      if (!isReceptacle(r) || !live(r) || !sameLevel(r, leg.zone)) continue;
+      // EZD-2243: a dedicated receptacle serves its appliance, never the room's lighting (NE2-120's switched
+      // receptacle); a floor receptacle may be switched, so it is read.
+      if (!notDedicated(r) || !live(r) || !sameLevel(r, leg.zone)) continue;
       const p = devicePoint(model, r);
       if (p === null) continue;
       if (pointInRing(p, ring) || edgeDistance(p, ring) <= WALL_DEVICE_REACH_IN + tol) s.receptacles.add(r.id.toLowerCase());
@@ -365,7 +370,7 @@ const switchedLightIn = (model: ModelDocument, room: Room) => {
 /** The room has a switched receptacle. */
 const switchedReceptacleIn = (model: ModelDocument, room: Room) => {
   const s = switched(model);
-  return model.objects.some((o) => isReceptacle(o) && live(o) && s.receptacles.has(o.id.toLowerCase()) && inRoom(model, o, room));
+  return model.objects.some((o) => notDedicated(o) && live(o) && s.receptacles.has(o.id.toLowerCase()) && inRoom(model, o, room));
 };
 
 const isBath = (model: ModelDocument, r: Room) => r.data.attributes.roomType === 'bath' || isBathroom(model, r);

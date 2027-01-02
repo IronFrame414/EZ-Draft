@@ -1,6 +1,6 @@
 // EZD-708b on the local stack (AC-EZD-708b-1; R7 "the PDF draws exactly what the sheet preview draws"; S06/09a "Every
 // electrical sheet carries the note that the electrical contractor of record verifies the design"): with the Reflected
-// ceiling plan box ticked, a recessed light on circuit 14 of Panel A prints on A-6 and on E-1, where it carries its
+// ceiling plan box ticked, a recessed light on circuit 14 of Panel A prints on E-1, where it carries its
 // circuit's tag and home run "A-14" (board S06Electrical); E-1 and E-2 carry the EC verification note, A-2 neither.
 // No new table or policy (the job and model_object tables keep their own RLS tests).
 import { randomUUID } from 'node:crypto';
@@ -23,7 +23,8 @@ import type { PdfExportPayload, PdfExportResult } from './pdf-export';
 import { EC_NOTE_TEXT } from '../../../lib/sheets/electrical-kinds';
 
 const CREATED_AT = '2026-11-26T10:00:00.000Z';
-const WITH_RCP = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'A-6', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
+// EZD-3090a: the RCP sheet (A-6) is gone, so the box ticked adds no sheet.
+const WITH_RCP = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
 
 describe('EZD-708b E-1 in the permit PDF', () => {
   let release: () => Promise<void>;
@@ -180,9 +181,6 @@ describe('EZD-708b E-1 in the permit PDF', () => {
     const e1 = await page('E-1');
     expect(e1).toContain('A-14');
     expect(e1).toContain(EC_NOTE_TEXT);
-    const a6 = await page('A-6');
-    expect(a6).toContain('A Recessed light 650 1');
-    expect(a6).not.toContain('A-14');
     expect(await page('E-2')).toContain(EC_NOTE_TEXT);
     const a3 = await page('A-2');
     expect(a3).not.toContain('A-14');

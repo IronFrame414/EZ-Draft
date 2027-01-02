@@ -5,20 +5,23 @@
 import { useCallback, useEffect, useState } from 'react';
 import { cabinetFromCatalog, type CabinetCatalogItem } from '@ezdraft/geometry/cabinets';
 import { useT } from '../../../../lib/messages';
-import touch from '../../../../styles/touch.module.css';
+import { spaceAppliancesOf } from '../../../cabinets/appliance-space';
 import type { CabinetChoice } from '../../../cabinets/cabinet-tool';
 import type { LayerPartProps } from '../types';
 import styles from './cabinet-picker.module.css';
 
 type Load = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; cabinets: readonly CabinetChoice[] };
 
-type Row = CabinetCatalogItem & { id: string; name: string };
+type Row = CabinetCatalogItem & { id: string; name: string; appliances?: unknown };
 
 // Each row the read gives as the box it places (EZD-3031 cabinetFromCatalog); a row that makes no box is left out.
+// EZD-2241: an appliance space keeps the appliances the read links to it.
 export function cabinetChoices(rows: readonly Row[]): CabinetChoice[] {
   return rows.flatMap((r) => {
     const attributes = cabinetFromCatalog(r);
-    return attributes === null ? [] : [{ id: r.id, code: attributes.code, name: r.name, attributes }];
+    if (attributes === null) return [];
+    const appliances = spaceAppliancesOf(r.appliances);
+    return [{ id: r.id, code: attributes.code, name: r.name, attributes, ...(appliances === undefined ? {} : { appliances }) }];
   });
 }
 
@@ -63,7 +66,7 @@ export function CabinetPicker({ ui, controller }: LayerPartProps) {
       ) : load.kind === 'failed' ? (
         <p className={styles.hint} role="alert">
           {t('office.cabinet_tool.failed')}{' '}
-          <button type="button" className={`${styles.row} ${touch.hitArea}`} onClick={retry}>
+          <button type="button" className={styles.row} onClick={retry}>
             {t('office.cabinet_tool.retry')}
           </button>
         </p>
@@ -75,7 +78,7 @@ export function CabinetPicker({ ui, controller }: LayerPartProps) {
             <li key={c.id}>
               <button
                 type="button"
-                className={`${styles.row} ${touch.hitArea}`}
+                className={styles.row}
                 aria-pressed={chosen === c.id}
                 data-testid="cabinet-picker-row"
                 data-code={c.code}

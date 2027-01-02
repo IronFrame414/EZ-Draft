@@ -301,3 +301,151 @@ describe('EZD-3113 Takeoff view, current on every change', () => {
     stop();
   });
 });
+
+// EZD-3134 (AC-EZD-3134-1, -3, -4; vault/build/assumptions/EZD-3134.md): the live takeoff carries the project's
+// selections' names and kinds, and the Selections lines follow the model with nothing typed. The sample kitchen with
+// its cabinets replaced by one B48 (a copy of its B18, counter top 34 1/2 + 1 1/2 = 36") at offset 0 on the north wall,
+// whose room face holds a backsplash zone with a 72" set top wearing a tile: 48 x (72 - 36) = 1,728 sq in = 12.0 SF.
+// Moved to offset 60, the B48 runs 60" to 108" and the window (90" to 126", 44" to 86") takes 18 x (72 - 44) = 504 sq in
+// of the band: 1,224 sq in = 8.5 SF.
+describe('EZD-3134 Selections lines in the live takeoff', () => {
+  const TILE = '00000000-0000-4000-8000-00000000a001';
+  const B48 = '00000000-0000-4000-8000-0000000b4801';
+  const ZONE = '00000000-0000-4000-8000-0000000fa001';
+  type Stored = ReturnType<typeof sampleKitchenModel>[number];
+  const attrs = (o: Stored) => (o.data as { attributes: Record<string, unknown> }).attributes;
+
+  function selectionStore(): ModelStore {
+    const all = sampleKitchenModel();
+    const b18 = all.find((o) => o.type === 'cabinet_box' && attrs(o).code === 'B18')!;
+    const host = (b18.data as { geometry: { host: { wallId: string } } }).geometry.host;
+    const kept = all.filter((o) => o.type !== 'cabinet_box' && o.type !== 'cabinet_run');
+    const b48 = {
+      ...b18,
+      id: B48,
+      data: {
+        ...(b18.data as object),
+        attributes: { ...attrs(b18), code: 'B48', width: 48, height: 34.5 },
+        geometry: { ...(b18.data as { geometry: object }).geometry, offset: 0 },
+      },
+    };
+    const objects = [...kept, b48].map((o) =>
+      o.id === host.wallId
+        ? {
+            ...o,
+            data: {
+              ...(o.data as object),
+              attributes: {
+                ...attrs(o),
+                faceAreas: {
+                  left: [],
+                  right: [{ id: ZONE, kind: 'backsplash', setTop: 72, selectionId: TILE }],
+                },
+              },
+            },
+          }
+        : o,
+    );
+    return createModelStore({
+      objects: new Map(
+        objects.map((o) => [
+          o.id,
+          { type: o.type, schemaVersion: o.schema_version, data: o.data } as unknown as ObjectValue,
+        ]),
+      ),
+      newId: () => '00000000-0000-4000-8000-00000000f0f0',
+    });
+  }
+
+  const source = (map: Record<string, { name: string; kind: string }>) => {
+    const load = vi.fn(async () => {});
+    return {
+      load,
+      src: { get: () => map, subscribe: () => () => {}, load },
+    };
+  };
+
+  const deps = (src: ReturnType<typeof source>['src']): LiveTakeoffDeps => ({
+    loadJob: async () => job,
+    run: async (j, input) => j.runTakeoff(input),
+    selections: () => src,
+  });
+
+  // Waste factors entered: tile 10%.
+  const readyWithWaste = (store: ModelStore): FeatureReady => {
+    const r = readyOf(store);
+    const defaults = { get: () => ({ waste_tile: 10 }), subscribe: () => () => {}, refresh: vi.fn() };
+    return { ...r, session: { ...r.session, defaults } } as unknown as FeatureReady;
+  };
+
+  it('AC-EZD-3134-1, -4: the zone, tile and material lines by the selection name, with no cost', async () => {
+    const store = selectionStore();
+    const ready = readyWithWaste(store);
+    const ui = createTakeoffUi();
+    const { src } = source({ [TILE]: { name: 'Subway white 3x6', kind: 'tile_plank' } });
+    const stop = startLiveTakeoff(ui, ready, deps(src));
+    await settled(ui);
+    const html = draw({ ...propsOf(ui, ready), canSeeCosts: true });
+    expect(qty(html, 'Wall zone · Subway white 3x6')).toBe('12.0');
+    expect(qty(html, 'Tile · Subway white 3x6')).toBe('12.0');
+    expect(qty(html, 'Material · Subway white 3x6')).toBe('12.0');
+    expect(html).toContain('13.2');
+    expect(html).toContain('Selections');
+    // AC-EZD-3134-4: every Selections row's unit cost and cost cells show none.
+    for (const m of html.matchAll(/<tr[^>]*data-testid="takeoff-line"[^>]*>([\s\S]*?)<\/tr>/g)) {
+      if (!m[1]!.includes('Subway')) continue;
+      for (const c of m[1]!.matchAll(/data-testid="takeoff-(?:unit-cost|cost)"[^>]*>([\s\S]*?)<\/td>/g))
+        expect(text(c[1]!)).not.toMatch(/\$|\d/);
+    }
+    stop();
+  });
+
+  it('AC-EZD-3134-3: moving the cabinet changes the zone lines on the next update, nothing typed', async () => {
+    const store = selectionStore();
+    const ready = readyWithWaste(store);
+    const ui = createTakeoffUi();
+    const { src } = source({ [TILE]: { name: 'Subway white 3x6', kind: 'tile_plank' } });
+    const stop = startLiveTakeoff(ui, ready, deps(src));
+    await settled(ui);
+    const p = propsOf(ui, ready);
+    expect(qty(draw(p), 'Wall zone · Subway white 3x6')).toBe('12.0');
+    const box = store.getState().objects.get(B48)!;
+    const data = box.data as { geometry: object };
+    store.applyEdit([
+      { id: B48, value: { ...box, data: { ...data, geometry: { ...data.geometry, offset: 60 } } } },
+    ]);
+    await settled(ui);
+    const html = draw(p);
+    expect(qty(html, 'Wall zone · Subway white 3x6')).toBe('8.5');
+    // 8.5 x 1.10 = 9.35, to the nearest 0.1.
+    expect(html).toContain('9.4');
+    stop();
+  });
+
+  it('reads the selections again when the model names one the last read did not hold', async () => {
+    const store = selectionStore();
+    const ready = readyWithWaste(store);
+    const ui = createTakeoffUi();
+    const { src, load } = source({});
+    const stop = startLiveTakeoff(ui, ready, deps(src));
+    await settled(ui);
+    // The first read, then one more for the zone's selection the map does not hold.
+    expect(load).toHaveBeenCalledTimes(1);
+    const box = store.getState().objects.get(B48)!;
+    const data = box.data as { geometry: object };
+    store.applyEdit([
+      { id: B48, value: { ...box, data: { ...data, geometry: { ...data.geometry, offset: 60 } } } },
+    ]);
+    await settled(ui);
+    expect(load).toHaveBeenCalledTimes(2);
+    // Asked for once: a further edit does not read again.
+    store.applyEdit([
+      { id: B48, value: { ...box, data: { ...data, geometry: { ...data.geometry, offset: 10 } } } },
+    ]);
+    await settled(ui);
+    expect(load).toHaveBeenCalledTimes(2);
+    // With no name for it, the zone reads as having no selection: no Selections line.
+    expect(draw(propsOf(ui, ready))).not.toContain('Wall zone');
+    stop();
+  });
+});

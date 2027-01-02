@@ -802,3 +802,51 @@ describe('EZD-618 Reminders appear when their trigger object exists and not othe
     expect(of(results, 'EB-001')[0]).toMatchObject({ section: 'R101.2', code: 'FBC-R' });
   });
 });
+
+// EZD-2243 AC-EZD-2243-1, AC-EZD-2243-2: the dedicated receptacle an appliance creates and the floor receptacle. From
+// the check text (vault/spec/code-rules.json): EB-015 "Replacing two-prong receptacles" (any receptacle); EB-047 and
+// EB-048 "duplex receptacle(s)": a floor receptacle is a duplex, a dedicated one serves its appliance; EB-049 "a duplex
+// receptacle near the laundry equipment on an independent circuit": the floor and the washer's 125 V dedicated
+// receptacle, not a 240 V (2-pole) dryer one; EB-050 "New receptacle outlets". Never from running the code.
+describe('EZD-2243 Existing Building rules on dedicated and floor receptacles', () => {
+  const twoPole = (id: string) => {
+    const c = circuit(id) as unknown as { data: { attributes: { poles: number; breaker: number } } };
+    c.data.attributes.poles = 2;
+    c.data.attributes.breaker = 30;
+    return c as unknown as ModelObject;
+  };
+
+  it('EB-047: a bedroom with a duplex and a floor receptacle passes; with a duplex and a dedicated one it warns', () => {
+    const outlets = (kind: string) =>
+      of(run([...house({ a: 'bedroom' }), device(DEV, 'receptacle_duplex', IN_A), device(DEV2, kind, IN_A2)]), 'EB-047');
+    expect(outlets('receptacle_floor')).toEqual([]);
+    expect(outlets('receptacle_dedicated')[0]).toMatchObject({ status: 'fail', values: { receptacles: 1, lights: 0 } });
+  });
+
+  it('EB-048: a kitchen with a duplex and a floor receptacle passes; with a duplex and a dedicated one it warns', () => {
+    const kitchen = (kind: string) =>
+      of(run([...house({ a: 'kitchen' }), device(DEV, 'receptacle_duplex', IN_A), device(DEV2, kind, IN_A2)]), 'EB-048');
+    expect(kitchen('receptacle_floor')).toEqual([]);
+    expect(kitchen('receptacle_dedicated')[0]).toMatchObject({ status: 'fail', values: { receptacles: 1, required: 2 } });
+  });
+
+  it('EB-049: a floor or a washer\'s 125 V dedicated receptacle on its own circuit passes; a 240 V dryer one is not the laundry receptacle', () => {
+    const laundry = (objects: ModelObject[]) => of(run([...house({ a: 'laundry' }), ...objects]), 'EB-049');
+    expect(laundry([circuit(C1), device(DEV, 'receptacle_floor', IN_A, { circuit: C1 })])).toEqual([]);
+    expect(laundry([circuit(C1), device(DEV, 'receptacle_dedicated', IN_A, { circuit: C1 })])).toEqual([]);
+    expect(laundry([twoPole(C1), device(DEV, 'receptacle_dedicated', IN_A, { circuit: C1 })])[0]).toMatchObject({
+      status: 'fail',
+      values: { receptacles: 0 },
+    });
+  });
+
+  it('EB-015 and EB-050: the Reminders appear on a New dedicated or floor receptacle', () => {
+    for (const kind of ['receptacle_dedicated', 'receptacle_floor']) {
+      const onExisting = [...house({ level: 1 }), circuit(C1, 'existing'), device(DEV, kind, IN_A, { circuit: C1 })];
+      expect(of(run(onExisting, {}, FBC8), 'EB-015'), kind).toEqual([expect.objectContaining({ status: 'reminder' })]);
+      expect(of(run([...house({ level: 1 }), device(DEV, kind, IN_A)]), 'EB-050'), kind).toEqual([
+        expect.objectContaining({ status: 'reminder' }),
+      ]);
+    }
+  });
+});

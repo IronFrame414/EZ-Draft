@@ -96,9 +96,11 @@ describe('EZD-3157 budgets: sheet set, PDF export, takeoff', () => {
       assert.ok(BUDGETS[id], id);
       assert.equal(BUDGETS[id].value, value, id);
     }
+    // EZD-3156 adds its redraw and rebuild rows after this ticket.
+    const later = ['redraw.plan', 'redraw.elevation', 'rebuild.3d'];
     assert.deepEqual(
       Object.keys(BUDGETS).sort(),
-      [...Object.keys(EARLIER), ...NEW.map(([id]) => id)].sort(),
+      [...Object.keys(EARLIER), ...NEW.map(([id]) => id), ...later].sort(),
     );
   });
 

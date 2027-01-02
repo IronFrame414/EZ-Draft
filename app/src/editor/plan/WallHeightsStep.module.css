@@ -62,7 +62,7 @@
   width: 96px;
   min-height: 32px;
   padding: 4px 8px;
-  border: 1px solid var(--ez-slate-300);
+  border: 1px solid var(--ez-input-outline);
   border-radius: var(--ez-radius-8);
   background: var(--ez-surface);
   color: var(--ez-ink);
@@ -75,7 +75,7 @@
   box-sizing: border-box;
   min-height: 32px;
   padding: 4px 10px;
-  border: 1px solid var(--ez-slate-300);
+  border: 1px solid var(--ez-input-outline);
   border-radius: var(--ez-radius-8);
   background: var(--ez-surface);
   color: var(--ez-ink);

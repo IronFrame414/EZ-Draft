@@ -59,6 +59,8 @@ const SETTINGS_PAGES = [
   'defaults',
   'catalog',
   'render-models',
+  // EZD-2240: Settings > Render worker.
+  'render-worker',
   'code-edition',
   'libraries',
   'system-status',
@@ -210,6 +212,18 @@ export default {
     // EZD-3157 (AC-EZD-3157-2): the sheet set, PDF export and takeoff rows, in the real editor of the seeded one-floor
     // house (EZD-3002; run.mjs --house-project) with the office session.
     ...['sheets-regenerate-ms', 'pdf-export-full-set-ms', 'takeoff-update-ms'].map((id) => ({
+      id,
+      url: HOUSE_EDITOR,
+      ...OFFICE,
+    })),
+    // EZD-3156 (AC-EZD-3156-2, -3): the redraw and rebuild rows, on the same house with the office session.
+    ...[
+      'plan-redraw-ms',
+      'elevation-redraw-ms',
+      '3d-rebuild-ms',
+      'buffers-rebuilt-per-edit:house',
+      'react-commits-pan:house',
+    ].map((id) => ({
       id,
       url: HOUSE_EDITOR,
       ...OFFICE,

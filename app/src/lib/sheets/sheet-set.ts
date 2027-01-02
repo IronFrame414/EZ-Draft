@@ -1,9 +1,10 @@
 // EZD-701 (S13 Decision 1; 09h Sheet set rules; Q-0779; AC-EZD-701-1, -2): the permit set's default sheets. One
 // fixed list in set order (Round 24, with the mockup order corrected; renumbered by EZD-3075a: A-0 Cover, A-1 Existing
-// layout, A-2 Floor plan, A-3 Elevations, A-4 Details, D-1 Demolition plan, E-1, E-2, R-1, X-1 Custom last); the
-// reflected ceiling plan (A-6) is kept
-// only when the project's "Reflected ceiling plan" scope box is ticked. The Electrical, Plumbing and Mechanical
-// boxes do not change the set (Q-0764: they feed the scope-match check). Titles are the S13 mockup's sheet list.
+// layout, A-2 Floor plan, A-3 Elevations, A-4 Details, D-1 Demolition plan, E-1, E-2, R-1, X-1 Custom last).
+// EZD-3090a (spec "Out of scope": the reflected ceiling plan; audit decision 2; AC-EZD-3090a-1): the reflected ceiling
+// plan sheet (A-6) is gone, so the "Reflected ceiling plan" scope box no longer adds a sheet; a saved set that holds
+// it opens without it (lib/sheets/rcp-sheet-removed.ts). The scope boxes do not change the set (Q-0764: they feed
+// the scope-match check). Titles are the S13 mockup's sheet list.
 // The set is derived from the project for now; sheets become stored model objects (03b rule 3) when a later
 // ticket makes them adjustable (vault/build/assumptions.md EZD-701). The fields follow the 03c `sheet` row.
 import type { KeyPlacement, SheetSetData, SheetSetKind, SheetSize, Viewport } from '@ezdraft/geometry';
@@ -45,8 +46,6 @@ export const FLOOR_PLAN_SHEET = 'A-2';
 export const ELEVATIONS_SHEET = 'A-3';
 export const DEMOLITION_SHEET = 'D-1';
 export const CUSTOM_SHEET = 'X-1';
-// Kept until EZD-3090 removes it: the reflected ceiling plan, numbered A-6 in the new format.
-export const RCP_SHEET = 'A-6';
 export const FINISH_RENDERS_SHEET = 'R-1';
 
 // EZD-708b (Q-0763): the electrical layout sheet of the lowest floor and its title, and the panel sheet's title.
@@ -81,7 +80,6 @@ const DEFAULT_SET: readonly SheetDef[] = [
   { number: FLOOR_PLAN_SHEET, title: 'Floor plan', group: 'architectural' },
   { number: ELEVATIONS_SHEET, title: 'Elevations', group: 'architectural' },
   { number: 'A-4', title: 'Details', group: 'architectural' },
-  { number: RCP_SHEET, title: 'RCP', group: 'architectural', needs: 'rcp' },
   { number: DEMOLITION_SHEET, title: 'Demolition plan', group: 'demolition' },
   { number: ELECTRICAL_PLAN_SHEET, title: ELECTRICAL_PLAN_TITLE, group: 'electrical' },
   { number: 'E-2', title: PANEL_SHEET_TITLE, group: 'electrical' },
@@ -101,13 +99,13 @@ export function defaultSheetSet(scopeTrades: readonly ScopeTrade[]): Sheet[] {
 // one floor"): each floor after the lowest adds its own copy of the plan sheets, numbered with the floor's place after
 // a point, right after the sheet it copies and titled with the floor's name.
 // EZD-3075a (ticket: "A-1, A-2 and D-1 get a copy per floor numbered A-1.1 and so on"): the plan sheets are A-1, A-2,
-// D-1 and the reflected ceiling plan A-6 while it is in the set; the second floor's copies are A-1.1, A-2.1, D-1.1.
+// D-1 (EZD-3090a: the reflected ceiling plan A-6 is gone); the second floor's copies are A-1.1, A-2.1, D-1.1.
 // EZD-708b (Q-0763 "Each trade numbers its sheets in whole steps ... the panel schedule and load calc go on the sheet
 // after the last layout sheet"): each floor after the lowest adds an electrical layout sheet after E-1 (E-2 for the
 // second floor), titled "Electrical and lighting plan · <floor name>", and the panel sheet moves to the number after
 // the last layout sheet. The panel sheet is known by its title, so applying this again (with the same or other floors)
 // renumbers it from scratch.
-export const FLOOR_PLAN_SHEETS: readonly string[] = [EXISTING_LAYOUT_SHEET, FLOOR_PLAN_SHEET, DEMOLITION_SHEET, RCP_SHEET];
+export const FLOOR_PLAN_SHEETS: readonly string[] = [EXISTING_LAYOUT_SHEET, FLOOR_PLAN_SHEET, DEMOLITION_SHEET];
 export type SheetFloor = { id: string; name: string };
 
 const FLOOR_COPY = /^([AD]-[1-9]\d*)\.([1-9]\d*)$/;
@@ -263,7 +261,6 @@ export const PLAN_SHEETS: readonly string[] = [
   EXISTING_LAYOUT_SHEET,
   FLOOR_PLAN_SHEET,
   DEMOLITION_SHEET,
-  RCP_SHEET,
   ELECTRICAL_PLAN_SHEET,
 ];
 

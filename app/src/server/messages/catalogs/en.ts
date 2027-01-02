@@ -305,6 +305,27 @@ export const en = {
   'office.elevation_view.electrical_hint': 'Click the wall to place at its default height',
   // EZD-3052: wording for Josh (vault/build/assumptions/EZD-3052.md).
   'office.elevation_view.cabinet_hint': "Click the wall to add it to that wall's run",
+  // EZD-3132: the Zones tool's card and the zone labels; wording for Josh (vault/build/assumptions/EZD-3132.md).
+  'office.elevation_view.zones.title': 'Zones',
+  'office.elevation_view.zones.height': 'Band top',
+  'office.elevation_view.zones.add': 'Add band',
+  'office.elevation_view.zones.none': 'No band lines yet.',
+  'office.elevation_view.zones.line': 'Line at {height}',
+  'office.elevation_view.zones.up': 'Up 1"',
+  'office.elevation_view.zones.up_label': 'Move the line at {height} up 1"',
+  'office.elevation_view.zones.down': 'Down 1"',
+  'office.elevation_view.zones.down_label': 'Move the line at {height} down 1"',
+  'office.elevation_view.zones.delete': 'Delete',
+  'office.elevation_view.zones.delete_label': 'Delete the line at {height}',
+  'office.elevation_view.zones.hint':
+    'Drag a line to move it. With a line chosen, the arrow keys move it 1" and Delete removes it.',
+  'office.elevation_view.zones.height_format': 'Enter a height in feet and inches, like 3\' 6".',
+  'office.elevation_view.zones.height_range': 'Enter a height between the floor and the top of the wall.',
+  'office.elevation_view.zones.height_taken': 'There is already a line at that height.',
+  'office.elevation_view.zones.gone': 'That wall is no longer in the model.',
+  'office.elevation_view.zones.label': '{name} · {area} SF',
+  'office.elevation_view.zones.area': '{area} SF',
+  'office.elevation_view.zones.neutral': 'Neutral',
   'office.header.share': 'Share',
   'office.header.export': 'Export',
   'office.header.issue_set': 'Issue set',
@@ -1309,6 +1330,8 @@ export const en = {
   // EZD-3144: wording for Josh (vault/build/assumptions/EZD-3144.md).
   'office.render_setup.generate.worker_waiting':
     'No render worker is online. Queued renders wait and start when one connects.',
+  // EZD-2240: wording for Josh (vault/build/assumptions/EZD-2240.md).
+  'office.render_setup.generate.worker_waiting_link': 'Connect a render worker',
   'office.render_setup.status.tier': 'Tier',
   'office.render_setup.status.quality': 'Quality',
   // EZD-1117 (board S08: left panel "Allowance left $42.50 · auto-refills", status bar "$42.50 allowance").
@@ -1925,6 +1948,8 @@ export const en = {
   'office.settings.section.code_edition': 'Code edition',
   'office.settings.section.libraries': 'Libraries',
   'office.settings.section.system_status': 'System status',
+  // EZD-2240: wording for Josh (vault/build/assumptions/EZD-2240.md).
+  'office.settings.section.render_worker': 'Render worker',
   'office.settings.location.company': 'Settings · Company',
   'office.settings.location.users': 'Settings · Users',
   'office.settings.location.title_block': 'Settings · Title block',
@@ -1935,6 +1960,8 @@ export const en = {
   'office.settings.location.code_edition': 'Settings · Code edition',
   'office.settings.location.libraries': 'Settings · Libraries',
   'office.settings.location.system_status': 'Settings · System status',
+  // EZD-2240: wording for Josh (vault/build/assumptions/EZD-2240.md).
+  'office.settings.location.render_worker': 'Settings · Render worker',
   'office.settings.unsaved_title': 'Save your changes?',
   'office.settings.unsaved_save': 'Save',
   'office.settings.unsaved_discard': 'Discard',
@@ -2329,13 +2356,13 @@ export const en = {
   'office.title_block.size.24x36': '24x36',
   'office.title_block.size.11x17': '11x17',
   'office.title_block.size.8.5x11': '8.5x11',
-  'office.title_block.size_note.24x36': 'ARCH D · 36" x 24" · permit sets',
-  'office.title_block.size_note.11x17': 'ANSI B · 17" x 11" · client and field copies',
+  'office.title_block.size_note.24x36': 'ARCH D · 36" x 24" · permit option',
+  'office.title_block.size_note.11x17': 'ANSI B · 17" x 11" · permit default, client and field copies',
   'office.title_block.size_note.8.5x11': 'Letter · 11" x 8.5" · office printer',
   'office.title_block.sample_caption': 'Sample: Kitchen remodel · A-2',
   'office.title_block.legend_blank': 'Blank areas: seal box + dept. stamp',
   'office.title_block.legend_numbers': 'Numbers match the list',
-  'office.title_block.legend_11x17': '11x17 is for client and field copies; text scales with the sheet.',
+  'office.title_block.legend_11x17': '11x17 is the default permit size; text scales with the sheet.',
   'office.title_block.preview_sheet': 'Sample sheet · A-2 Floor plan',
   'office.title_block.tb.license': 'License',
   'office.title_block.tb.project': 'Project',
@@ -2514,6 +2541,17 @@ export const en = {
   'office.render_models.worker.reconnect_confirm': 'Connect',
   'office.render_models.worker.reconnect_cancel': 'Cancel',
   'office.render_models.worker.failed': "Couldn't reach the server. Try again.",
+  // EZD-2240: wording for Josh (vault/build/assumptions/EZD-2240.md).
+  'office.render_models.worker.last_heartbeat': 'Last heartbeat',
+  'office.render_models.worker.revoke': 'Revoke',
+  'office.render_models.worker.revoke_title': 'Revoke this worker?',
+  'office.render_models.worker.revoke_message':
+    'The worker is disconnected at once and its key stops working. Renders wait until a worker connects again.',
+  'office.render_models.worker.revoke_confirm': 'Revoke',
+  'office.render_worker.subtitle':
+    'Connect the computer that makes your renders, see whether it is online, and revoke it.',
+  'office.render_worker.load_failed': "Couldn't load the render worker. Try again.",
+  'office.render_worker.offline': "Offline. The render worker can't be changed until you're back online.",
   'office.project_settings.code_edition': 'Code edition',
   // EZD-712 (S15c Decision 2): the project's submittal profile in Project settings.
   'office.project_settings.submittal_profile': 'Submittal profile',
@@ -2558,8 +2596,10 @@ export const en = {
   'office.sheet_presets.submittal_type': 'Submittal type',
   'office.sheet_presets.type.electronic': 'Electronic',
   'office.sheet_presets.type.paper': 'Paper',
-  'office.sheet_presets.sheet_size': 'Permit sheet size · 11x17 is client/field only',
-  'office.sheet_presets.sheet_size_value': '24x36 (ARCH D)',
+  'office.sheet_presets.sheet_size': 'Permit sheet size · 11x17 is the default',
+  'office.sheet_presets.size.8.5x11': 'Letter (8.5x11)',
+  'office.sheet_presets.size.11x17': '11x17 (ANSI B)',
+  'office.sheet_presets.size.24x36': '24x36 (ARCH D)',
   'office.sheet_presets.signature': 'Electrical signature',
   'office.sheet_presets.signer.none': 'None (GC load calc accepted)',
   'office.sheet_presets.signer.electrical_contractor': 'Electrical contractor',
@@ -2594,7 +2634,7 @@ export const en = {
   'office.sheet_presets.load_failed': "Couldn't load sheet presets.",
   'office.sheet_presets.offline': "Offline. Sheet presets can't be changed until you're back online.",
   'office.sheet_presets.project_note':
-    'Each project picks a profile in project settings (defaults to the company default) and can switch it at issue on Sheets. Stamped permit sets are always 24x36; seal box and stamp area are on every permit sheet.',
+    'Each project picks a profile in project settings (defaults to the company default) and can switch it at issue on Sheets. Seal box and stamp area are on every permit sheet.',
   'office.sheet_presets.delete_title': 'Delete {name}?',
   'office.sheet_presets.delete_message': 'Projects using this profile switch to the company default.',
   'office.sheet_presets.status_profiles': 'Profiles',
@@ -3389,7 +3429,6 @@ export const en = {
   'office.scope_trades.electrical': 'Electrical',
   'office.scope_trades.plumbing': 'Plumbing',
   'office.scope_trades.mechanical': 'Mechanical',
-  'office.scope_trades.rcp': 'Reflected ceiling plan',
   'office.new_project.ready': 'Name, address and type complete',
   'office.new_project.create': 'Create project',
   'office.new_project.create_failed': "Couldn't create the project. Try again.",
@@ -3917,6 +3956,8 @@ export const en = {
   // EZD-3050: the Elevation rail's Wall lights and Plumbing tools (2.5D build spec "Tools by view").
   'office.tool.wall_lights': 'Wall lights',
   'office.tool.plumbing': 'Plumbing',
+  // EZD-3132: the Elevation rail's Zones tool; wording for Josh (vault/build/assumptions/EZD-3132.md).
+  'office.tool.zones': 'Zones',
   'office.tool.floor_ceiling_items': 'Floor and ceiling items',
   // EZD-3060: wording for Josh (vault/build/assumptions/EZD-3060.md).
   'office.tool.room_line': 'Room line',
@@ -6371,6 +6412,8 @@ export const en = {
   'office.inspector.cabinet.position_x': 'Position X',
   'office.inspector.cabinet.position_y': 'Position Y',
   'office.inspector.cabinet.rotate': 'Rotate',
+  // EZD-2241: an appliance space's appliance (RNG30: electric or gas), as the catalog names them.
+  'office.inspector.cabinet.appliance_item': 'Appliance',
   'office.inspector.cabinet.edit_failed': 'The cabinet could not be changed',
   'office.device.height_note.show': 'Show on plan',
   'office.device.height_note.label': 'Label',
@@ -7075,8 +7118,6 @@ export const en = {
   'office.scope_match.sw_004': 'Plumbing work is drawn but Plumbing is not ticked.',
   'office.scope_match.sw_005': 'Mechanical is ticked but no mechanical work is drawn.',
   'office.scope_match.sw_006': 'Mechanical work is drawn but Mechanical is not ticked.',
-  'office.scope_match.sw_007': 'Reflected ceiling plan is ticked but no ceiling work is drawn.',
-  'office.scope_match.sw_008': 'Ceiling work is drawn but Reflected ceiling plan is not ticked.',
   'office.check.pill.not_run': 'Check not run',
   'office.check.pill.pass': 'Last check {time} · No warnings',
   'office.check.pill.warnings': { one: 'Last check {time} · {count} warning', other: 'Last check {time} · {count} warnings' },
@@ -7181,7 +7222,6 @@ export const en = {
   'office.sheets.output.sheet': 'One page at a time',
   // EZD-2175 (board S13Sheets inspector): Sheet size, Title block and Key rows; the reason and Edit are wording for Josh.
   'office.sheets.settings.size': 'Sheet size',
-  'office.sheets.settings.size_permit_only': 'Stamped permit sets print 24 × 36. Use the client set for 11 × 17.',
   'office.sheets.settings.title_block': 'Title block',
   'office.sheets.settings.title_block_value': 'Company standard',
   'office.sheets.settings.title_block_edit': 'Edit',
@@ -7985,6 +8025,15 @@ export const en = {
   'office.takeoff.item.plates': 'Plates',
   // EZD-3109 (2.5D build spec "Building materials": Headers; wording for Josh, vault/build/assumptions/EZD-3109.md).
   'office.takeoff.item.headers': 'Headers',
+  // EZD-3134 (2.5D build spec "Selections carry into the takeoff as material lines with area or count"; wording for
+  // Josh, vault/build/assumptions/EZD-3134.md): the Selections group and its three lines.
+  'office.takeoff.trade.selections': 'Selections',
+  'office.takeoff.item.selection_zone': 'Wall zone',
+  'office.takeoff.item.selection_tile': 'Tile',
+  'office.takeoff.item.selection_material': 'Material',
+  // EZD-2242 (wording for Josh, vault/build/assumptions/EZD-2242.md): a catalog takeoff item line, shown only when the
+  // line has no name.
+  'office.takeoff.item.catalog_takeoff_item': 'Takeoff item',
   // EZD-2033 (Q-0912; wording for Josh, vault/build/assumptions/EZD-2033.md): the phase 57 objects' count lines, in
   // the words of their tools and inspectors.
   'office.takeoff.object.stair': 'Stair',

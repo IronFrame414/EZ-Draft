@@ -4,15 +4,14 @@
 // (P2.0 with one floor) and the equipment schedule sheet (M2.0 with one floor) print, and how A7.0 shares its drawing
 // area between the floor tile plan and the tiled wall elevations.
 //
-// Like the fixture schedule (fixture-schedule-table.ts), every table is a drawing list in paper inches (x right, y up,
+// Like the cabinet schedule (cabinet-schedule-table.ts), every table is a drawing list in paper inches (x right, y up,
 // its top-left corner at 0,0), so the sheet preview (sheetSvg) and the PDF draw the same table at scale 1 (R7).
 // - The riser sheet: the riser diagram of the whole model (packages/geometry plumbing/diagram.ts, EZD-730, in paper
 //   inches; shrunk to fit, never enlarged) above its d.f.u. table: one row per fixture on the diagram (Existing and
 //   New; Demo fixtures are not on it) with its floor, d.f.u. and trap size, and the New fixtures' total (P-126 "added
 //   load").
-// - The equipment schedule: one row per air handler, condenser and exhaust fan in the model (EZD-731, EZD-512), and per
-//   fuel-burning appliance, heater and standby generator (EZD-655), with
-//   its status, floor and plan size. No capacity, load or sizing column (Q-0780 moved those to v2).
+// EZD-3091 (spec "Out of scope": mechanical sheets; AC-EZD-3091-1): the equipment schedule sheet (M-2) is removed,
+// and its table with it.
 // English only, like everything printed on a permit sheet (S13 Decision 7). Headings are wording for Josh to confirm
 // (vault/build/assumptions/EZD-738.md). No DOM.
 import {
@@ -34,7 +33,7 @@ import {
 } from '@ezdraft/geometry';
 import { fitCellText } from './cabinet-schedule-table';
 import { sheetDrawingArea, type SheetFloor } from './sheet-set';
-import { isEquipmentScheduleSheet, isRiserSheet, tileSheetFloor } from './trade-sheets';
+import { isRiserSheet, tileSheetFloor } from './trade-sheets';
 
 // Paper inches: each row, the cell padding, the gap between a table and the drawing above it.
 export const TRADE_ROW_IN = 0.2;
@@ -49,31 +48,6 @@ export const RISER_TABLE_HEADERS = ['FIXTURE', 'STATUS', 'FLOOR', 'DFU', 'TRAP']
 export const RISER_COLUMNS_IN: readonly number[] = [1.6, 0.8, 1.2, 0.5, 0.7];
 export const RISER_TOTAL_TEXT = 'TOTAL DFU ADDED (NEW)';
 export const RISER_TABLE_OBJECT_ID = 'riser-dfu-table';
-
-export const EQUIPMENT_TABLE_TITLE = 'EQUIPMENT SCHEDULE';
-export const EQUIPMENT_TABLE_HEADERS = ['EQUIPMENT', 'STATUS', 'FLOOR', 'SIZE (W x D)'] as const;
-export const EQUIPMENT_COLUMNS_IN: readonly number[] = [1.6, 0.8, 1.2, 1.1];
-export const EQUIPMENT_TABLE_OBJECT_ID = 'equipment-schedule';
-export const EQUIPMENT_KIND_TEXT = {
-  air_handler: 'Air handler',
-  condenser: 'Condenser',
-  exhaust_fan: 'Exhaust fan',
-  // EZD-655 (Q-0789; phase-57 EZD-655 "they ... are rows on the M2.0 equipment schedule"; vault/build/assumptions/
-  // EZD-655.md Settled wording row): the fuel-burning appliances, heaters and the standby generator.
-  gas_furnace: 'Gas furnace',
-  oil_furnace: 'Oil furnace',
-  boiler: 'Boiler',
-  gas_wall_furnace: 'Gas wall furnace',
-  oil_wall_furnace: 'Oil wall furnace',
-  unvented_gas_heater: 'Unvented gas heater',
-  gas_unit_heater: 'Gas unit heater',
-  infrared_heater: 'Infrared heater',
-  solid_fuel_stove: 'Wood or pellet stove',
-  fireplace_stove: 'Fireplace stove',
-  sauna_heater: 'Sauna heater',
-  generator: 'Standby generator',
-} as const;
-export type EquipmentKind = keyof typeof EQUIPMENT_KIND_TEXT;
 
 export const STATUS_TEXT = { existing: 'Existing', new: 'New', demo: 'Demo' } as const;
 // A cell with no value (a fixture the d.f.u. rules give none for).
@@ -210,53 +184,6 @@ export function riserSheetFor(
       list: tableList(table, rows.slice(0, plan.shown), plan.table.width, rows.length - plan.shown),
       scale: 1,
       area: plan.table,
-    },
-  ];
-}
-
-// ---- The equipment schedule ----
-
-// The schedule's rows: one per air handler, condenser and exhaust fan (and EZD-655 fuel-burning kind), in model order.
-export function equipmentRows(objects: Iterable<StoredObject>, floors: readonly SheetFloor[]): string[][] {
-  const out: string[][] = [];
-  for (const o of parsed(objects)) {
-    if (o.type !== 'hvac') continue;
-    const kind = o.data.attributes.kind;
-    if (!Object.hasOwn(EQUIPMENT_KIND_TEXT, kind)) continue;
-    out.push([
-      EQUIPMENT_KIND_TEXT[kind as EquipmentKind],
-      STATUS_TEXT[o.data.status],
-      floorName(floors, o.data.level),
-      `${inches(o.data.attributes.width)} x ${inches(o.data.attributes.depth)}`,
-    ]);
-  }
-  return out;
-}
-
-/** What the equipment schedule sheet prints: the schedule at the top left of the drawing area; empty elsewhere. */
-export function equipmentSheetFor(
-  sheet: string,
-  size: SheetSize,
-  objects: Iterable<StoredObject>,
-  floors: readonly SheetFloor[],
-): SheetTable[] {
-  if (!isEquipmentScheduleSheet(sheet, floors.length)) return [];
-  const rows = equipmentRows(objects, floors);
-  const area = sheetDrawingArea(size);
-  const width = Math.min(EQUIPMENT_COLUMNS_IN.reduce((a, b) => a + b, 0), area.width);
-  const fit = Math.max(0, Math.floor(area.height / TRADE_ROW_IN) - HEAD_ROWS);
-  const shown = Math.min(rows.length, fit);
-  const table: Table = {
-    title: EQUIPMENT_TABLE_TITLE,
-    headers: EQUIPMENT_TABLE_HEADERS,
-    columnsIn: EQUIPMENT_COLUMNS_IN,
-    objectId: EQUIPMENT_TABLE_OBJECT_ID,
-  };
-  return [
-    {
-      list: tableList(table, rows.slice(0, shown), width, rows.length - shown),
-      scale: 1,
-      area: { x: area.x, y: area.y, width, height: (shown + HEAD_ROWS) * TRADE_ROW_IN },
     },
   ];
 }

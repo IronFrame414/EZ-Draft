@@ -34,15 +34,18 @@ const INITIAL: RenderSetupState = { angle: null, step: 'angle', orbit: false };
 // EZD-3147 (decision "3. AI render code": "Leave it switched off"; vault/build/assumptions/EZD-3147.md "AI path kept for
 // its tests"): the Render view is a bundle render's (Cameras panel, Quality, Render). The AI path (Angle, Style,
 // Generate, site photos) opens only where the page has dev hooks (never in production) and its address has render=ai.
-function initialSetup(ctx: EditorFeatureContext): RenderSetupState {
+// EZD-3149 (AC-EZD-3149-2): and only with AI client renders on (the server switch, page prop aiRenders).
+export function initialSetup(ctx: EditorFeatureContext): RenderSetupState {
   const ai =
+    ctx.props?.aiRenders === true &&
     ctx.props?.devHooks === true &&
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('render') === 'ai';
   return ai ? { ...INITIAL, path: 'ai' } : INITIAL;
 }
 
-const bundlePath = (s: RenderSetupState | undefined): boolean => s !== undefined && s.path !== 'ai';
+const bundlePath = (ctx: EditorFeatureContext, s: RenderSetupState | undefined): boolean =>
+  s !== undefined && (s.path !== 'ai' || ctx.props?.aiRenders !== true);
 
 const shows = (ctx: EditorFeatureContext): boolean =>
   ctx.planUp === true && ctx.chosenView === 'render';
@@ -60,7 +63,7 @@ function useRenderOwn(ctx: EditorFeatureContext): RenderOwn {
   const controllers = ctx.ready?.controllers;
   const scene = (ctx.own?.get('scene-3d') as Scene3dOwn | undefined)?.scene ?? null;
   // EZD-3147: a bundle render's canvas shows the scene from the picked camera (lazy/render-setup/BundleCanvas.tsx).
-  const orbit = show && (state.orbit || bundlePath(state));
+  const orbit = show && (state.orbit || bundlePath(ctx, state));
   useEffect(() => {
     if (!orbit || scene === null || controllers === undefined) return;
     controllers.plan.showScene(scene);
@@ -90,7 +93,7 @@ export const feature: EditorFeature = {
   screenInspector: (ctx) =>
     ctx.ready &&
     shows(ctx) &&
-    (ownOf(ctx)?.setup.get().angle != null || bundlePath(ownOf(ctx)?.setup.get())) ? (
+    (ownOf(ctx)?.setup.get().angle != null || bundlePath(ctx, ownOf(ctx)?.setup.get())) ? (
       <LazyRender ctx={ctx} part="inspector" />
     ) : null,
 };

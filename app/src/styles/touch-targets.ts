@@ -2,7 +2,8 @@
 // over every component, so a new screen cannot ship a button, link or box under 44 px on touch. A control is held
 // when its className carries the shared touch class (styles/touch.module.css), or one of its CSS module classes is
 // sized to the touch target: by a rule inside `(any-pointer: coarse)` that sets a size, by a rule that sets its
-// height to 44 px or more with every pointer, or by a ::before / ::after tap area drawn from --ez-touch-target.
+// height to 44 px or more with every pointer, or by a ::before / ::after tap area drawn from --ez-touch-target, which
+// EZD-2229 (audit 2027-01-02 P13) counts only on a button, a link or a check box or radio.
 // Small on purpose: it reads JSX opening tags and CSS modules as text, no parser.
 import { selectorParts } from './css-colour-rules';
 
@@ -196,21 +197,51 @@ const SIZES = new Set([
   'border-width',
 ]);
 
-/** Classes a CSS module makes at least 44 px on touch. */
+const PSEUDO = /::(before|after)\b/;
+
+/** The classes a rule makes 44 px on touch: a size inside `(any-pointer: coarse)`, or a 44 px height for every pointer. */
+function sizingRule(r: CssRule): boolean {
+  const coarse = r.media.some((m) => COARSE.test(m));
+  // A rule under another media query (a width, or the `(pointer: coarse)` that is false with a trackpad, audit N9)
+  // holds nothing; with no media query it holds for every pointer.
+  if (!coarse && r.media.length > 0) return false;
+  const coarseSize = coarse && r.decls.some(([p]) => SIZES.has(p));
+  const tall = r.decls.some(([p, v]) => HEIGHTS.has(p) && (TARGET.test(v) || BIG.test(v)));
+  const tapArea = PSEUDO.test(r.selector) && r.decls.some(([, v]) => TARGET.test(v));
+  return coarseSize || tall || tapArea;
+}
+
+/**
+ * Classes a CSS module makes at least 44 px on touch by a rule on the class itself. EZD-2229 (audit 2027-01-02 P2,
+ * P13): a rule on its ::before or ::after is a tap area, in tapAreaClasses, not here.
+ */
 export function touchSizedClasses(css: string): Set<string> {
   const out = new Set<string>();
-  for (const r of cssRules(css)) {
-    const coarse = r.media.some((m) => COARSE.test(m));
-    // A rule under another media query (a width, or the `(pointer: coarse)` that is false with a trackpad, audit N9)
-    // holds nothing; with no media query it holds for every pointer.
-    if (!coarse && r.media.length > 0) continue;
-    const coarseSize = coarse && r.decls.some(([p]) => SIZES.has(p));
-    const tall = r.decls.some(([p, v]) => HEIGHTS.has(p) && (TARGET.test(v) || BIG.test(v)));
-    const tapArea =
-      /::(before|after)\b/.test(r.selector) && r.decls.some(([, v]) => TARGET.test(v));
-    if (coarseSize || tall || tapArea) for (const c of subjectClasses(r.selector)) out.add(c);
-  }
+  for (const r of cssRules(css))
+    if (!PSEUDO.test(r.selector) && sizingRule(r))
+      for (const c of subjectClasses(r.selector)) out.add(c);
   return out;
+}
+
+/**
+ * EZD-2229 (audit 2027-01-02 P2, P13): classes a CSS module gives a ::before / ::after tap area. Browsers draw no
+ * ::before or ::after on a select or a text box, so these hold only a tag that draws one (tapAreaTag).
+ */
+export function tapAreaClasses(css: string): Set<string> {
+  const out = new Set<string>();
+  for (const r of cssRules(css))
+    if (PSEUDO.test(r.selector) && sizingRule(r))
+      for (const c of subjectClasses(r.selector)) out.add(c);
+  return out;
+}
+
+/**
+ * EZD-2229 (audit 2027-01-02 P13): a tag an unseen ::after tap area enlarges: a button, a link, or a check box or
+ * radio (the one input kind a browser draws ::after on in practice; a select or a text box draws none).
+ */
+export function tapAreaTag(c: Control): boolean {
+  if (c.tag === 'button' || c.tag === 'a' || c.tag === 'Link') return true;
+  return c.tag === 'input' && /\stype=["'](?:checkbox|radio)["']/.test(c.text);
 }
 
 /** Classes a CSS module hides (opacity 0, display none, a clip): the control under them is not the target. */
@@ -234,11 +265,22 @@ export function hiddenClasses(css: string): Set<string> {
   return out;
 }
 
-export type ModuleInfo = { sized: Set<string>; hidden: Set<string>; touch: boolean };
+export type ModuleInfo = {
+  sized: Set<string>;
+  hidden: Set<string>;
+  touch: boolean;
+  /** EZD-2229: classes held only by a ::before / ::after tap area (tapAreaClasses). */
+  tapArea: Set<string>;
+};
 
 /** What a stylesheet sizes and hides; `touch` marks styles/touch.module.css itself. */
 export function moduleInfo(css: string, touch: boolean): ModuleInfo {
-  return { sized: touchSizedClasses(css), hidden: hiddenClasses(css), touch };
+  return {
+    sized: touchSizedClasses(css),
+    hidden: hiddenClasses(css),
+    touch,
+    tapArea: tapAreaClasses(css),
+  };
 }
 
 /** Why a control is held on touch, or null when it is not. `modules` maps the file's CSS module identifiers. */
@@ -253,8 +295,11 @@ export function heldBy(c: Control, modules: Map<string, ModuleInfo>): string | n
   for (const [ident, cls] of c.classes) {
     const m = modules.get(ident);
     if (!m) continue;
-    if (m.touch && (cls === 'target' || cls === 'hitArea')) return 'touch class';
+    if (m.touch && cls === 'target') return 'touch class';
+    // EZD-2229 (P13): the tap-area class holds a button, a link or a check box or radio, never a select or text box.
+    if (m.touch && cls === 'hitArea' && tapAreaTag(c)) return 'touch class';
     if (has(m.sized, cls, tag)) return 'touch rule';
+    if (tapAreaTag(c) && has(m.tapArea, cls, tag)) return 'touch rule';
     if (has(m.hidden, cls, tag)) return 'hidden under its label or button';
   }
   for (const [ident, cls] of c.labelClasses) {

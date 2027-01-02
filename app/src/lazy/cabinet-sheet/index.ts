@@ -136,7 +136,7 @@ export function cabinetViewportDrawingList(
 // One K-1 viewport's sheet SVG (a `cabinet` sheet job input), with its print marks. EZD-3081: a K-2 elevation
 // viewport (a `cabinet` input with `elevation` set) draws the cabinet elevations, each in its own cell.
 export function cabinetSheetJob(input: unknown): SheetSvg {
-  const { objects, level, scale, area, view, elevation } = readInput(input);
+  const { objects, level, scale, fit, area, view, elevation } = readInput(input);
   if (elevation !== undefined) {
     const svgs = cabinetElevationViewportLists(objects, level, view, area, scale).map((c) =>
       drawInArea(c.list, scale, c.area),
@@ -146,7 +146,7 @@ export function cabinetSheetJob(input: unknown): SheetSvg {
       shown: [...new Set(svgs.flatMap((s) => s.shown))].sort(),
     };
   }
-  return drawInArea(cabinetViewportDrawingList(objects, level, view), scale, area);
+  return drawInArea(cabinetViewportDrawingList(objects, level, view), scale, area, undefined, fit);
 }
 
 // EZD-3081 (spec additions 2026-12-19-model-2-5d-build-spec.md "Sheets and export" row K2 "Cabinet elevations: every

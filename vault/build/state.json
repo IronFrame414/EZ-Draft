@@ -1188,7 +1188,28 @@
     "EZD-3146",
     "EZD-3111",
     "EZD-3086",
-    "EZD-3147"
+    "EZD-3147",
+    "EZD-3117",
+    "EZD-3112",
+    "EZD-3091",
+    "EZD-3149",
+    "EZD-3114",
+    "EZD-3089",
+    "EZD-3132",
+    "EZD-3134",
+    "EZD-3090a",
+    "EZD-3090b",
+    "EZD-3156",
+    "EZD-2228",
+    "EZD-2240",
+    "EZD-2232",
+    "EZD-2241",
+    "EZD-2245",
+    "EZD-2242",
+    "EZD-2229",
+    "EZD-2246",
+    "EZD-2243",
+    "EZD-2249"
   ],
   "seeded_done": 324,
   "merged": [
@@ -8091,6 +8112,174 @@
       "ts": "2027-01-01T11:22:22Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-3117",
+      "title": "Check markers in Elevation and 3D",
+      "commit": "bd1d7362a",
+      "ts": "2027-01-01T14:44:41Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-3112",
+      "title": "Wire: one run per circuit to the panel, confirmed on the sample kitchen",
+      "commit": "389239711",
+      "ts": "2027-01-01T15:31:43Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3091",
+      "title": "Remove the mechanical sheet and equipment schedule sheet",
+      "commit": "75a1c2478",
+      "ts": "2027-01-01T16:21:22Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-3149",
+      "title": "AI client renders switched off, code kept",
+      "commit": "a15e5a594",
+      "ts": "2027-01-01T17:07:48Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-3114",
+      "title": "Golden test: the sample kitchen's eight expected numbers",
+      "commit": "c54d2df06",
+      "ts": "2027-01-01T18:48:19Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3089",
+      "title": "Plan scale: the largest standard scale that fits, with an override",
+      "commit": "82068bdf6",
+      "ts": "2027-01-01T19:19:31Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-3132",
+      "title": "Zone editor on a wall elevation",
+      "commit": "a4383c53d",
+      "ts": "2027-01-01T20:29:20Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3134",
+      "title": "Zone and selection lines in the takeoff",
+      "commit": "a249e1760",
+      "ts": "2027-01-01T22:02:15Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-3090a",
+      "title": "Take the RCP sheet out of the sheet set, the preview and the PDF",
+      "commit": "de4ea51ba",
+      "ts": "2027-01-01T22:52:40Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3090b",
+      "title": "Remove the Reflected ceiling plan scope box",
+      "commit": "b8867e247",
+      "ts": "2027-01-02T00:17:32Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-3156",
+      "title": "Budgets: plan and elevation redraw, 3D rebuild",
+      "commit": "e3221077a",
+      "ts": "2027-01-02T01:23:30Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2228",
+      "title": "Fix: zone lines and zone outlines in Elevation are not drawn because their colour token does not exist",
+      "commit": "206f1bd79",
+      "ts": "2027-01-02T03:22:07Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2240",
+      "title": "Fix: a Settings page where the owner connects the render worker, so a render can be made",
+      "commit": "ae116a89f",
+      "ts": "2027-01-02T04:51:43Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-2232",
+      "title": "Fix: a selection picture must come from its own project's folder",
+      "commit": "5fecc0f45",
+      "ts": "2027-01-02T05:38:00Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2241",
+      "title": "Fix: an appliance placed with the Cabinet tool creates its circuit, supply and drain, and shows on E-1 and P-1",
+      "commit": "b6cd4b934",
+      "ts": "2027-01-02T06:13:14Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2245",
+      "title": "Fix: Settings say what the permit sheet sizes really are, and a submittal profile can hold them",
+      "commit": "87f876274",
+      "ts": "2027-01-02T08:05:30Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2242",
+      "title": "Fix: a catalog item's takeoff items and box type reach the takeoff",
+      "commit": "02fbb8899",
+      "ts": "2027-01-02T09:18:22Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2229",
+      "title": "Fix: Elevation controls and zone rows are full finger size on a touch screen",
+      "commit": "bc472b6e3",
+      "ts": "2027-01-02T10:49:48Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2246",
+      "title": "Fix: the check before issue uses the scale the plan is really printed at",
+      "commit": "7f13706cc",
+      "ts": "2027-01-02T11:47:14Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2243",
+      "title": "Fix: code checks see dedicated and floor receptacles",
+      "commit": "d64006cf4",
+      "ts": "2027-01-02T12:35:19Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2249",
+      "title": "Fix: a check's 90 minute limit does not count the time it waits for a heavy-check slot",
+      "commit": "c820e16a7",
+      "ts": "2027-01-02T13:20:31Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -8300,7 +8489,8 @@
     "EZD-3081": 2,
     "EZD-2227": 3,
     "EZD-3112": 1,
-    "EZD-3089": 1
+    "EZD-3089": 1,
+    "EZD-2243": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -9366,39 +9556,53 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-2243": {
+      "ts": "2027-01-02T11:18:37Z",
+      "reason": "check red after a review fix",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-3117": {
+    "EZD-2244": {
       "lane": 2,
-      "title": "Check markers in Elevation and 3D",
-      "started": "2027-01-01T11:22:29Z",
-      "develop": "1f1470f55",
+      "title": "Fix: the sheet legend draws the same symbol as the plan and lists catalog symbols",
+      "started": "2027-01-02T10:50:32Z",
+      "develop": "a0417bed3",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 61852,
+          "pgid": 18816,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 25676,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 30612,
           "boot": "2026-12-29T01:52:03Z"
         }
       ]
     },
-    "EZD-3112": {
-      "lane": 1,
-      "title": "Wire: one run per circuit to the panel, confirmed on the sample kitchen",
-      "started": "2027-01-01T12:09:49Z",
-      "develop": "65698bde6",
+    "EZD-2231": {
+      "lane": 3,
+      "title": "Fix: wall heights step, client approvals and small controls work with keyboard, screen reader and notch",
+      "started": "2027-01-02T11:19:42Z",
+      "develop": "a0417bed3",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 51293,
+          "pgid": 45969,
           "boot": "2026-12-29T01:52:03Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2027-01-01T10:13:48Z",
+  "advisories_checked_at": "2027-01-02T10:52:33Z",
   "hold": {},
-  "perf_trend_at": "2026-12-31T23:45:15Z",
+  "perf_trend_at": "2027-01-01T23:45:40Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
@@ -9821,7 +10025,7 @@
       "by": "overwatch"
     }
   ],
-  "backups_checked_at": "2026-12-31T21:21:26Z",
+  "backups_checked_at": "2027-01-01T21:21:30Z",
   "interrupted": {},
   "carried": {}
 }

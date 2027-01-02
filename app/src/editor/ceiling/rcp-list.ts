@@ -19,16 +19,47 @@ import {
 } from '@ezdraft/geometry';
 import { levelModelObjects } from '../inspector/inspector-edits';
 import type { Objects } from '../model/patches';
-import { onRcp } from '../../lib/sheets/rcp-kinds';
 import { ceilingDrawers } from './draw/index.generated';
 import { HALF_TILE } from './draw/parts/shared';
 import { trofferItems } from './draw/troffers';
 import type { RcpChecks } from './draw/types';
 
+// EZD-507, EZD-708a: which objects sit on the ceiling, so are drawn on the RCP. EZD-3090a: moved here from
+// lib/sheets/rcp-kinds.ts when the RCP sheet left the set (spec "Out of scope"); the Ceiling editor keeps them.
+/** EZD-507: the device kinds that sit on the ceiling. */
+export const RCP_DEVICE_KINDS: ReadonlySet<string> = new Set([
+  'recessed_light',
+  'ceiling_fan',
+  'smoke_detector',
+  'co_detector',
+  'smoke_co_detector',
+  'speaker',
+  'camera',
+  'wifi_ap',
+]);
+
+/** EZD-708a (Q-0780): the hvac kinds that sit on the ceiling. EZD-512: and the exhaust fan, when mounted `ceiling`. */
+export const RCP_HVAC_KINDS: ReadonlySet<string> = new Set(['supply', 'return', 'exhaust_fan']);
+
+// EZD-649 (Q-0779; vault/build/assumptions/EZD-649.md Settled "Where skylights are placed"): and the skylight.
+const RCP_TYPES: ReadonlySet<string> = new Set(['wall', 'room', 'access', 'skylight']);
+
+/** Whether an object of this type and data is drawn from the floor list onto the RCP. */
+export function onRcp(type: string, data: unknown): boolean {
+  if (RCP_TYPES.has(type)) return true;
+  if (type !== 'device' && type !== 'hvac') return false;
+  const kind = (data as { attributes?: { kind?: unknown } } | null)?.attributes?.kind;
+  if (typeof kind !== 'string') return false;
+  if (type === 'device') return RCP_DEVICE_KINDS.has(kind);
+  // EZD-512 (vault/build/assumptions/EZD-512.md "only `ceiling` items draw on the RCP"): a register on the plan (no
+  // mount, or `plan`) stays a floor item.
+  const mount = (data as { attributes?: { mount?: unknown } }).attributes?.mount;
+  return RCP_HVAC_KINDS.has(kind) && mount === 'ceiling';
+}
+
 /** The greyed floor plan's one colour (no spec value; vault/build/assumptions.md EZD-502). */
 export const GREYED_FLOOR_TOKEN = '--ez-border';
 
-export { RCP_DEVICE_KINDS, RCP_HVAC_KINDS } from '../../lib/sheets/rcp-kinds';
 export { dashes, RIDGE_DASH_IN, ZONE_LAYER } from './draw/parts/shared';
 export { beamItems } from './draw/beams';
 export {

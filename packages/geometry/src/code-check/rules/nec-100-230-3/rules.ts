@@ -56,6 +56,10 @@ import {
   type Circuit,
   type Device,
   type Room,
+  DEDICATED_RECEPTACLE,
+  FLOOR_RECEPTACLE,
+  is240Receptacle,
+  receptacleWithout,
 } from '../nec-240-410-3/nec';
 import {
   bareCabinets,
@@ -237,6 +241,18 @@ const isLight = isDeviceOf(new Set(['recessed_light', 'ceiling_fan']));
 // EZD-3120 (AC-EZD-3120-3): a 125 V duplex, with the GFCI receptacle type (EZD-3009), which before was a duplex with
 // protection 'gfci'.
 const isDuplex = isDeviceOf(new Set(['receptacle_duplex', 'receptacle_gfci']));
+// EZD-2243 (vault/build/assumptions/EZD-2243.md): the floor receptacle, a 125 V general-use receptacle, joins the duplex
+// where the check text names floor receptacles: the wall spacing (NE2-095: it counts within 18 in. of the wall, which
+// exclusion's floor reach already reads), the small-appliance receptacles and circuits (NE2-097 "all wall, floor and
+// countertop receptacles", NE2-098) and the garage bays (NE2-110, 111). It stays out of the countertop, basin and
+// over-counter sets (NE2-100 to 106: on, above or in the surface, or on a wall or cabinet by the basin). The
+// dedicated receptacle an appliance creates is for that appliance: the required receptacles are in addition to it
+// (NE2-105, NE2-110), so it is left out of the required-receptacle rules and stays another outlet on a circuit that
+// may serve only them (NE2-084 bathroom part, NE2-098); it is read where the text is about any receptacle or the
+// appliance's own (NE2-083, 085 to 087, 091, 109).
+const isDuplexOrFloor = isDeviceOf(new Set(['receptacle_duplex', 'receptacle_gfci', FLOOR_RECEPTACLE]));
+const notDedicated = receptacleWithout(DEDICATED_RECEPTACLE);
+const onWallOrCounter = receptacleWithout(DEDICATED_RECEPTACLE, FLOOR_RECEPTACLE);
 const isElectricPoint = (o: ModelObject): o is UtilityPoint => o.type === 'utility_point' && o.data.attributes.kind === 'electric';
 const isPiece = (o: ModelObject): o is Piece => o.type === 'countertop_piece';
 
@@ -610,7 +626,7 @@ function wallSpacing(model: ModelDocument, room: Room, edition: string, opts: Sp
   const r = roomLine(model, room);
   const L = r.line.length;
   const at: number[] = [];
-  for (const d of receptaclesIn(model, room, isDuplex)) {
+  for (const d of receptaclesIn(model, room, isDuplexOrFloor)) {
     const ex = exclusion(model, d, room, r.line, edition);
     const p = devicePoint(model, d);
     if (p !== null && (ex === null || ex === opts.count)) at.push(project(r.line, p).s);
@@ -701,21 +717,25 @@ function circuitUse(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const c = o as Circuit;
   const { devices, points } = outletsOf(model, c);
   const roomsOf = (d: Device) => deviceRooms(model, d);
-  const bathRecs = devices.filter((d) => isReceptacle(d) && roomsOf(d).some((r) => isBathroom(model, r)));
+  const bathRecs = devices.filter((d) => notDedicated(d) && roomsOf(d).some((r) => isBathroom(model, r)));
   if (bathRecs.length > 0) {
-    const bathsOnly = points.length === 0 && devices.every((d) => isReceptacle(d) && roomsOf(d).some((r) => isBathroom(model, r)));
+    const bathsOnly = points.length === 0 && devices.every((d) => notDedicated(d) && roomsOf(d).some((r) => isBathroom(model, r)));
     const bath = roomsOf(bathRecs[0]!).find((r) => isBathroom(model, r))!;
-    const thisBath = points.length === 0 && devices.every((d) => (isReceptacle(d) || isLight(d)) && inRoom(model, d, bath));
+    const thisBath = points.length === 0 && devices.every((d) => (notDedicated(d) || isLight(d)) && inRoom(model, d, bath));
     if (!bathsOnly && !thisBath) return fail({ measure: 'bath_circuit' });
   }
-  const laundry = devices.filter(isReceptacle).flatMap(roomsOf).find((r) => isLaundry(model, r));
+  // EZD-2243 (vault/build/assumptions/EZD-2243.md): a dedicated receptacle on a 2-pole circuit (the dryer's 240 V
+  // receptacle placing it creates) is not a laundry receptacle: NE2-064's laundry circuit is 20 A, 120 V even with a
+  // 240 V unit. The 240 V receptacle kind is read as before (AC-EZD-2243-3).
+  const laundryRec = (d: Device) => isReceptacle(d) && !(d.data.attributes.kind === DEDICATED_RECEPTACLE && is240Receptacle(model, d));
+  const laundry = devices.filter(laundryRec).flatMap(roomsOf).find((r) => isLaundry(model, r));
   if (laundry !== undefined) {
     const clean = (k: Circuit) => {
       const out = outletsOf(model, k);
-      return out.points.length === 0 && out.devices.every((d) => isReceptacle(d) && inRoom(model, d, laundry));
+      return out.points.length === 0 && out.devices.every((d) => laundryRec(d) && inRoom(model, d, laundry));
     };
     if (!clean(c)) {
-      const others = receptaclesIn(model, laundry)
+      const others = receptaclesIn(model, laundry, laundryRec)
         .map((d) => circuitOf(model, d))
         .filter((k): k is Circuit => k !== null && !sameId(k.id, c.id));
       if (!others.some(clean)) return fail({ measure: 'laundry_circuit' });
@@ -851,7 +871,7 @@ function smallApplianceReceptacle(o: ModelObject, ctx: RuleContext): RuleOutcome
   return fail({ measure: 'small_appliance', breaker: breakerOf(c) });
 }
 const kitchenReceptacle = (o: ModelObject, ctx: RuleContext) => {
-  if (!isDuplex(o) || !live(o)) return false;
+  if (!isDuplexOrFloor(o) || !live(o)) return false;
   if (!deviceRooms(ctx.model, o).some((r) => isKitchen(ctx.model, r))) return false;
   const c = circuitOf(ctx.model, o);
   return isNew(o) || (c !== null && isNew(c));
@@ -863,12 +883,12 @@ const smallApplianceCircuit = (model: ModelDocument, c: Circuit) =>
   onePole(c) &&
   breakerOf(c) === 20 &&
   !c.data.attributes.dedicated &&
-  outletsOf(model, c).devices.some((d) => isDuplex(d) && deviceRooms(model, d).some((r) => isKitchen(model, r)));
+  outletsOf(model, c).devices.some((d) => isDuplexOrFloor(d) && deviceRooms(model, d).some((r) => isKitchen(model, r)));
 function smallApplianceOnly(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const { devices, points } = outletsOf(ctx.model, o as Circuit);
   if (points.length > 0) return fail({ measure: 'other_outlet' });
   for (const d of devices) {
-    if (!isReceptacle(d)) return fail({ measure: 'other_outlet' });
+    if (!notDedicated(d)) return fail({ measure: 'other_outlet' });
     const ok = deviceRooms(ctx.model, d).some((r) => isKitchen(ctx.model, r) || r.data.attributes.roomType === 'living');
     if (!ok) return fail({ measure: 'other_outlet' });
   }
@@ -943,7 +963,7 @@ function laundryReceptacle(o: ModelObject, ctx: RuleContext): RuleOutcome {
 function garageCount(model: ModelDocument, room: Room): { general: number; equipment: number } {
   let general = 0;
   let equipment = 0;
-  for (const d of receptaclesIn(model, room, isDuplex)) {
+  for (const d of receptaclesIn(model, room, isDuplexOrFloor)) {
     const h = heightOf(d);
     if (h !== null && h > N.maxCountingHeight + tol) continue;
     const c = circuitOf(model, d);
@@ -972,7 +992,7 @@ function hallwayReceptacle(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const room = o as Room;
   const { long } = minRect(room.data.geometry.boundary);
   if (long < N.hallwayLength - tol) return pass;
-  return receptaclesIn(ctx.model, room).length > 0 ? pass : fail({ measure: 'hallway', length: round(long) });
+  return receptaclesIn(ctx.model, room, notDedicated).length > 0 ? pass : fail({ measure: 'hallway', length: round(long) });
 }
 
 // NE2-108 (EZD-670): a porch within 4 in. of the dwelling (an edge along a wall that bounds another room) has a
@@ -983,7 +1003,7 @@ function porchReceptacle(o: ModelObject, ctx: RuleContext): RuleOutcome {
   if (!porchAlongDwelling(ctx.model, room)) return missing('porch_along_dwelling');
   const floor = room.data.attributes.floorLevel;
   const ok = ctx.model.objects.some((d) => {
-    if (!isDevice(d) || !isReceptacle(d) || !live(d) || !sameLevel(d, room)) return false;
+    if (!isDevice(d) || !notDedicated(d) || !live(d) || !sameLevel(d, room)) return false;
     const p = devicePoint(ctx.model, d);
     if (p === null || !insideOrOnEdge(p, room)) return false;
     const h = heightOf(d);
@@ -999,7 +1019,7 @@ function foyerReceptacles(o: ModelObject, ctx: RuleContext): RuleOutcome {
   if (roomAreaExactSqFt(room) <= N.foyerArea + tol / 144) return pass;
   const r = roomLine(ctx.model, room, true);
   const L = r.line.length;
-  const at = receptaclesIn(ctx.model, room).flatMap((d) => {
+  const at = receptaclesIn(ctx.model, room, onWallOrCounter).flatMap((d) => {
     const p = devicePoint(ctx.model, d);
     return p === null ? [] : [project(r.line, p).s];
   });
@@ -1017,7 +1037,7 @@ function hvacReceptacle(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const outline = fixtureOutline(h.data);
   let best = Infinity;
   for (const d of ctx.model.objects) {
-    if (!isReceptacle(d) || !live(d) || !sameLevel(d, h)) continue;
+    if (!notDedicated(d) || !live(d) || !sameLevel(d, h)) continue;
     const p = devicePoint(ctx.model, d);
     if (p !== null) best = Math.min(best, distanceToOutline(p, outline));
   }
@@ -1106,7 +1126,7 @@ const islandsBeside = (model: ModelDocument, d: Device) => {
   );
 };
 const islandBelowApplies = (o: ModelObject, ctx: RuleContext) => {
-  if (!isReceptacle(o) || !isNew(o)) return false;
+  if (!onWallOrCounter(o) || !isNew(o)) return false;
   const h = heightAt(ctx.model, o);
   return h !== null && islandsBeside(ctx.model, o).some((p) => h < pieceFacts(ctx.model, p).top - tol);
 };

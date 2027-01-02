@@ -218,6 +218,9 @@ export const CIRCUIT_DEVICE_KINDS: ReadonlySet<string> = new Set([
   'ceiling_fan',
   'receptacle_duplex',
   'receptacle_240v',
+  // EZD-2243: the dedicated receptacle an appliance creates and the floor receptacle take power from a circuit too.
+  'receptacle_dedicated',
+  'receptacle_floor',
   'ev_charger',
 ]);
 const needsCircuit = (o: ModelObject, ctx: RuleContext): boolean => {

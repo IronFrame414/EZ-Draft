@@ -168,7 +168,7 @@
 .chip[aria-pressed='true'] {
   border-color: var(--ez-cobalt);
   background: var(--ez-cobalt-tint);
-  color: var(--ez-cobalt);
+  color: var(--ez-cobalt-text);
 }
 .rowError {
   font-size: var(--ez-text-11-5);

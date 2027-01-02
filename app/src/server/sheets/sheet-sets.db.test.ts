@@ -24,7 +24,6 @@ import { loadProjectSheetSets } from './sheets';
 const NINE = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
 // The EZD-221a test's L-kitchen template (create-project-with-objects.db.test.ts).
 const L_KITCHEN_108 = { key: 'l_kitchen', width: 141.5, length: 168, ceilingHeight: 108 } as const;
-const TEN = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'A-6', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
 
 const setData = (kind: string, size: string) => ({
   kind,
@@ -137,7 +136,8 @@ describe('EZD-726 sheet sets', () => {
     });
     expect(r.error).toBeNull();
     const after = await loadProjectSheetSets(editor.serverDb, p);
-    expect(after?.[0].sheets.map((s) => s.number)).toEqual(TEN);
+    // EZD-3090a: the RCP sheet is gone, so ticking the Reflected ceiling plan box adds no sheet.
+    expect(after?.[0].sheets.map((s) => s.number)).toEqual(NINE);
     expect(after?.[1].sheets.map((s) => s.number)).toEqual(['R-1']);
   });
 

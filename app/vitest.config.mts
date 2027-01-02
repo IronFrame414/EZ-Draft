@@ -47,6 +47,9 @@ export default defineConfig({
       AI_MODE: 'stub',
       // EZD-5601 step 1: the test-only key set (version 1, 32 zero bytes).
       AI_KEY_ENCRYPTION_KEYS: '1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+      // EZD-3149 (app/src/server/renders/ai-switch.ts): the AI render path's tests run with the switch on; the off
+      // tests (ai-switch.test.ts and the ezd-3149 tests) turn it off with vi.stubEnv.
+      AI_CLIENT_RENDERS: 'on',
     },
   },
 });

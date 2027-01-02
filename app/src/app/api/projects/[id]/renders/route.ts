@@ -39,6 +39,10 @@
 //   width and sample count (else 400 render_scene_invalid), and set_render_bundle records the level on the render.
 // - { step: 'redo', renderId, confirmExtra } → 202 { renders: [{ id, jobId, renderNo }] }: Redo, a new render with the
 //   source's input and settings (server/renders/regenerate.ts), free once after an extra render, else as any render.
+// EZD-3149 (AC-EZD-3149-1, -2; server/renders/ai-switch.ts): with AI client renders off, start and queue without
+//   bundle: true and redo of a non-bundle render answer 409 ai_renders_off before any credit is quoted or row is made;
+//   GET sends no tier price, no credits per card and no dollar allowance (the tier cards stay, so the bundle press
+//   keeps its tier's permission). quote and the company's credits answer stay: the bundle press reads them.
 import { z } from 'zod';
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
@@ -66,6 +70,11 @@ import {
   type RenderTier,
 } from '../../../../../server/renders/renders';
 import { loadAllowanceLeft } from '../../../../../server/renders/allowance';
+import {
+  aiRendersOffResponse,
+  aiRendersOn,
+  isBundleInputs,
+} from '../../../../../server/renders/ai-switch';
 import {
   assignRenderCredits,
   creditRefusal,
@@ -186,7 +195,9 @@ export async function GET(_request: Request, { params }: Ctx): Promise<Response>
     const denied = requirePermission(p.ctx, 'view_projects', { projectId: id });
     if (denied) return denied;
     const client = createSessionClient();
-    const costs = can(p.ctx, 'see_company_costs');
+    // EZD-3149: the dollar and credit lines serve only the AI path.
+    const ai = aiRendersOn();
+    const costs = ai && can(p.ctx, 'see_company_costs');
     const [cards, allowanceLeft, workerOffline, workerWaiting, credits] = await Promise.all([
       loadTierCards(client, {
         canRun: (tier) => can(p.ctx, RUN_KEY[tier], { projectId: id }),
@@ -201,7 +212,7 @@ export async function GET(_request: Request, { params }: Ctx): Promise<Response>
     const onCredits = credits.mode !== 'none';
     const tiers = onCredits
       ? cards.map((card) => {
-          const c = { ...card, credits: TIER_CREDITS[card.tier] };
+          const c = ai ? { ...card, credits: TIER_CREDITS[card.tier] } : { ...card };
           delete c.costUsd;
           return c;
         })
@@ -213,6 +224,8 @@ export async function GET(_request: Request, { params }: Ctx): Promise<Response>
         ...(allowanceLeftUsd === undefined ? {} : { allowanceLeftUsd }),
         ...(workerOffline ? { workerOffline: true } : {}),
         ...(workerWaiting ? { workerWaiting: true } : {}),
+        // EZD-2240 (AC-EZD-2240-3): the waiting note links to Settings > Render worker for a member who may open it.
+        ...(workerWaiting && can(p.ctx, 'settings_render_models') ? { workerSetupLink: true } : {}),
         ...(onCredits ? { credits } : {}),
       },
       { status: 200, headers },
@@ -232,6 +245,9 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
     if (!body.success) return fail(400, 'invalid_input');
     const client = createSessionClient();
     const b = body.data;
+    // EZD-3149: only a bundle render is made or queued while AI client renders are off.
+    if ((b.step === 'start' || b.step === 'queue') && b.bundle !== true && !aiRendersOn())
+      return aiRendersOffResponse();
 
     if (b.step === 'start') {
       if (!can(p.ctx, RUN_KEY[b.tier], { projectId: id })) {
@@ -410,12 +426,13 @@ async function redo(
 ): Promise<Response> {
   const { data: src, error } = await client
     .from('render')
-    .select('id, tier')
+    .select('id, tier, inputs')
     .eq('project_id', projectId)
     .eq('id', sourceId)
     .maybeSingle();
   if (error) throw error;
   if (src === null) return fail(404, 'render_not_found', 'error.invalid_input');
+  if (!isBundleInputs(src.inputs) && !aiRendersOn()) return aiRendersOffResponse();
   const tier = src.tier as RenderTier;
   if (!can(p.ctx, RUN_KEY[tier], { projectId })) {
     return fail(403, 'permission_denied', 'error.not_authorized');

@@ -12,10 +12,11 @@ export const PROJECT_NAME_MAX = 1000;
 export const PROJECT_ADDRESS_MAX = 1000;
 export const SCOPE_OF_WORK_MAX = 20000;
 
-// EZD-739 (Q-0764; Q-0779): the scope tick boxes under Scope of work, in this order: Electrical, Plumbing,
-// Mechanical and Reflected ceiling plan. Stored on the project (project.scope_trades); all unticked on a new
-// project.
-export const SCOPE_TRADES = ['electrical', 'plumbing', 'mechanical', 'rcp'] as const;
+// EZD-739 (Q-0764; Q-0779): the scope tick boxes under Scope of work, in this order: Electrical, Plumbing and
+// Mechanical. Stored on the project (project.scope_trades); all unticked on a new project. EZD-3090b (audit
+// decision 2, no reflected ceiling plan): the Reflected ceiling plan box is gone; a project that still stores
+// 'rcp' loads and saves, the value is ignored (isScopeTrade filters it out where scope_trades is read).
+export const SCOPE_TRADES = ['electrical', 'plumbing', 'mechanical'] as const;
 export type ScopeTrade = (typeof SCOPE_TRADES)[number];
 
 export function isScopeTrade(v: unknown): v is ScopeTrade {

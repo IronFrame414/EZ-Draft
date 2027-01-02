@@ -3,6 +3,10 @@
 // with "Floor 1") in its own company with a member who may edit the model. Three 120 in walls are added through the
 // editor test hook, one Existing, one Demo and one New. At 1/4" = 1'-0" a 120 in wall face is 2.5 paper inches long, at
 // 1/2" = 1'-0" it is 5.
+// EZD-3089 (spec "Scale and paper": "the largest that fits the drawing area. The user can override it"; AC-EZD-3089-3,
+// -4): these small plans fit the 11x17 sheet at 1/2" = 1'-0", the largest standard scale, so a default viewport shows
+// 1/2"; a viewport set to 3/8" keeps it (a 120 in face is 3.75 paper inches long), and so does its 4'-0" check
+// dimension (1.5").
 import { CURRENT_SCHEMA_VERSION, createWallData, type ObjectStatus, type Point } from '@ezdraft/geometry';
 import type { Locator, Page } from '@playwright/test';
 import {
@@ -91,7 +95,8 @@ test.describe('EZD-703 Viewports and scales', () => {
     await expect(drawing.locator(`[data-object-id="${demo}"][data-layer="demo"]`)).toHaveCount(0);
     await expect(drawing.locator(`line[data-object-id="${demo}"][stroke-dasharray]`)).toHaveCount(0);
     await expect(has(built!)).toHaveCount(0);
-    await expect(id(page, 'status-sheet-scale')).toHaveText(`1/4" = 1'-0"`);
+    await expect(id(page, 'status-sheet-scale')).toHaveText(`1/2" = 1'-0"`);
+    await expect(id(page, 'sheet-viewport-0-scale')).toHaveValue('1/2');
 
     await id(page, 'sheet-row-D-1').click();
     await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'D-1');
@@ -104,21 +109,23 @@ test.describe('EZD-703 Viewports and scales', () => {
     await expect(has(built!).first()).toBeAttached();
     await expect(has(demo!)).toHaveCount(0);
 
-    // A-1 at 1/2" = 1'-0": the existing wall's 120 in faces are 5 paper inches long.
+    // A-1 at its fitted 1/2" = 1'-0": the existing wall's 120 in faces are 5 paper inches long.
     await id(page, 'sheet-row-A-1').click();
-    await id(page, 'sheet-viewport-0-scale').selectOption('1/2');
-    await expect(id(page, 'status-sheet-scale')).toHaveText(`1/2" = 1'-0"`);
     await expect.poll(async () => (await faceLengths(drawing, existing!)).map((f) => Math.round(f * 1000) / 1000)).toContain(5);
+    // A-1 set to 3/8" = 1'-0": 3.75 paper inches.
+    await id(page, 'sheet-viewport-0-scale').selectOption('3/8');
+    await expect(id(page, 'status-sheet-scale')).toHaveText(`3/8" = 1'-0"`);
+    await expect.poll(async () => (await faceLengths(drawing, existing!)).map((f) => Math.round(f * 1000) / 1000)).toContain(3.75);
     await saved(page);
 
-    // The scale is stored with the model: after a reload A-1 is still drawn at 1/2".
+    // The scale is stored with the model: after a reload A-1 is still drawn at 3/8".
     await page.reload();
     await expectEditorReady(page);
     await tab(page, 'Sheets').click();
     await id(page, 'sheet-row-A-1').click();
-    await expect(id(page, 'status-sheet-scale')).toHaveText(`1/2" = 1'-0"`);
-    await expect(id(page, 'sheet-viewport-0-scale')).toHaveValue('1/2');
-    await expect.poll(async () => (await faceLengths(drawing, existing!)).map((f) => Math.round(f * 1000) / 1000)).toContain(5);
+    await expect(id(page, 'status-sheet-scale')).toHaveText(`3/8" = 1'-0"`);
+    await expect(id(page, 'sheet-viewport-0-scale')).toHaveValue('3/8');
+    await expect.poll(async () => (await faceLengths(drawing, existing!)).map((f) => Math.round(f * 1000) / 1000)).toContain(3.75);
   });
   // EZD-705 AC-EZD-705-1 (S13 Validation "Every sheet gets a scale bar and a printed check dimension"; settled
   // vault/build/assumptions/EZD-705.md: a check dimension labeled 4'-0", 1" on paper at 1/4" = 1'-0", 2" at 1/2").
@@ -147,12 +154,14 @@ test.describe('EZD-703 Viewports and scales', () => {
     await expect(check).toHaveCount(1);
     await expect(label).toHaveText(`4'-0"`);
     await expect(drawing.locator('rect[data-print-mark="scale-bar"]').first()).toBeAttached();
-    expect(await drawn()).toBeCloseTo(((await labelInches()) * 0.25) / 12, 3);
-    expect(await drawn()).toBeCloseTo(1, 3);
-
-    await id(page, 'sheet-viewport-0-scale').selectOption('1/2');
+    // EZD-3089: the default plan is fitted at 1/2" = 1'-0", so the 4'-0" check dimension is 2".
     await expect(id(page, 'status-sheet-scale')).toHaveText(`1/2" = 1'-0"`);
     await expect.poll(drawn).toBeCloseTo(2, 3);
     expect(await drawn()).toBeCloseTo(((await labelInches()) * 0.5) / 12, 3);
+
+    await id(page, 'sheet-viewport-0-scale').selectOption('3/8');
+    await expect(id(page, 'status-sheet-scale')).toHaveText(`3/8" = 1'-0"`);
+    await expect.poll(drawn).toBeCloseTo(1.5, 3);
+    expect(await drawn()).toBeCloseTo(((await labelInches()) * 0.375) / 12, 3);
   });
 });

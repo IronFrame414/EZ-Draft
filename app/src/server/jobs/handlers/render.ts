@@ -22,7 +22,10 @@
 // job, and the job_render_failed trigger fails the render, uncharged; Retry queues a new job.
 // EZD-3143: a bundle render's job has two tries (max_attempts 2, set in private.render_enqueue), counted by the
 // worker's claims and failures (render_worker_fail, 20261226150000_render_worker_retry.sql); an AI render keeps one.
+// EZD-3149 (AC-EZD-3149-1, -3; server/renders/ai-switch.ts): with AI client renders off, a non-bundle render fails
+// ai_renders_off before it is started: no provider, stub adapter or key is touched and nothing is charged.
 import { z } from 'zod';
+import { AI_RENDERS_OFF, aiRendersOn } from '../../renders/ai-switch';
 import { generateRenderImage } from '../../renders/generate';
 import { completeRender, type RenderDone } from '../../renders/complete';
 import { createJobsDbClient } from '../db';
@@ -106,6 +109,7 @@ export const renderHandler: JobHandler<RenderPayload, never, RenderJobResult> = 
       throw new JobError('render_not_pending', { retry: false });
     }
     if (isBundleRender(row.inputs)) throw new JobError('render_bundle_no_runner', { retry: false });
+    if (!aiRendersOn()) throw new JobError(AI_RENDERS_OFF, { retry: false });
 
     if (row.status === 'pending') {
       const started = await db

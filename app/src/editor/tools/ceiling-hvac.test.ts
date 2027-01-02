@@ -24,7 +24,7 @@ import { ceilingRuleSets } from '../../lib/code-check/ceiling-rules';
 import { fbcResidentialCh3RuleSets } from '../../lib/code-check/fbc-residential-ch3-rules';
 import { fbcResidentialCh3bRuleSets } from '../../lib/code-check/fbc-residential-ch3b-rules';
 import { appRuleRegistry } from '../../lib/code-check/registry';
-import { onRcp } from '../../lib/sheets/rcp-kinds';
+import { onRcp } from '../ceiling/rcp-list';
 import { orphanFlags } from '../../lib/sheets/issue-checklist';
 import { flaggedCeilingIds, rcpList } from '../ceiling/rcp';
 import { levelModelObjects } from '../inspector/inspector-edits';

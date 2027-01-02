@@ -6,7 +6,7 @@
 // A viewport is stored on its set's sheet_set object (packages/geometry schema/sheet-set.ts). A sheet whose viewports
 // were never changed stores none and shows its default viewports below; the first change to a sheet writes that
 // sheet's list and marks it changed (viewportSheets), so a removed default stays removed while a sheet that joins the
-// set later (A6.0 when Reflected ceiling plan is ticked, a new floor's A1.1) gets its defaults
+// set later (a new floor's A1.1) gets its defaults
 // (vault/build/assumptions/EZD-703.md).
 import type {
   ObjectStatus,
@@ -24,7 +24,6 @@ import {
   ELEVATIONS_SHEET,
   EXISTING_LAYOUT_SHEET,
   FLOOR_PLAN_SHEET,
-  RCP_SHEET,
   electricalLayoutFloor,
   floorCopyOf,
   type SheetFloor,
@@ -79,6 +78,33 @@ export function sheetScaleLabel(viewports: readonly Pick<SheetViewport, 'scale'>
 // to its area (ticket "scaled to fit the viewport area"), so it is not to scale.
 export const DEFAULT_SCALE: Readonly<Record<ViewportKind, ViewportScale>> = { plan: '1/4', elevation: '1/2', '3d': 'nts' };
 
+// EZD-3089 (spec additions 2026-12-19-model-2-5d-build-spec.md "Scale and paper": "Plans use a standard architectural
+// scale ... chosen as the largest that fits the drawing area. The user can override it"; audit spec Q1 "Plan scale must
+// drop below 1/4\" = 1'-0\" where a plan does not fit on letter"): a plan viewport's default scale is the largest of
+// these at which the plan's extent fits its drawing area, width to width and height to height (a plan is never turned);
+// past the smallest it is not to scale, fitted as the countertop sheet is. The scale DEFAULT_SCALE.plan names is kept
+// only for a viewport the user stored (the stored viewport is the override) and a plan with nothing drawn.
+export const PLAN_FIT_SCALES = ['1/2', '3/8', '1/4', '3/16', '1/8'] as const satisfies readonly ViewportScale[];
+// Paper inches: how far past the area a drawing may reach and still fit (float error on an exact fit).
+const FIT_TOLERANCE_IN = 1e-6;
+
+export type Extent = { width: number; height: number };
+
+// The largest plan scale at which `extent` (model inches) fits `drawing` (paper inches), else NTS. Null extent (nothing
+// drawn) keeps DEFAULT_SCALE.plan.
+export function fitPlanScale(extent: Extent | null, drawing: Extent): ViewportScale {
+  if (extent === null) return DEFAULT_SCALE.plan;
+  const fits = (s: (typeof PLAN_FIT_SCALES)[number]) =>
+    (extent.width * INCHES_PER_FOOT[s]) / 12 <= drawing.width + FIT_TOLERANCE_IN &&
+    (extent.height * INCHES_PER_FOOT[s]) / 12 <= drawing.height + FIT_TOLERANCE_IN;
+  return PLAN_FIT_SCALES.find(fits) ?? 'nts';
+}
+
+// Whether a viewport takes the fitted scale: a plan viewport the set does not store (a sheet's default, id null).
+export function fitsPlanScale(vp: { kind: ViewportKind; id?: string | null }): boolean {
+  return vp.kind === 'plan' && vp.id === null;
+}
+
 // Which stored statuses a view shows (09h numbering: A1.0 Existing, A2.0 Demo, A3.0 Proposed; AC-EZD-703-1 "A1.0
 // shows existing only and A2.0 shows demo"; 09m row 4 "Existing wall set to Demo: Shown" in the Existing view):
 // Existing is the house as it stands before work, so it takes what is marked Demo too and draws it as existing
@@ -121,13 +147,12 @@ export function planSheetKind(sheet: string | undefined): PlanSheetKind | null {
   return base === undefined ? null : (PLAN_SHEET_KINDS[base] ?? null);
 }
 
-// The default set's viewports (EZD-701 sheets): the plan sheets draw the lowest floor at 1/4"; A6.0's proposed plan
-// draws as the reflected ceiling plan (EZD-708a, lazy/sheets/renderer.ts); E1.0's proposed plan draws as the
+// The default set's viewports (EZD-701 sheets): the plan sheets draw the lowest floor at 1/4"; E1.0's proposed plan draws as the
 // electrical plan (EZD-708b, lazy/electrical-sheet), and each further floor's electrical layout sheet (E2.0 ..., Q-0763)
 // has E1.0's defaults on its own floor; A4.0 holds one elevation
 // viewport at 1/2" that draws the floor's elevations (EZD-707, lib/sheets/elevation-sheet.ts).
 // EZD-3075a (ticket: "until then A-1 draws today's Existing view, A-2 today's Proposed view and D-1 today's Demo
-// view"): A-1 Existing layout, A-2 Floor plan, D-1 Demolition plan, A-3 Elevations, A-6 RCP, E-1, P-1, M-1 and A-5
+// view"): A-1 Existing layout, A-2 Floor plan, D-1 Demolition plan, A-3 Elevations, E-1, P-1 and A-5
 // Tile layout. K-1, K-2 and X-1 have no default viewport until EZD-3080 to EZD-3082 give them their drawings.
 // EZD-3080: K-1 draws the proposed plan as the cabinet plan (lazy/cabinet-sheet).
 // EZD-3081: K-2 holds one elevation viewport at 1/2" that draws the cabinet elevations (lazy/cabinet-sheet).
@@ -138,12 +163,11 @@ const DEFAULTS: Readonly<Record<string, readonly { kind: ViewportKind; view: She
   [FLOOR_PLAN_SHEET]: [{ kind: 'plan', view: 'proposed' }],
   [DEMOLITION_SHEET]: [{ kind: 'plan', view: 'demo' }],
   [ELEVATIONS_SHEET]: [{ kind: 'elevation', view: 'proposed' }],
-  [RCP_SHEET]: [{ kind: 'plan', view: 'proposed' }],
   [ELECTRICAL_PLAN_SHEET]: [{ kind: 'plan', view: 'proposed' }],
-  // EZD-738 (Q-0763): P-1 and M-1 draw the proposed plan as the plumbing and mechanical layouts, and A-5 the
-  // proposed plan with the floor tile cuts; each further floor's copy has the same on its own floor.
+  // EZD-738 (Q-0763): P-1 draws the proposed plan as the plumbing layout, and A-5 the proposed plan with the floor
+  // tile cuts; each further floor's copy has the same on its own floor. EZD-3091: M-1 is removed.
+  // EZD-3090a: the RCP sheet (A-6) is removed.
   [tradePlanSheet('plumbing')]: [{ kind: 'plan', view: 'proposed' }],
-  [tradePlanSheet('mechanical')]: [{ kind: 'plan', view: 'proposed' }],
   [TILE_SHEET]: [{ kind: 'plan', view: 'proposed' }],
   [CABINET_PLAN_SHEET]: [{ kind: 'plan', view: 'proposed' }],
   [CABINET_ELEVATIONS_SHEET]: [{ kind: 'elevation', view: 'proposed' }],
@@ -157,7 +181,7 @@ export function defaultViewports(sheet: string, floors: readonly SheetFloor[] = 
   // EZD-708b (Q-0763): E2.0 ... are the further floors' electrical layouts when the model has them; the panel sheet
   // after the last layout has no default viewport.
   const layout = electricalLayoutFloor(sheet, floors.length);
-  // EZD-738: the plumbing and mechanical layouts (P1.0, P2.0 ... before the riser sheet) and the tile sheets (A7.x).
+  // EZD-738: the plumbing layouts (P-1, P-2 ... before the riser sheet) and the tile sheets (A7.x).
   const trade = tradeLayoutFloor(sheet, floors.length);
   const tile = tileSheetFloor(sheet);
   if (layout !== null) {
@@ -271,14 +295,21 @@ export type ViewportChange =
 // The set's stored viewport fields after one change to `sheet`'s viewports (index is within that sheet's list). The
 // sheet's defaults are written out first, each with a new id, and the sheet is marked changed; other sheets keep
 // what they had. Null when the index is not on the sheet.
+// EZD-3089: `shown` is the sheet's viewports as the screen shows them (a default plan at its fitted scale); a default
+// written out keeps the scale it was shown at, so a change to another viewport does not move its drawing.
 export function changeViewports(
   data: StoredViewports | null,
   sheet: string,
   change: ViewportChange,
   newId: () => string,
   floors: readonly SheetFloor[] = [],
+  shown: readonly Pick<SheetViewport, 'id' | 'kind' | 'scale'>[] = [],
 ): { viewports: Viewport[]; viewportSheets: string[] } | null {
-  let mine: Viewport[] = sheetViewports(data, sheet, floors).map((v) => ({ ...v, id: v.id ?? newId() }));
+  let mine: Viewport[] = sheetViewports(data, sheet, floors).map((v, i) => {
+    const seen = shown[i];
+    const scale = v.id === null && seen?.id === null && seen.kind === v.kind ? seen.scale : v.scale;
+    return { ...v, scale, id: v.id ?? newId() };
+  });
   if (change.kind === 'add') mine = [...mine, { ...change.viewport, sheet, id: newId() }];
   else {
     const old = mine[change.index];

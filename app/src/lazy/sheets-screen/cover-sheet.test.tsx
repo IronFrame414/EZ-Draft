@@ -1,7 +1,7 @@
 // EZD-728 AC-EZD-728-1 "Adding a sheet to the set adds it to the index on A-0" (09h Sheet set rules "A-0 Cover +
 // index + key"; phase-07 EZD-728: project block, sheet index from the set, scope of work, general notes and the
 // profile's required notes (EZD-714), the key when placement is cover only). Expected sheets and order: 09h and S13
-// Decision 1 with Q-0779 (A-6 joins between A-4 and E-1 when the Reflected ceiling plan box is ticked); titles are
+// Decision 1 with Q-0779 (EZD-3090a: the RCP sheet A-6 is gone); titles are
 // the S13 sheet list. Board S13Sheets stacks the symbol key over GENERAL NOTES in the notes column.
 import { CURRENT_SCHEMA_VERSION, type KeyPlacement, type ModelObject } from '@ezdraft/geometry';
 import { chain, roomObj, uid } from '../../../../packages/geometry/src/rooms/test-utils/fixtures';
@@ -110,12 +110,15 @@ describe('EZD-728 cover sheet A-0', () => {
     expect(leads(before)).toEqual(NO_RCP);
     expect(rows(before, 'index')).not.toContain('A-6RCP');
 
-    // Ticking Reflected ceiling plan adds A-6 to the set (Q-0779); the screen reloads the set.
-    sets.now = setOf(defaultSheetSet(['rcp']));
+    // EZD-3090a: the RCP sheet the Reflected ceiling plan box added is gone, so a sheet the set gains stands in for it
+    // (test data, not a spec sheet); the screen reloads the set.
+    const base = defaultSheetSet([]);
+    const added: Sheet = { number: 'A-7', title: 'Added sheet', group: 'architectural', viewports: [] };
+    sets.now = setOf([...base.slice(0, 5), added, ...base.slice(5)]);
     await screen.load();
     const after = html(screen);
-    expect(leads(after)).toEqual(['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'A-6', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1']);
-    expect(rows(after, 'index')[5]).toBe('A-6RCP');
+    expect(leads(after)).toEqual(['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'A-7', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1']);
+    expect(rows(after, 'index')[5]).toBe('A-7Added sheet');
     expect(rows(after, 'index')[0]).toBe('A-0Cover');
   });
 

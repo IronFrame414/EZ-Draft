@@ -13,6 +13,8 @@
 // render.requested is written for each queued render; a failed emit is reported and does not fail the request.
 // 403 without the tier's switch; 404 for a render not in this project; 409 render_not_finished for a render with no
 // image yet.
+// EZD-3149 (AC-EZD-3149-1; server/renders/ai-switch.ts): with AI client renders off, Fix marked area and Regenerate of a
+// non-bundle render answer 409 ai_renders_off (no render is made), and GET answers 404 for a non-bundle render.
 import { z } from 'zod';
 import { endedSessionResponse } from '../../../../../../../server/auth/ended-session';
 import { createSessionClient } from '../../../../../../../server/auth/supabase-server';
@@ -21,6 +23,7 @@ import { reportError } from '../../../../../../../server/errors/report';
 import { reportRouteFailure } from '../../../../../../../server/errors/route-failure';
 import { emit } from '../../../../../../../server/events';
 import { requireApiPermission, requirePermission } from '../../../../../../../server/permissions';
+import { aiRendersOffResponse } from '../../../../../../../server/renders/ai-switch';
 import { creditRefusal } from '../../../../../../../server/renders/credits';
 import {
   FIX_INSTRUCTION_MAX,
@@ -60,6 +63,7 @@ const ids = (id: string, renderId: string): boolean =>
 function refusal(code: Extract<RegenerateResult, { ok: false }>['code']): Response {
   if (code === 'permission_denied') return fail(403, 'permission_denied', 'error.not_authorized');
   if (code === 'invalid_input') return fail(400, 'invalid_input');
+  if (code === 'ai_renders_off') return aiRendersOffResponse();
   if (code === 'render_not_finished' || code === 'render_already_queued' || code === 'render_mask_missing')
     return fail(409, code, 'error.invalid_input');
   return fail(404, 'render_not_found', 'error.invalid_input');

@@ -312,6 +312,7 @@ describe('EZD-3052 the Cabinet tool\'s key and rail button', () => {
       'elevation-wall-lights',
       'elevation-plumbing',
       CABINET,
+      'elevation-zones',
     ]);
     expect(extra[3]!.tool).toMatchObject({ shortcut: 'C', label: 'office.tool.cabinet' });
     expect(extra[3]!.like).toBe('wall');

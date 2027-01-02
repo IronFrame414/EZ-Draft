@@ -6,6 +6,14 @@ import type { MessageKey } from '../../server/messages/catalog';
 export const SUBMITTAL_TYPES = ['electronic', 'paper'] as const;
 export type SubmittalType = (typeof SUBMITTAL_TYPES)[number];
 
+// EZD-2245 (2.5D build spec "Paper sizes: 11x17 by default, 24x36 as an option"; audit Spec Q1 "Three sizes: 8 1/2 x
+// 11 (letter), 11x17 (default), 24x36"): a profile's permit sheet size, the values of a sheet set's size
+// (@ezdraft/geometry SHEET_SIZES, not imported so the settings page stays light) and of the table check in
+// 20270102130000_submittal_profile_sheet_sizes.sql. Letter first, as the spec lists them.
+export const PROFILE_SHEET_SIZES = ['8.5x11', '11x17', '24x36'] as const;
+export type ProfileSheetSize = (typeof PROFILE_SHEET_SIZES)[number];
+export const DEFAULT_PROFILE_SHEET_SIZE: ProfileSheetSize = '11x17';
+
 // S15c Electrical signature requirement: None, Electrical contractor, Architect (03c also lists engineer, which
 // the table allows; the screen offers the S15c three).
 export const SIGNERS = ['none', 'electrical_contractor', 'architect'] as const;
@@ -57,7 +65,7 @@ export type SubmittalProfile = {
   isDefault: boolean;
   archived: boolean;
   submittalType: SubmittalType;
-  sheetSize: '24x36';
+  sheetSize: ProfileSheetSize;
   namingTemplate: string;
   stampBoxWidthIn: number;
   stampBoxHeightIn: number;
@@ -84,6 +92,7 @@ export type SubmittalProfile = {
 export type ProfileFields = {
   department: string;
   submittalType: SubmittalType;
+  sheetSize: ProfileSheetSize;
   namingTemplate: string;
   stampBoxWidthIn: number;
   stampBoxHeightIn: number;
@@ -107,6 +116,7 @@ export type ProfileFields = {
 export const PROFILE_FIELDS = [
   'department',
   'submittalType',
+  'sheetSize',
   'namingTemplate',
   'stampBoxWidthIn',
   'stampBoxHeightIn',
@@ -131,6 +141,7 @@ export const PROFILE_FIELDS = [
 export const FIELD_COLUMN: Record<keyof ProfileFields, string> = {
   department: 'department',
   submittalType: 'submittal_type',
+  sheetSize: 'sheet_size',
   namingTemplate: 'naming_template',
   stampBoxWidthIn: 'stamp_box_width_in',
   stampBoxHeightIn: 'stamp_box_height_in',
@@ -174,7 +185,10 @@ export function profileOf(row: Row, projectCount = 0): SubmittalProfile {
     isDefault: row.is_default === true,
     archived: row.archived_at !== null && row.archived_at !== undefined,
     submittalType: row.submittal_type === 'paper' ? 'paper' : 'electronic',
-    sheetSize: '24x36',
+    // Every profile stored before EZD-2245 is 24x36, so a row without a known size reads as that.
+    sheetSize: (PROFILE_SHEET_SIZES as readonly unknown[]).includes(row.sheet_size)
+      ? (row.sheet_size as ProfileSheetSize)
+      : '24x36',
     namingTemplate: String(row.naming_template ?? '{address} {description}'),
     stampBoxWidthIn: num(row.stamp_box_width_in, 3),
     stampBoxHeightIn: num(row.stamp_box_height_in, 3),
@@ -210,6 +224,7 @@ export function profileOf(row: Row, projectCount = 0): SubmittalProfile {
 export const fieldsOf = (p: SubmittalProfile): ProfileFields => ({
   department: p.department,
   submittalType: p.submittalType,
+  sheetSize: p.sheetSize,
   namingTemplate: p.namingTemplate,
   stampBoxWidthIn: p.stampBoxWidthIn,
   stampBoxHeightIn: p.stampBoxHeightIn,
@@ -440,6 +455,9 @@ export function parsePatchBody(raw: unknown): PatchProfileBody | null {
       columns[FIELD_COLUMN[key]] = v;
     } else if (key === 'submittalType') {
       if (!(SUBMITTAL_TYPES as readonly unknown[]).includes(v)) return null;
+      columns[FIELD_COLUMN[key]] = v as string;
+    } else if (key === 'sheetSize') {
+      if (!(PROFILE_SHEET_SIZES as readonly unknown[]).includes(v)) return null;
       columns[FIELD_COLUMN[key]] = v as string;
     } else if (key === 'stampBoxPosition') {
       if (!(STAMP_POSITIONS as readonly unknown[]).includes(v)) return null;

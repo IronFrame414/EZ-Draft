@@ -96,6 +96,13 @@ const HOUSE_TRENDS: Array<[string, number]> = [
   ['pdf-export-full-set-ms', 10000],
   ['takeoff-update-ms', 100],
 ];
+// EZD-3156 (AC-EZD-3156-1, -2): the same table's "Plan or elevation redraw after an edit: Under 50 ms" and "3D rebuild
+// after an edit: Under 200 ms", on the same house after one hosted item moves.
+const REDRAW_TRENDS: Array<[string, number]> = [
+  ['plan-redraw-ms', 50],
+  ['elevation-redraw-ms', 50],
+  ['3d-rebuild-ms', 200],
+];
 
 test.describe('EZD-017 performance check', () => {
   test.afterAll(async () => {
@@ -258,6 +265,30 @@ test.describe('EZD-017 performance check', () => {
       expect(row.details.profile, id).toBe('desktop');
       expect(r.stdout.split('\n').some((l) => l.startsWith(`${id}  trend  ${row.value}  ${budget}`)), id).toBe(true);
     }
+    // EZD-3156 (AC-EZD-3156-2): each redraw row is a trend row with its measured time and budget, on the house, from
+    // the move of one hosted item, and the CLI's output (the gate's perf step) lists it.
+    for (const [id, budget] of REDRAW_TRENDS) {
+      const row = rowOf(res, id);
+      expect(row.status, `${id} ${JSON.stringify(row.details)}`).toBe('trend');
+      expect(row.budget, id).toBe(budget);
+      expect(typeof row.value, id).toBe('number');
+      expect(row.value as number, id).toBeGreaterThan(0);
+      expect(row.details.url, id).toBe(`/projects/${house.houseId}`);
+      expect(row.details.profile, id).toBe('desktop');
+      expect(typeof row.details.object, id).toBe('string');
+      expect(r.stdout.split('\n').some((l) => l.startsWith(`${id}  trend  ${row.value}  ${budget}`)), id).toBe(true);
+    }
+    // AC-EZD-3156-3: the edit of one object rebuilds through the per-object path on the 40-wall model: its 3D meshes
+    // built are no more than the objects it changed (a gate row, passing).
+    const houseBuffers = rowOf(res, 'buffers-rebuilt-per-edit:house');
+    expect(houseBuffers.status, JSON.stringify(houseBuffers.details)).toBe('pass');
+    expect(houseBuffers.details.url).toBe(`/projects/${house.houseId}`);
+    expect(houseBuffers.value as number).toBeGreaterThan(0);
+    // AC-EZD-3156-3: and a pan of the house's plan makes no React commit (11 rule 4).
+    const houseCommits = rowOf(res, 'react-commits-pan:house');
+    expect(houseCommits.status, JSON.stringify(houseCommits.details)).toBe('pass');
+    expect(houseCommits.value).toBe(0);
+    expect(houseCommits.details.pointerMoves).toBe(180);
     // Every sheet of the set was opened and drawn.
     const sheets = rowOf(res, 'sheets-regenerate-ms');
     const sheetList = sheets.details.sheets as string[];

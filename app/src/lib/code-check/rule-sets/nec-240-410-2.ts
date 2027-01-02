@@ -216,12 +216,17 @@ const BOX_KINDS = [
   'smoke_co_detector',
   'receptacle_duplex',
   'receptacle_240v',
+  // EZD-2243 (vault/build/assumptions/EZD-2243.md): the dedicated receptacle an appliance creates sits in a wall box
+  // and the floor receptacle in a floor box, so the box rules (NE3-064 to 079) read both; the setback at the finish
+  // (NE3-074) reads the wall-hosted dedicated one; a floor-hosted receptacle is a floor receptacle (NE3-081).
+  'receptacle_dedicated',
+  'receptacle_floor',
   'switch_single',
   'switch_3way',
   'switch_dimmer',
 ];
 const RECEPTACLE_KINDS = ['receptacle_duplex', 'receptacle_240v'];
-const WALL_DEVICE_KINDS = [...RECEPTACLE_KINDS, 'switch_single', 'switch_3way', 'switch_dimmer'];
+const WALL_DEVICE_KINDS = [...RECEPTACLE_KINDS, 'receptacle_dedicated', 'switch_single', 'switch_3way', 'switch_dimmer'];
 // Q-0762: Kitchen, Living (living, family, dining, den) and Bedroom are the habitable rooms of NE3-082.
 const FAN_ROOM_TYPES = ['kitchen', 'living', 'bedroom'];
 
@@ -422,13 +427,15 @@ function luminaireWeight(o: ModelObject): Outcome {
 }
 
 // NE3-081 (Settled row 2): a receptacle whose point lies on no wall line is a floor receptacle: listed floor box.
+// EZD-2243: and the floor receptacle type (EZD-3009), wherever its point is.
 const isFloorReceptacle = (o: ModelObject, ctx: RuleContext) =>
-  isDevice(o) &&
+  (isDevice(o) && kindOf(o) === 'receptacle_floor') ||
+  (isDevice(o) &&
   RECEPTACLE_KINDS.includes(kindOf(o) ?? '') &&
   // EZD-3013: a wall or run-side host is never a floor box.
   o.data.geometry.host?.kind !== 'wall' &&
   o.data.geometry.host?.kind !== 'run_side' &&
-  wallsAt(placeOf(o, ix(ctx)), o.data.level, ix(ctx)).length === 0;
+  wallsAt(placeOf(o, ix(ctx)), o.data.level, ix(ctx)).length === 0);
 
 // NE3-082 (Settled row 2): a new ceiling light in a Kitchen, Living or Bedroom room needs a fan-rated box. The room
 // with no type is asked for its type.

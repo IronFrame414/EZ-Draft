@@ -63,6 +63,11 @@
 //   height. While the pointer (or the placing cursor) is over the face a dashed box shows where it will land. A
 //   refusal shows EZD-3020's message. On an island or peninsula side the tool places nothing (cabinets there are the
 //   Plan's island runs).
+// - EZD-3132 (2.5D build spec "Selections and materials > Wall zones"; AC-EZD-3132-1 to -4): the shown wall face's
+//   zones (use-zone-editor.tsx, elevation-zones.tsx): band lines and each zone's selection name and area, seen by every
+//   member; a press on a zone selects the wall and opens the Material section at its slot. The Zones tool (after
+//   Cabinet, Edit model only) places nothing: its card adds, moves and deletes band lines, a line drags in 1" steps,
+//   and the arrows and Delete act on the chosen line; each is one undo step.
 import {
   CURRENT_SCHEMA_VERSION,
   isWallFixtureKind,
@@ -152,6 +157,8 @@ import type { MessageKey } from '../../server/messages/catalog';
 import touch from '../../styles/touch.module.css';
 import styles from './ElevationView.module.css';
 import { elevationMarkers, type ElevationMarker } from './check-markers';
+import { useZoneEditor } from './use-zone-editor';
+import { zoneFocusOf } from '../../editor/elevation/zone-focus';
 import { ZoomStack } from '../../editor/plan/ZoomStack';
 import type { CabinetChoice } from '../../editor/cabinets/cabinet-tool';
 import {
@@ -164,6 +171,7 @@ import {
   arrowStep,
   createDeviceDrag,
   nudgeChange,
+  pickToleranceIn,
   previewModel,
   type DeviceDragPreview,
   type DragFace,
@@ -957,7 +965,7 @@ function ElectricalCard({ tool }: { tool: ToolStore }): ReactElement {
       </label>
       <select
         id={selectId}
-        className={`${styles.toolSelect} ${touch.hitArea}`}
+        className={styles.toolSelect}
         data-testid="elevation-electrical-kind"
         value={kind}
         onChange={(e) =>
@@ -998,7 +1006,7 @@ function PlumbingCard({ tool }: { tool: ToolStore }): ReactElement {
       </label>
       <select
         id={selectId}
-        className={`${styles.toolSelect} ${touch.hitArea}`}
+        className={styles.toolSelect}
         data-testid="elevation-plumbing-kind"
         value={kind}
         onChange={(e) =>
@@ -1076,7 +1084,7 @@ export function CabinetCard({
       ) : (
         <select
           id={selectId}
-          className={`${styles.toolSelect} ${touch.hitArea}`}
+          className={styles.toolSelect}
           data-testid="elevation-cabinet-choice"
           value={chosen?.id ?? ''}
           onChange={(e) => {
@@ -1287,6 +1295,8 @@ type Gesture = {
   readonly pointers: Map<number, XY>;
   pinch: PinchStart | null;
   pan: { readonly s0: XY; readonly box: ViewBox; readonly scale: number } | null;
+  /** EZD-2229 (audit P7): this gesture had two fingers down, so the click it may end with places nothing. */
+  pinched: boolean;
 };
 
 const twoOf = (pointers: Map<number, XY>): { distance: number; centre: XY } | null => {
@@ -1412,17 +1422,28 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
   // EZD-3052: the pointer's elevation x over the face while the Cabinet tool is on, for its preview.
   const [hover, setHover] = useState<{ key: string; x: number } | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
-  const gesture = useRef<Gesture>({ pointers: new Map(), pinch: null, pan: null });
+  const gesture = useRef<Gesture>({ pointers: new Map(), pinch: null, pan: null, pinched: false });
   // EZD-3056: what the arrow keys read on a selected device, from the last render.
   const arrows = useRef<Omit<Parameters<typeof elevationArrowKey>[0], 'routed' | 'selection'> | null>(
     null,
   );
+  // EZD-3132: the zone editor of the last render, for the key listener.
+  const zonesRef = useRef<ReturnType<typeof useZoneEditor> | null>(null);
   useEffect(() => {
     if (toolStore === undefined) return;
     const onDown = (e: KeyboardEvent) => {
       // EZD-3051: Esc during a drag puts the device back; Delete removes the selection as one undo step.
       if (e.key === 'Escape' && drag?.cancel()) {
         setPreview(null);
+        e.preventDefault();
+        return;
+      }
+      // EZD-3132: Esc during a line drag puts it back; the chosen line takes the arrows and Delete.
+      if (e.key === 'Escape' && zonesRef.current?.cancel()) {
+        e.preventDefault();
+        return;
+      }
+      if (zonesRef.current?.onKey(e)) {
         e.preventDefault();
         return;
       }
@@ -1493,8 +1514,26 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
     [checkResults, face, runDevices, devices, cabinets, bits],
   );
   const step = (by: 1 | -1) => choose(ctx, faces[stepIndex(at, by, faces.length)]!);
-  const placing = tool.on && mayEdit;
+  // EZD-3132: the Zones tool places nothing.
+  const zonesTool = tool.on && tool.tool === 'zones';
+  const placing = tool.on && mayEdit && !zonesTool;
   const cabinetTool = tool.on && tool.tool === 'cabinet';
+  // The pointer's point in elevation inches (the inner group's y-up frame); null before the drawing is laid out.
+  const atPointer = (e: { clientX: number; clientY: number }) => {
+    const m = inner.current?.getScreenCTM() ?? null;
+    return m === null ? null : new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+  };
+  const zoneEditor = useZoneEditor({
+    face,
+    model,
+    store: controllers?.routed ?? null,
+    selection: controllers?.selection ?? null,
+    page: ctx.page ?? null,
+    projectId: ctx.projectId ?? null,
+    editing: zonesTool && mayEdit,
+    placing,
+    atPointer,
+  });
   // EZD-3054: a drag on a run side moves in the side's frame.
   const dragFace = face ?? (runDrawing === null ? null : runSideDragFace(runDrawing));
   // EZD-3051: only the shown layers' devices can be picked.
@@ -1502,6 +1541,7 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
   // After each render, so the key listener reads this render's face and devices.
   useEffect(() => {
     arrows.current = { face: dragFace, drawn: pickable, mayEdit, placing };
+    zonesRef.current = zoneEditor;
   });
   if (entry === undefined) {
     return (
@@ -1534,11 +1574,6 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
       ? { x0: runDrawing.cabinetStart, x1: runDrawing.cabinetStart + runDrawing.cabinetLength, y0: 0, y1: entry.height }
       : { x0: 0, x1: W, y0: 0, y1: entry.height };
   const cursor = cursorAt !== null && cursorAt.key === shownKey ? cursorAt.at : cursorStart(bounds);
-  // The pointer's point in elevation inches (the inner group's y-up frame); null before the drawing is laid out.
-  const atPointer = (e: { clientX: number; clientY: number }) => {
-    const m = inner.current?.getScreenCTM() ?? null;
-    return m === null ? null : new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-  };
   // EZD-3056: a screen point in the drawing's own units (the box's), and screen pixels per unit.
   const atSvg = (p: XY): XY | null => {
     const m = svgRef.current?.getScreenCTM() ?? null;
@@ -1558,11 +1593,13 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
     } else if (face !== undefined) placeInElevation(face, x, kindToPlace(tool), deps);
     else if (runDrawing !== null) placeOnRunSide(runDrawing, x, kindToPlace(tool), deps);
   };
+  const g = gesture.current;
   const onClick = (e: MouseEvent<SVGSVGElement>) => {
+    // EZD-2229 (audit P7): a click that ends a pinch is not a tap.
+    if (g.pinched) return;
     const p = atPointer(e);
     if (p !== null) placeAt(p.x);
   };
-  const g = gesture.current;
   const startPinch = () => {
     const two = twoOf(g.pointers);
     const scale = svgScale();
@@ -1576,9 +1613,12 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
   // EZD-3056: a second touch drops the drag and pinches; one touch on no device pans. Placing keeps the pinch.
   const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
     const touchPointer = e.pointerType === 'touch';
+    // EZD-2229 (audit P7): the first finger (or a mouse press) starts a new gesture, whose click places again.
+    if (g.pointers.size === 0) g.pinched = false;
     if (touchPointer) {
       g.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (g.pointers.size >= 2) {
+        g.pinched = true;
         if (drag?.cancel()) setPreview(null);
         g.pan = null;
         if (g.pointers.size === 2) startPinch();
@@ -1589,9 +1629,11 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
     const p = atPointer(e);
     if (placing || drag === null || dragFace === null || p === null || e.button !== 0) return;
     const screen = { x: e.clientX, y: e.clientY };
-    const hit = drag.press(dragFace, pickable, { x: p.x, y: p.y }, screen, mayEdit);
+    const scale = svgScale();
+    // EZD-2229 (audit P4): a finger picks within 22 screen pixels at any zoom, a mouse within PICK_IN as before.
+    const tolerance = pickToleranceIn(e.pointerType, scale);
+    const hit = drag.press(dragFace, pickable, { x: p.x, y: p.y }, screen, mayEdit, tolerance);
     if (hit === null) {
-      const scale = svgScale();
       if (touchPointer && scale !== null) {
         g.pan = { s0: screen, box, scale };
         capture(e);
@@ -1617,6 +1659,7 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
       });
       return;
     }
+    if (zoneEditor.onPointerMove(e)) return;
     const p = atPointer(e);
     if (placing && cabinetTool && p !== null) {
       setHover({ key: shownKey, x: p.x });
@@ -1636,6 +1679,7 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
       g.pan = null;
       return;
     }
+    if (zoneEditor.onPointerUp()) return;
     if (drag === null) return;
     drag.release();
     setPreview(null);
@@ -1646,6 +1690,7 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
     g.pinch = null;
     g.pan = null;
     drag?.cancel();
+    zoneEditor.cancel();
     setPreview(null);
   };
   // EZD-3056: with a placing tool on and the drawing focused, the arrows move the placing cursor and Enter places at
@@ -1693,6 +1738,8 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
         <PlumbingCard tool={toolStore} />
       ) : tool.tool === 'cabinet' ? (
         <CabinetCard tool={toolStore} />
+      ) : tool.tool === 'zones' ? (
+        zoneEditor.card
       ) : (
         <ElectricalCard tool={toolStore} />
       )
@@ -1775,8 +1822,10 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
           {/* Elevation inches with y up from the floor. */}
           <g ref={inner} transform={top}>
             {drawing === null ? null : <FaceDrawing e={drawing} shown={shownObject} />}
+            {zoneEditor.zones}
             {cabinets === null ? null : <Cabinets drawn={cabinets} shown={shownLayer} />}
             <Devices devices={devices} shown={shownLayer} selected={selected} />
+            {zoneEditor.lines}
             {shownLayer('dimensions') ? <Dimensions dims={dims} /> : null}
             <CheckMarks marks={marks} />
             {ghost !== null && ghost !== 'refused' ? <CabinetGhost at={ghost} /> : null}
@@ -1813,6 +1862,8 @@ export function ElevationInspector({
       drawing={null}
       floors={ctx.floors}
       projectId={ctx.projectId}
+      // EZD-3132: the zone the drawing last picked, so the Material section opens at its slot.
+      materialFocus={ctx.page ? zoneFocusOf(ctx.page) : undefined}
     />
   );
 }

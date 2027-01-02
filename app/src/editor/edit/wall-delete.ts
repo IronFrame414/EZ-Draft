@@ -4,6 +4,7 @@
 // When the walls host items the confirm dialog states their count first; Cancel leaves the model as it is. The delete
 // is worked out again from the model after the answer, since it may have changed while the question was open.
 import type { ObjectStatus } from '@ezdraft/geometry';
+import { createdItemIds } from '@ezdraft/geometry/appliance-items';
 import type { Change, Objects } from '../model/patches';
 import { deleteChanges } from './edit-changes';
 import type { EditDeps } from './edit-controller';
@@ -63,9 +64,16 @@ export function wallDeleteChanges(
   if (cascade.hosted.length === 0)
     return [...base.filter((c) => !freed.has(c.id.toLowerCase())), ...cascade.detached];
   const gone = new Set(cascade.hosted.map((id) => id.toLowerCase()));
+  // EZD-2241 (AC-EZD-2241-3): a hosted appliance space takes the items its placing created (its circuit, supply and
+  // drain) with it.
+  const inBase = new Set(base.filter((c) => c.value === null).map((c) => c.id.toLowerCase()));
+  const created = createdItemIds(objects, cascade.hosted).filter(
+    (id) => !gone.has(id.toLowerCase()) && !inBase.has(id.toLowerCase()),
+  );
   return [
     ...base.filter((c) => !gone.has(c.id.toLowerCase()) && !freed.has(c.id.toLowerCase())),
     ...cascade.hosted.map((id): Change => ({ id, value: null })),
+    ...created.map((id): Change => ({ id, value: null })),
     ...cascade.runs,
     ...cascade.detached,
   ];

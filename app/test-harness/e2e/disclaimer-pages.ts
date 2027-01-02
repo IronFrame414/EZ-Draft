@@ -200,6 +200,13 @@ export const DISCLAIMER_PAGES: readonly DisclaimerPage[] = [
     signedIn: true,
     placement: 'bar',
   },
+  // EZD-2240: Settings > Render worker.
+  {
+    file: 'src/app/(office)/settings/render-worker/page.tsx',
+    path: '/settings/render-worker',
+    signedIn: true,
+    placement: 'bar',
+  },
   {
     file: 'src/app/(office)/settings/sheet-presets/page.tsx',
     path: '/settings/sheet-presets',

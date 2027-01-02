@@ -76,6 +76,9 @@ import {
   yesNo,
   type Circuit,
   type Device,
+  DEDICATED_RECEPTACLE,
+  FLOOR_RECEPTACLE,
+  is240Receptacle,
 } from '../nec-240-410-3/nec';
 import {
   isPool,
@@ -603,6 +606,14 @@ const isCommunications = isDeviceOf(new Set(['data', 'tv']));
 const isCoax = isDeviceOf(new Set(['tv']));
 // NE4-099: 125 V receptacles of 30 A or less (the duplex receptacle; a 240 V receptacle is not one).
 const isDuplex = isDeviceOf(new Set(['receptacle_duplex']));
+// EZD-2243 (vault/build/assumptions/EZD-2243.md): NE4-099 reads "all 125 V single-phase receptacles", so also the floor
+// receptacle and a dedicated one not on a 2-pole circuit (the tub's own receptacle among them).
+const isFloorReceptacle = isDeviceOf(new Set([FLOOR_RECEPTACLE]));
+const is125Receptacle = (model: ModelDocument, o: ModelObject): o is Device => {
+  if (o.type !== 'device') return false;
+  if (o.data.attributes.kind === DEDICATED_RECEPTACLE) return !is240Receptacle(model, o);
+  return isDuplex(o) || isFloorReceptacle(o);
+};
 
 /** The live electric utility point that serves the object. */
 function pointServing(model: ModelDocument, o: ModelObject): UtilityPoint | null {
@@ -672,7 +683,7 @@ function jettedTubsNear(model: ModelDocument, d: Device, edition: string): Fixtu
   );
 }
 const jettedTubReceptacle = (o: ModelObject, ctx: RuleContext): boolean => {
-  if (!isDuplex(o) || !live(o)) return false;
+  if (!is125Receptacle(ctx.model, o) || !live(o)) return false;
   const tubs = jettedTubsNear(ctx.model, o as Device, ctx.edition);
   return tubs.length > 0 && (isNew(o) || tubs.some(isNew));
 };

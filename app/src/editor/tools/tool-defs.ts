@@ -396,6 +396,7 @@ export type ElevationPlumbingKind = 'ice_maker_box' | 'shower_head' | 'shower_ha
 // The four Elevation rail tools and their key-map commands are in lazy/elevation-view/elevation-rail.ts (EZD-3052),
 // out of the editor's first load.
 /** The Elevation screen's placing tools. */
-export type ElevationToolName = 'electrical' | 'wall-lights' | 'plumbing' | 'cabinet';
+// EZD-3132: and the Zones tool, which edits the shown face's bands and places nothing.
+export type ElevationToolName = 'electrical' | 'wall-lights' | 'plumbing' | 'cabinet' | 'zones';
 /** What one Elevation click places. */
 export type ElevationPlaceKind = ElevationDeviceKind | 'wall_sconce' | ElevationPlumbingKind;

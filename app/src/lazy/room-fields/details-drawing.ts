@@ -20,7 +20,7 @@ import { circuitItems, type CircuitDrawOpts } from '../../editor/electrical/circ
 import { switchLegItems } from '../../editor/electrical/switch-legs';
 import { roomTransitions } from '../../editor/layers/floor-transitions';
 import { DETECTOR_RADIUS_IN, FAN_RADIUS_IN, existingDetailItems } from '../../editor/ceiling/detail-marks';
-// EZD-738: the duct runs' drawing moved to editor/mechanical/duct-drawing.ts, shared with the M1.0 sheet.
+// EZD-738: the duct runs' drawing moved to editor/mechanical/duct-drawing.ts (EZD-3091 removed the M1.0 sheet).
 import { ductRunItems } from '../../editor/mechanical/duct-drawing';
 
 export { ductRunItems } from '../../editor/mechanical/duct-drawing';

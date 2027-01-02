@@ -3,7 +3,7 @@
 // "E1.0 is the layout with devices and symbols for the first floor or area; E2.0, E3.0 and on are added for each
 // further floor ... the panel schedule and load calc go on the sheet after the last layout sheet"): which sheets are
 // electrical and the EC verification note they print. The note is drawing lists in paper inches (x right, y up), like
-// the fixture schedule (fixture-schedule-table.ts), so the sheet preview (sheetSvg) and the PDF draw the same note at
+// the cabinet schedule (cabinet-schedule-table.ts), so the sheet preview (sheetSvg) and the PDF draw the same note at
 // scale 1 (R7). It is the sheet's general notes block, at the bottom of the notes column, clear of the viewports and
 // of the symbol key at the column's top (vault/build/assumptions/EZD-708b.md). No DOM.
 import {

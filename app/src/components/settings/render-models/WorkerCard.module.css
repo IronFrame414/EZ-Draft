@@ -224,6 +224,10 @@
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+/* EZD-2240: Revoke takes the row under Connect worker and Copy token. */
+.revoke {
+  grid-column: 1 / -1;
+}
 .button {
   display: inline-flex;
   align-items: center;

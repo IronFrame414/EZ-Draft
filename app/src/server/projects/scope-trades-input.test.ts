@@ -1,6 +1,6 @@
 // EZD-739 (AC-EZD-739-1, -2; Q-0764; Q-0779; vault/build/assumptions.md EZD-739). The wizard draft, the create
-// body and its parse, and the Project settings draft, PATCH body and its parse. Expected values: four boxes,
-// 'electrical', 'plumbing', 'mechanical', 'rcp' in that order, none ticked by default; a ticked box goes with the
+// body and its parse, and the Project settings draft, PATCH body and its parse. Expected values: three boxes,
+// 'electrical', 'plumbing', 'mechanical' in that order (EZD-3090b: 'rcp' is gone, audit decision 2), none ticked by default; a ticked box goes with the
 // create and with the save; the save sends the boxes only when the ticked set changed; an unknown value or a repeat
 // is refused.
 import { describe, expect, it } from 'vitest';
@@ -38,17 +38,17 @@ const settings = (scopeTrades?: ProjectSettings['project']['scopeTrades']): Proj
 });
 
 describe('EZD-739 the wizard', () => {
-  it('AC-1: the four boxes, none ticked on a new project', () => {
-    expect(SCOPE_TRADES).toEqual(['electrical', 'plumbing', 'mechanical', 'rcp']);
+  it('AC-1, AC-EZD-3090b-1: the three boxes, none ticked on a new project', () => {
+    expect(SCOPE_TRADES).toEqual(['electrical', 'plumbing', 'mechanical']);
     expect(EMPTY_NEW_PROJECT.scopeTrades).toEqual([]);
   });
 
   it('ticking keeps the fixed order; unticking removes the box; a ticked box counts as an edit', () => {
-    const a = toggleScopeTrade([], 'rcp', true);
+    const a = toggleScopeTrade([], 'mechanical', true);
     const b = toggleScopeTrade(a, 'electrical', true);
-    expect(b).toEqual(['electrical', 'rcp']);
-    expect(toggleScopeTrade(b, 'rcp', false)).toEqual(['electrical']);
-    expect(toggleScopeTrade(b, 'rcp', true)).toEqual(['electrical', 'rcp']);
+    expect(b).toEqual(['electrical', 'mechanical']);
+    expect(toggleScopeTrade(b, 'mechanical', false)).toEqual(['electrical']);
+    expect(toggleScopeTrade(b, 'mechanical', true)).toEqual(['electrical', 'mechanical']);
     expect(isDraftEdited({ ...EMPTY_NEW_PROJECT, scopeTrades: ['plumbing'] })).toBe(true);
   });
 
@@ -67,27 +67,40 @@ describe('EZD-739 the wizard', () => {
   it('the server reads no boxes as none ticked and refuses an unknown value or a repeat', () => {
     expect(parseNewProject(BASE)?.scopeTrades).toBeUndefined();
     expect(parseNewProject({ ...BASE, scopeTrades: [] })?.scopeTrades).toBeUndefined();
-    expect(parseNewProject({ ...BASE, scopeTrades: ['rcp', 'electrical'] })?.scopeTrades).toEqual([
+    expect(parseNewProject({ ...BASE, scopeTrades: ['mechanical', 'electrical'] })?.scopeTrades).toEqual([
       'electrical',
-      'rcp',
+      'mechanical',
     ]);
     expect(parseNewProject({ ...BASE, scopeTrades: ['hvac'] })).toBeNull();
-    expect(parseNewProject({ ...BASE, scopeTrades: ['rcp', 'rcp'] })).toBeNull();
-    expect(parseNewProject({ ...BASE, scopeTrades: 'rcp' })).toBeNull();
+    expect(parseNewProject({ ...BASE, scopeTrades: ['plumbing', 'plumbing'] })).toBeNull();
+    expect(parseNewProject({ ...BASE, scopeTrades: 'plumbing' })).toBeNull();
+    // EZD-3090b: the Reflected ceiling plan box is gone, so a new project cannot be sent with 'rcp'.
+    expect(parseNewProject({ ...BASE, scopeTrades: ['rcp'] })).toBeNull();
   });
 });
 
 describe('EZD-739 Project settings', () => {
   it('AC-1/AC-2: the draft starts from the stored boxes (none when the read has none)', () => {
     expect(draftOf(settings()).scopeTrades).toEqual([]);
-    expect(draftOf(settings(['rcp', 'plumbing'])).scopeTrades).toEqual(['plumbing', 'rcp']);
+    expect(draftOf(settings(['mechanical', 'plumbing'])).scopeTrades).toEqual(['plumbing', 'mechanical']);
+  });
+
+  // EZD-3090b: a project saved with the old box ticked still stores 'rcp'; the draft ignores it, so an untouched
+  // save sends no boxes and a changed one sends only the three.
+  it('AC-EZD-3090b-1: a stored rcp is ignored by the draft and the save', () => {
+    const s = settings(['electrical', 'rcp'] as unknown as ProjectSettings['project']['scopeTrades']);
+    expect(draftOf(s).scopeTrades).toEqual(['electrical']);
+    const e = editableFor(s, false);
+    expect(toPatchBody(s, draftOf(s), e, null)).toEqual({ ok: true, body: {} });
+    const ticked = toPatchBody(s, { ...draftOf(s), scopeTrades: ['electrical', 'plumbing'] }, e, null);
+    expect(ticked).toEqual({ ok: true, body: { scopeTrades: ['electrical', 'plumbing'] } });
   });
 
   it('AC-2: a changed set is sent; the same set in another order is not', () => {
     const s = settings(['electrical']);
     const e = editableFor(s, false);
-    const ticked = toPatchBody(s, { ...draftOf(s), scopeTrades: ['rcp', 'electrical'] }, e, null);
-    expect(ticked).toEqual({ ok: true, body: { scopeTrades: ['electrical', 'rcp'] } });
+    const ticked = toPatchBody(s, { ...draftOf(s), scopeTrades: ['mechanical', 'electrical'] }, e, null);
+    expect(ticked).toEqual({ ok: true, body: { scopeTrades: ['electrical', 'mechanical'] } });
     const same = toPatchBody(s, { ...draftOf(s), scopeTrades: ['electrical'] }, e, null);
     expect(same).toEqual({ ok: true, body: {} });
     const cleared = toPatchBody(s, { ...draftOf(s), scopeTrades: [] }, e, null);
@@ -101,15 +114,16 @@ describe('EZD-739 Project settings', () => {
   });
 
   it('the PATCH parse takes the boxes in the fixed order and refuses an unknown value or a repeat', () => {
-    expect(parseProjectSettingsPatch({ scopeTrades: ['rcp', 'mechanical'] })).toEqual({
+    expect(parseProjectSettingsPatch({ scopeTrades: ['mechanical', 'electrical'] })).toEqual({
       ok: true,
-      patch: { scopeTrades: ['mechanical', 'rcp'] },
+      patch: { scopeTrades: ['electrical', 'mechanical'] },
     });
     expect(parseProjectSettingsPatch({ scopeTrades: [] })).toEqual({
       ok: true,
       patch: { scopeTrades: [] },
     });
     expect(parseProjectSettingsPatch({ scopeTrades: ['gas'] }).ok).toBe(false);
-    expect(parseProjectSettingsPatch({ scopeTrades: ['rcp', 'rcp'] }).ok).toBe(false);
+    expect(parseProjectSettingsPatch({ scopeTrades: ['plumbing', 'plumbing'] }).ok).toBe(false);
+    expect(parseProjectSettingsPatch({ scopeTrades: ['rcp'] }).ok).toBe(false);
   });
 });

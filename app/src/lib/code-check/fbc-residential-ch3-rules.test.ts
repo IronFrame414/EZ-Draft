@@ -684,6 +684,26 @@ describe('EZD-611b R3-016 electrical boxes in a rated separation wall', () => {
   });
 });
 
+// EZD-2243 AC-EZD-2243-1, AC-EZD-2243-2: R3-016's check text ("boxes on opposite sides of the wall ... 24 in.") reads
+// the wall box of a dedicated receptacle as a duplex's; a floor receptacle's box is in the floor, not the wall, and is
+// left out by name. Never from running the code.
+describe('EZD-2243 R3-016 with dedicated and floor receptacles', () => {
+  const model = (kind: string) => [
+    ...wallsA().map((w) => (w.id === W2 ? withCode(w, { rated_separation: 'dwelling_unit' }) : w)),
+    room(ROOM_A, A_RING, 'living'),
+    room(ROOM_B, B_RING, 'living'),
+    point(uid(310), 'device', 'receptacle_duplex', { x: 120.5, y: 30 }),
+    point(uid(311), 'device', kind, { x: 124, y: 50 }),
+  ];
+  const D = { dwelling_type: 'two_family' };
+  it('a dedicated receptacle 20" from a box on the other side fails against 24"; a floor receptacle there is no wall box', () => {
+    expect(of(run(model('receptacle_dedicated'), D), 'R3-016')).toEqual([
+      expect.objectContaining({ status: 'fail', objectId: W2, values: { measured: 20, required: 24 } }),
+    ]);
+    expect(of(run(model('receptacle_floor'), D), 'R3-016')).toEqual([]);
+  });
+});
+
 describe('EZD-611b R3-023 garage ceiling under rooms above', () => {
   const model = (code?: Values) => [...wallsA(), room(ROOM_A, A_RING, 'garage', 'new', code)];
   it('1/2" gypsum under a room fails; 5/8" Type X passes; no room above passes', () => {

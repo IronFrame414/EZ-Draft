@@ -154,3 +154,47 @@ export function whiteOnStatusFillRules(source: string): CssDecl[] {
   }
   return out;
 }
+
+// EZD-2228 (audit 2027-01-02 P1, P13): a `var(--ez-*)` whose name is defined nowhere resolves to nothing, so a
+// `stroke:` using it draws no line at all (the Elevation zone lines under the old --ez-ink-2).
+/** Every `--ez-*` name read through `var()` in `source`. */
+export function ezVarsUsed(source: string): string[] {
+  const text = source.replace(/\/\*[\s\S]*?\*\//g, ' ');
+  return [...new Set([...text.matchAll(/var\(\s*(--ez-[\w-]+)/g)].map((m) => m[1]!))];
+}
+
+/** Every `--ez-*` custom property `source` declares (`--ez-name: value`). */
+export function ezVarsDeclared(source: string): string[] {
+  const text = source.replace(/\/\*[\s\S]*?\*\//g, ' ');
+  return [...new Set([...text.matchAll(/(?:^|[{;\s])(--ez-[\w-]+)\s*:/g)].map((m) => m[1]!))];
+}
+
+/** The `--ez-*` names the sources read that are not in `defined`, as `file: name`, sorted. */
+export function undefinedEzVars(sources: Record<string, string>, defined: ReadonlySet<string>): string[] {
+  const out: string[] = [];
+  for (const [file, source] of Object.entries(sources))
+    for (const name of ezVarsUsed(source)) if (!defined.has(name)) out.push(`${file}: ${name}`);
+  return out.sort();
+}
+
+// EZD-2228 (audit 2027-01-02 P10, P13): a text colour read against the background the same rule paints.
+/** Each rule (outside a disabled state) that sets both a background colour and a text colour, with both values. */
+export function colourOnBackgroundRules(
+  source: string,
+): { selector: string; color: string; background: string; line: number }[] {
+  const bySelector = new Map<string, CssDecl[]>();
+  for (const d of cssDecls(source)) {
+    const list = bySelector.get(d.selector) ?? [];
+    list.push(d);
+    bySelector.set(d.selector, list);
+  }
+  const out: { selector: string; color: string; background: string; line: number }[] = [];
+  for (const [selector, decls] of bySelector) {
+    if (isDisabledSelector(selector)) continue;
+    const color = decls.findLast((d) => d.property === 'color');
+    const background = decls.findLast((d) => d.property === 'background' || d.property === 'background-color');
+    if (color && background)
+      out.push({ selector, color: color.value, background: background.value, line: color.line });
+  }
+  return out;
+}

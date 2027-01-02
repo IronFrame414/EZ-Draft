@@ -24,7 +24,7 @@ describe('EZD-720 client set countertop sheets', () => {
       { number: 'A-8', title: 'Countertop plan', group: 'architectural', viewports: [] },
       { number: 'A-9', title: 'Edge details', group: 'architectural', viewports: [] },
     ]);
-    expect(numbers(withCountertopSheets(sheetsForSet('client', ['rcp']), 'client', 3))).toEqual(['A-8', 'A-9', 'R-1']);
+    expect(numbers(withCountertopSheets(sheetsForSet('client', []), 'client', 3))).toEqual(['A-8', 'A-9', 'R-1']);
   });
 
   it('they leave the client set with the last piece', () => {
@@ -38,14 +38,14 @@ describe('EZD-720 client set countertop sheets', () => {
   });
 
   it('AC-2: the permit set never contains them, with any number of pieces, even when handed them', () => {
-    for (const trades of [[], ['rcp']] as const) {
+    for (const trades of [[], ['electrical']] as const) {
       const permit = sheetsForSet('permit', trades);
       expect(withCountertopSheets(permit, 'permit', 0)).toEqual(permit);
       expect(withCountertopSheets(permit, 'permit', 5)).toEqual(permit);
       const handed = [...permit, ...COUNTERTOP_SHEETS];
       expect(withCountertopSheets(handed, 'permit', 5)).toEqual(permit);
     }
-    const floors = withFloorSheets(defaultSheetSet(['rcp']), [
+    const floors = withFloorSheets(defaultSheetSet([]), [
       { id: 'a', name: 'Floor 1' },
       { id: 'b', name: 'Floor 2' },
     ]);

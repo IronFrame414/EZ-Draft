@@ -3,6 +3,8 @@
 // member who may edit the model; the fixture room's four walls (144 x 120 in, EZD-238's fixture room) are added
 // through the editor test hook, as editor-drawing-lazy.spec.ts does. At 1/4" = 1'-0" a 120 in wall face is 2.5 paper
 // inches long on the sheet.
+// EZD-3089 (spec "Scale and paper": the largest standard scale that fits): the 12' x 10' room fits the 11x17 sheet at
+// 1/2" = 1'-0" (6" x 5"), so its 120 in faces are 5 paper inches long.
 import { CURRENT_SCHEMA_VERSION, createWallData, type Point } from '@ezdraft/geometry';
 import type { Locator, Page } from '@playwright/test';
 import {
@@ -66,7 +68,7 @@ test.describe('EZD-702b Sheet renderer', () => {
     }
   });
 
-  test('EZD-702b AC-1 AC-2 the fixture room sheet holds its walls at 1/4" scale; a Plan edit draws no sheet', async ({
+  test('EZD-702b AC-1 AC-2 the fixture room sheet holds its walls at its fitted scale; a Plan edit draws no sheet', async ({
     page,
     signInAs,
   }) => {
@@ -80,7 +82,7 @@ test.describe('EZD-702b Sheet renderer', () => {
     await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A-1');
     const drawing = id(page, 'sheet-drawing');
     for (const w of walls) await expect(drawing.locator(`line[data-object-id="${w}"]`).first()).toBeAttached();
-    // W2 (144,0) to (144,120): its faces are 120/48 = 2.5 paper inches long.
+    // W2 (144,0) to (144,120): at 1/2" = 1'-0" its faces are 120/24 = 5 paper inches long (EZD-3089).
     const faces = await drawing.locator(`line[data-object-id="${walls[1]}"]`).evaluateAll((els) =>
       els.map((e) => {
         const n = (a: string) => Number(e.getAttribute(a));
@@ -88,7 +90,8 @@ test.describe('EZD-702b Sheet renderer', () => {
       }),
     );
     expect(faces.length).toBeGreaterThanOrEqual(2);
-    for (const f of faces) expect(f).toBeCloseTo(2.5, 4);
+    for (const f of faces) expect(f).toBeCloseTo(5, 4);
+    await expect(id(page, 'status-sheet-scale')).toHaveText(`1/2" = 1'-0"`);
     await expect(id(page, 'sheets-canvas')).toHaveAttribute('data-sheet-renders', '1');
 
     // Back on Plan, three edits; Sheets again draws the open sheet once, with the new walls.

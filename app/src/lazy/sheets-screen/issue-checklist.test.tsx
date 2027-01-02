@@ -10,8 +10,10 @@ import { catalogFor } from '../../server/messages/catalog';
 import { attr, elements, textOf } from '../../../test-harness/projects-markup';
 import { issueChecklist, type IssueFacts } from '../../lib/sheets/issue-checklist';
 import { createSheetsScreen, liveScaleFacts } from './sheets-screen-store';
-import { defaultSheetSet, type SheetSetSummary } from '../../lib/sheets/sheet-set';
+import { defaultSheetSet, defaultSheetSetData, type SheetSetSummary } from '../../lib/sheets/sheet-set';
+import { CURRENT_SCHEMA_VERSION } from '@ezdraft/geometry';
 import { SheetsInspector } from './SheetsInspector';
+import { sheetViewports } from '../../lib/sheets/viewport';
 
 const html = (ui: ReactElement) =>
   renderToStaticMarkup(
@@ -182,5 +184,48 @@ describe('EZD-2181 the load calc row names the real panel sheet', () => {
     await screen.reloadChecklist();
     const h = html(<SheetsInspector screen={screen} reviewing={false} onReview={() => {}} />);
     expect(text(h, 'issue-check-load_calc')).toContain('E-3 · no load calc yet');
+  });
+
+  // EZD-2246 (AC-EZD-2246-2): a default plan viewport is checked at the scale the server worked out its sheet prints it
+  // at on the live set's paper (ScaleFacts `fitted`), not its 1/4" default; a viewport the user set keeps its own scale.
+  it('the live Plan scale row reads a default plan at its fitted scale on the live paper: letter warns, 24x36 does not', () => {
+    const base: SheetSetSummary = {
+      id: null,
+      kind: 'permit',
+      size: '8.5x11',
+      keyPlacement: 'every_sheet',
+      lastIssuedVersionId: null,
+      sheets: defaultSheetSet([]),
+    };
+    const index = sheetViewports({}, 'A-2', []).findIndex((v) => v.kind === 'plan');
+    expect(index).toBeGreaterThanOrEqual(0);
+    const saved = {
+      profile: 'Broward County',
+      minimum: 0.1875,
+      below: [],
+      fitted: [
+        { size: '8.5x11' as const, sheet: 'A-2', index, scale: '1/8' as const },
+        { size: '24x36' as const, sheet: 'A-2', index, scale: '1/4' as const },
+      ],
+    };
+    expect(liveScaleFacts(null, saved, base, [])?.below).toEqual([{ sheet: 'A-2', scale: '1/8' }]);
+    expect(liveScaleFacts(null, saved, { ...base, size: '24x36' }, [])?.below).toEqual([]);
+    // The live model's set wins over the summary: its paper changed to 24x36 on this screen.
+    const live = new Map([
+      [
+        '00000000-0000-4000-8000-000000002247',
+        { type: 'sheet_set', schemaVersion: CURRENT_SCHEMA_VERSION, data: { ...defaultSheetSetData('permit'), size: '24x36' } },
+      ],
+    ]);
+    expect(liveScaleFacts(live as never, saved, base, [])?.below).toEqual([]);
+    // A viewport the user set to 1/4" keeps 1/4" whatever the server fitted the default to.
+    const stored: SheetSetSummary = {
+      ...base,
+      viewports: [
+        { id: '00000000-0000-4000-8000-000000002246', sheet: 'A-2', kind: 'plan', level: null, view: 'proposed', scale: '1/4' },
+      ],
+      viewportSheets: ['A-2'],
+    };
+    expect(liveScaleFacts(null, saved, stored, [])?.below).toEqual([]);
   });
 });

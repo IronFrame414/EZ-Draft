@@ -1,7 +1,8 @@
 // EZD-739 (AC-EZD-739-1, -2; Q-0764; Q-0779; S01 Step 1). Desktop 1600 x 1000. A company of its own (never
 // tenant 1) and a member with View projects, Create projects and Edit model. Expected values: Q-0764 and Q-0779
-// (four tick boxes, Electrical, Plumbing, Mechanical and Reflected ceiling plan, under Scope of work in the wizard
-// and Project settings, stored on the project, unticked by default); glossary 00i "Project switcher" (Project
+// (tick boxes under Scope of work in the wizard and Project settings, stored on the project, unticked by default;
+// EZD-3090b, audit decision 2: three of them, Electrical, Plumbing and Mechanical, the Reflected ceiling plan box is
+// gone and a stored 'rcp' is ignored); glossary 00i "Project switcher" (Project
 // settings in the name menu); Q-0500 (Create opens the new project in the editor).
 import type { Page } from '@playwright/test';
 import {
@@ -20,10 +21,10 @@ import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 const tid = (page: Page, id: string) => page.getByTestId(id);
 const box = (page: Page, prefix: string, trade: string) =>
   page.locator(`[data-testid="${prefix}-scope-trade"][data-trade="${trade}"]`);
-const TRADES = ['electrical', 'plumbing', 'mechanical', 'rcp'];
+const TRADES = ['electrical', 'plumbing', 'mechanical'];
 
 async function expectTicked(page: Page, prefix: string, ticked: string[]) {
-  await expect(page.getByTestId(`${prefix}-scope-trade`)).toHaveCount(4);
+  await expect(page.getByTestId(`${prefix}-scope-trade`)).toHaveCount(3);
   for (const trade of TRADES) {
     if (ticked.includes(trade)) await expect(box(page, prefix, trade)).toBeChecked();
     else await expect(box(page, prefix, trade)).not.toBeChecked();
@@ -66,7 +67,7 @@ test.describe('EZD-739 scope tick boxes', () => {
     }
   });
 
-  test('EZD-739 the four boxes start unticked; ticked ones are saved and still ticked after reload (AC-1, AC-2)', async ({
+  test('EZD-739 the three boxes start unticked; ticked ones are saved and still ticked after reload (AC-1, AC-2)', async ({
     page,
     signInAs,
   }) => {
@@ -77,7 +78,7 @@ test.describe('EZD-739 scope tick boxes', () => {
     await setPermissions(tenant, m.membershipId, ['view_projects', 'create_projects', 'edit_model']);
     await signInAs(m.email);
 
-    // AC-1: a project with none ticked shows the four boxes unticked in Project settings.
+    // AC-1: a project with none ticked shows the three boxes unticked in Project settings.
     const existingName = (
       await harnessSql()`select name from public.project where id = ${existing}::uuid`
     )[0].name as string;
@@ -88,11 +89,12 @@ test.describe('EZD-739 scope tick boxes', () => {
     await expect(labels).toContainText('Electrical');
     await expect(labels).toContainText('Plumbing');
     await expect(labels).toContainText('Mechanical');
-    await expect(labels).toContainText('Reflected ceiling plan');
+    await expect(labels).not.toContainText('Reflected ceiling plan');
     await tid(page, 'project-settings-cancel').click();
     await expect(tid(page, 'project-settings-dialog')).toHaveCount(0);
 
-    // AC-1: the wizard shows the four boxes unticked, under Scope of work.
+    // AC-1: the wizard shows the three boxes unticked, under Scope of work (AC-EZD-3090b-1: no Reflected ceiling
+    // plan box).
     await page.goto('/');
     await tid(page, 'projects-new').click();
     // With Edit model the button opens the menu (Standalone, Start from a file; EZD-301).
@@ -100,18 +102,17 @@ test.describe('EZD-739 scope tick boxes', () => {
     await expect(tid(page, 'new-project-dialog')).toBeVisible();
     await expectTicked(page, 'new-project', []);
     const text = await tid(page, 'new-project-dialog').innerText();
-    const order = ['Scope of work', 'Electrical', 'Plumbing', 'Mechanical', 'Reflected ceiling plan'].map(
-      (l) => text.indexOf(l),
-    );
+    const order = ['Scope of work', 'Electrical', 'Plumbing', 'Mechanical'].map((l) => text.indexOf(l));
     expect(order.every((i) => i >= 0)).toBe(true);
+    expect(text).not.toContain('Reflected ceiling plan');
     expect([...order].sort((a, b) => a - b)).toEqual(order);
 
     // AC-2: ticked in the wizard, stored on the created project.
     await tid(page, 'new-project-type').selectOption({ label: 'Kitchen' });
     await tid(page, 'new-project-address').fill('12 Oak Ave');
-    await page.getByLabel('Reflected ceiling plan').check();
+    await page.getByLabel('Mechanical').check();
     await page.getByLabel('Electrical').check();
-    await expectTicked(page, 'new-project', ['electrical', 'rcp']);
+    await expectTicked(page, 'new-project', ['electrical', 'mechanical']);
     await tid(page, 'new-project-next').click();
     await tid(page, 'new-project-create').click();
     const created = () => harnessSql()`select id from public.project
@@ -120,21 +121,44 @@ test.describe('EZD-739 scope tick boxes', () => {
     const rows = await created();
     const id = rows[0].id as string;
     await expect.poll(() => new URL(page.url()).pathname).toBe(`/projects/${id}`);
-    expect(await storedTrades(id)).toEqual(['electrical', 'rcp']);
+    expect(await storedTrades(id)).toEqual(['electrical', 'mechanical']);
 
     // AC-2: still ticked after reload, in Project settings.
     await page.reload();
     await openSettings(page, 'Kitchen remodel');
-    await expectTicked(page, 'project-settings', ['electrical', 'rcp']);
+    await expectTicked(page, 'project-settings', ['electrical', 'mechanical']);
 
     // AC-2: a box ticked in Project settings is saved and still ticked after reload.
     await box(page, 'project-settings', 'plumbing').check();
     await tid(page, 'project-settings-save').click();
     await expect(tid(page, 'project-settings-dialog')).toHaveCount(0);
-    await expect.poll(() => storedTrades(id)).toEqual(['electrical', 'plumbing', 'rcp']);
+    await expect.poll(() => storedTrades(id)).toEqual(['electrical', 'plumbing', 'mechanical']);
     await page.reload();
     await openSettings(page, 'Kitchen remodel');
-    await expectTicked(page, 'project-settings', ['electrical', 'plumbing', 'rcp']);
+    await expectTicked(page, 'project-settings', ['electrical', 'plumbing', 'mechanical']);
+  });
+
+  // AC-EZD-3090b-1: a project saved with the old Reflected ceiling plan box ticked still stores 'rcp'. It opens, its
+  // settings show the three boxes with only Electrical ticked, and a save of the boxes goes through.
+  test('AC-EZD-3090b-1 a project that still stores rcp loads and saves without error', async ({ page, signInAs }) => {
+    test.setTimeout(120_000);
+    const tenant = await createTenant();
+    const [project] = await createProjects(tenant, 1);
+    const m = await createMember({ tenantId: tenant, scope: 'all' });
+    await setPermissions(tenant, m.membershipId, ['view_projects', 'create_projects', 'edit_model']);
+    await signInAs(m.email);
+    await harnessSql()`update public.project set scope_trades = '{electrical,rcp}' where id = ${project}::uuid`;
+    const name = (await harnessSql()`select name from public.project where id = ${project}::uuid`)[0]
+      .name as string;
+
+    await page.goto(`/projects/${project}`);
+    await openSettings(page, name);
+    await expectTicked(page, 'project-settings', ['electrical']);
+    await expect(tid(page, 'project-settings-dialog')).not.toContainText('Reflected ceiling plan');
+    await box(page, 'project-settings', 'plumbing').check();
+    await tid(page, 'project-settings-save').click();
+    await expect(tid(page, 'project-settings-dialog')).toHaveCount(0);
+    await expect.poll(() => storedTrades(project)).toEqual(['electrical', 'plumbing']);
   });
 
   // AC-EZD-2079-1 (the cause, found from the CI trace): the editor was only slow to load. In run 48386529942 the

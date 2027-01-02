@@ -24,8 +24,9 @@ const id = (page: Page, testId: string): Locator => page.getByTestId(testId);
 const tab = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name, exact: true });
 
-const RCP_SET_SHEETS = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'A-6', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
-const NAMES = RCP_SET_SHEETS.map((n) => `336 Golfview Rd buildingplans ${n} Rev 0.pdf`);
+// EZD-3090a, EZD-3090b: the RCP sheet (A-6) and the Reflected ceiling plan box are gone, so the set has 10 sheets.
+const SET_SHEETS = ['A-0', 'A-1', 'A-2', 'A-3', 'A-4', 'D-1', 'E-1', 'E-2', 'R-1', 'X-1'];
+const NAMES = SET_SHEETS.map((n) => `336 Golfview Rd buildingplans ${n} Rev 0.pdf`);
 const JOB = '00000000-0000-4000-8000-000000000723';
 
 async function newProject(s: Session): Promise<string> {
@@ -52,7 +53,7 @@ test.describe('EZD-723 Download one page at a time', () => {
     }
   });
 
-  test('EZD-723 AC-1 One page at a time lists 11 named PDFs with the version and Download all saves them', async ({
+  test('EZD-723 AC-1 One page at a time lists 10 named PDFs with the version and Download all saves them', async ({
     page,
     signInAs,
   }) => {
@@ -69,7 +70,7 @@ test.describe('EZD-723 Download one page at a time', () => {
     });
     await page.route(`**/api/jobs/${JOB}`, (route) => fulfil(route, { job: { id: JOB, status: 'done' } }));
     await page.route(`**/api/projects/${project}/exports?job=${JOB}`, (route) =>
-      fulfil(route, { files: RCP_SET_SHEETS.map((n, i) => ({ name: NAMES[i], url: `/e2e-723/${n}.pdf` })) }),
+      fulfil(route, { files: SET_SHEETS.map((n, i) => ({ name: NAMES[i], url: `/e2e-723/${n}.pdf` })) }),
     );
     await page.route('**/e2e-723/**', (route) =>
       route.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF-1.4\n%%EOF\n' }),
@@ -91,7 +92,7 @@ test.describe('EZD-723 Download one page at a time', () => {
     await expect(onePage).toHaveAttribute('aria-pressed', 'true');
     await expect(group.getByRole('button', { name: '1 PDF per set' })).toHaveAttribute('aria-pressed', 'false');
 
-    // Export, Permit set (PDF): one export with split "sheet", its 11 files (EZD-3075a: the RCP set has 11 sheets) listed under their names.
+    // Export, Permit set (PDF): one export with split "sheet", its 10 files (EZD-3090a: the set with the box ticked has 10 sheets) listed under their names.
     await id(page, 'header-export').click();
     await page.getByRole('menuitem', { name: 'Permit set (PDF)' }).click();
     // EZD-736: the Permit set dialog's responsibility box is ticked before Export.
@@ -101,16 +102,16 @@ test.describe('EZD-723 Download one page at a time', () => {
     const list = id(page, 'export-files');
     await expect(list).toBeVisible({ timeout: 15000 });
     expect(bodies).toEqual([{ acknowledged: true, set: 'permit', split: 'sheet' }]);
-    await expect(list).toContainText('11 files');
+    await expect(list).toContainText('10 files');
     const links = list.getByTestId('export-file');
     await expect(links).toHaveText(NAMES);
     for (const [i, name] of NAMES.entries()) await expect(links.nth(i)).toHaveAttribute('download', name);
 
-    // Download all: the 11 files saved one after another, each under its own name.
+    // Download all: the 10 files saved one after another, each under its own name.
     const saved: string[] = [];
     page.on('download', (d) => saved.push(d.suggestedFilename()));
     await id(page, 'export-download-all').click();
-    await expect.poll(() => saved.length, { timeout: 15000 }).toBe(RCP_SET_SHEETS.length);
+    await expect.poll(() => saved.length, { timeout: 15000 }).toBe(SET_SHEETS.length);
     expect(saved).toEqual(NAMES);
   });
 });

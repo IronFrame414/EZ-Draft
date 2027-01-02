@@ -2,7 +2,7 @@
 // Expected values from the spec, never the code:
 // - phase-57 EZD-655: the twelve kinds in the Mechanical section, in its order; "Plan symbol: outline with its letters
 //   (FURN, OF, B, WF, UGH, UH, IR, STOVE, FS, SH, GEN) at the centre as EZD-731's AH and CU, vent terminal a 4 in.
-//   circle on the wall"; "A gas utility point may serve these kinds"; a row on the M-2 equipment schedule.
+//   circle on the wall"; "A gas utility point may serve these kinds". (EZD-3091 removed the M-2 equipment schedule.)
 // - vault/build/assumptions/EZD-644.md starting sizes (gas furnace 22" x 30", ... standby generator 48" x 26").
 // - vault/build/assumptions/EZD-655.md: both wall furnaces read WF; the 4 in. circle is 4 in. across (radius 2).
 // - Q-0704 05-screens: after an appliance moves its linked utility points stay put and are listed with their distance
@@ -21,8 +21,6 @@ import {
 } from '@ezdraft/geometry';
 import { describe, expect, it } from 'vitest';
 import { planDetailItems } from '../../lazy/room-fields/details-drawing';
-import { mechanicalViewportDrawingList } from '../../lazy/mechanical-sheet';
-import { equipmentRows, equipmentSheetFor } from '../../lib/sheets/trade-tables';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import { levelModelObjects } from '../inspector/inspector-edits';
 import { createLayerSetting, objectLayers, type LayerPhase } from '../layers/layer-setting';
@@ -245,7 +243,7 @@ describe('EZD-655 AC-EZD-655-2 a gas utility point serves a gas furnace', () => 
   });
 });
 
-describe('EZD-655 AC-EZD-655-3 vent terminal and the M-2 equipment schedule', () => {
+describe('EZD-655 AC-EZD-655-3 vent terminal', () => {
   // A 144" x 120" room: walls S (0,0)-(144,0), E, N, W with their inside face on the room (uid 1 to 4), the room, and
   // a gas furnace at (100, 20), nearest the S wall.
   const FURNACE = uid(20);
@@ -331,28 +329,6 @@ describe('EZD-655 AC-EZD-655-3 vent terminal and the M-2 equipment schedule', ()
       (applyChanges(placed, [removed!]).get(FURNACE)!.data.attributes as { ventTerminal: unknown })
         .ventTerminal,
     ).toBeNull();
-  });
-
-  it('a gas furnace is a row of the M-2 equipment schedule and prints on M-1', () => {
-    const objects = place(baseObjects(), 'gas_furnace', { x: 100, y: 100 }, 1);
-    const stored: StoredObject[] = [...objects].map(([id, v]) => ({
-      id,
-      type: v.type,
-      schema_version: CURRENT_SCHEMA_VERSION,
-      data: v.data,
-    }));
-    const floors = [{ id: F1, name: 'Floor 1' }];
-    expect(equipmentRows(stored, floors)).toEqual([['Gas furnace', 'New', 'Floor 1', '22" x 30"']]);
-    const sheet = equipmentSheetFor('M-2', '24x36', stored, floors);
-    expect(sheet).toHaveLength(1);
-    const words = sheet[0]!.list.items.flatMap((i) => (i.kind === 'text' ? [i.text] : []));
-    expect(words).toContain('Gas furnace');
-    const m1 = mechanicalViewportDrawingList(stored, F1, 'proposed');
-    expect(
-      m1.items
-        .filter((i) => i.objectId === uid(1))
-        .flatMap((i) => (i.kind === 'text' ? [i.text] : [])),
-    ).toEqual(['FURN']);
   });
 });
 

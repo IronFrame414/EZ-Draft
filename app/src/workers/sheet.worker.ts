@@ -1,5 +1,5 @@
 // EZD-702b (11 rule 3): the sheet worker, pooled (createWorkerPool), serving the sheet SVG job.
-// EZD-708a: through runSheetJob, which draws an RCP viewport with the lazy RCP module.
+// Through runSheetJob, which draws the lazy sheet kinds (electrical, plumbing, tile, cabinet, custom) with their modules.
 import { serveJobs, type JobScope } from './serve-jobs';
 import { SHEET_JOB, runSheetJob } from './sheet-job';
 

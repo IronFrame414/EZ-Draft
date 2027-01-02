@@ -6,17 +6,16 @@
 // POST: Connect worker. A new one-time token (shown once, never stored in the clear, 1 hour, single use); the
 //   current worker is disconnected at once. 200 `{ token, expiresAt, revoked }`.
 // PATCH `{ localFirst: boolean }`: the Use local worker first switch. 200 with the card's numbers.
+// EZD-2240 (AC-EZD-2240-1, -4): DELETE: Revoke. The current worker is revoked at once and unused tokens stop working;
+//   200 with the card's numbers. The card lives on Settings > Render worker, which stays while AI client renders are
+//   off; this route is not AI and never reads that switch.
 import { z } from 'zod';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
 import { reportRouteFailure } from '../../../../../server/errors/route-failure';
 import { requireApiPermission } from '../../../../../server/permissions';
-import { loadRenderCredits } from '../../../../../server/renders/credits';
-import {
-  connectWorker,
-  loadWorkerSummary,
-  setLocalFirst,
-} from '../../../../../server/renders/worker';
+import { connectWorker, revokeWorker, setLocalFirst } from '../../../../../server/renders/worker';
+import { loadWorkerCard } from '../../../../../server/renders/worker-card';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,13 +27,9 @@ const fail = (status: number, code: string, messageKey = `error.${code}`) =>
 
 const patchSchema = z.strictObject({ localFirst: z.boolean() });
 
-// EZD-1714 (AC-EZD-1714-5): the card's numbers; a company on credits (or in its trial) never gets cloudUsd, the sum of
-// its cloud renders' provider cost. The two reads start together.
-async function summary(client: ReturnType<typeof createSessionClient>) {
-  const [s, credits] = await Promise.all([loadWorkerSummary(client), loadRenderCredits(client)]);
-  if (credits.mode !== 'none') delete s.cloudUsd;
-  return s;
-}
+// EZD-1714 (AC-EZD-1714-5): the card's numbers; a company on credits (or in its trial) never gets cloudUsd
+// (server/renders/worker-card.ts loadWorkerCard, shared with the Render worker page since EZD-2240).
+const summary = loadWorkerCard;
 
 async function caught(e: unknown): Promise<Response> {
   const ended = await endedSessionResponse(e);
@@ -82,6 +77,19 @@ export async function PATCH(request: Request): Promise<Response> {
     if (!parsed.success) return fail(400, 'invalid_input');
     const client = createSessionClient();
     const r = await setLocalFirst(client, parsed.data.localFirst);
+    if (!r.ok) return fail(403, 'permission_denied', 'error.not_authorized');
+    return Response.json(await summary(client), { status: 200, headers });
+  } catch (e) {
+    return caught(e);
+  }
+}
+
+export async function DELETE(): Promise<Response> {
+  try {
+    const p = await requireApiPermission('settings_render_models');
+    if (p instanceof Response) return p;
+    const client = createSessionClient();
+    const r = await revokeWorker(client);
     if (!r.ok) return fail(403, 'permission_denied', 'error.not_authorized');
     return Response.json(await summary(client), { status: 200, headers });
   } catch (e) {

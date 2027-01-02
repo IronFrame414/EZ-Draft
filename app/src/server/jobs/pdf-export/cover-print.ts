@@ -170,6 +170,8 @@ export async function withCoverSheet(pages: Map<string, PdfSheet>, print: CoverP
       annotations: print.data.annotations ?? [],
       notes: print.notes,
       ...(plans.length === 0 ? {} : { drawn: plans.flatMap((v) => v.list.items.map((i) => i.objectId)) }),
+      // EZD-2244: and what the page's catalog-linked items printed, from the plan symbols it was drawn with.
+      ...(page.planSymbols === undefined ? {} : { planSymbols: page.planSymbols }),
     });
     let next: PdfSheet =
       key === null

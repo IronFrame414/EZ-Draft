@@ -681,6 +681,8 @@ describe('EZD-213b inspector input', () => {
       'cabinet.position_y': 'Position Y',
       'cabinet.rotate': 'Rotate',
       'cabinet.edit_failed': 'The cabinet could not be changed',
+      // EZD-2241 (AC-EZD-2241-1: RNG30 "gas as a choice in the inspector"; assumptions/EZD-2241.md).
+      'cabinet.appliance_item': 'Appliance',
       // EZD-3055 (spec "Inspector fields", Wall: "open elevation"; assumptions/EZD-3055.md).
       open_elevation: 'Open elevation',
       // EZD-3063 (spec "Inspector fields", Wall: "base cabinet height, wall cabinet top"; assumptions/EZD-3063.md).

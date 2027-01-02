@@ -290,7 +290,7 @@ describe('EZD-2004 A19 finger hold', () => {
 
 describe('EZD-2004 A29 a sheet row says its state', () => {
   it('each row carries the legend text of its dot, hidden from sight', async () => {
-    const sheets = defaultSheetSet(['rcp']);
+    const sheets = defaultSheetSet([]);
     const screen = createSheetsScreen(
       '00000000-0000-4000-8000-000000000001',
       async () =>

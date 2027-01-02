@@ -7,6 +7,7 @@
 // another company's render or a malformed id, the page is not found. The render's cost leaves the server only with See
 // company costs. The image the page sends is the 1600 px preview; the full file is asked for by the screen only above
 // 100% zoom (AC-EZD-1111-2).
+// EZD-3149 (server/renders/ai-switch.ts): with AI client renders off, no Fix marked area price or allowance line.
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import type { ReactElement } from 'react';
@@ -19,6 +20,7 @@ import { createSessionClient } from '../../../../../../server/auth/supabase-serv
 import { reportError } from '../../../../../../server/errors/report';
 import { pageMessages } from '../../../../../../server/messages/page-messages';
 import { can } from '../../../../../../server/permissions';
+import { aiRendersOn } from '../../../../../../server/renders/ai-switch';
 import { forViewer } from '../../../../../../server/renders/comments';
 import { loadAllowanceLeft } from '../../../../../../server/renders/allowance';
 import { loadRenderCredits } from '../../../../../../server/renders/credits';
@@ -76,8 +78,9 @@ export default async function RenderViewPage({
   const seeCosts =
     known && can(ctx, 'see_company_costs', { projectId: id }) && credits?.mode === 'none';
   if (!seeCosts) delete shown.costUsd;
-  const fixCostUsd = seeCosts ? tiers.find((c) => c.tier === view.tier)?.costUsd : undefined;
-  const allowanceLeftUsd = seeCosts && allowanceLeft !== null ? allowanceLeft : undefined;
+  const aiLines = seeCosts && aiRendersOn();
+  const fixCostUsd = aiLines ? tiers.find((c) => c.tier === view.tier)?.costUsd : undefined;
+  const allowanceLeftUsd = aiLines && allowanceLeft !== null ? allowanceLeft : undefined;
   const canEdit = known && can(ctx, RUN_KEY[view.tier], { projectId: id });
   const canRender = known && Object.values(RUN_KEY).some((k) => can(ctx, k, { projectId: id }));
   // EZD-1114: Approve, Reject (Approve renders); Mark client-ready, Hide from client (Mark client-ready).

@@ -7,6 +7,9 @@
 // period (dollars only with See company costs), the Use local worker first switch (saved at once), the cloud_sync
 // note, Connect worker and Copy token, and the "shown once" line. Numbers are read with the page (no polling).
 // Connect worker while a worker is connected asks first; the new token shows once, here, until the page is left.
+// EZD-2240 (AC-EZD-2240-1; spec readiness audit 2027-01-02 R1 "move the worker card, its status line and Revoke"):
+// the card's one home is Settings > Render worker (it is no longer on Render models). It adds the Last heartbeat line
+// and Revoke (shown with a worker; asks first; DELETE on the worker route revokes the worker and any unused token).
 import { useState } from 'react';
 import { formatDollars, tierLabel, type WorkerSummary } from '../../../lib/render-settings/models';
 import { useT } from '../../../lib/messages';
@@ -138,6 +141,34 @@ export function WorkerCard({
     }
   };
 
+  const revoke = async () => {
+    const choice = await ask({
+      title: 'office.render_models.worker.revoke_title',
+      message: 'office.render_models.worker.revoke_message',
+      confirmLabel: 'office.render_models.worker.revoke_confirm',
+      cancelLabel: 'office.render_models.worker.reconnect_cancel',
+      tone: 'danger',
+    });
+    if (choice !== 'confirm') return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const res = await send('/api/settings/render-models/worker', {
+        method: 'DELETE',
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
+      if (res.status !== 200) throw new Error('worker_revoke_failed');
+      // A token shown here and not yet used stops working too.
+      setToken(null);
+      update((await res.json()) as WorkerSummary);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const copy = async () => {
     if (token === null) return;
     toast.show({
@@ -206,6 +237,14 @@ export function WorkerCard({
       )}
 
       <dl className={styles.facts}>
+        {w === null ? null : (
+          <div className={styles.fact}>
+            <dt>{t('office.render_models.worker.last_heartbeat')}</dt>
+            <dd data-testid="render-worker-heartbeat">
+              {w.lastHeartbeatAt === null ? '—' : agoText(t, w.lastHeartbeatAt, at)}
+            </dd>
+          </div>
+        )}
         <div className={styles.fact}>
           <dt>{t('office.render_models.worker.last_job')}</dt>
           <dd data-testid="render-worker-last-job">
@@ -309,6 +348,18 @@ export function WorkerCard({
           <Icon name="content_copy" size={16} />
           {t('office.render_models.worker.copy')}
         </button>
+        {w === null ? null : (
+          <button
+            type="button"
+            data-testid="render-worker-revoke"
+            className={`${styles.button} ${styles.revoke}`}
+            disabled={readOnly || busy}
+            onClick={() => void revoke()}
+          >
+            <Icon name="block" size={16} />
+            {t('office.render_models.worker.revoke')}
+          </button>
+        )}
       </div>
 
       <span className={styles.spacer} />

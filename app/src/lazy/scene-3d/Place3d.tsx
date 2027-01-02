@@ -41,7 +41,6 @@ import {
 import { DOUBLE_CLICK_MS } from './pick-3d';
 import { PLACE_ON_FACE_KEY, type PlaceTool3d } from './place-tool-3d';
 import type { Scene3d } from './scene';
-import touch from '../../styles/touch.module.css';
 import styles from './Place3d.module.css';
 
 /** The kinds the tool offers: every device kind that may sit on a wall, in the schema's order. */
@@ -308,7 +307,7 @@ export function Place3d({
         </label>
         <select
           id={selectId}
-          className={`${styles.select} ${touch.hitArea}`}
+          className={styles.select}
           data-testid="scene-3d-place-kind"
           value={kind}
           onChange={(e) => tool.setKind(e.target.value as DeviceKind)}

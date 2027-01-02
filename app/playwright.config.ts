@@ -181,6 +181,8 @@ export default defineConfig({
       // EZD-5601 step 1: the test-only key set (version 1, 32 zero bytes).
       AI_KEY_ENCRYPTION_KEYS: '1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
       AI_STUB_DIR: aiStub,
+      // EZD-3149 (app/src/server/renders/ai-switch.ts): the AI render specs run with AI client renders on.
+      AI_CLIENT_RENDERS: 'on',
       // EZD-1711: billing on with the Stripe stub (no network) and the fixtures' test webhook secret
       // (app/src/server/billing/fixtures/stripe-events.ts TEST_WEBHOOK_SECRET). A company with no billing
       // account, every other spec's, is never limited.
