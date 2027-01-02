@@ -5,12 +5,13 @@
   "reviewer_fallback": "claude-opus-5-5",
   "trial_size": 20,
   "priority": [
+    "EZD-2249",
+    "EZD-2243",
     "EZD-2228",
     "EZD-2232",
     "EZD-2240",
     "EZD-2241",
     "EZD-2242",
-    "EZD-2243",
     "EZD-2244",
     "EZD-2245",
     "EZD-2246",
@@ -394,8 +395,7 @@
     "EZD-2166",
     "EZD-2167",
     "EZD-2163",
-    "EZD-2185",
-    "EZD-2249"
+    "EZD-2185"
   ],
   "gate_from_phase": 999,
   "shared_files": [
