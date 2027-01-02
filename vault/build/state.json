@@ -1197,7 +1197,8 @@
     "EZD-3089",
     "EZD-3132",
     "EZD-3134",
-    "EZD-3090a"
+    "EZD-3090a",
+    "EZD-3090b"
   ],
   "seeded_done": 324,
   "merged": [
@@ -8172,6 +8173,14 @@
       "ts": "2027-01-01T22:52:40Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3090b",
+      "title": "Remove the Reflected ceiling plan scope box",
+      "commit": "b8867e247",
+      "ts": "2027-01-02T00:17:32Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -9449,10 +9458,24 @@
       "model": "claude-opus-5-5"
     }
   },
-  "running": {},
+  "running": {
+    "EZD-3156": {
+      "lane": 2,
+      "title": "Budgets: plan and elevation redraw, 3D rebuild",
+      "started": "2027-01-01T22:53:38Z",
+      "develop": "49609d402",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 89605,
+          "boot": "2026-12-29T01:52:03Z"
+        }
+      ]
+    }
+  },
   "advisories_checked_at": "2027-01-01T22:21:25Z",
   "hold": {},
-  "perf_trend_at": "2026-12-31T23:45:15Z",
+  "perf_trend_at": "2027-01-01T23:45:40Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
