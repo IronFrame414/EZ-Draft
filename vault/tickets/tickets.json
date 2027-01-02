@@ -37306,6 +37306,155 @@
     "AC-EZD-2232-3"
    ],
    "acs_source": "security audit 2027-01-02"
+  },
+  {
+   "id": "EZD-2233",
+   "phase": 10,
+   "title": "Fix: browser tests wait for a quiet page with the harness's own bounded wait, not networkidle, which can hang",
+   "depends_raw": "",
+   "spec_ref": "Flaky tests audit 2027-01-02 row 1, T1 (vault/plans/audit-flaky-tests-2027-01-02.md): app/e2e/screen-messages.spec.ts:48 (AC-EZD-1995-1) failed 3 times on unrelated tickets; its waitForLoadState('networkidle') at :86 can hang for the whole test. The harness's bounded wait is in test-harness/e2e/quiet.ts; 23 other calls remain in 14 spec files.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2233-1",
+    "AC-EZD-2233-2",
+    "AC-EZD-2233-3"
+   ],
+   "acs_source": "flaky tests audit 2027-01-02"
+  },
+  {
+   "id": "EZD-2234",
+   "phase": 10,
+   "title": "Fix: the iPad Cabinets touch-target tests judge the box inspector's last buttons below the screen edge",
+   "depends_raw": "",
+   "spec_ref": "Flaky tests audit 2027-01-02 row 2, T2 (vault/plans/audit-flaky-tests-2027-01-02.md): app/e2e/ezd-2003-ipad-touch-targets.spec.ts:487 and :585 (Cabinets, ipad project) failed 3 times after EZD-2203 and EZD-2213 (2026-12-24, 12-29, 12-30). The cause is inferred, not traced.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2234-1",
+    "AC-EZD-2234-2",
+    "AC-EZD-2234-3"
+   ],
+   "acs_source": "flaky tests audit 2027-01-02"
+  },
+  {
+   "id": "EZD-2235",
+   "phase": 10,
+   "title": "Fix: the tests that time the first open of 3D do not fail from other work on the Mac",
+   "depends_raw": "",
+   "spec_ref": "Flaky tests audit 2027-01-02 row 3, T3 (vault/plans/audit-flaky-tests-2027-01-02.md): app/e2e/perf-scene-3d-first-open.spec.ts:107 (1,000 ms) measured 1,050 ms and 3,045 ms on two unrelated runs; normal is about 300 ms. Build and browser tests already share one heavy slot (scripts/loop/heavy-lock.mjs), so first find what else was running.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2235-1",
+    "AC-EZD-2235-2",
+    "AC-EZD-2235-3"
+   ],
+   "acs_source": "flaky tests audit 2027-01-02"
+  },
+  {
+   "id": "EZD-2236",
+   "phase": 10,
+   "title": "Fix: the Projects list keeps the cards already on screen when the connection drops",
+   "depends_raw": "",
+   "spec_ref": "Flaky tests audit 2027-01-02 row 4, T4 (vault/plans/audit-flaky-tests-2027-01-02.md): app/e2e/screen-states-projects-settings.spec.ts S01 Offline failed 4 times on GitHub; when the network drops during a re-read, the failed read replaces the cards already shown.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2236-1",
+    "AC-EZD-2236-2",
+    "AC-EZD-2236-3",
+    "AC-EZD-2236-4"
+   ],
+   "acs_source": "flaky tests audit 2027-01-02"
+  },
+  {
+   "id": "EZD-2237",
+   "phase": 10,
+   "title": "Fix: a failed share link reminder sweep names the database error, and its test no longer clashes with other tests",
+   "depends_raw": "",
+   "spec_ref": "Flaky tests audit 2027-01-02 row 5, T5 (vault/plans/audit-flaky-tests-2027-01-02.md): app/src/server/share-links/share-links.db.test.ts:287 (SL9) failed on 2026-12-16 and 12-22 with share_link_reminder_sweep_failed, and the database's own code is dropped from the error.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2237-1",
+    "AC-EZD-2237-2",
+    "AC-EZD-2237-3"
+   ],
+   "acs_source": "flaky tests audit 2027-01-02"
+  },
+  {
+   "id": "EZD-2238",
+   "phase": 10,
+   "title": "Fix: the plain 3D render test waits for the app's own drawn mark",
+   "depends_raw": "",
+   "spec_ref": "Flaky tests audit 2027-01-02 row 6, T6 (vault/plans/audit-flaky-tests-2027-01-02.md): app/e2e/plan-root-tabs.spec.ts:40 failed 3 times on 2 tickets on 2026-12-24, polling for 5 seconds while the Mac was very busy.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2238-1",
+    "AC-EZD-2238-2",
+    "AC-EZD-2238-3"
+   ],
+   "acs_source": "flaky tests audit 2027-01-02"
+  },
+  {
+   "id": "EZD-2239",
+   "phase": 10,
+   "title": "Fix: the daily speed report measures every row, so it stops reading fail with 63 rows unmeasured",
+   "depends_raw": "",
+   "spec_ref": "Flaky tests audit 2027-01-02, daily trend, T7 (vault/plans/audit-flaky-tests-2027-01-02.md). scripts/loop/perf-trend.mjs:125 runs scripts/perf/run.mjs with no project, sign-in state, benchmark project or house project, so scripts/perf/check.mjs:402-407 records 34 rows as no_project and 29 as no_office_session; no measured row is over its limit. Smallest fix found: the trend brings its lane database up and runs the seeded test the gate runs (app/e2e/perf-check.spec.ts, EZD-017 done when, T1), writing its results to the main checkout's perf-results.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2239-1",
+    "AC-EZD-2239-2",
+    "AC-EZD-2239-3",
+    "AC-EZD-2239-4"
+   ],
+   "acs_source": "flaky tests audit 2027-01-02"
   }
  ],
  "recut_applied": "2026-10-20"
