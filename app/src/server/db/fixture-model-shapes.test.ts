@@ -131,6 +131,10 @@ const LEFT_OUT: Readonly<Record<string, string>> = {
   'app/src/server/db/seed-model-shapes.ts': 'the shape check, not a model',
   // The takeoff's expected lines, not a model.
   'packages/geometry/src/takeoff/fixtures/counts.expected.json': 'expected lines, not a model',
+  // EZD-2243: code-check rule inputs built in memory, as the code-check tests build theirs (a device at its plan
+  // point); never stored or migrated.
+  'packages/geometry/src/code-check/rules/nec-240-410-3/ezd-2243-builders.ts':
+    'code-check rule inputs built in memory, never stored',
 };
 
 // A fixture file by its name (any non-spec file under app/e2e is a browser-test helper), or by a header that says it

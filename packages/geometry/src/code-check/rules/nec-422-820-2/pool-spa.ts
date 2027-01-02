@@ -29,6 +29,9 @@ import {
   tol,
   type Device,
   type Room,
+  DEDICATED_RECEPTACLE,
+  FLOOR_RECEPTACLE,
+  is240Receptacle,
 } from '../nec-240-410-3/nec';
 
 export const POOL_SPA_NUMBERS = {
@@ -131,9 +134,17 @@ const deviceNearSpa =
     return spas.length > 0 && (isNew(o) || spas.some(isNew));
   };
 
-// 125 V, 15 or 20 A general-purpose receptacles: the duplex receptacle (a 240 V receptacle is not one; NE4-099).
-const isDuplex = isDeviceOf(new Set(['receptacle_duplex']));
-const isAnyReceptacle = isDeviceOf(new Set(['receptacle_duplex', 'receptacle_240v']));
+// Every receptacle (NE4-106's distance).
+const isAnyReceptacle = isDeviceOf(new Set(['receptacle_duplex', 'receptacle_240v', DEDICATED_RECEPTACLE, FLOOR_RECEPTACLE]));
+// EZD-2243 (vault/build/assumptions/EZD-2243.md): the floor receptacle is a 125 V general-purpose receptacle (NE4-105,
+// 106); the dedicated receptacle an appliance creates is 125 V when its circuit is not 2-pole (NE4-106's GFCI) and
+// serves its appliance, so it is never the spa's required general-purpose receptacle (NE4-105). NE4-106's distance
+// reads every receptacle.
+// 125 V, 15 or 20 A general-purpose receptacles: the duplex receptacle (a 240 V receptacle is not one; NE4-099) and
+// the floor receptacle.
+const isGeneralPurpose = isDeviceOf(new Set(['receptacle_duplex', FLOOR_RECEPTACLE]));
+const is125 = (model: ModelDocument, d: Device) =>
+  d.data.attributes.kind === DEDICATED_RECEPTACLE ? !is240Receptacle(model, d) : isGeneralPurpose(d);
 const isSwitch = isDeviceOf(SWITCH_KINDS);
 // Luminaires, lighting outlets and ceiling fans: EZD-602's recessed light and ceiling fan.
 const isLightOrFan = isDeviceOf(new Set(['recessed_light', 'ceiling_fan']));
@@ -145,13 +156,13 @@ export function spaReceptacleWhen(o: ModelObject, ctx: RuleContext): boolean {
   if (!isIndoorSpa(o)) return false;
   if (isNew(o)) return true;
   return ctx.model.objects.some(
-    (d) => isDuplex(d) && live(d) && isNew(d) && sameLevel(d, o) && sameRoom(ctx.model, o, d),
+    (d) => isGeneralPurpose(d) && live(d) && isNew(d) && sameLevel(d, o) && sameRoom(ctx.model, o, d),
   );
 }
 export function spaReceptacle(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const spa = o as Pool;
   const found = ctx.model.objects.some((d) => {
-    if (!isDuplex(d) || !live(d) || !sameLevel(d, spa) || !sameRoom(ctx.model, spa, d))
+    if (!isGeneralPurpose(d) || !live(d) || !sameLevel(d, spa) || !sameRoom(ctx.model, spa, d))
       return false;
     const distance = spaDistance(ctx.model, spa, d);
     return (
@@ -175,7 +186,7 @@ export function spaReceptacleDistance(o: ModelObject, ctx: RuleContext): RuleOut
   const distance = nearest(ctx.model, indoorSpasNear(ctx.model, d, N.receptacleGfciIn), d);
   if (distance < N.receptacleMinIn - tol)
     return fail({ measure: 'spa_distance', measured: r2(distance), required: N.receptacleMinIn });
-  if (isDuplex(d) && !gfciProtected(ctx.model, d)) return fail({ measure: 'gfci' });
+  if (is125(ctx.model, d) && !gfciProtected(ctx.model, d)) return fail({ measure: 'gfci' });
   return pass;
 }
 

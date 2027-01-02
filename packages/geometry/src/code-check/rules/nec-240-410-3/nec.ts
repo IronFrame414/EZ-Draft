@@ -64,7 +64,18 @@ export const numberOf = (v: unknown): number | null => (typeof v === 'number' &&
 export const SWITCH_KINDS: ReadonlySet<string> = new Set(['switch_single', 'switch_3way', 'switch_dimmer']);
 // EZD-3120 (AC-EZD-3120-3): GFCI is a device type in the 2.5D model (EZD-3009 receptacle_gfci, GFCI at the device by
 // deviceHasGfci); before, a duplex with protection 'gfci'. It is a receptacle to every rule, as that duplex was.
-export const RECEPTACLE_KINDS: ReadonlySet<string> = new Set(['receptacle_duplex', 'receptacle_240v', 'receptacle_gfci']);
+// EZD-2243 (AC-EZD-2243-1; vault/build/assumptions/EZD-2243.md): and the dedicated receptacle an appliance creates
+// (cabinets/created-items.ts) and the floor receptacle (EZD-3009). A rule whose catalog check text does not apply to
+// one of them leaves it out by name with receptacleWithout.
+export const DEDICATED_RECEPTACLE = 'receptacle_dedicated';
+export const FLOOR_RECEPTACLE = 'receptacle_floor';
+export const RECEPTACLE_KINDS: ReadonlySet<string> = new Set([
+  'receptacle_duplex',
+  'receptacle_240v',
+  'receptacle_gfci',
+  DEDICATED_RECEPTACLE,
+  FLOOR_RECEPTACLE,
+]);
 const LEG_KINDS: ReadonlySet<string> = new Set(['recessed_light', 'ceiling_fan']);
 
 export const isDeviceOf =
@@ -73,6 +84,9 @@ export const isDeviceOf =
     o.type === 'device' && kinds.has(o.data.attributes.kind);
 export const isSwitch = isDeviceOf(SWITCH_KINDS);
 export const isReceptacle = isDeviceOf(RECEPTACLE_KINDS);
+/** EZD-2243: every receptacle but the named kinds, for a rule whose check text leaves them out. */
+export const receptacleWithout = (...left: readonly (typeof DEDICATED_RECEPTACLE | typeof FLOOR_RECEPTACLE)[]) =>
+  isDeviceOf(new Set([...RECEPTACLE_KINDS].filter((k) => !(left as readonly string[]).includes(k))));
 export const isFixtureOf =
   (kinds: ReadonlySet<string>) =>
   (o: ModelObject): o is Fixture =>
@@ -216,6 +230,29 @@ export function circuitOf(model: ModelDocument, d: Device): Circuit | null {
   const id = d.data.attributes.circuit;
   if (id === undefined || id === null) return null;
   return model.objects.find((o): o is Circuit => o.type === 'circuit' && sameId(o.id, id)) ?? null;
+}
+
+/**
+ * EZD-2243: a dedicated receptacle is a 240 V receptacle when its circuit is 2-pole (the range, cooktop or dryer circuit
+ * placing the appliance made, cabinets/created-items.ts), else a 125 V one; a 240 V receptacle is always 240 V.
+ */
+export function is240Receptacle(model: ModelDocument, d: Device): boolean {
+  const kind = d.data.attributes.kind;
+  if (kind === 'receptacle_240v') return true;
+  return kind === DEDICATED_RECEPTACLE && circuitOf(model, d)?.data.attributes.poles === 2;
+}
+
+/**
+ * EZD-2243: a receptacle with no rating typed that reads as 15 or 20 A (NE3-140, 151, 152, 156): the duplex, as
+ * before, and the floor receptacle (a 125 V general-use receptacle); a dedicated receptacle when it is 125 V and its
+ * circuit is 20 A or less, or it has none. Any other kind names its rating.
+ */
+export function untypedIs15or20(model: ModelDocument, d: Device): boolean {
+  const kind = d.data.attributes.kind;
+  if (kind === 'receptacle_duplex' || kind === FLOOR_RECEPTACLE) return true;
+  if (kind !== DEDICATED_RECEPTACLE || is240Receptacle(model, d)) return false;
+  const c = circuitOf(model, d);
+  return c === null || c.data.attributes.breaker <= 20;
 }
 
 const hasGfci = (p: string | null | undefined) => p === 'gfci' || p === 'dual';

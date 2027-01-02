@@ -840,3 +840,17 @@ describe('EZD-623 list titles (check-panel screen)', () => {
       expect(words[`office.check_panel.rule.${id}`]).toBe('Size equipment by Manual S from a Manual J load');
   });
 });
+
+// EZD-2243 AC-EZD-2243-1, AC-EZD-2243-2: EN-017's check text ("seal ordinary boxes to the air barrier") names every
+// electrical box, so the box of a dedicated or a floor receptacle brings the Reminder as a duplex's does. Never from
+// running the code.
+describe('EZD-2243 EN-017 on dedicated and floor receptacles', () => {
+  it('a New dedicated or floor receptacle in a room bounded by an outer wall brings EN-017; in a room with none it does not', () => {
+    for (const kind of ['receptacle_dedicated', 'receptacle_floor']) {
+      expect(of(run([...house(), device(uid(700), kind)]), 'EN-017'), kind).toEqual([
+        expect.objectContaining({ status: 'reminder' }),
+      ]);
+      expect(of(run([...house(), device(uid(700), kind, { at: { x: 300, y: 60 } })]), 'EN-017'), kind).toEqual([]);
+    }
+  });
+});

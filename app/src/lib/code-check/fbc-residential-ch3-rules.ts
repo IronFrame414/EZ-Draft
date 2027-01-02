@@ -497,9 +497,12 @@ function bathLightVent(o: ModelObject, ctx: RuleContext): Outcome {
 // Separations between dwellings (R3-012 to R3-016).
 
 const RATED = ['townhouse', 'dwelling_unit'];
+// EZD-2243 (vault/build/assumptions/EZD-2243.md): and the dedicated receptacle, a wall box (R3-016 "boxes on opposite
+// sides of the wall"); the floor receptacle is in a floor box, not in the wall, and is left out by name.
 const BOX_KINDS = [
   'receptacle_duplex',
   'receptacle_240v',
+  'receptacle_dedicated',
   'switch_single',
   'switch_3way',
   'switch_dimmer',

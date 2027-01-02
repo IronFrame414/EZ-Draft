@@ -57,6 +57,10 @@ import {
   type Circuit,
   type Device,
   type Room,
+  DEDICATED_RECEPTACLE,
+  FLOOR_RECEPTACLE,
+  is240Receptacle,
+  receptacleWithout,
 } from '../nec-240-410-3/nec';
 import { inGfciLocation } from '../nec-240-410-3/rules';
 import {
@@ -449,7 +453,8 @@ function gfciReasons(model: ModelDocument, d: Device, edition: string): string[]
   const out: string[] = [];
   const rooms = deviceRooms(model, d);
   if (cordPath(model, d, edition) <= N.gfciReachIn + tol) out.push('NE2-043');
-  if (d.data.attributes.kind === 'receptacle_240v' && inGfciLocation(model, d, edition)) out.push('NE2-044');
+  // EZD-2243: and a dedicated receptacle on a 2-pole circuit (the range or dryer receptacle the check text names).
+  if (is240Receptacle(model, d) && inGfciLocation(model, d, edition)) out.push('NE2-044');
   if (rooms.some((r) => isBathroom(model, r))) out.push('NE2-045');
   if (rooms.some((r) => r.data.attributes.roomType === 'garage')) out.push('NE2-046');
   if (outdoorsIn(rooms)) out.push('NE2-047'); // EZD-670: a Porch or lanai room is outdoors.
@@ -780,6 +785,8 @@ const CIRCUIT: readonly ObjectType[] = ['circuit'];
 const ELECTRICAL: readonly ObjectType[] = ['device', 'circuit', 'panel'];
 const isAppliance = (o: ModelObject) => isFixtureOf(APPLIANCE_KINDS)(o);
 
+const counterKinds = receptacleWithout(DEDICATED_RECEPTACLE, FLOOR_RECEPTACLE);
+
 const RULES_ALL: readonly CodeRule[] = [
   once('NE2-001', ELECTRICAL, isElectricalWork),
   once('NE2-002', ELECTRICAL, isElectricalWork),
@@ -801,7 +808,9 @@ const RULES_ALL: readonly CodeRule[] = [
   rule({
     id: 'NE2-011',
     appliesTo: DEVICE,
-    when: (o, ctx) => isReceptacle(o) && isNew(o) && countertopsBeside(ctx.model, o).length > 0,
+    // EZD-2243: which surfaces get the countertop receptacle rules; a dedicated receptacle serves one appliance and a
+    // floor receptacle is in the floor, so neither is asked (NE2-105, NE2-104).
+    when: (o, ctx) => counterKinds(o) && isNew(o) && countertopsBeside(ctx.model, o).length > 0,
     test: surface,
   }),
   rule({

@@ -59,6 +59,7 @@ import {
   type Circuit,
   type Device,
   type Room,
+  untypedIs15or20,
 } from '../nec-240-410-3/nec';
 
 export const FBC8 = 'fbc8_nec2020';
@@ -490,10 +491,11 @@ const receptacleAmps = (d: Device): number | null => {
   return v === null ? null : (AMPS[v] ?? null);
 };
 // A 15 or 20 A receptacle: a duplex not typed above 20 A, or a 240 V one typed 15 or 20 A.
-const is15or20 = (d: Device) => {
+// EZD-2243: with no rating typed, nec.ts untypedIs15or20 (the duplex, the floor receptacle, a 125 V dedicated one on a
+// circuit of 20 A or less).
+const is15or20 = (d: Device, model: ModelDocument) => {
   const a = receptacleAmps(d);
-  if (d.data.attributes.kind === 'receptacle_duplex') return a === null || a <= 20;
-  return a !== null && a <= 20;
+  return a === null ? untypedIs15or20(model, d) : a <= 20;
 };
 // EZD-667 (Q-0791; vault/build/assumptions/EZD-667.md Settled "NE3-156 dedicated space"): a receptacle whose point
 // lies inside a wall cabinet box over an Over the range or Built-in microwave is in the dedicated space of an appliance
@@ -633,7 +635,7 @@ const RULES_ALL: readonly CodeRule[] = [
   rule({
     id: 'NE3-156',
     appliesTo: DEVICE,
-    when: (o) => isReceptacle(o) && isNew(o) && is15or20(o),
+    when: (o, ctx) => isReceptacle(o) && isNew(o) && is15or20(o, ctx.model),
     test: tamperResistant,
   }),
   each('NE3-157', PANEL, inWork),

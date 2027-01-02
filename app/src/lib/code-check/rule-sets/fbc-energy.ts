@@ -742,9 +742,13 @@ const unducted = (o: ModelObject, index: ModelIndex): boolean =>
       live(d) &&
       [d.data.attributes.startId, d.data.attributes.endId].some((id) => id !== null && lower(id) === lower(o.id)),
   );
+// EZD-2243 (vault/build/assumptions/EZD-2243.md): and the dedicated and floor receptacles, whose boxes EN-017 ("seal
+// ordinary boxes to the air barrier") names as any electrical box.
 const BOX_KINDS = [
   'receptacle_duplex',
   'receptacle_240v',
+  'receptacle_dedicated',
+  'receptacle_floor',
   'switch_single',
   'switch_3way',
   'switch_dimmer',
