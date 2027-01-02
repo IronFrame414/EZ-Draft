@@ -401,7 +401,7 @@ describe('EZD-727 submittal profile enforcement at export', () => {
       { appUserId: member.appUserId, email: member.email },
     );
     expect(read).not.toBeNull();
-    expect(read!.facts.scale).toEqual({
+    expect(read!.facts.scale).toMatchObject({
       profile: 'Broward County',
       minimum: 0.1875,
       below: [{ sheet: 'A-2', scale: '1/8' }],

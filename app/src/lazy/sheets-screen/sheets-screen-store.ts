@@ -87,6 +87,7 @@ import {
 import { withFloorSheets, type SetNotes, type Sheet, type SheetFloor, type SheetSetSummary } from '../../lib/sheets/sheet-set';
 import {
   addElevationChange,
+  fitsPlanScale,
   sheetDrawsModel,
   type SheetViewport,
   type ViewportChange,
@@ -396,6 +397,9 @@ export function liveDimensionFacts(
 
 // EZD-727: the "Plan scale" facts on the live permit set: its plan viewports below the profile's minimum (the server's
 // answer gives the profile and the minimum; none while it sets no minimum).
+// EZD-2246 (AC-EZD-2246-2, -3): a default plan viewport (fitsPlanScale) is checked at the scale the server worked out
+// its sheet prints it at (ScaleFacts `fitted`, from the PDF export's sheetPlans) on the live set's paper, not at its
+// 1/4" default; a viewport the user set keeps its own scale, live.
 export function liveScaleFacts(
   objects: Objects | null,
   saved: ScaleFacts | undefined,
@@ -403,8 +407,16 @@ export function liveScaleFacts(
   floors: readonly SheetFloor[],
 ): ScaleFacts | undefined {
   if (saved === undefined || set === null) return saved;
+  const size = (objects === null ? null : liveSheetSet(objects, set.kind))?.data.size ?? set.size;
+  const fitted = new Map(
+    (saved.fitted ?? []).filter((f) => f.size === size).map((f) => [`${f.sheet}#${f.index}`, f.scale]),
+  );
   const vps = set.sheets.flatMap((s) =>
-    openSheetViewports(objects, set, s.number, floors).map((v) => ({ sheet: s.number, kind: v.kind, scale: v.scale })),
+    openSheetViewports(objects, set, s.number, floors).map((v, i) => ({
+      sheet: s.number,
+      kind: v.kind,
+      scale: (fitsPlanScale(v) ? fitted.get(`${s.number}#${i}`) : undefined) ?? v.scale,
+    })),
   );
   return { ...saved, below: belowMinimumScale(saved.minimum, vps) };
 }
