@@ -25,6 +25,10 @@
 // a drawing is given (the preview before its first draw) the key reads the viewports' objects, as before, with counts.
 // P-1 gains a key with this. The other sheets' keys are unchanged and carry no counts.
 import {
+  DEDICATED_CIRCUIT_KEY_ID,
+  DEVICE_PLAN_SYMBOL,
+  P1_FIXTURE_SYMBOLS,
+  SUPPLY_DRAIN_KEY_ID,
   symbolIdOf,
   SYSTEM_SYMBOLS,
   parseStoredObject,
@@ -49,6 +53,7 @@ import {
 } from '../../lib/sheets/sheet-abbreviations';
 import type { SetNotes } from '../../lib/sheets/sheet-set';
 import type { SheetSetData, SheetView } from '@ezdraft/geometry';
+import { catalogSymbolDrawing, type SheetPlanSymbols } from '../../lib/sheets/catalog-symbols';
 
 export { COVER_SHEET };
 
@@ -124,6 +129,9 @@ export type SheetKeyText = {
   // EZD-3087: the object ids the sheet's plan drawing holds (SheetSvg.shown, or the printed lists' item ids). Absent:
   // no drawing yet, so the viewports' objects are read.
   drawn?: readonly string[];
+  // EZD-2244: the plan symbols of the catalog items the model links, as the sheet's drawing was given them (the
+  // preview's sheet job request, the PDF's plan context). Absent: none, as the drawing then draws none.
+  planSymbols?: SheetPlanSymbols | null;
 };
 
 // EZD-2177: the set's stored viewports, as the Sheets screen and the PDF read them (viewport-edit.ts setData): the
@@ -195,14 +203,24 @@ function viewportSymbols(
   set: KeySet,
   sheet: string,
   drawnIds?: readonly string[],
+  planSymbols?: SheetPlanSymbols | null,
 ): Pick<SheetKey, 'symbols' | 'counts'> {
   const floors: SheetFloor[] = listFloors(objects).map((f) => ({ id: f.id, name: f.name }));
   if (!keysPlan(sheet, floors.length)) return { symbols: [] };
   const drawn: ModelObject[] = [];
+  const discipline = disciplineOf(sheet, floors.length);
+  // EZD-2244: the library symbol each catalog-linked appliance or appliance space printed, worked out by the function
+  // that draws them (lib/sheets/catalog-symbols.ts catalogSymbolDrawing), with the plan symbols the drawing had.
+  const printed = new Map<string, string>();
   for (const vp of sheetViewports(liveViewports(all, set), sheet, floors)) {
     if (vp.kind !== 'plan') continue;
     const level = resolveOpenFloor(objects, vp.level);
     if (level === null) continue;
+    if (discipline !== null) {
+      const viewed = all.flatMap((o) => inView(o, vp.view) ?? []);
+      const d = catalogSymbolDrawing(viewed, level, discipline, planSymbols ?? undefined, KEY_LABEL_PT);
+      for (const [id, symbol] of d.printed) printed.set(id, symbol);
+    }
     const want = level.toLowerCase();
     for (const o of all) {
       const on = (o.data as { level?: unknown }).level;
@@ -211,10 +229,79 @@ function viewportSymbols(
       if (shown !== null) drawn.push(shown);
     }
   }
-  const discipline = disciplineOf(sheet, floors.length);
   if (discipline === null) return { symbols: usedSymbols(drawn) };
-  const shown = drawnOn(drawn, drawnIds);
-  return { symbols: usedSymbols(shown), counts: Object.fromEntries(symbolCounts(shown)) };
+  return disciplineKey(drawnOn(drawn, drawnIds), all, discipline, printed);
+}
+
+// EZD-2244 (spec readiness audit 2027-01-02 R5; AC-EZD-2244-1 to -3; vault/build/assumptions/EZD-2244.md): a discipline
+// sheet's rows are the symbols it draws, each drawn as the sheet draws it:
+// - P-1 draws a sink, toilet, tub or prefab shower with its library symbol (P1_FIXTURE_SYMBOLS), so its row shows
+//   that symbol, and each water and drain point with the supply and drain tag, one tag per spot (plumbing-sheet
+//   utilityTags), so they count in the Supply and drain row, one per spot.
+// - A catalog-linked appliance or cabinet box, or an appliance space that created a circuit or a supply and drain,
+//   counts once in the row of the library symbol it printed (`printed`, from catalogSymbolDrawing): Dedicated circuit
+//   and Supply and drain, or the device or P-1 fixture row whose symbol it is. A water or drain point its appliance's
+//   tag stands for draws no tag of its own (plumbing-sheet), so it is not counted.
+// An item counts once in each row it draws in.
+const spotOf = (o: ModelObject): string => {
+  const p = (o.data as { geometry?: { point?: { x: number; y: number } } }).geometry?.point;
+  return p === undefined ? o.id.toLowerCase() : `${p.x.toFixed(3)},${p.y.toFixed(3)}`;
+};
+const taggedPoint = (o: ModelObject): boolean =>
+  o.type === 'utility_point' && (o.data.attributes.kind === 'water' || o.data.attributes.kind === 'drain');
+
+// The key row of a library symbol a catalog item printed; null for one the key has no row for (the cabinet box, the
+// ceiling fixture).
+function printedRow(symbol: string, discipline: Discipline): string | null {
+  if (symbol === 'dedicated_circuit') return DEDICATED_CIRCUIT_KEY_ID;
+  if (symbol === 'supply_drain_tag') return SUPPLY_DRAIN_KEY_ID;
+  for (const [kind, id] of Object.entries(DEVICE_PLAN_SYMBOL)) if (id === symbol) return `device.${kind}`;
+  if (discipline === 'plumbing')
+    for (const [kind, id] of Object.entries(P1_FIXTURE_SYMBOLS)) if (id === symbol) return `fixture.${kind}`;
+  return null;
+}
+
+function disciplineKey(
+  shown: readonly ModelObject[],
+  all: readonly ModelObject[],
+  discipline: Discipline,
+  printed: ReadonlyMap<string, string>,
+): Pick<SheetKey, 'symbols' | 'counts'> {
+  const library = new Set(SYSTEM_SYMBOLS.map((s) => s.id));
+  // The water and drain points an appliance's printed tag stands for (the drawing leaves their own tags out).
+  const covered = new Set<string>();
+  if (discipline === 'plumbing')
+    for (const o of all) {
+      const src = (o.data as { attributes?: { sourceCabinetId?: unknown } }).attributes?.sourceCabinetId;
+      if (taggedPoint(o) && typeof src === 'string' && printed.has(src.toLowerCase())) covered.add(o.id.toLowerCase());
+    }
+  const counts = new Map<string, Set<string>>();
+  const count = (id: string, who: string) => {
+    if (!library.has(id)) return;
+    let seen = counts.get(id);
+    if (seen === undefined) counts.set(id, (seen = new Set()));
+    seen.add(who);
+  };
+  for (const o of shown) {
+    const lower = o.id.toLowerCase();
+    if (discipline === 'plumbing' && taggedPoint(o)) {
+      if (!covered.has(lower)) count(SUPPLY_DRAIN_KEY_ID, `spot:${spotOf(o)}`);
+      continue;
+    }
+    const id = symbolIdOf(o);
+    if (id !== null) count(id, lower);
+    const symbol = printed.get(lower);
+    const row = symbol === undefined ? null : printedRow(symbol, discipline);
+    if (row !== null) count(row, lower);
+  }
+  const symbols = SYSTEM_SYMBOLS.filter((s) => counts.has(s.id)).map((s): SystemSymbol => {
+    if (discipline !== 'plumbing' || !s.id.startsWith('fixture.')) return s;
+    const kind = s.id.slice('fixture.'.length);
+    return Object.hasOwn(P1_FIXTURE_SYMBOLS, kind)
+      ? { ...s, glyph: { kind: 'symbol', id: P1_FIXTURE_SYMBOLS[kind as keyof typeof P1_FIXTURE_SYMBOLS] } }
+      : s;
+  });
+  return { symbols, counts: Object.fromEntries([...counts].map(([id, seen]) => [id, seen.size])) };
 }
 
 // The set the key is for. EZD-2177: with its stored viewports when it has them (the PDF's set data, the screen's
@@ -247,7 +334,7 @@ export function sheetSymbolKey(
     const abbreviations = used(null, true);
     if (abbreviations.length > 0) key.abbreviations = abbreviations;
   } else {
-    key = { scope: 'sheet', ...viewportSymbols(objects, all, set, sheet, text.drawn) };
+    key = { scope: 'sheet', ...viewportSymbols(objects, all, set, sheet, text.drawn, text.planSymbols) };
     const abbreviations = used(sheet, sheet === COVER_SHEET);
     if (abbreviations.length > 0) key.abbreviations = abbreviations;
   }

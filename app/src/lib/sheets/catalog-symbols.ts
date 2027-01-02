@@ -15,6 +15,7 @@
 //     table alone. Devices and plumbing fixtures draw the symbols their kinds are seeded with (EZD-3032, EZD-3079).
 import {
   cabinetPlanFootprint,
+  createsSymbol,
   modelLayerOf,
   planSymbol,
   sheetLayerRow,
@@ -184,11 +185,13 @@ export type CatalogSymbolDrawing = {
   replaced: ReadonlySet<string>;
   /** Objects that printed the sheet's own catalog symbol (lower-case ids). */
   drew: ReadonlySet<string>;
+  /** EZD-2244: the library symbol each of those printed (lower-case id to symbol id), read by the sheet's legend. */
+  printed: ReadonlyMap<string, string>;
   /** The items to add to the sheet after its layer filter, pens set. */
   items: DrawingItem[];
 };
 
-const NONE: CatalogSymbolDrawing = { replaced: new Set(), drew: new Set(), items: [] };
+const NONE: CatalogSymbolDrawing = { replaced: new Set(), drew: new Set(), printed: new Map(), items: [] };
 
 /**
  * What the model's catalog-linked appliances and cabinet boxes on `level` draw on a sheet of kind `kind` from their
@@ -206,6 +209,7 @@ export function catalogSymbolDrawing(
   const row = sheetLayerRow(kind);
   const replaced = new Set<string>();
   const drew = new Set<string>(spaces?.drew ?? []);
+  const printed = new Map<string, string>(spaces?.printed ?? []);
   const items: DrawingItem[] = [...(spaces?.items ?? [])];
   const model = objects.map(asStored);
   for (const o of objects) {
@@ -235,13 +239,15 @@ export function catalogSymbolDrawing(
       if (own !== null && own !== box) {
         items.push(...draw(own));
         drew.add(lower(o.id));
+        printed.set(lower(o.id), own);
       }
     } else if (own !== null && own !== 'cabinet_box' && !drew.has(lower(o.id))) {
       items.push(...draw(own));
       drew.add(lower(o.id));
+      printed.set(lower(o.id), own);
     }
   }
-  return { replaced, drew, items };
+  return { replaced, drew, printed, items };
 }
 
 // EZD-2241 (spec readiness audit 2027-01-02 R2; AC-EZD-2241-2): an appliance space placed with the Cabinet tool
@@ -255,13 +261,8 @@ const CREATED_SYMBOL: Partial<Record<SheetKind, string>> = {
   plumbing: 'supply_drain_tag',
 };
 
-function createsSymbol(o: ModelObject, kind: SheetKind): boolean {
-  if (kind === 'electrical')
-    return o.type === 'circuit' || (o.type === 'device' && o.data.attributes.kind === 'receptacle_dedicated');
-  if (kind === 'plumbing')
-    return o.type === 'utility_point' && (o.data.attributes.kind === 'water' || o.data.attributes.kind === 'drain');
-  return false;
-}
+// EZD-2244: createsSymbol (which created objects the symbol stands for) lives in @ezdraft/geometry
+// drawing/created-symbol.ts, which the sheet's legend reads too.
 
 function createdSpaceSymbols(
   objects: readonly ModelObject[],
@@ -279,6 +280,7 @@ function createdSpaceSymbols(
   }
   if (sources.size === 0) return null;
   const drew = new Set<string>();
+  const printed = new Map<string, string>();
   const items: DrawingItem[] = [];
   for (const o of objects) {
     if (o.type !== 'cabinet_box' || !onLevel(o, level) || !sources.has(lower(o.id))) continue;
@@ -288,8 +290,9 @@ function createdSpaceSymbols(
     if (place === null) continue;
     items.push(...planSymbol(id, place.at, OUTLINES.has(id) ? place.rotation : 0, { layer: statusOf(o), objectId: o.id, textPt }));
     drew.add(lower(o.id));
+    printed.set(lower(o.id), id);
   }
-  return items.length === 0 ? null : { replaced: new Set(), drew, items };
+  return items.length === 0 ? null : { replaced: new Set(), drew, printed, items };
 }
 
 /** The objects without the ones the catalog's box replaces. */

@@ -562,6 +562,8 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
       ...(lines3d.length === 0 ? {} : { views3d: lines3d.map((v) => ({ savedView: v.savedView, lines: v.lines })) }),
       ...(images.length === 0 ? {} : { images }),
       ...notesOf(data, sheet.number, keySizes),
+      // EZD-2244: the plan symbols the page's drawings were drawn with, so its legend keys what they printed.
+      ...(planSymbols === undefined || Object.keys(planSymbols).length === 0 ? {} : { planSymbols }),
     });
   }
 

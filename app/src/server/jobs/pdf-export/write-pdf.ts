@@ -19,6 +19,7 @@
 // revision clouds (paper inches), drawn over its viewports as the sheet preview draws them: the scalloped outline and
 // the delta tag with the revision number (lib/sheets/revision-clouds.ts). viewportObjectRects gives each object's
 // paper bounds in a viewport, placed exactly as drawViewport places the drawing.
+import type { SheetPlanSymbols } from '../../../lib/sheets/catalog-symbols';
 import { readFileSync } from 'node:fs';
 import PDFDocument from 'pdfkit';
 import {
@@ -107,6 +108,9 @@ export type PdfSheet = {
   // (pdf-export/cover-print.ts withCoverSheet).
   cover?: PdfCover;
   symbolKey?: PdfSymbolKey;
+  // EZD-2244: the plan symbols of the catalog items the model links, as the page's plan drawings were drawn with them
+  // (set-pages.ts); its symbol key counts what they printed. Absent: none. Not printed itself.
+  planSymbols?: SheetPlanSymbols;
   // EZD-2111 (AC-EZD-2111-1 to -4): the text, keynotes and callouts placed on the sheet with the sheet rail and its
   // KEYNOTES box, as the Sheets preview draws them (pdf-export/sheet-notes-pdf.ts); absent, the sheet has none.
   notes?: PdfSheetNotes;

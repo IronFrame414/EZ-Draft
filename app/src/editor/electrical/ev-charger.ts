@@ -3,7 +3,7 @@
 // centre"): an EV charger's box on the plan. Pure, free of editor stores and of messages, so the sheet modules that draw
 // the plan marks (ceiling/detail-marks.ts) and the Serves pick (disconnect.ts) can use it. The inspector's half is
 // inspector/kinds/ev-charger-view.ts.
-import { type ModelObject, type Point } from '@ezdraft/geometry';
+import { EV_BOX_IN, evChargerFreeRing, type ModelObject, type Point } from '@ezdraft/geometry';
 import { devicePlanPoint } from '@ezdraft/geometry/electrical';
 import { wallSpotAt } from './panel-place';
 
@@ -11,9 +11,9 @@ type Device = Extract<ModelObject, { type: 'device' }>;
 
 // ---- The plan box ----
 
-/** The box: 12 in. along its wall face, 6 in. out from it. */
-export const EV_BOX_IN = { width: 12, depth: 6 } as const;
-export const EV_TEXT = 'EV';
+/** The box: 12 in. along its wall face, 6 in. out from it. EZD-2244: the mark's sizes and text live with its drawing
+ * (@ezdraft/geometry drawing/device-marks.ts), which the plan and the symbol key draw it with. */
+export { EV_BOX_IN, EV_TEXT } from '@ezdraft/geometry';
 /**
  * A charger's point picks the wall whose face it is within this distance of (the box's depth), the nearest first
  * (vault/build/assumptions/EZD-671.md Open "Which wall face").
@@ -33,18 +33,7 @@ export function evChargerBox(
   if (p === null) return null;
   const hw = EV_BOX_IN.width / 2;
   const s = wallSpotAt(objects, device.data.level, p, EV_WALL_REACH_IN);
-  if (s === null) {
-    const hd = EV_BOX_IN.depth / 2;
-    return {
-      ring: [
-        { x: p.x - hw, y: p.y - hd },
-        { x: p.x + hw, y: p.y - hd },
-        { x: p.x + hw, y: p.y + hd },
-        { x: p.x - hw, y: p.y + hd },
-      ],
-      center: { x: p.x, y: p.y },
-    };
-  }
+  if (s === null) return { ring: evChargerFreeRing(p), center: { x: p.x, y: p.y } };
   const side = s.across < 0 ? -1 : 1;
   const face = s.mid + side * s.half;
   const out = face + side * EV_BOX_IN.depth;

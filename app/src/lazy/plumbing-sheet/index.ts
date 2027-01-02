@@ -23,6 +23,7 @@ import {
   buildDrawingList,
   cabinetPlanItems,
   modelLayerOf,
+  P1_FIXTURE_SYMBOLS as KEY_P1_FIXTURE_SYMBOLS,
   planSymbol,
   plumbingLocationItems,
   sheetLayerDrawing,
@@ -42,13 +43,9 @@ import { devicePlanPoint } from '@ezdraft/geometry/electrical';
 import { SHEET_LABEL_PT, drawInArea, readInput, viewObjects } from '../../workers/sheet-job';
 import { catalogSymbolDrawing, withoutReplaced, type SheetPlanSymbols } from '../../lib/sheets/catalog-symbols';
 
-/** The fixture kinds that print a seeded library symbol on P-1, and that symbol (the seed's sub-category). */
-export const P1_FIXTURE_SYMBOLS: Readonly<Record<string, SymbolId>> = {
-  sink: 'sink',
-  toilet: 'toilet',
-  tub: 'tub',
-  shower_prefab: 'shower',
-};
+/** The fixture kinds that print a seeded library symbol on P-1, and that symbol (the seed's sub-category). EZD-2244:
+ * the map lives with the symbol key (@ezdraft/geometry symbol-key.ts), so P-1's key draws the same symbol. */
+export const P1_FIXTURE_SYMBOLS: Readonly<Record<string, SymbolId>> = KEY_P1_FIXTURE_SYMBOLS;
 
 /** The utility point kinds that print the supply and drain tag on P-1. */
 const TAGGED_UTILITY_KINDS: ReadonlySet<string> = new Set(['water', 'drain']);

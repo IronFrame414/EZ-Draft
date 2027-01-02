@@ -799,6 +799,7 @@ export function createSheetsScreen(
     abbreviations: readonly Abbreviation[];
     notes: SetNotes | null;
     shownIds: readonly string[] | undefined;
+    planSymbols: SheetPlanSymbols | null;
   } | null = null;
   // EZD-3087: the object ids of the open sheet's last drawing (SheetSvg.shown), so a discipline sheet's key lists and
   // counts what its own drawing holds (sheet-key.ts).
@@ -821,16 +822,19 @@ export function createSheetsScreen(
       keyed.sheet === sheet &&
       keyed.abbreviations === abbreviations &&
       keyed.notes === state.notes &&
-      keyed.shownIds === shownIds
+      keyed.shownIds === shownIds &&
+      keyed.planSymbols === planSymbols
     )
       return;
-    keyed = { objects, set, sheet, abbreviations, notes: state.notes, shownIds };
+    keyed = { objects, set, sheet, abbreviations, notes: state.notes, shownIds, planSymbols };
     // EZD-2176: the key's ABBREVIATIONS list reads the set's sheet notes, the cover's notes and the company's list.
     const key = sheetSymbolKey(set, sheet, objects, {
       abbreviations,
       annotations: setAnnotations(objects, set),
       notes: state.notes,
       ...(shownIds === undefined ? {} : { drawn: shownIds }),
+      // EZD-2244: the plan symbols the drawing was asked with, so the key counts what the catalog items printed.
+      planSymbols,
     });
     update({ key: key === null ? null : { kind: set.kind, sheet, key } });
   };

@@ -12,7 +12,7 @@
 // typed text (scope-text.ts printText), so a character the embedded font cannot subset (the middle dot of the
 // work-area note and of a code edition) is drawn as its glyph outline.
 // Each block is wrapped in a marked-content sequence (/EZ_cover_index, /EZ_symbol_key ...) so a test reads its text.
-import { SHEET_TEXT_MIN_PT, type SymbolGlyph } from '@ezdraft/geometry';
+import { glyphSwatch, SHEET_TEXT_MIN_PT, type SymbolGlyph } from '@ezdraft/geometry';
 import type { CoverBlock, CoverLayout, CoverWorkArea } from '../../../lazy/sheets-screen/cover-sheet';
 import type { SheetKey } from '../../../lazy/sheets-screen/sheet-key';
 import { printText, textWidth } from './scope-text';
@@ -242,6 +242,25 @@ function drawMark(doc: SheetDoc, st: CoverStyle, glyph: SymbolGlyph, x: number, 
       return;
     case 'delta':
       doc.moveTo(pt(cx), pt(y)).lineTo(pt(cx + r), pt(y + H)).lineTo(pt(cx - r), pt(y + H)).closePath().stroke(INK);
+      return;
+    case 'symbol':
+    case 'device':
+      // EZD-2244 (AC-EZD-2244-1): the plan's own drawing of the symbol, as the preview draws it (symbol-swatch.ts).
+      // Fills print in the poche gray, as the sheets print them (sheet-svg.ts).
+      for (const m of glyphSwatch(glyph, x, y, W, H) ?? []) {
+        if (m.kind === 'line') line(m.from.x, m.from.y, m.to.x, m.to.y).stroke(INK);
+        else if (m.kind === 'circle') {
+          circle(m.center.x, m.center.y, m.radius);
+          doc.stroke(INK);
+        } else if (m.kind === 'polyline' || m.kind === 'fill') {
+          const [first, ...rest] = m.points;
+          if (first === undefined) continue;
+          doc.moveTo(pt(first.x), pt(first.y));
+          for (const p of rest) doc.lineTo(pt(p.x), pt(p.y));
+          if (m.kind === 'fill') doc.closePath().fill(POCHE);
+          else doc.stroke(INK);
+        } else text(doc, m.text, m.at.x, m.at.y, { font: 'dm-mono-400', sizePt: m.sizePt, anchor: 'middle' });
+      }
       return;
   }
 }

@@ -2,19 +2,22 @@
 // the existing details and the ceiling and wall devices. Moved here by EZD-708a (11 rule 7, EZD-020 import
 // boundaries) for the RCP sheet (removed by EZD-3090a); details-drawing.ts re-exports everything here. Pure.
 import {
+  DEVICE_PLAN_SYMBOL,
+  disconnectMark,
   DRAWING_FONTS,
+  evChargerMark,
   fixtureOutline,
+  hasDevicePlanSymbol,
+  letteredDeviceMark,
   measureTextPt,
   planSymbol,
-  type DeviceKind,
-  type SymbolId,
   type DrawingItem,
   type ModelObject,
   type Point,
 } from '@ezdraft/geometry';
 import { deviceMountHeight, devicePlanPoint } from '@ezdraft/geometry/electrical';
 import { heightNoteText } from '../electrical/height-note';
-import { evChargerBox, EV_TEXT } from '../electrical/ev-charger';
+import { evChargerBox } from '../electrical/ev-charger';
 import { panelMarkOutline } from '../electrical/panel-place';
 import { PT_TO_MODEL_IN } from '../plan/glyph-atlas';
 
@@ -48,23 +51,10 @@ export const FAN_RADIUS_IN = 12;
 
 // EZD-3030: the symbol library id each device kind draws on the plan. The kinds not listed (detectors, speaker,
 // camera, Wi-Fi AP, data, TV, doorbell, EV charger, disconnect) keep their marks here.
-export const DEVICE_SYMBOL = {
-  receptacle_duplex: 'receptacle',
-  receptacle_gfci: 'receptacle_gfci',
-  receptacle_dedicated: 'receptacle_dedicated',
-  receptacle_240v: 'receptacle_240v',
-  receptacle_floor: 'receptacle_floor',
-  switch_single: 'switch',
-  switch_3way: 'switch_3way',
-  switch_dimmer: 'switch_dimmer',
-  wall_sconce: 'wall_sconce',
-  recessed_light: 'recessed_light',
-  pendant: 'pendant',
-  ceiling_fan: 'ceiling_fan',
-  ice_maker_box: 'ice_maker_box',
-} as const satisfies Partial<Record<DeviceKind, SymbolId>>;
-const hasLibrarySymbol = (k: DeviceKind): k is keyof typeof DEVICE_SYMBOL =>
-  Object.hasOwn(DEVICE_SYMBOL, k);
+// EZD-2244: the map lives with the symbol key (@ezdraft/geometry symbol-key.ts DEVICE_PLAN_SYMBOL), so the key's
+// swatch draws the symbol the plan draws.
+export const DEVICE_SYMBOL = DEVICE_PLAN_SYMBOL;
+const hasLibrarySymbol = hasDevicePlanSymbol;
 
 // EZD-731 (AC-EZD-731-1; vault/build/assumptions.md EZD-731): the letters inside a piece of mechanical equipment's
 // outline.
@@ -117,8 +107,8 @@ export const HEIGHT_NOTE_GAP_IN = 2;
 // mark), in the drawing list on its status layer"; vault/build/assumptions/EZD-668.md Settled "Disconnect symbol": "A 6
 // in. by 4 in. box with one diagonal and DS beside it, drawn at the device point; no line to the served object"): the
 // box is centred on the point, 6 in. along x and 4 in. along y; DS sits to its right, its height note after DS.
-export const DISCONNECT_BOX_IN = { width: 6, depth: 4 } as const;
-export const DISCONNECT_TEXT = 'DS';
+// EZD-2244: the sizes and text live with the mark's drawing (@ezdraft/geometry drawing/device-marks.ts).
+export { DISCONNECT_BOX_IN, DISCONNECT_TEXT } from '@ezdraft/geometry';
 // EZD-671 (phase-58 EZD-671 "Plan symbol: a 12 in. by 6 in. box with EV (standard drafting mark), in the drawing list on
 // its status layer"; vault/build/assumptions/EZD-671.md Settled "EV charger symbol"): an EV charger's box on its wall
 // face (electrical/ev-charger.ts evChargerBox) with EV at its centre; its height note to the right of the box.
@@ -206,18 +196,8 @@ export function existingDetailItems(
       if (kind === 'ev_charger') {
         const box = evChargerBox(objects, o);
         if (box === null) continue;
-        ringItems(box.ring, 'beyond');
-        out.push({
-          ...base,
-          kind: 'text',
-          text: EV_TEXT,
-          font: 'dm-mono-400',
-          sizePt: textPt,
-          widthPt: measureTextPt(font, EV_TEXT, textPt),
-          at: box.center,
-          rotationDeg: 0,
-          align: 'center',
-        });
+        // EZD-2244: drawn by @ezdraft/geometry drawing/device-marks.ts, as the symbol key draws it.
+        out.push(...evChargerMark(box.ring, box.center, { ...base, textPt }));
         if (note !== null) {
           const widthPt = measureTextPt(font, note, textPt);
           const right = Math.max(...box.ring.map((q) => q.x));
@@ -238,30 +218,10 @@ export function existingDetailItems(
       // EZD-668: a disconnect's box with one diagonal and DS beside it.
       let dsEnd = 0;
       if (kind === 'disconnect') {
-        const hw = DISCONNECT_BOX_IN.width / 2;
-        const hd = DISCONNECT_BOX_IN.depth / 2;
-        const ring = [
-          { x: center.x - hw, y: center.y - hd },
-          { x: center.x + hw, y: center.y - hd },
-          { x: center.x + hw, y: center.y + hd },
-          { x: center.x - hw, y: center.y + hd },
-        ] as const;
-        ringItems(ring, 'beyond');
-        out.push(line('beyond', ring[0], ring[2]));
-        const widthPt = measureTextPt(font, DISCONNECT_TEXT, textPt);
-        const widthIn = widthPt * PT_TO_MODEL_IN;
-        out.push({
-          ...base,
-          kind: 'text',
-          text: DISCONNECT_TEXT,
-          font: 'dm-mono-400',
-          sizePt: textPt,
-          widthPt,
-          at: { x: center.x + hw + HEIGHT_NOTE_GAP_IN + widthIn / 2, y: center.y },
-          rotationDeg: 0,
-          align: 'center',
-        });
-        dsEnd = hw + HEIGHT_NOTE_GAP_IN + widthIn;
+        // EZD-2244: drawn by @ezdraft/geometry drawing/device-marks.ts, as the symbol key draws it.
+        const ds = disconnectMark(center, { ...base, textPt, modelInPerPt: PT_TO_MODEL_IN });
+        out.push(...ds.items);
+        dsEnd = ds.textEnd;
       }
       if (note !== null) {
         const widthPt = measureTextPt(font, note, textPt);
@@ -293,28 +253,8 @@ export function existingDetailItems(
         out.push(...planSymbol(DEVICE_SYMBOL[kind], center, 0, { ...base, textPt }));
         continue;
       }
-      const text = DETECTOR_TEXT[kind];
-      const sizePt = textPt;
-      out.push({
-        ...base,
-        kind: 'arc',
-        role: 'beyond',
-        center,
-        radius: DETECTOR_RADIUS_IN,
-        startAngle: 0,
-        endAngle: 360,
-      });
-      out.push({
-        ...base,
-        kind: 'text',
-        text,
-        font: 'dm-mono-400',
-        sizePt,
-        widthPt: measureTextPt(font, text, sizePt),
-        at: { x: center.x, y: center.y },
-        rotationDeg: 0,
-        align: 'center',
-      });
+      // EZD-2244: the lettered circle, drawn by @ezdraft/geometry drawing/device-marks.ts, as the symbol key draws it.
+      out.push(...letteredDeviceMark(DETECTOR_TEXT[kind], center, { ...base, textPt }));
     } else if (o.type === 'soffit') {
       ringItems(o.data.geometry.boundary, 'hidden');
     } else {

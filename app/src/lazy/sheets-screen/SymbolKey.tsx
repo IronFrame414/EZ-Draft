@@ -4,7 +4,7 @@
 // 09h: labels at the 3/32" note size, the title one size up (vault/build/assumptions.md EZD-702b, EZD-706).
 // EZD-3087: on the discipline sheets each row ends with its count (sheet-key.ts), right-aligned at the box's edge.
 import type { ReactElement } from 'react';
-import type { SymbolGlyph, SystemSymbol } from '@ezdraft/geometry';
+import { glyphSwatch, type SwatchMark, type SymbolGlyph, type SystemSymbol } from '@ezdraft/geometry';
 import {
   ABBREVIATIONS_TITLE,
   KEY_HEAD_IN,
@@ -28,6 +28,33 @@ export { KEY_HEAD_IN, KEY_LABEL_PT, KEY_PAD_IN, KEY_ROW_IN, KEY_TITLE_PT, symbol
 const PT = 1 / 72;
 const SWATCH_W = KEY_SWATCH_W_IN;
 const SWATCH_H = KEY_SWATCH_H_IN;
+
+// EZD-2244: one mark of a swatch drawn from a plan drawing.
+function SwatchPart({ m }: { m: SwatchMark }): ReactElement {
+  switch (m.kind) {
+    case 'line':
+      return <line x1={m.from.x} y1={m.from.y} x2={m.to.x} y2={m.to.y} />;
+    case 'circle':
+      return <circle cx={m.center.x} cy={m.center.y} r={m.radius} />;
+    case 'polyline':
+      return <path d={`M ${m.points.map((p) => `${p.x} ${p.y}`).join(' L ')}`} />;
+    case 'fill':
+      return <polygon points={m.points.map((p) => `${p.x},${p.y}`).join(' ')} className={styles.keyPoche} />;
+    case 'text':
+      return (
+        <text
+          x={m.at.x}
+          y={m.at.y}
+          fontSize={m.sizePt * PT}
+          textAnchor="middle"
+          dominantBaseline="central"
+          className={styles.keyText}
+        >
+          {m.text}
+        </text>
+      );
+  }
+}
 
 function Mark({ glyph, x, y }: { glyph: SymbolGlyph; x: number; y: number }): ReactElement {
   // (x, y) is the swatch's top-left corner; cx, cy its centre.
@@ -130,6 +157,16 @@ function Mark({ glyph, x, y }: { glyph: SymbolGlyph; x: number; y: number }): Re
       return <rect x={cx - r} y={y} width={SWATCH_H} height={SWATCH_H} />;
     case 'delta':
       return <path d={`M ${cx} ${y} L ${cx + r} ${y + SWATCH_H} L ${cx - r} ${y + SWATCH_H} Z`} />;
+    case 'symbol':
+    case 'device':
+      // EZD-2244 (AC-EZD-2244-1): the plan's own drawing of the symbol (symbol-swatch.ts).
+      return (
+        <g {...(glyph.kind === 'symbol' ? { 'data-glyph-symbol': glyph.id } : { 'data-glyph-device': glyph.device })}>
+          {(glyphSwatch(glyph, x, y, SWATCH_W, SWATCH_H) ?? []).map((m, i) => (
+            <SwatchPart key={i} m={m} />
+          ))}
+        </g>
+      );
   }
 }
 
