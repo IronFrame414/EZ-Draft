@@ -106,14 +106,13 @@ describe('EZD-641 scope of work match in checkProject', () => {
     expect(rules(out.results)).toEqual([['SW-002', 'fail', 'warning']]);
   });
 
-  it('AC-EZD-641-3: ceiling work drawn with Reflected ceiling plan unticked gives a warning', async () => {
+  // EZD-3090b: the Reflected ceiling plan box is gone (audit decision 2), so AC-EZD-641-3's ceiling rules (SW-007,
+  // SW-008) are retired: ceiling work alone gives no result and a project that still stores 'rcp' is not warned.
+  it('AC-EZD-3090b-1: ceiling work unticked, or a stored rcp with nothing drawn, gives no result', async () => {
     await tick([]);
-    expect(rules((await run(model(soffit))).results)).toEqual([['SW-008', 'fail', 'warning']]);
-  });
-
-  it('AC-EZD-641-3: Reflected ceiling plan ticked with no ceiling work drawn gives a warning', async () => {
+    expect((await run(model(soffit))).results).toEqual([]);
     await tick(['rcp']);
-    expect(rules((await run(model())).results)).toEqual([['SW-007', 'fail', 'warning']]);
+    expect((await run(model())).results).toEqual([]);
   });
 
   it('ticked and drawn agree: no result', async () => {

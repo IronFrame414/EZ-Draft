@@ -12,7 +12,7 @@ import { createSheetsScreen } from './sheets-screen-store';
 import { SheetsCanvas } from './SheetsCanvas';
 
 const PROJECT = '00000000-0000-4000-8000-000000000001';
-const ALL = defaultSheetSet(['rcp']);
+const ALL = defaultSheetSet([]);
 const SETS: SheetSetSummary[] = [
   { id: null, kind: 'permit', size: '24x36', keyPlacement: 'every_sheet', lastIssuedVersionId: null, sheets: ALL },
   {

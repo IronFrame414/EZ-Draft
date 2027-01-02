@@ -14,10 +14,10 @@ describe('EZD-703 floor-plan sheets', () => {
     expect(withFloorSheets(set, [])).toEqual(set);
   });
 
-  // EZD-3090a: the RCP sheet is gone, so the Reflected ceiling plan box adds no A-6 or A-6.1.
-  it('two floors add A-1.1, D-1.1, A-2.1 after the sheets they copy (no A-6.1 with the RCP box)', () => {
+  // EZD-3090a: the RCP sheet is gone, so there is no A-6 or A-6.1.
+  it('two floors add A-1.1, D-1.1, A-2.1 after the sheets they copy (no A-6.1)', () => {
     const floors = [F('a', 'Floor 1'), F('b', 'Second floor')];
-    const numbers = withFloorSheets(defaultSheetSet(['rcp']), floors).map((s) => s.number);
+    const numbers = withFloorSheets(defaultSheetSet([]), floors).map((s) => s.number);
     expect(numbers).toEqual([
       'A-0', 'A-1', 'A-1.1', 'A-2', 'A-2.1', 'A-3', 'A-4', 'D-1', 'D-1.1', 'E-1', 'E-2', 'E-3', 'R-1', 'X-1',
     ]);

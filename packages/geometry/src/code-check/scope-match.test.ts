@@ -125,21 +125,17 @@ describe('EZD-641 scope of work match check', () => {
     });
   });
 
-  it('AC-EZD-641-3: ceiling work drawn with Reflected ceiling plan unticked gives a warning', () => {
-    const out = check([soffit()], []);
-    expect(out).toHaveLength(1);
-    expect(out[0]).toMatchObject({ ruleId: R.rcp.drawnNotTicked, status: 'fail', severity: 'warning' });
-  });
-
-  it('AC-EZD-641-3: Reflected ceiling plan ticked with no ceiling work drawn gives a warning', () => {
-    const out = check([], ['rcp']);
-    expect(out).toHaveLength(1);
-    expect(out[0]).toMatchObject({ ruleId: R.rcp.tickedNotDrawn, status: 'fail', severity: 'warning' });
+  // EZD-3090b: the Reflected ceiling plan box is gone (audit decision 2), so AC-EZD-641-3's ceiling rules
+  // (SW-007, SW-008) are retired; ceiling work alone gives no result and a stored 'rcp' tick is ignored.
+  it('AC-EZD-3090b-1: ceiling work with no box ticked, or a stored rcp tick, gives no result', () => {
+    expect(check([soffit()], [])).toEqual([]);
+    expect(check([], ['rcp'])).toEqual([]);
+    expect(check([soffit()], ['rcp'])).toEqual([]);
+    expect(Object.keys(R)).toEqual(['electrical', 'plumbing', 'mechanical']);
   });
 
   it('ticked and drawn agree: no result', () => {
     expect(check([device('receptacle_duplex')], ['electrical'])).toEqual([]);
-    expect(check([soffit()], ['rcp'])).toEqual([]);
   });
 
   it('nothing ticked and nothing drawn gives no result (Settled "Empty scope of work")', () => {
@@ -167,11 +163,11 @@ describe('EZD-641 scope of work match check', () => {
 
   it('each trade and direction has its own rule id, so each is accepted on its own', () => {
     const all = Object.values(R).flatMap((x) => [x.tickedNotDrawn, x.drawnNotTicked]);
-    expect(new Set(all).size).toBe(8);
+    expect(new Set(all).size).toBe(6);
   });
 
   it('drawn trades follow the Settled rows', () => {
-    const none = { electrical: false, plumbing: false, mechanical: false, rcp: false };
+    const none = { electrical: false, plumbing: false, mechanical: false };
     const drawn = (o: ModelObject) => drawnScopeTrades({ objects: [o] });
     // Electrical: devices, circuits, panel.
     expect(drawn(device('switch_single'))).toEqual({ ...none, electrical: true });
@@ -182,18 +178,18 @@ describe('EZD-641 scope of work match check', () => {
     expect(drawn(utility('drain'))).toEqual({ ...none, plumbing: true });
     expect(drawn(fixture('refrigerator'))).toEqual(none);
     expect(drawn(utility('gas'))).toEqual(none);
-    // Mechanical: HVAC objects. Ceiling HVAC is ceiling work too.
+    // Mechanical: HVAC objects, ceiling HVAC too.
     expect(drawn(hvac('condenser', 'plan'))).toEqual({ ...none, mechanical: true });
-    expect(drawn(hvac('supply', 'ceiling'))).toEqual({ ...none, mechanical: true, rcp: true });
-    // Ceiling work: a light, fan, detector or speaker is ceiling work and electrical; a soffit is ceiling only.
-    expect(drawn(device('recessed_light'))).toEqual({ ...none, electrical: true, rcp: true });
-    expect(drawn(device('ceiling_fan'))).toEqual({ ...none, electrical: true, rcp: true });
-    expect(drawn(device('smoke_detector'))).toEqual({ ...none, electrical: true, rcp: true });
-    expect(drawn(device('speaker'))).toEqual({ ...none, electrical: true, rcp: true });
-    expect(drawn(soffit())).toEqual({ ...none, rcp: true });
+    expect(drawn(hvac('supply', 'ceiling'))).toEqual({ ...none, mechanical: true });
+    // EZD-3090b: a light, fan, detector or speaker is electrical; a soffit counts for no trade.
+    expect(drawn(device('recessed_light'))).toEqual({ ...none, electrical: true });
+    expect(drawn(device('ceiling_fan'))).toEqual({ ...none, electrical: true });
+    expect(drawn(device('smoke_detector'))).toEqual({ ...none, electrical: true });
+    expect(drawn(device('speaker'))).toEqual({ ...none, electrical: true });
+    expect(drawn(soffit())).toEqual(none);
   });
 
-  it('a new ceiling fan with nothing ticked warns for Electrical and for Reflected ceiling plan', () => {
-    expect(ids([device('ceiling_fan')], [])).toEqual([R.electrical.drawnNotTicked, R.rcp.drawnNotTicked]);
+  it('a new ceiling fan with nothing ticked warns for Electrical only (EZD-3090b)', () => {
+    expect(ids([device('ceiling_fan')], [])).toEqual([R.electrical.drawnNotTicked]);
   });
 });

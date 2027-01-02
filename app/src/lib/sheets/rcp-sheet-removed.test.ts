@@ -22,13 +22,12 @@ const two: SheetFloor[] = [
 const numbers = (s: readonly { number: string }[]) => s.map((x) => x.number);
 
 describe('EZD-3090a AC-EZD-3090a-1 no sheet set lists a reflected ceiling plan sheet', () => {
-  it('the box ticked, two floors: no A-6, no A-6.1 and no RCP title in either set', () => {
+  it('two floors: no A-6, no A-6.1 and no RCP title in either set', () => {
     for (const kind of ['permit', 'client'] as const) {
-      const sheets = withFloorSheets(sheetsForSet(kind, ['rcp', 'electrical']), two);
+      const sheets = withFloorSheets(sheetsForSet(kind, ['electrical']), two);
       expect(numbers(sheets).filter((n) => n.startsWith('A-6'))).toEqual([]);
       expect(sheets.map((s) => s.title)).not.toContain('RCP');
     }
-    expect(numbers(defaultSheetSet(['rcp']))).toEqual(numbers(defaultSheetSet([])));
   });
 });
 
@@ -103,7 +102,7 @@ describe('EZD-3090a AC-EZD-3090a-1 a saved set that holds the RCP sheet', () => 
     expect(opened.viewportSheets).toEqual(['A-2', 'E-1']);
     expect(opened.annotations?.map((a) => a.id)).toEqual(KEPT_NOTES);
     // The kept set still draws A-2's saved viewport where it was.
-    const sheets = numbers(withFloorSheets(sheetsForSet('permit', ['rcp']), two));
+    const sheets = numbers(withFloorSheets(sheetsForSet('permit', []), two));
     expect(setViewports(opened, sheets, two).filter((v) => v.sheet === 'A-2').map((v) => v.id)).toEqual([
       vp('1', 'A-2').id,
     ]);
@@ -117,7 +116,7 @@ describe('EZD-3090a AC-EZD-3090a-1 a saved set that holds the RCP sheet', () => 
       size: '24x36',
       keyPlacement: 'every_sheet',
       lastIssuedVersionId: null,
-      sheets: sheetsForSet('permit', ['rcp']),
+      sheets: sheetsForSet('permit', []),
     };
     const data = readSetData(objects, summary);
     expect(data.viewports?.map((v) => [v.id, v.sheet])).toEqual(KEPT_VIEWPORTS);

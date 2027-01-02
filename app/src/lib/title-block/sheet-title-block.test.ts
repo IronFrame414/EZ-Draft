@@ -39,7 +39,7 @@ const setOf = (kind: 'permit' | 'client'): SheetSetSummary => {
     size: d.size,
     keyPlacement: d.keyPlacement,
     lastIssuedVersionId: null,
-    sheets: sheetsForSet(kind, ['rcp']),
+    sheets: sheetsForSet(kind, []),
   };
 };
 const TODAY = new Date(2026, 9, 11);

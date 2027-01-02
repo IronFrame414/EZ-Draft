@@ -30,19 +30,18 @@ describe('EZD-701 default sheet set', () => {
     expect(set.every((s) => s.viewports.length === 0)).toBe(true);
   });
 
-  it('EZD-3090a: the Reflected ceiling plan box adds no sheet', () => {
-    const set = defaultSheetSet(['rcp']);
+  it('EZD-3090a: no RCP sheet in the set', () => {
+    const set = defaultSheetSet([]);
     expect(set.map((s) => s.number)).toEqual(BASE);
     expect(set.map((s) => s.title)).not.toContain('RCP');
   });
 
-  it('the Electrical, Plumbing, Mechanical and Reflected ceiling plan boxes do not change the set', () => {
+  it('the Electrical, Plumbing and Mechanical boxes do not change the set', () => {
     expect(defaultSheetSet(['electrical', 'plumbing', 'mechanical']).map((s) => s.number)).toEqual(BASE);
-    expect(defaultSheetSet(['electrical', 'plumbing', 'mechanical', 'rcp']).map((s) => s.number)).toEqual(BASE);
   });
 
   it('groups the sheets Architectural, Demolition, Electrical, Renderings, Custom', () => {
-    expect(defaultSheetSet(['rcp']).map((s) => s.group)).toEqual([
+    expect(defaultSheetSet([]).map((s) => s.group)).toEqual([
       ...Array<string>(5).fill('architectural'),
       'demolition',
       'electrical',
@@ -58,7 +57,7 @@ describe('EZD-701 default sheet set', () => {
 describe('EZD-726 sheets of each set', () => {
   it('the permit set is the default set', () => {
     expect(sheetsForSet('permit', []).map((s) => s.number)).toEqual(BASE);
-    expect(sheetsForSet('permit', ['rcp']).map((s) => s.number)).toEqual(BASE);
+    expect(sheetsForSet('permit', ['electrical']).map((s) => s.number)).toEqual(BASE);
   });
 
   it('the client set holds R-1 Finish schedule + renders, whatever the scope boxes, and not X-1', () => {
@@ -69,7 +68,7 @@ describe('EZD-726 sheets of each set', () => {
       viewports: [],
     };
     expect(sheetsForSet('client', [])).toEqual([r1]);
-    expect(sheetsForSet('client', ['rcp', 'electrical', 'plumbing', 'mechanical'])).toEqual([r1]);
+    expect(sheetsForSet('client', ['electrical', 'plumbing', 'mechanical'])).toEqual([r1]);
   });
 
   // EZD-3088a: both kinds now start at 11x17 (spec "Scale and paper": "11x17 by default"; audit decision 4).
@@ -98,24 +97,20 @@ import {
 } from './sheet-set';
 
 describe('EZD-702a Sheets screen helpers', () => {
-  const withRcp = defaultSheetSet(['rcp']);
   const base = defaultSheetSet([]);
 
-  it('A-2 is 3 of 10 with the RCP box (EZD-3090a: it adds no sheet) and without', () => {
-    expect(sheetPosition(withRcp, 'A-2')).toEqual({ index: 3, of: 10 });
-    expect(sheetPosition(withRcp, 'A-6')).toBeNull();
+  it('A-2 is 3 of 10; there is no A-6 (EZD-3090a)', () => {
     expect(sheetPosition(base, 'A-2')).toEqual({ index: 3, of: 10 });
     expect(sheetPosition(base, 'A-6')).toBeNull();
     expect(sheetPosition(base, 'A3.0')).toBeNull();
   });
 
   it('Previous and Next walk the set order and stop at the ends', () => {
-    expect(neighbourSheet(withRcp, 'A-4', 1)?.number).toBe('D-1');
     expect(neighbourSheet(base, 'A-4', 1)?.number).toBe('D-1');
-    expect(neighbourSheet(withRcp, 'D-1', -1)?.number).toBe('A-4');
-    expect(neighbourSheet(withRcp, 'A-0', -1)).toBeNull();
-    expect(neighbourSheet(withRcp, 'R-1', 1)?.number).toBe('X-1');
-    expect(neighbourSheet(withRcp, 'X-1', 1)).toBeNull();
+    expect(neighbourSheet(base, 'D-1', -1)?.number).toBe('A-4');
+    expect(neighbourSheet(base, 'A-0', -1)).toBeNull();
+    expect(neighbourSheet(base, 'R-1', 1)?.number).toBe('X-1');
+    expect(neighbourSheet(base, 'X-1', 1)).toBeNull();
   });
 
   it('the Add sheet picker offers plan, elevation, details, schedule, renders, blank', () => {

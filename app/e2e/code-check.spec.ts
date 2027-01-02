@@ -241,7 +241,7 @@ test.describe('EZD-612 Check button and results', () => {
       { fan, level: await floorId(page), version: CURRENT_SCHEMA_VERSION },
     );
     await expect(id(page, 'check-pill')).toHaveText('Check not run');
-    await tickScope(ids.P1, ['electrical', 'plumbing', 'rcp']);
+    await tickScope(ids.P1, ['electrical', 'plumbing']);
     await tool(page, 'check').click();
     await expect(item(page, 'FC-001')).toBeVisible({ timeout: 15_000 });
     await expect(item(page, 'P-025')).toBeVisible();
@@ -340,29 +340,30 @@ test.describe('EZD-612 Check button and results', () => {
     await expect(scopeWarnings(page)).toHaveCount(1);
     await expect(id(page, 'check-pill')).toContainText(pillText(await openCount(page)));
 
-    // Ticked to match, the warning is gone. AC-EZD-641-3: Reflected ceiling plan ticked with no ceiling work drawn.
-    await tickScope(ids.P1, ['electrical', 'rcp']);
+    // Ticked to match, the warning is gone. Mechanical ticked with no mechanical work drawn (EZD-3090b: the
+    // Reflected ceiling plan box and its SW-007 are gone, so the accept flow uses SW-005).
+    await tickScope(ids.P1, ['electrical', 'mechanical']);
     await id(page, 'check-run-again').click();
-    await expect(item(page, 'SW-007')).toBeVisible({ timeout: 15_000 });
-    await expect(item(page, 'SW-007').getByTestId('check-item-title')).toHaveText(
-      'Reflected ceiling plan is ticked but no ceiling work is drawn.',
+    await expect(item(page, 'SW-005')).toBeVisible({ timeout: 15_000 });
+    await expect(item(page, 'SW-005').getByTestId('check-item-title')).toHaveText(
+      'Mechanical is ticked but no mechanical work is drawn.',
     );
     await expect(item(page, 'SW-002')).toHaveCount(0);
     await expect(scopeWarnings(page)).toHaveCount(1);
 
     // Accepted with a note, the mismatch leaves the open count.
     const open = await openCount(page);
-    const note = 'RCP sheet kept for the inspector; no ceiling work in this permit.';
-    await item(page, 'SW-007').getByTestId('check-accept').click();
+    const note = 'Mechanical is under a separate permit.';
+    await item(page, 'SW-005').getByTestId('check-accept').click();
     await id(page, 'check-note').fill(note);
     await id(page, 'check-accept-save').click();
-    await expect(item(page, 'SW-007')).toHaveAttribute('data-accepted', 'true');
+    await expect(item(page, 'SW-005')).toHaveAttribute('data-accepted', 'true');
     await expect(id(page, 'check-open-count')).toHaveText(String(open - 1));
     const [row] = await harnessSql()`
       select accepted_notes from public.code_check_run where project_id = ${ids.P1}::uuid
       order by created_at desc limit 1`;
     expect(row?.accepted_notes).toEqual([
-      expect.objectContaining({ ruleId: 'SW-007', objectId: ids.P1, note }),
+      expect.objectContaining({ ruleId: 'SW-005', objectId: ids.P1, note }),
     ]);
   });
 

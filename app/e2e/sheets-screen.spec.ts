@@ -46,7 +46,7 @@ test.describe('EZD-702a Sheets screen', () => {
     await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A-2');
     await expect(id(page, 'sheet-row-A-2')).toHaveAttribute('aria-current', 'page');
     await expect(id(page, 'sheet-thumb-A-2')).toHaveAttribute('aria-current', 'page');
-    // EZD-3090a: no RCP sheet, so the set is the ten default sheets whatever the Reflected ceiling plan box says.
+    // EZD-3090a, EZD-3090b: no RCP sheet and no Reflected ceiling plan box, so the set is the ten default sheets.
     await expect(id(page, 'sheets-position')).toHaveText(/^3 of 10$/);
     await expect(id(page, 'status-sheet')).toHaveText(/^A-2 · 3 of 10$/);
 

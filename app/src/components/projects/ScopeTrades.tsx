@@ -13,7 +13,6 @@ export const SCOPE_TRADE_LABELS: Record<ScopeTrade, MessageKey> = {
   electrical: 'office.scope_trades.electrical',
   plumbing: 'office.scope_trades.plumbing',
   mechanical: 'office.scope_trades.mechanical',
-  rcp: 'office.scope_trades.rcp',
 };
 
 export function ScopeTrades({

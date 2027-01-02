@@ -27,7 +27,7 @@ const html = (ui: ReactElement) =>
     .replace(/&amp;/g, '&');
 
 const PROJECT = '00000000-0000-4000-8000-000000000001';
-const ALL = defaultSheetSet(['rcp']);
+const ALL = defaultSheetSet([]);
 const SETS: SheetSetSummary[] = [
   {
     id: null,
