@@ -234,7 +234,7 @@
 .chipOn {
   border-color: var(--ez-cobalt);
   background: var(--ez-cobalt-tint);
-  color: var(--ez-cobalt);
+  color: var(--ez-cobalt-text);
 }
 
 .dialogFoot {

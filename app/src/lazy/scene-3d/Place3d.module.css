@@ -20,7 +20,7 @@
 }
 
 .label {
-  color: var(--ez-ink-2);
+  color: var(--ez-slate-700);
 }
 
 .select {
@@ -34,7 +34,7 @@
 }
 
 .hint {
-  color: var(--ez-ink-2);
+  color: var(--ez-slate-700);
 }
 
 .chip {

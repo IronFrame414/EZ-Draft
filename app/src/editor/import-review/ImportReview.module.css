@@ -371,7 +371,7 @@
 }
 
 .meshOn {
-  color: var(--ez-cobalt);
+  color: var(--ez-cobalt-text);
   background: var(--ez-cobalt-tint);
 }
 

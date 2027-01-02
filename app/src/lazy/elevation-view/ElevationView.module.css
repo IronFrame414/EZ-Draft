@@ -223,7 +223,7 @@
 
 .toolLabel,
 .toolHint {
-  color: var(--ez-ink-2);
+  color: var(--ez-slate-700);
 }
 
 .toolSelect {
@@ -297,7 +297,7 @@
 /* EZD-3132: the face's zones. Each band line runs the face in the ink; a chosen line and a dragged one draw in the
    accent. A line's wide clear stroke is where a drag starts. Labels sit at each zone's left, in the dimension type. */
 .zoneLine {
-  stroke: var(--ez-ink-2);
+  stroke: var(--ez-slate-700);
   stroke-width: 1;
   stroke-dasharray: 6 3;
 }
@@ -321,13 +321,13 @@
 
 .zoneArea {
   fill: none;
-  stroke: var(--ez-ink-2);
+  stroke: var(--ez-slate-700);
   stroke-width: 1;
   stroke-dasharray: 2 2;
 }
 
 .zoneText {
-  fill: var(--ez-ink-2);
+  fill: var(--ez-slate-700);
   font-family: var(--ez-font-mono);
 }
 

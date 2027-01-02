@@ -304,7 +304,7 @@
   border-color: var(--ez-cobalt);
   background: var(--ez-cobalt-tint);
   box-shadow: 0 0 0 1px var(--ez-cobalt);
-  color: var(--ez-cobalt);
+  color: var(--ez-cobalt-text);
 }
 
 .tileWall {

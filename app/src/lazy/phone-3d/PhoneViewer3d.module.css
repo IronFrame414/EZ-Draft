@@ -106,7 +106,7 @@
 
 .tool[aria-pressed='true'] {
   background: var(--ez-cobalt-tint);
-  color: var(--ez-cobalt);
+  color: var(--ez-cobalt-text);
 }
 
 .hints {
