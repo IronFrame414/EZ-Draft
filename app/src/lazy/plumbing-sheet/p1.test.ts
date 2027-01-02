@@ -71,9 +71,11 @@ const utility = (n: number, kind: 'water' | 'drain', x: number, y: number, sourc
 const SINK = fixture(1, 'sink', 60, 40, 33, 22);
 const TOILET = fixture(2, 'toilet', 100, 40, 20, 28);
 const RANGE = fixture(3, 'range', 30, 40, 30, 26);
-const DW = box('DW24');
-const WATER = utility(4, 'water', 20, 20, DW.id);
-const DRAIN = utility(5, 'drain', 20, 20, DW.id);
+// The dishwasher that created them: a fixture placed from the catalog drawer with no catalog symbols loaded (EZD-2241:
+// points a cabinet box created are drawn by the box's own tag, appliance-space-symbols.test.ts).
+const DW_FIXTURE = id(7);
+const WATER = utility(4, 'water', 20, 20, DW_FIXTURE);
+const DRAIN = utility(5, 'drain', 20, 20, DW_FIXTURE);
 // The ice maker box on the refrigerator wall where its dedicated receptacle is, with its height note turned on.
 const RECEPTACLE = devices('receptacle_duplex')[0]!;
 const ICE_MAKER: StoredObject = {

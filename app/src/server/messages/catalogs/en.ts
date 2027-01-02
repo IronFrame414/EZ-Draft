@@ -6410,6 +6410,8 @@ export const en = {
   'office.inspector.cabinet.position_x': 'Position X',
   'office.inspector.cabinet.position_y': 'Position Y',
   'office.inspector.cabinet.rotate': 'Rotate',
+  // EZD-2241: an appliance space's appliance (RNG30: electric or gas), as the catalog names them.
+  'office.inspector.cabinet.appliance_item': 'Appliance',
   'office.inspector.cabinet.edit_failed': 'The cabinet could not be changed',
   'office.device.height_note.show': 'Show on plan',
   'office.device.height_note.label': 'Label',

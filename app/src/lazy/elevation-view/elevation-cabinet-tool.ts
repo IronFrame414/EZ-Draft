@@ -28,6 +28,7 @@ import {
 } from '@ezdraft/geometry/cabinets';
 import { modelLayerOf, type ModelLayer } from '@ezdraft/geometry/drawing';
 import { faceOffsetAt, type ElevationFace } from '@ezdraft/geometry/elevations';
+import { spaceApplianceChanges, spaceAppliancesOf } from '../../editor/cabinets/appliance-space';
 import type { CabinetChoice } from '../../editor/cabinets/cabinet-tool';
 import type { ToolBase } from '../../editor/electrical/DeviceTools';
 import type { ModelLayerState } from '../../editor/layers/model-layer-state';
@@ -37,13 +38,16 @@ import type { MessageKey } from '../../server/messages/catalog';
 /** The message a click with no cabinet chosen shows (the Plan Cabinet tool's). */
 export const ELEVATION_CABINET_PICK_FIRST: MessageKey = 'office.cabinet_tool.pick_first';
 
-type Row = CabinetCatalogItem & { id: string; name: string };
+type Row = CabinetCatalogItem & { id: string; name: string; appliances?: unknown };
 
+// EZD-2241: an appliance space keeps the appliances the read links to it, as the Plan's picker does.
 /** Each catalog row as the box it places; a row that makes no box (not a standard configuration) is left out. */
 export function elevationCabinetChoices(rows: readonly Row[]): CabinetChoice[] {
   return rows.flatMap((r) => {
     const attributes = cabinetFromCatalog(r);
-    return attributes === null ? [] : [{ id: r.id, code: attributes.code, name: r.name, attributes }];
+    if (attributes === null) return [];
+    const appliances = spaceAppliancesOf(r.appliances);
+    return [{ id: r.id, code: attributes.code, name: r.name, attributes, ...(appliances === undefined ? {} : { appliances }) }];
   });
 }
 
@@ -154,6 +158,8 @@ function layerOfBox(object: ModelObject, model: readonly ModelObject[]): ModelLa
 export type ElevationCabinetDeps = {
   readonly base: Pick<ToolBase, 'store' | 'newId' | 'newStatus' | 'select' | 'onMessage'> | null;
   readonly layers?: Pick<ModelLayerState, 'get' | 'set'> | null;
+  // EZD-2241: the project's Defaults, the mounting heights of the devices an appliance space creates.
+  readonly mounting?: Readonly<Record<string, unknown>> | null;
 };
 
 /**
@@ -175,13 +181,23 @@ export function placeCabinetInElevation(
     return null;
   }
   const model = modelOf(base.store.getState().objects);
-  const r = cabinetPlaceAt(model, face, x, choice, base.newStatus(), base.newId);
+  const status = base.newStatus();
+  const r = cabinetPlaceAt(model, face, x, choice, status, base.newId);
   if (r === null) return null;
   if (r.kind === 'refused') {
     base.onMessage(r.message);
     return null;
   }
-  base.store.applyEdit([r.change]);
+  // EZD-2241 (AC-EZD-2241-1): an appliance space adds the items its appliance creates, in the same edit.
+  const created = spaceApplianceChanges({
+    box: r.change,
+    appliances: choice.appliances,
+    model,
+    defaults: deps.mounting ?? null,
+    newId: base.newId,
+    status,
+  });
+  base.store.applyEdit([r.change, ...created]);
   const layer = layerOfBox(r.object, model);
   if (layer !== null && deps.layers && !deps.layers.get(layer).visible)
     deps.layers.set(layer, { visible: true });

@@ -201,11 +201,12 @@ export function catalogSymbolDrawing(
   symbols: SheetPlanSymbols | undefined,
   textPt: number,
 ): CatalogSymbolDrawing {
-  if (symbols === undefined || Object.keys(symbols).length === 0) return NONE;
+  const spaces = createdSpaceSymbols(objects, level, kind, symbols, textPt);
+  if (symbols === undefined || Object.keys(symbols).length === 0) return spaces ?? NONE;
   const row = sheetLayerRow(kind);
   const replaced = new Set<string>();
-  const drew = new Set<string>();
-  const items: DrawingItem[] = [];
+  const drew = new Set<string>(spaces?.drew ?? []);
+  const items: DrawingItem[] = [...(spaces?.items ?? [])];
   const model = objects.map(asStored);
   for (const o of objects) {
     if ((o.type !== 'fixture' && o.type !== 'cabinet_box') || !onLevel(o, level)) continue;
@@ -235,12 +236,60 @@ export function catalogSymbolDrawing(
         items.push(...draw(own));
         drew.add(lower(o.id));
       }
-    } else if (own !== null && own !== 'cabinet_box') {
+    } else if (own !== null && own !== 'cabinet_box' && !drew.has(lower(o.id))) {
       items.push(...draw(own));
       drew.add(lower(o.id));
     }
   }
   return { replaced, drew, items };
+}
+
+// EZD-2241 (spec readiness audit 2027-01-02 R2; AC-EZD-2241-2): an appliance space placed with the Cabinet tool
+// (editor/cabinets/appliance-space.ts) draws what its appliance draws from the catalog drawer: E-1 the dedicated-circuit
+// symbol when its placing created a circuit (a circuit or dedicated receptacle names it as sourceCabinetId), P-1 the
+// supply-and-drain tag when it created a water supply or a drain; the same rule the appliance seed writes its plan
+// symbols by (20261222090000_standard_appliances.sql: dedicated_circuit "when it creates a circuit", supply_drain_tag
+// "when it creates a water supply or a drain"). Dark, at the box's centre. Null when no box on `level` draws one.
+const CREATED_SYMBOL: Partial<Record<SheetKind, string>> = {
+  electrical: 'dedicated_circuit',
+  plumbing: 'supply_drain_tag',
+};
+
+function createsSymbol(o: ModelObject, kind: SheetKind): boolean {
+  if (kind === 'electrical')
+    return o.type === 'circuit' || (o.type === 'device' && o.data.attributes.kind === 'receptacle_dedicated');
+  if (kind === 'plumbing')
+    return o.type === 'utility_point' && (o.data.attributes.kind === 'water' || o.data.attributes.kind === 'drain');
+  return false;
+}
+
+function createdSpaceSymbols(
+  objects: readonly ModelObject[],
+  level: string,
+  kind: SheetKind,
+  symbols: SheetPlanSymbols | undefined,
+  textPt: number,
+): CatalogSymbolDrawing | null {
+  const id = CREATED_SYMBOL[kind];
+  if (id === undefined || !DRAWN.has(id)) return null;
+  const sources = new Set<string>();
+  for (const o of objects) {
+    const s = rec(rec(o.data).attributes).sourceCabinetId;
+    if (typeof s === 'string' && createsSymbol(o, kind)) sources.add(lower(s));
+  }
+  if (sources.size === 0) return null;
+  const drew = new Set<string>();
+  const items: DrawingItem[] = [];
+  for (const o of objects) {
+    if (o.type !== 'cabinet_box' || !onLevel(o, level) || !sources.has(lower(o.id))) continue;
+    // A box whose own catalog item gives the sheet this symbol already draws it.
+    if (symbols !== undefined && catalogSheetSymbol(symbolsOf(o, symbols), kind) === id) continue;
+    const place = placeOf(o, objects);
+    if (place === null) continue;
+    items.push(...planSymbol(id, place.at, OUTLINES.has(id) ? place.rotation : 0, { layer: statusOf(o), objectId: o.id, textPt }));
+    drew.add(lower(o.id));
+  }
+  return items.length === 0 ? null : { replaced: new Set(), drew, items };
 }
 
 /** The objects without the ones the catalog's box replaces. */

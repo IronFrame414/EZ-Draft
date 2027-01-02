@@ -3,12 +3,19 @@
 // the wall's or this cabinet's), custom height checkbox, position, rotate (islands)"; behavior tests 1 and 2;
 // AC-EZD-3064-1..4; vault/build/assumptions/EZD-3064.md): the Plan inspector for one cabinet box. Its fields and edits
 // are in cabinet-fields.ts; each change is one edit (one undo step); without Edit model every field is read only.
-import { useState, type KeyboardEvent, type ReactElement } from 'react';
+import { useEffect, useState, type KeyboardEvent, type ReactElement } from 'react';
+import { createdItemIds } from '@ezdraft/geometry/appliance-items';
 import { LengthInput } from '../../../components/panel/LengthInput';
 import { useT } from '../../../lib/messages';
 import type { MessageKey } from '../../../server/messages/catalog';
 import type { ModelStore } from '../../model/model-store';
 import type { Objects } from '../../model/patches';
+import {
+  currentSpaceAppliance,
+  spaceAppliancesOf,
+  swapSpaceApplianceChanges,
+  type SpaceAppliance,
+} from '../../cabinets/appliance-space';
 import styles from '../InspectorPanel.module.css';
 import {
   cabinetFieldEdit,
@@ -164,11 +171,91 @@ export function CabinetPanel({
           {t('office.inspector.cabinet.rotate')}
         </button>
       ) : null}
+      {createdItemIds(objects, [cabinetId]).length === 0 ? null : (
+        <ApplianceChoice store={store} objects={objects} cabinetId={cabinetId} code={view.code} canEdit={canEdit} />
+      )}
       {refusal === null ? null : (
         <span className={styles.error} role="alert" data-testid="cabinet-fields-error">
           {t(refusal)}
         </span>
       )}
     </div>
+  );
+}
+
+// EZD-2241 (AC-EZD-2241-1 "RNG30 creates its electric items by default with gas as a choice in the inspector"): the
+// appliances the catalog links to the box's space (GET /api/catalog?view=cabinets, read once per page), shown when there
+// is more than one; picking one replaces the items the box created with the ones it creates, one undo step.
+let spaces: Promise<ReadonlyMap<string, SpaceAppliance[]>> | null = null;
+
+function loadSpaces(): Promise<ReadonlyMap<string, SpaceAppliance[]>> {
+  spaces ??= fetch('/api/catalog?view=cabinets', { cache: 'no-store', credentials: 'same-origin' })
+    .then((res) => (res.ok ? (res.json() as Promise<{ cabinets?: { model?: unknown; appliances?: unknown }[] }>) : {}))
+    .then((body) => {
+      const out = new Map<string, SpaceAppliance[]>();
+      for (const r of (body as { cabinets?: { model?: unknown; appliances?: unknown }[] }).cabinets ?? []) {
+        const list = spaceAppliancesOf(r.appliances);
+        if (typeof r.model === 'string' && list !== undefined) out.set(r.model.toUpperCase(), list);
+      }
+      return out;
+    })
+    .catch(() => {
+      spaces = null;
+      return new Map();
+    });
+  return spaces;
+}
+
+function ApplianceChoice({
+  store,
+  objects,
+  cabinetId,
+  code,
+  canEdit,
+}: {
+  store: Pick<ModelStore, 'getState' | 'applyEdit'>;
+  objects: Objects;
+  cabinetId: string;
+  code: string;
+  canEdit: boolean;
+}): ReactElement | null {
+  const t = useT();
+  const [list, setList] = useState<readonly SpaceAppliance[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    void loadSpaces().then((m) => live && setList(m.get(code.toUpperCase()) ?? null));
+    return () => {
+      live = false;
+    };
+  }, [code]);
+  if (list === null || list.length < 2) return null;
+  const current = currentSpaceAppliance(objects, cabinetId, list);
+  return (
+    <label className={styles.field}>
+      {t('office.inspector.cabinet.appliance_item')}
+      <select
+        className={styles.select}
+        data-testid="cabinet-appliance"
+        value={current?.id ?? ''}
+        disabled={!canEdit}
+        onChange={(e) => {
+          const next = list.find((a) => a.id === e.target.value);
+          if (next === undefined || next.id === current?.id) return;
+          const now = store.getState().objects;
+          const status = (now.get(cabinetId)?.data as { status?: unknown } | undefined)?.status;
+          const changes = swapSpaceApplianceChanges(now, cabinetId, next, {
+            newId: () => crypto.randomUUID(),
+            status: status === 'existing' || status === 'demo' ? status : 'new',
+          });
+          if (changes.length > 0) store.applyEdit(changes);
+        }}
+      >
+        {list.map((a) => (
+          <option key={a.id} value={a.id}>
+            {a.name}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

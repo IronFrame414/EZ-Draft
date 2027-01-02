@@ -41,6 +41,7 @@ import {
   type WallObject,
 } from '@ezdraft/geometry';
 import type { Change } from '../model/patches';
+import { spaceApplianceChanges, type SpaceAppliance } from './appliance-space';
 import { islandClick } from './island-run';
 
 const tol = COMPARISON_TOLERANCE_IN;
@@ -51,6 +52,8 @@ export type CabinetChoice = {
   readonly code: string;
   readonly name: string;
   readonly attributes: CabinetFromCatalog;
+  // EZD-2241: for an appliance space (DW24, RNG30, REF36), the appliances the catalog links to it, the default first.
+  readonly appliances?: readonly SpaceAppliance[];
 };
 
 export type CabinetToolWall = {
@@ -103,6 +106,10 @@ export type CabinetToolInput = {
   newId: () => string;
   // EZD-3058: the project's island_base_height (EZD-3003), stored on a new island run; absent reads 34 1/2.
   islandBaseHeight?: number;
+  // EZD-2241: the whole model (every floor, for the panel a created circuit goes on) and the project's Defaults (the
+  // created devices' mounting heights); absent reads as `objects` and the spec's heights.
+  model?: readonly ModelObject[];
+  defaults?: Readonly<Record<string, unknown>> | null;
 };
 
 /** AC-EZD-3057-1 to -3: what a click adds: one hosted box, a refusal with its message key, or nothing. */
@@ -145,5 +152,14 @@ export function cabinetToolClick(input: CabinetToolInput): CabinetToolClick {
       },
     },
   };
-  return { kind: 'placed', changes: [change], offset: placed.offset, wallId: near.wallId };
+  // EZD-2241 (AC-EZD-2241-1): an appliance space adds the items its appliance creates, in the same edit.
+  const created = spaceApplianceChanges({
+    box: change,
+    appliances: choice.appliances,
+    model: input.model ?? objects,
+    defaults: input.defaults ?? null,
+    newId: input.newId,
+    status: input.status,
+  });
+  return { kind: 'placed', changes: [change, ...created], offset: placed.offset, wallId: near.wallId };
 }

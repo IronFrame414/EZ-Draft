@@ -5,6 +5,7 @@
 // Esc leaves the tool. EZD-3058: a base cabinet clicked in open floor starts or joins an island run (one undo step),
 // its new run at the project's island base height.
 import type { MessageKey } from '../../../server/messages/catalog';
+import { parsedModel } from '../../cabinets/appliance-space';
 import { cabinetToolClick, type CabinetChoice } from '../../cabinets/cabinet-tool';
 import type { PlanPointerEvent } from '../../plan/input';
 import { NO_CONTEXT, freeSnap, newStatus, type DrawingCore } from './core';
@@ -36,6 +37,10 @@ function onCabinetPointer(c: DrawingCore, t: CabinetTool, event: PlanPointerEven
         status: newStatus(c),
         newId: c.newId,
         ...islandBaseHeightOf(c),
+        // EZD-2241: an appliance space's created items read the whole model and the project's Defaults.
+        ...(choice.appliances === undefined
+          ? {}
+          : { model: parsedModel(c.store.getState().objects), defaults: c.deps.defaults?.() ?? null }),
       });
       if (r.kind === 'placed' || r.kind === 'island') c.store.applyEdit(r.changes);
       else if (r.kind === 'refused') c.deps.onMessage(r.message as MessageKey);

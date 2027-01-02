@@ -11,6 +11,7 @@ import {
   type Point,
 } from '@ezdraft/geometry';
 import type { PlanPointerEvent } from '../../plan/input';
+import { spaceFollowChanges } from '../../cabinets/appliance-space';
 import { idKey } from '../../shared/ids';
 import {
   MOVE_DRAG_PX,
@@ -179,6 +180,8 @@ export function applyMove(c: DrawingCore, outcome: MoveOutcome): void {
         data: o.data as unknown as Record<string, unknown>,
       },
     })),
+    // EZD-2241 (AC-EZD-2241-3): an appliance space's created devices and points move with it.
+    ...spaceFollowChanges(c.store.getState().objects, cabinets),
   ]);
   c.setUi({ utilities: null });
   if (fixtureMoved) {

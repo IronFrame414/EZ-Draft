@@ -27,6 +27,7 @@ import {
 } from '@ezdraft/geometry';
 import type { ObjectValue } from '../../../lib/outbox/model-api';
 import type { MessageKey } from '../../../server/messages/catalog';
+import { parsedModel, spaceFollowChanges } from '../../cabinets/appliance-space';
 import type { Change, Objects } from '../../model/patches';
 import { idKey, sameId } from '../../shared/ids';
 import { inchText } from '../../shared/inch-text';
@@ -319,6 +320,21 @@ function rotateRun(f: Found): CabinetFieldResult {
  * message; a wall offset that puts the box past either end of the wall's inside face with the wall-end message.
  */
 export function cabinetFieldEdit(
+  objects: Objects,
+  id: string,
+  edit: CabinetFieldEdit,
+  islandBaseHeight?: number,
+): CabinetFieldResult {
+  const r = boxFieldEdit(objects, id, edit, islandBaseHeight);
+  if (!r.ok || r.changes.length === 0) return r;
+  // EZD-2241 (AC-EZD-2241-3): an appliance space's created devices and points follow the box, in the same edit.
+  const moved = parsedModel(
+    new Map(r.changes.flatMap((c) => (c.value?.type === 'cabinet_box' ? [[c.id, c.value] as const] : []))),
+  );
+  return { ok: true, changes: [...r.changes, ...spaceFollowChanges(objects, moved)] };
+}
+
+function boxFieldEdit(
   objects: Objects,
   id: string,
   edit: CabinetFieldEdit,

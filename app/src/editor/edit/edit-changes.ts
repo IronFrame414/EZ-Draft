@@ -90,6 +90,9 @@ const DELETE_TYPES: ReadonlySet<string> = new Set([
   'duct_run', // EZD-2114 (AC-EZD-2114-2): its equipment and register stay
   'room_line', // EZD-3060 (AC-EZD-3060-1): the rooms it split or closed are found again without it
   'cabinet_run', // EZD-3054 (AC-EZD-3054-3): its members and run side devices go with it (runHostedIds)
+  // EZD-2241 (AC-EZD-2241-3): a cabinet box no run lists (the Cabinet tool's, EZD-3057), with the items an appliance
+  // space's placing created; a run's members are removed on the cabinet screen (cabinetDeleteChanges), as before.
+  'cabinet_box',
 ]);
 
 type HostRef = { kind?: unknown; runId?: unknown };
@@ -123,6 +126,18 @@ function runHostedIds(objects: Objects, runIds: readonly string[], gone: Readonl
       runs.has(h.runId.toLowerCase()) &&
       ((v.type === 'device' && h.kind === 'run_side') || (v.type !== 'device' && h.kind === 'run'));
     if (onRun || (v.type !== 'device' && listed.has(key))) out.push(id);
+  }
+  return out;
+}
+
+// EZD-2241: the members some run lists in its base or upper row (lower-cased ids).
+function runListedIds(objects: Objects): Set<string> {
+  const out = new Set<string>();
+  for (const [, v] of objects) {
+    if (v.type !== 'cabinet_run') continue;
+    const a = (v.data.attributes ?? {}) as { base?: unknown; upper?: unknown };
+    for (const row of [a.base, a.upper])
+      if (Array.isArray(row)) for (const m of row) if (typeof m === 'string') out.add(m.toLowerCase());
   }
   return out;
 }
@@ -225,8 +240,10 @@ export function deleteChanges(
   // removed but marked demo.
   roomStatus: ObjectStatus = 'existing',
 ): Change[] {
+  const listed = runListedIds(objects);
   const targets = itemsOf(objects, level, ids, DELETE_TYPES)
     .filter((i) => !isAutoDimension(i.value))
+    .filter((i) => i.value.type !== 'cabinet_box' || !listed.has(i.id.toLowerCase()))
     .map((i) => i.id);
   if (targets.length === 0) return [];
   // EZD-3034 (AC-EZD-3034-2; build spec "Model data > Device and fixture" sourceCabinetId): an appliance takes the items
@@ -249,6 +266,9 @@ export function deleteChanges(
       new Set(targets.map((id) => id.toLowerCase())),
     ),
   );
+  // EZD-2241: the created items of the members a removed run took with it, and the runs that lose a removed box.
+  const gone0 = new Set(removed.map((id) => id.toLowerCase()));
+  removed.push(...createdItemIds(objects, removed).filter((id) => !gone0.has(id.toLowerCase())));
   if (removed.length === 0) return demo.map((id) => demoChange(objects, id));
   const gone = new Set(removed.map((id) => id.toLowerCase()));
   const before = toModelObjects(objects, level);
