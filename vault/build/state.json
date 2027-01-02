@@ -8257,7 +8257,7 @@
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -8462,7 +8462,8 @@
     "EZD-3081": 2,
     "EZD-2227": 3,
     "EZD-3112": 1,
-    "EZD-3089": 1
+    "EZD-3089": 1,
+    "EZD-2243": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -9528,38 +9529,15 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-2243": {
+      "ts": "2027-01-02T11:18:37Z",
+      "reason": "check red after a review fix",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-2243": {
-      "lane": 3,
-      "title": "Fix: code checks see dedicated and floor receptacles",
-      "started": "2027-01-02T04:51:51Z",
-      "develop": "ae116a89f",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 12417,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 48815,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 50730,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 71656,
-          "boot": "2026-12-29T01:52:03Z"
-        },
-        {
-          "pgid": 74014,
-          "boot": "2026-12-29T01:52:03Z"
-        }
-      ]
-    },
     "EZD-2246": {
       "lane": 1,
       "title": "Fix: the check before issue uses the scale the plan is really printed at",
@@ -9574,11 +9552,42 @@
         {
           "pgid": 68912,
           "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 40747,
+          "boot": "2026-12-29T01:52:03Z"
+        }
+      ],
+      "merge_turn_taken": true
+    },
+    "EZD-2244": {
+      "lane": 2,
+      "title": "Fix: the sheet legend draws the same symbol as the plan and lists catalog symbols",
+      "started": "2027-01-02T10:50:32Z",
+      "develop": "a0417bed3",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 18816,
+          "boot": "2026-12-29T01:52:03Z"
+        }
+      ]
+    },
+    "EZD-2231": {
+      "lane": 3,
+      "title": "Fix: wall heights step, client approvals and small controls work with keyboard, screen reader and notch",
+      "started": "2027-01-02T11:19:42Z",
+      "develop": "a0417bed3",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 45969,
+          "boot": "2026-12-29T01:52:03Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2027-01-02T04:51:43Z",
+  "advisories_checked_at": "2027-01-02T10:52:33Z",
   "hold": {},
   "perf_trend_at": "2027-01-01T23:45:40Z",
   "set_aside_history": [
@@ -10005,5 +10014,32 @@
   ],
   "backups_checked_at": "2027-01-01T21:21:30Z",
   "interrupted": {},
-  "carried": {}
+  "carried": {},
+  "merge_turn": {
+    "ticket": "EZD-2246",
+    "since": "2027-01-02T11:13:17Z",
+    "round": 0,
+    "held": [
+      {
+        "msg": "docs(plans): EZD-2243 attempt 1 note (build loop assessment)",
+        "files": [
+          "vault/plans/EZD-2243.md"
+        ],
+        "owner": "EZD-2243",
+        "ts": "2027-01-02T11:19:34Z"
+      },
+      {
+        "msg": "docs(build): EZD-2243 aside",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-2243",
+        "ts": "2027-01-02T11:19:42Z"
+      }
+    ],
+    "first": true
+  }
 }
