@@ -171,6 +171,7 @@ import {
   arrowStep,
   createDeviceDrag,
   nudgeChange,
+  pickToleranceIn,
   previewModel,
   type DeviceDragPreview,
   type DragFace,
@@ -964,7 +965,7 @@ function ElectricalCard({ tool }: { tool: ToolStore }): ReactElement {
       </label>
       <select
         id={selectId}
-        className={`${styles.toolSelect} ${touch.hitArea}`}
+        className={styles.toolSelect}
         data-testid="elevation-electrical-kind"
         value={kind}
         onChange={(e) =>
@@ -1005,7 +1006,7 @@ function PlumbingCard({ tool }: { tool: ToolStore }): ReactElement {
       </label>
       <select
         id={selectId}
-        className={`${styles.toolSelect} ${touch.hitArea}`}
+        className={styles.toolSelect}
         data-testid="elevation-plumbing-kind"
         value={kind}
         onChange={(e) =>
@@ -1083,7 +1084,7 @@ export function CabinetCard({
       ) : (
         <select
           id={selectId}
-          className={`${styles.toolSelect} ${touch.hitArea}`}
+          className={styles.toolSelect}
           data-testid="elevation-cabinet-choice"
           value={chosen?.id ?? ''}
           onChange={(e) => {
@@ -1294,6 +1295,8 @@ type Gesture = {
   readonly pointers: Map<number, XY>;
   pinch: PinchStart | null;
   pan: { readonly s0: XY; readonly box: ViewBox; readonly scale: number } | null;
+  /** EZD-2229 (audit P7): this gesture had two fingers down, so the click it may end with places nothing. */
+  pinched: boolean;
 };
 
 const twoOf = (pointers: Map<number, XY>): { distance: number; centre: XY } | null => {
@@ -1419,7 +1422,7 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
   // EZD-3052: the pointer's elevation x over the face while the Cabinet tool is on, for its preview.
   const [hover, setHover] = useState<{ key: string; x: number } | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
-  const gesture = useRef<Gesture>({ pointers: new Map(), pinch: null, pan: null });
+  const gesture = useRef<Gesture>({ pointers: new Map(), pinch: null, pan: null, pinched: false });
   // EZD-3056: what the arrow keys read on a selected device, from the last render.
   const arrows = useRef<Omit<Parameters<typeof elevationArrowKey>[0], 'routed' | 'selection'> | null>(
     null,
@@ -1590,11 +1593,13 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
     } else if (face !== undefined) placeInElevation(face, x, kindToPlace(tool), deps);
     else if (runDrawing !== null) placeOnRunSide(runDrawing, x, kindToPlace(tool), deps);
   };
+  const g = gesture.current;
   const onClick = (e: MouseEvent<SVGSVGElement>) => {
+    // EZD-2229 (audit P7): a click that ends a pinch is not a tap.
+    if (g.pinched) return;
     const p = atPointer(e);
     if (p !== null) placeAt(p.x);
   };
-  const g = gesture.current;
   const startPinch = () => {
     const two = twoOf(g.pointers);
     const scale = svgScale();
@@ -1608,9 +1613,12 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
   // EZD-3056: a second touch drops the drag and pinches; one touch on no device pans. Placing keeps the pinch.
   const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
     const touchPointer = e.pointerType === 'touch';
+    // EZD-2229 (audit P7): the first finger (or a mouse press) starts a new gesture, whose click places again.
+    if (g.pointers.size === 0) g.pinched = false;
     if (touchPointer) {
       g.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (g.pointers.size >= 2) {
+        g.pinched = true;
         if (drag?.cancel()) setPreview(null);
         g.pan = null;
         if (g.pointers.size === 2) startPinch();
@@ -1621,9 +1629,11 @@ function ElevationCanvas({ ctx }: { ctx: EditorFeatureContext }): ReactElement {
     const p = atPointer(e);
     if (placing || drag === null || dragFace === null || p === null || e.button !== 0) return;
     const screen = { x: e.clientX, y: e.clientY };
-    const hit = drag.press(dragFace, pickable, { x: p.x, y: p.y }, screen, mayEdit);
+    const scale = svgScale();
+    // EZD-2229 (audit P4): a finger picks within 22 screen pixels at any zoom, a mouse within PICK_IN as before.
+    const tolerance = pickToleranceIn(e.pointerType, scale);
+    const hit = drag.press(dragFace, pickable, { x: p.x, y: p.y }, screen, mayEdit, tolerance);
     if (hit === null) {
-      const scale = svgScale();
       if (touchPointer && scale !== null) {
         g.pan = { s0: screen, box, scale };
         capture(e);

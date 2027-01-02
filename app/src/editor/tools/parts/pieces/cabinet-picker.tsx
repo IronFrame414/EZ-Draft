@@ -5,7 +5,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { cabinetFromCatalog, type CabinetCatalogItem } from '@ezdraft/geometry/cabinets';
 import { useT } from '../../../../lib/messages';
-import touch from '../../../../styles/touch.module.css';
 import { spaceAppliancesOf } from '../../../cabinets/appliance-space';
 import type { CabinetChoice } from '../../../cabinets/cabinet-tool';
 import type { LayerPartProps } from '../types';
@@ -67,7 +66,7 @@ export function CabinetPicker({ ui, controller }: LayerPartProps) {
       ) : load.kind === 'failed' ? (
         <p className={styles.hint} role="alert">
           {t('office.cabinet_tool.failed')}{' '}
-          <button type="button" className={`${styles.row} ${touch.hitArea}`} onClick={retry}>
+          <button type="button" className={styles.row} onClick={retry}>
             {t('office.cabinet_tool.retry')}
           </button>
         </p>
@@ -79,7 +78,7 @@ export function CabinetPicker({ ui, controller }: LayerPartProps) {
             <li key={c.id}>
               <button
                 type="button"
-                className={`${styles.row} ${touch.hitArea}`}
+                className={styles.row}
                 aria-pressed={chosen === c.id}
                 data-testid="cabinet-picker-row"
                 data-code={c.code}

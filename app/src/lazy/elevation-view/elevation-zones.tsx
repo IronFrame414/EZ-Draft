@@ -17,7 +17,6 @@ import { areaSlotKey, bandSlotKey } from '../../editor/elevation/zone-edit';
 import { isTypingTarget } from '../../editor/typed-entry/typed-entry';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
-import touch from '../../styles/touch.module.css';
 import styles from './ElevationView.module.css';
 
 type Tr = ReturnType<typeof useT>;
@@ -259,7 +258,7 @@ export function ZonesCard({ lines, chosen, onChoose, onAdd, onMove, onDelete }: 
         </label>
         <input
           id={inputId}
-          className={`${styles.zonesInput} ${touch.hitArea}`}
+          className={styles.zonesInput}
           type="text"
           inputMode="decimal"
           autoComplete="off"
@@ -277,7 +276,7 @@ export function ZonesCard({ lines, chosen, onChoose, onAdd, onMove, onDelete }: 
             }
           }}
         />
-        <button type="button" className={`${styles.zonesButton} ${touch.hitArea}`} data-testid="elevation-zones-add" onClick={add}>
+        <button type="button" className={styles.zonesButton} data-testid="elevation-zones-add" onClick={add}>
           {t('office.elevation_view.zones.add')}
         </button>
       </div>
@@ -296,7 +295,7 @@ export function ZonesCard({ lines, chosen, onChoose, onAdd, onMove, onDelete }: 
               <li key={l.bandId} className={styles.zonesRow} data-testid="elevation-zones-line" data-band-id={l.bandId}>
                 <button
                   type="button"
-                  className={`${styles.zonesButton} ${touch.hitArea}`}
+                  className={styles.zonesButton}
                   aria-pressed={chosen === l.bandId}
                   data-testid="elevation-zones-choose"
                   onClick={() => onChoose(l.bandId)}
@@ -305,7 +304,7 @@ export function ZonesCard({ lines, chosen, onChoose, onAdd, onMove, onDelete }: 
                 </button>
                 <button
                   type="button"
-                  className={`${styles.zonesButton} ${touch.hitArea}`}
+                  className={styles.zonesButton}
                   aria-label={t('office.elevation_view.zones.up_label', { height })}
                   data-testid="elevation-zones-up"
                   disabled={l.top >= l.max}
@@ -315,7 +314,7 @@ export function ZonesCard({ lines, chosen, onChoose, onAdd, onMove, onDelete }: 
                 </button>
                 <button
                   type="button"
-                  className={`${styles.zonesButton} ${touch.hitArea}`}
+                  className={styles.zonesButton}
                   aria-label={t('office.elevation_view.zones.down_label', { height })}
                   data-testid="elevation-zones-down"
                   disabled={l.top <= l.min}
@@ -325,7 +324,7 @@ export function ZonesCard({ lines, chosen, onChoose, onAdd, onMove, onDelete }: 
                 </button>
                 <button
                   type="button"
-                  className={`${styles.zonesButton} ${touch.hitArea}`}
+                  className={styles.zonesButton}
                   aria-label={t('office.elevation_view.zones.delete_label', { height })}
                   data-testid="elevation-zones-delete"
                   onClick={() => onDelete(l.bandId)}

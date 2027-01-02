@@ -53,6 +53,14 @@
   cursor: pointer;
 }
 
+/* EZD-2229 (audit 2027-01-02 P3): each row a finger high on touch, so no row's tap area reaches into the next. */
+@media (any-pointer: coarse) {
+  .row {
+    min-height: var(--ez-touch-target);
+    align-items: center;
+  }
+}
+
 .row[aria-pressed='true'] {
   background: var(--ez-ink);
   color: var(--ez-surface);

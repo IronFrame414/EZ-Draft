@@ -28,6 +28,13 @@
   min-height: 32px;
 }
 
+/* EZD-2229 (audit 2027-01-02 P2): a finger's height on touch, on the list itself (a select draws no ::after tap area). */
+@media (any-pointer: coarse) {
+  .select {
+    min-height: var(--ez-touch-target);
+  }
+}
+
 .select:focus-visible {
   outline: 2px solid var(--ez-cobalt);
   outline-offset: 2px;

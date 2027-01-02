@@ -231,6 +231,13 @@
   min-height: 32px;
 }
 
+/* EZD-2229 (audit 2027-01-02 P2): a finger's height on touch, on the list itself (a select draws no ::after tap area). */
+@media (any-pointer: coarse) {
+  .toolSelect {
+    min-height: var(--ez-touch-target);
+  }
+}
+
 .toolSelect:focus-visible {
   outline: 2px solid var(--ez-cobalt);
   outline-offset: 2px;
@@ -314,6 +321,14 @@
   cursor: ns-resize;
 }
 
+/* EZD-2229 (audit 2027-01-02 P4): on touch the zone line is dragged from a strip the touch target high (a
+   non-scaling stroke, so screen pixels at any zoom). */
+@media (any-pointer: coarse) {
+  .zoneLineHit {
+    stroke-width: var(--ez-touch-target);
+  }
+}
+
 .zoneFill {
   fill: transparent;
   cursor: pointer;
@@ -362,6 +377,19 @@
 .zonesButton {
   font: inherit;
   min-height: 32px;
+}
+
+/* EZD-2229 (audit 2027-01-02 P2, P3): the height box and the zone card's buttons are a finger high on touch, with no
+   unseen tap area reaching into the next row's. */
+@media (any-pointer: coarse) {
+  .zonesInput,
+  .zonesButton {
+    min-height: var(--ez-touch-target);
+  }
+
+  .zonesButton {
+    min-width: var(--ez-touch-target);
+  }
 }
 
 .zonesButton[aria-pressed='true'] {
