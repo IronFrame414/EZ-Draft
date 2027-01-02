@@ -37455,6 +37455,232 @@
     "AC-EZD-2239-4"
    ],
    "acs_source": "flaky tests audit 2027-01-02"
+  },
+  {
+   "id": "EZD-2240",
+   "phase": 10,
+   "title": "Fix: a Settings page where the owner connects the render worker, so a render can be made",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2027-01-02 R1, high (vault/plans/audit-spec-readiness-2027-01-02.md, which names the spec lines, files and builder notes). Every render now needs a connected worker, but the only control that issues its connect token (app/src/components/settings/render-models/WorkerCard.tsx:94) is on the Render models page, which is not found while AI client renders are off (app/src/app/(office)/settings/render-models/page.tsx:26).",
+   "spec_files": [
+    "spec/additions/2026-12-19-model-2-5d-build-spec.md",
+    "spec/additions/2026-12-19-model-2-5d-audit.md"
+   ],
+   "decisions": [
+    "spec/additions/2026-12-19-model-2-5d-audit.md#Decisions after the audit"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2240-1",
+    "AC-EZD-2240-2",
+    "AC-EZD-2240-3",
+    "AC-EZD-2240-4"
+   ],
+   "acs_source": "spec readiness audit 2027-01-02"
+  },
+  {
+   "id": "EZD-2241",
+   "phase": 10,
+   "title": "Fix: an appliance placed with the Cabinet tool creates its circuit, supply and drain, and shows on E-1 and P-1",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2027-01-02 R2, medium (vault/plans/audit-spec-readiness-2027-01-02.md, which names the spec lines, files and builder notes). Only the catalog drawer makes an appliance's created items (app/src/editor/catalog/catalog-place.ts:304); DW24, RNG30 and REF36 placed in a cabinet run with the Cabinet tool, in Plan or Elevation, are plain boxes. The link from each space to its appliance is stored (supabase/migrations/20261222090000_standard_appliances.sql:12) and never read.",
+   "spec_files": [
+    "spec/additions/2026-12-19-model-2-5d-build-spec.md",
+    "spec/additions/2026-12-19-model-2-5d-audit.md"
+   ],
+   "decisions": [
+    "spec/additions/2026-12-19-model-2-5d-audit.md#Decisions after the audit"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2241-1",
+    "AC-EZD-2241-2",
+    "AC-EZD-2241-3",
+    "AC-EZD-2241-4",
+    "AC-EZD-2241-5"
+   ],
+   "acs_source": "spec readiness audit 2027-01-02"
+  },
+  {
+   "id": "EZD-2242",
+   "phase": 10,
+   "title": "Fix: a catalog item's takeoff items and box type reach the takeoff",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2027-01-02 R3, medium (vault/plans/audit-spec-readiness-2027-01-02.md, which names the spec lines, files and builder notes). The fields are stored and checked, but nothing reads takeoffItems, and boxTypeByItemOf (app/src/lib/catalog/creates-takeoff.ts:110) has no caller; the live takeoff (app/src/lazy/takeoff-screen/live-takeoff.ts:138) and the sent-version snapshot (app/src/server/jobs/handlers/takeoff-snapshot.ts:145) build their settings without them.",
+   "spec_files": [
+    "spec/additions/2026-12-19-model-2-5d-build-spec.md",
+    "spec/additions/2026-12-19-model-2-5d-audit.md"
+   ],
+   "decisions": [
+    "spec/additions/2026-12-19-model-2-5d-audit.md#Decisions after the audit"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2242-1",
+    "AC-EZD-2242-2",
+    "AC-EZD-2242-3",
+    "AC-EZD-2242-4"
+   ],
+   "acs_source": "spec readiness audit 2027-01-02"
+  },
+  {
+   "id": "EZD-2243",
+   "phase": 10,
+   "title": "Fix: code checks see dedicated and floor receptacles",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2027-01-02 R4, medium (vault/plans/audit-spec-readiness-2027-01-02.md, which names the spec lines, files and builder notes). The rules' receptacle sets hold only duplex, 240 V and GFCI receptacles (packages/geometry/src/code-check/rules/nec-240-410-3/nec.ts:67, packages/geometry/src/code-check/fields/helpers.ts:49), so the dedicated receptacle each appliance creates and any floor receptacle pass unread.",
+   "spec_files": [
+    "spec/additions/2026-12-19-model-2-5d-build-spec.md",
+    "spec/additions/2026-12-19-model-2-5d-audit.md"
+   ],
+   "decisions": [
+    "spec/additions/2026-12-19-model-2-5d-audit.md#Decisions after the audit"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2243-1",
+    "AC-EZD-2243-2",
+    "AC-EZD-2243-3"
+   ],
+   "acs_source": "spec readiness audit 2027-01-02"
+  },
+  {
+   "id": "EZD-2244",
+   "phase": 10,
+   "title": "Fix: the sheet legend draws the same symbol as the plan and lists catalog symbols",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2027-01-02 R5, medium (vault/plans/audit-spec-readiness-2027-01-02.md, which names the spec lines, files and builder notes). Legend swatches for GFCI, dedicated and floor receptacles, sconces, pendants and the ice maker box differ from the drawn marks (packages/geometry/src/drawing/symbol-key.ts:236-240 against drawing/symbols.ts), and the dedicated circuit symbol and the supply and drain tag have no legend row.",
+   "spec_files": [
+    "spec/additions/2026-12-19-model-2-5d-build-spec.md",
+    "spec/additions/2026-12-19-model-2-5d-audit.md"
+   ],
+   "decisions": [
+    "spec/additions/2026-12-19-model-2-5d-audit.md#Decisions after the audit"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2244-1",
+    "AC-EZD-2244-2",
+    "AC-EZD-2244-3"
+   ],
+   "acs_source": "spec readiness audit 2027-01-02"
+  },
+  {
+   "id": "EZD-2245",
+   "phase": 10,
+   "title": "Fix: Settings say what the permit sheet sizes really are, and a submittal profile can hold them",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2027-01-02 R6 (vault/plans/audit-spec-readiness-2027-01-02.md, which names the spec lines, files and builder notes). Decision: 11x17 default, 24x36 option, and letter (EZD-3088a). Settings still say permit sets are always 24x36 (app/src/server/messages/catalogs/en.ts:2353, :2582-2583, :2618) and submittal_profile.sheet_size allows only 24x36 (supabase/migrations/20261119140000_create_submittal_profile.sql:29).",
+   "spec_files": [
+    "spec/additions/2026-12-19-model-2-5d-build-spec.md",
+    "spec/additions/2026-12-19-model-2-5d-audit.md"
+   ],
+   "decisions": [
+    "spec/additions/2026-12-19-model-2-5d-audit.md#Decisions after the audit"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2245-1",
+    "AC-EZD-2245-2",
+    "AC-EZD-2245-3"
+   ],
+   "acs_source": "spec readiness audit 2027-01-02"
+  },
+  {
+   "id": "EZD-2246",
+   "phase": 10,
+   "title": "Fix: the check before issue uses the scale the plan is really printed at",
+   "depends_raw": "EZD-2245",
+   "spec_ref": "Spec readiness audit 2027-01-02 R7 (vault/plans/audit-spec-readiness-2027-01-02.md, which names the spec lines, files and builder notes). The fitted scale is worked out only in the PDF export (app/src/server/jobs/pdf-export/set-pages.ts:380), while the issue checklist reads each sheet's default 1/4\". The audit confirmed this partly, from the builder note of EZD-3089.",
+   "spec_files": [
+    "spec/additions/2026-12-19-model-2-5d-build-spec.md",
+    "spec/additions/2026-12-19-model-2-5d-audit.md"
+   ],
+   "decisions": [
+    "spec/additions/2026-12-19-model-2-5d-audit.md#Decisions after the audit"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [
+    "EZD-2245"
+   ],
+   "acs": [
+    "AC-EZD-2246-1",
+    "AC-EZD-2246-2",
+    "AC-EZD-2246-3"
+   ],
+   "acs_source": "spec readiness audit 2027-01-02"
+  },
+  {
+   "id": "EZD-2247",
+   "phase": 10,
+   "title": "Catalog item form: a Drawing and utilities section",
+   "depends_raw": "EZD-2241, EZD-2242",
+   "spec_ref": "Spec readiness audit 2027-01-02 R8 (vault/plans/audit-spec-readiness-2027-01-02.md, which names the spec lines, files and builder notes). No screen edits a catalog item's mounting height, electrical data, created items or takeoff items; only the seed or the API sets them. Claude decided (Josh delegated design decisions, 2026-12-17): one form section for these four, with plan and elevation symbols left to the seed in v1.",
+   "spec_files": [
+    "spec/additions/2026-12-19-model-2-5d-build-spec.md",
+    "spec/additions/2026-12-19-model-2-5d-audit.md"
+   ],
+   "decisions": [
+    "spec/additions/2026-12-19-model-2-5d-audit.md#Decisions after the audit"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [
+    "EZD-2241",
+    "EZD-2242"
+   ],
+   "acs": [
+    "AC-EZD-2247-1",
+    "AC-EZD-2247-2",
+    "AC-EZD-2247-3"
+   ],
+   "acs_source": "spec readiness audit 2027-01-02"
+  },
+  {
+   "id": "EZD-2248",
+   "phase": 10,
+   "title": "Fix: leftover ceiling plan and mechanical sheet wording",
+   "depends_raw": "EZD-2245",
+   "spec_ref": "Spec readiness audit 2027-01-02 R10 (vault/plans/audit-spec-readiness-2027-01-02.md, which names the spec lines, files and builder notes). The Ceiling view's status bar still reads \"View: Reflected ceiling plan\" (app/src/editor/ceiling/CeilingShown.tsx:39) and the message key office.sheets.group.mechanical with its group (app/src/lazy/sheets-screen/SheetsPanel.tsx:49) is dead.",
+   "spec_files": [
+    "spec/additions/2026-12-19-model-2-5d-build-spec.md",
+    "spec/additions/2026-12-19-model-2-5d-audit.md"
+   ],
+   "decisions": [
+    "spec/additions/2026-12-19-model-2-5d-audit.md#Decisions after the audit"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [
+    "EZD-2245"
+   ],
+   "acs": [
+    "AC-EZD-2248-1",
+    "AC-EZD-2248-2"
+   ],
+   "acs_source": "spec readiness audit 2027-01-02"
   }
  ],
  "recut_applied": "2026-10-20"
