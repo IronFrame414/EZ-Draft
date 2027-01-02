@@ -214,6 +214,18 @@ export default {
       url: HOUSE_EDITOR,
       ...OFFICE,
     })),
+    // EZD-3156 (AC-EZD-3156-2, -3): the redraw and rebuild rows, on the same house with the office session.
+    ...[
+      'plan-redraw-ms',
+      'elevation-redraw-ms',
+      '3d-rebuild-ms',
+      'buffers-rebuilt-per-edit:house',
+      'react-commits-pan:house',
+    ].map((id) => ({
+      id,
+      url: HOUSE_EDITOR,
+      ...OFFICE,
+    })),
     // EZD-1995 cap on the real Projects and editor pages: the screen messages inside their HTML.
     { id: 'inline-messages:projects', url: '/', budget: 'inline-messages.projects-page', ...OFFICE },
     {

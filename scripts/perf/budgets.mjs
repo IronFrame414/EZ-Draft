@@ -3,6 +3,7 @@
 // Gate rows fail the check; trend rows are recorded and never fail (G1; 11 opening paragraph; R26 R10).
 // EZD-235b Build step 8: the worker-job long-task budget (Q-0664).
 // EZD-3157: the sheet set, PDF export and takeoff trend rows.
+// EZD-3156: the plan and elevation redraw and 3D rebuild trend rows.
 import zlib from 'node:zlib';
 import { ENTRY_RULES } from '../../eslint-rules/boundaries.mjs';
 
@@ -196,6 +197,17 @@ const ROWS = [
     value: 100,
     source: `${HOUSE_SOURCE}, "Takeoff and code check update" (takeoff only: decision "Code checks (reversal 7)")`,
   },
+  // EZD-3156 (AC-EZD-3156-1): the same spec table's redraw and rebuild targets, measured on the same house after one
+  // hosted item moves (scripts/perf/editor-run.mjs runRedraw).
+  { id: 'redraw.plan', kind: 'trend', unit: 'ms', value: 50, source: `${HOUSE_SOURCE}, "Plan or elevation redraw after an edit"` },
+  {
+    id: 'redraw.elevation',
+    kind: 'trend',
+    unit: 'ms',
+    value: 50,
+    source: `${HOUSE_SOURCE}, "Plan or elevation redraw after an edit"`,
+  },
+  { id: 'rebuild.3d', kind: 'trend', unit: 'ms', value: 200, source: `${HOUSE_SOURCE}, "3D rebuild after an edit"` },
   {
     id: 'rows-per-save',
     kind: 'gate',

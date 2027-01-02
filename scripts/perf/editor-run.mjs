@@ -16,7 +16,16 @@
 //   first-cards    the Projects page: navigation start to the first project card
 // Times are trend rows and the counts gate rows (budgets.mjs). Node built-ins and the page only.
 // EZD-3157: the page helpers are exported for house-run.mjs.
-import { applyCpuThrottle, PLAN_READY_SELECTOR } from './pan-script.mjs';
+import {
+  applyCpuThrottle,
+  HOOKS_PATH,
+  PLAN_READY_SELECTOR,
+  STEP_WAIT_MS,
+  sweep,
+  twoFrames,
+  WHEEL_DELTA_PX,
+  WHEEL_STEPS,
+} from './pan-script.mjs';
 
 /** Reference kinds each layer may draw: lines, fills and text (11 rule 4; EZD-901b "One draw call per layer"). */
 export const REFERENCE_KINDS = 3;
@@ -341,5 +350,285 @@ export function editorInput(id, run, profileName) {
       return { value: ms(run.firstCards), details };
     default:
       throw new Error(`no editor value for ${id}`);
+  }
+}
+
+// EZD-3156 (AC-EZD-3156-2, -3; 2.5D build spec "Performance targets for one floor of a house (about 40 walls and 300
+// items)": "Plan or elevation redraw after an edit: Under 50 ms", "3D rebuild after an edit: Under 200 ms";
+// vault/build/assumptions/EZD-3156.md): the redraw collector. It opens the seeded one-floor house (EZD-3002, 40 walls
+// and 300 items) in the real editor with the office session and moves one hosted item, a wall device, REDRAW_STEP_IN
+// along its wall through the editor's store, once with each view shown: the Elevation tab on that device's wall face,
+// then Plan, then 3D. Each time runs from the edit to the end of the first frame that shows it (the frame's work done:
+// a task queued from the frame's requestAnimationFrame runs after it):
+//   redraw.elevation  the device's drawing on the face has moved (its data-x)
+//   redraw.plan       the plan has uploaded a buffer and drawn a frame since the edit
+//   rebuild.3d        the 3D scene has built a mesh and drawn a frame since the edit
+// The 3D edit's meshes built, against the objects it changed, are the house's buffers-per-edit row (rule 6). Before the
+// edits the plan is panned and zoomed as the pan collector does (a right-button sweep, a Space sweep, the wheel in and
+// out), and the React commits in it are the house's react-commits.pan row (11 rule 4).
+// Before each edit the view holds still for REDRAW_QUIET_MS, so a frame still coming from the tab click is not timed.
+
+/** How far the hosted item moves along its wall at each edit, in inches (the next edit moves it back). */
+export const REDRAW_STEP_IN = 6;
+/** How long a view holds still (no frame drawn, nothing redrawn) before its edit. */
+export const REDRAW_QUIET_MS = 500;
+const REDRAW_MS = 30000;
+
+// In the page: the hosted item the edit moves: the lowest-id wall device. Its id and the wall face it is on.
+function pickHostedItem() {
+  const device = window.__ezdraftEditor
+    .objects()
+    .filter((o) => o.type === 'device' && o.data?.geometry?.host?.kind === 'wall')
+    .sort((a, b) => (a.id < b.id ? -1 : 1))[0];
+  if (!device) return null;
+  const host = device.data.geometry.host;
+  return { id: device.id, wallId: host.wallId, side: host.side, kind: device.data.attributes?.kind ?? null };
+}
+
+// In the page: the Elevation tab opened on the wall face of `item` until that device is drawn there.
+function openElevationFace(item) {
+  const same = (a, b) => typeof a === 'string' && a.toLowerCase() === b.toLowerCase();
+  const views = [...document.querySelectorAll('nav[aria-label="Views"] button')];
+  const tab = views.find((b) => b.textContent?.trim() === 'Elevation');
+  if (!tab) return false;
+  if (tab.getAttribute('aria-pressed') !== 'true' && tab.getAttribute('aria-current') !== 'page') tab.click();
+  const faces = [...document.querySelectorAll('[data-testid="elevation-face"]')];
+  const face =
+    faces.find((f) => same(f.getAttribute('data-wall-id'), item.wallId) && f.getAttribute('data-side') === item.side) ??
+    faces.find((f) => same(f.getAttribute('data-wall-id'), item.wallId));
+  if (!face) return false;
+  if (face.getAttribute('aria-current') !== 'true') face.click();
+  return [...document.querySelectorAll('[data-testid="elevation-device"]')].some((d) =>
+    same(d.getAttribute('data-object-id'), item.id),
+  );
+}
+
+// In the page: whether the 3D scene is shown with a frame drawn.
+function shown3d() {
+  const s = window.__ezdraft3d?.stats();
+  return s !== undefined && s.shown && s.frames > 0;
+}
+
+// In the page: hosted item `id` moved `dx` inches along its wall (its host's offset; a wall device keeps no plan
+// point, as geometry moveDevicePlace) while `view` is shown, timed from the edit to the end of the first frame that
+// shows it. Waits `quietMs` of stillness first.
+function timeRedraw({ view, id, dx, quietMs, limitMs }) {
+  const w = window;
+  const same = (a) => typeof a === 'string' && a.toLowerCase() === id.toLowerCase();
+  // The end of the next frame: a task queued from its requestAnimationFrame runs once the frame is drawn.
+  const frameDone = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+  const device = w.__ezdraftEditor.objects().find((o) => same(o.id));
+  const host = device?.data?.geometry?.host;
+  if (!device || device.type !== 'device' || host?.kind !== 'wall') return Promise.resolve({ error: 'no_hosted_item' });
+  const elevationX = () =>
+    [...document.querySelectorAll('[data-testid="elevation-device"]')]
+      .find((d) => same(d.getAttribute('data-object-id')))
+      ?.getAttribute('data-x') ?? null;
+  const plan = () => w.__ezdraftPlan.stats();
+  const scene = () => w.__ezdraft3d?.stats();
+  // What changes when the view draws anything: the plan's and the 3D's frames, the elevation's drawing.
+  const mark = () =>
+    view === 'plan'
+      ? String(plan().frames)
+      : view === '3d'
+        ? String(scene()?.frames ?? -1)
+        : (document.querySelector('[data-testid="elevation-device"]')?.closest('svg')?.innerHTML ?? '');
+  return (async () => {
+    const until = performance.now() + limitMs;
+    let last = mark();
+    let since = performance.now();
+    while (performance.now() - since < quietMs) {
+      if (performance.now() > until) return { error: 'never_still' };
+      await frameDone();
+      const now = mark();
+      if (now !== last) {
+        last = now;
+        since = performance.now();
+      }
+    }
+    const x0 = elevationX();
+    const p0 = plan();
+    const s0 = scene();
+    if (view === 'elevation' && x0 === null) return { error: 'not_drawn' };
+    if (view === '3d' && s0 === undefined) return { error: 'no_3d' };
+    const done = () => {
+      if (view === 'elevation') return elevationX() !== x0;
+      if (view === 'plan') {
+        const p = plan();
+        return p.bufferUploads > p0.bufferUploads && p.frames > p0.frames;
+      }
+      const s = scene();
+      return s.built > s0.built && s.frames > s0.frames;
+    };
+    const { id: key, ...value } = device;
+    const geometry = { host: { ...host, offset: host.offset + dx } };
+    const t0 = performance.now();
+    const changed = w.__ezdraftEditor.edit([{ id: key, value: { ...value, data: { ...device.data, geometry } } }]);
+    // Where the time goes: the edit call itself, and the start of the next frame.
+    const editMs = performance.now() - t0;
+    let frameStartMs = null;
+    requestAnimationFrame(() => {
+      frameStartMs = performance.now() - t0;
+    });
+    for (;;) {
+      await frameDone();
+      if (done()) break;
+      if (performance.now() > until) return { error: 'not_redrawn' };
+    }
+    const ms = performance.now() - t0;
+    const s = scene();
+    return {
+      ms,
+      editMs,
+      frameStartMs,
+      changed: changed.length,
+      uploads: plan().bufferUploads - p0.bufferUploads,
+      built: s0 === undefined ? null : s.built - s0.built,
+      rebuilt: s === undefined ? null : s.lastRebuilt,
+    };
+  })();
+}
+
+// The house plan panned and zoomed as the pan collector's gesture (pan-script.mjs runPan): the React commits in it.
+async function panCommits(page) {
+  const box = await page.getByTestId('plan-canvas').boundingBox();
+  if (!box) throw new Error('no plan canvas');
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  // The move to the start and any commit it causes land before the count starts.
+  await page.mouse.move(cx, cy);
+  await twoFrames(page);
+  const start = await page.evaluate(() => ({ commits: window.__EZD_PERF__.commits, renderers: window.__EZD_PERF__.renderers }));
+  let pointerMoves = 0;
+  await page.mouse.down({ button: 'right' });
+  pointerMoves += await sweep(page, cx, cy);
+  await page.mouse.up({ button: 'right' });
+  await page.keyboard.down('Space');
+  await page.mouse.down();
+  pointerMoves += await sweep(page, cx, cy);
+  await page.mouse.up();
+  await page.keyboard.up('Space');
+  let wheelSteps = 0;
+  for (const delta of [-WHEEL_DELTA_PX, WHEEL_DELTA_PX]) {
+    for (let k = 0; k < WHEEL_STEPS; k++) {
+      await page.mouse.wheel(0, delta);
+      wheelSteps++;
+      await page.waitForTimeout(STEP_WAIT_MS);
+    }
+  }
+  await twoFrames(page);
+  const end = await page.evaluate(() => ({ commits: window.__EZD_PERF__.commits, renderers: window.__EZD_PERF__.renderers }));
+  return { commits: end.commits - start.commits, renderers: end.renderers, pointerMoves, wheelSteps };
+}
+
+/**
+ * EZD-3156: runs the redraw steps on the house in `context` with `profile`'s CPU throttle. Returns every value it
+ * could take; a step that fails leaves its value out and names its error.
+ */
+export async function runRedraw(context, baseUrl, url, profile) {
+  if (projectOf(url) === null) return { error: 'no_house_project' };
+  const out = { errors: {} };
+  await context.addInitScript(watchSelectors, [EDITOR_READY, PLAN_READY_SELECTOR]);
+  // The React commit counter the pan collector reads (page-hooks.browser.js).
+  await context.addInitScript({ path: HOOKS_PATH });
+  const page = await context.newPage();
+  const step = async (name, fn) => {
+    try {
+      await fn();
+    } catch (e) {
+      out.errors[name] = String(e?.message ?? e).split('\n')[0];
+    }
+  };
+  const timed = async (view, dx) => {
+    const r = await page.evaluate(timeRedraw, {
+      view,
+      id: out.item.id,
+      dx,
+      quietMs: REDRAW_QUIET_MS,
+      limitMs: REDRAW_MS,
+    });
+    if (r.error !== undefined) throw new Error(r.error);
+    return r;
+  };
+  try {
+    await applyCpuThrottle(context, page, profile.cpuThrottleRate);
+    await step('open', async () => {
+      await openEditor(page, `${baseUrl}${url}`);
+      out.item = await page.evaluate(pickHostedItem);
+      if (out.item === null) throw new Error('no hosted item');
+      // The pointer's first move over the plan, as a person's (the lazy 3D loads after it, as tab-first-3d).
+      const box = await page.getByTestId('plan-canvas').boundingBox();
+      if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    });
+    if (!out.item) return out;
+    // Before any edit, so no autosave (2 s after an edit, EZD-120b) lands in it, and after the lazy 3D has loaded.
+    await step('pan', async () => {
+      await page.waitForFunction(() => window.__ezdraftEditor?.scene3dLoaded(), null, {
+        timeout: STEP_MS,
+        polling: 100,
+      });
+      await page.waitForTimeout(REDRAW_QUIET_MS);
+      out.pan = await panCommits(page);
+    });
+    await step('elevation', async () => {
+      await page.waitForFunction(openElevationFace, out.item, { timeout: STEP_MS, polling: 100 });
+      out.elevation = await timed('elevation', REDRAW_STEP_IN);
+    });
+    await step('plan', async () => {
+      const toPlan = await page.evaluate(switchTab, 'Plan');
+      if (toPlan === null) throw new Error('no plan tab');
+      out.plan = await timed('plan', -REDRAW_STEP_IN);
+    });
+    await step('3d', async () => {
+      await page.waitForFunction(() => window.__ezdraftEditor?.scene3dLoaded(), null, {
+        timeout: STEP_MS,
+        polling: 100,
+      });
+      const to3d = await page.evaluate(switchTab, '3D');
+      if (to3d === null) throw new Error('no 3D tab');
+      await page.waitForFunction(shown3d, null, { timeout: STEP_MS, polling: 100 });
+      out.threeD = await timed('3d', REDRAW_STEP_IN);
+    });
+  } finally {
+    await page.close();
+  }
+  return out;
+}
+
+/** EZD-3156: the InputRow fields of one redraw row (by its id) from one run's outcome. */
+export function redrawInput(id, run, profileName) {
+  const details = { profile: profileName };
+  if (!run || run.unexpected) return { error: 'unexpected_error', details };
+  if (run.error !== undefined) return { error: run.error, details };
+  const missing = (step) => ({ error: 'step_failed', details: { ...details, step, message: run.errors?.[step] ?? null } });
+  const item = run.item ? { object: run.item.id, kind: run.item.kind, moveIn: REDRAW_STEP_IN } : {};
+  const split = (r) => ({ editMs: ms(r.editMs), frameStartMs: ms(r.frameStartMs) });
+  switch (id) {
+    case 'plan-redraw-ms':
+      if (typeof run.plan?.ms !== 'number') return missing('plan');
+      return { value: ms(run.plan.ms), details: { ...details, ...item, ...split(run.plan), uploads: run.plan.uploads } };
+    case 'elevation-redraw-ms':
+      if (typeof run.elevation?.ms !== 'number') return missing('elevation');
+      return {
+        value: ms(run.elevation.ms),
+        details: { ...details, ...item, ...split(run.elevation), wall: run.item.wallId, side: run.item.side },
+      };
+    case '3d-rebuild-ms':
+      if (typeof run.threeD?.ms !== 'number') return missing('3d');
+      return { value: ms(run.threeD.ms), details: { ...details, ...item, ...split(run.threeD), built: run.threeD.built } };
+    case 'buffers-rebuilt-per-edit:house':
+      if (typeof run.threeD?.built !== 'number') return missing('3d');
+      return {
+        value: run.threeD.built,
+        details: { ...details, changed: run.threeD.changed, ...item, rebuilt: run.threeD.rebuilt },
+      };
+    case 'react-commits-pan:house': {
+      const p = run.pan;
+      if (!p || typeof p.commits !== 'number') return missing('pan');
+      const more = { ...details, renderers: p.renderers, pointerMoves: p.pointerMoves, wheelSteps: p.wheelSteps };
+      return p.renderers >= 1 ? { value: p.commits, details: more } : { error: 'react_not_detected', details: more };
+    }
+    default:
+      throw new Error(`no redraw value for ${id}`);
   }
 }

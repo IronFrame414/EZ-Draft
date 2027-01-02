@@ -6,6 +6,7 @@
 // reference drawing (perf.config.mjs gives these rows their page), on the pan budgets.
 // EZD-1701 (AC-EZD-1701-1): the last pending rows made active on the editor collector (editor-run.mjs).
 // EZD-3157 (AC-EZD-3157-2): the sheet set, PDF export and takeoff rows on the house collector (house-run.mjs).
+// EZD-3156 (AC-EZD-3156-2, -3): the redraw and rebuild rows on the redraw collector (editor-run.mjs runRedraw).
 
 const row = (id, budget, status, collector, owner, profile = null) =>
   Object.freeze({ id, budget, status, owner, collector, profile });
@@ -157,4 +158,13 @@ export const MEASUREMENTS = Object.freeze([
   row('sheets-regenerate-ms', 'sheets.regenerate', 'active', 'house', 'EZD-3157', 'desktop'),
   row('pdf-export-full-set-ms', 'pdf-export.full-set', 'active', 'house', 'EZD-3157', 'desktop'),
   row('takeoff-update-ms', 'takeoff.update', 'active', 'house', 'EZD-3157', 'desktop'),
+  // EZD-3156 (AC-EZD-3156-2, -3): the redraw and 3D rebuild times after one hosted item moves, on the same house
+  // (perf.config.mjs `{house}`; scripts/perf/editor-run.mjs runRedraw), trend rows at the desktop profile; and that
+  // edit's 3D meshes built against the objects it changed, and the React commits in a pan of the house's plan, gate
+  // rows at the desktop profile (AC-EZD-3156-3).
+  row('plan-redraw-ms', 'redraw.plan', 'active', 'redraw', 'EZD-3156', 'desktop'),
+  row('elevation-redraw-ms', 'redraw.elevation', 'active', 'redraw', 'EZD-3156', 'desktop'),
+  row('3d-rebuild-ms', 'rebuild.3d', 'active', 'redraw', 'EZD-3156', 'desktop'),
+  row('buffers-rebuilt-per-edit:house', 'buffers-per-edit', 'active', 'redraw', 'EZD-3156', 'desktop'),
+  row('react-commits-pan:house', 'react-commits.pan', 'active', 'redraw', 'EZD-3156', 'desktop'),
 ]);

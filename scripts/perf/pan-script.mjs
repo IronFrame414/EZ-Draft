@@ -5,6 +5,7 @@
 // EZD-372: each counted pan task with no CPU time carries its trace evidence (panMisses).
 // EZD-388: a profile with cpuCountScale counts the trace's top-level tasks by CPU time × cpuCountScale (countByCpu); no trace is trace_missing.
 // EZD-235b Build step 11: HOOKS_PATH, stopTrace and twoFrames are exported for the worker-job collector.
+// EZD-3156: sweep is exported for the redraw collector's pan on the house.
 // EZD-901b (AC-EZD-901b-3): a page marked data-perf-wait-reference pans only once its reference drawing has every
 // visible layer drawn (`reference_not_ready` otherwise), so the pan and zoom run over the 150,000-entity reference.
 import os from 'node:os';
@@ -92,8 +93,8 @@ export const twoFrames = (page) =>
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
   );
 
-/** P2: 45 moves out to cx + 300 and 45 back to cx, one pointer move each, 16 ms apart. */
-async function sweep(page, cx, cy) {
+/** P2: 45 moves out to cx + 300 and 45 back to cx, one pointer move each, 16 ms apart. EZD-3156: exported. */
+export async function sweep(page, cx, cy) {
   let moves = 0;
   for (let i = 1; i <= STEPS; i++) {
     await page.mouse.move(cx + (PAN_PX * i) / STEPS, cy);
