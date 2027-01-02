@@ -19,6 +19,8 @@ vi.mock('next/navigation', async (orig) => ({
 import { MessagesProvider } from '../../../lib/messages';
 import { profileOf, type SubmittalProfile } from '../../../lib/submittal-profiles/profiles';
 import { catalogFor } from '../../../server/messages/catalog';
+import { en } from '../../../server/messages/catalogs/en';
+import { es } from '../../../server/messages/catalogs/es';
 import { StateHost } from '../../states/StateHost';
 import { UnsavedChangesProvider } from '../unsaved-changes';
 import { SheetPresetsLoadError, SheetPresetsPage } from './SheetPresetsPage';
@@ -133,5 +135,71 @@ describe('EZD-712 Sheet presets page markup', () => {
       'href="/settings/libraries"',
     );
     expect(text(html)).toContain('Edit notes in Libraries');
+  });
+});
+
+// EZD-2245 (2.5D build spec "Paper sizes: 11x17 by default, 24x36 as an option"; audit decision 4 "Lift the forced
+// 24x36 on permit sets" and Spec Q1 "Three sizes: 8 1/2 x 11 (letter), 11x17 (default), 24x36"; AC-EZD-2245-1).
+describe('EZD-2245 Sheet presets permit sheet size', () => {
+  const sizesOf = (html: string) =>
+    [...html.matchAll(/<button\b[^>]*data-testid="sheet-presets-size-([^"]+)"[^>]*>([^<]*)</g)].map((m) => [
+      m[1],
+      /aria-checked="(\w+)"/.exec(m[0])?.[1],
+      m[2],
+    ]);
+
+  it('AC-EZD-2245-1: the inspector names letter, 11x17 and 24x36 with 11x17 as the default', () => {
+    const html = render(<SheetPresetsPage initial={[PBC]} />);
+    const plain = text(html);
+    expect(plain).toContain('Permit sheet size · 11x17 is the default');
+    expect(openTag(html, 'sheet-presets-sheet-size')).toContain('role="radiogroup"');
+    // PBC's row has no stored size, read as 24x36 (every profile stored before EZD-2245).
+    expect(sizesOf(html)).toEqual([
+      ['8.5x11', 'false', 'Letter (8.5x11)'],
+      ['11x17', 'false', '11x17 (ANSI B)'],
+      ['24x36', 'true', '24x36 (ARCH D)'],
+    ]);
+    expect(plain).not.toContain('client/field only');
+    expect(plain).not.toContain('always 24x36');
+    expect(plain).toContain('Seal box and stamp area are on every permit sheet.');
+  });
+
+  it('a profile at letter or 11x17 shows that size checked and on its row', () => {
+    const letter = profileOf(row('Palm Beach County', { is_default: true, sheet_size: '8.5x11' }), 6);
+    const tabloid = profileOf(row('Broward County', { sheet_size: '11x17' }), 0);
+    const html = render(<SheetPresetsPage initial={[letter, tabloid]} />);
+    expect(sizesOf(html).map(([v, c]) => [v, c])).toEqual([
+      ['8.5x11', 'true'],
+      ['11x17', 'false'],
+      ['24x36', 'false'],
+    ]);
+    const chipsOf = (id: string) => {
+      const start = html.indexOf(`data-profile-id="${id}"`);
+      const li = html.slice(start, html.indexOf('</li>', start));
+      return [...li.matchAll(/<span class="[^"]*chip[^"]*">([^<]*)<\/span>/g)].map((m) => m[1]);
+    };
+    expect(chipsOf(letter.id)).toContain('8.5x11');
+    expect(chipsOf(tabloid.id)).toContain('11x17');
+    expect(chipsOf(tabloid.id)).not.toContain('24x36');
+  });
+
+  it('no text in any language file says a permit set is always 24x36', () => {
+    const permit24 = [
+      /always\s+24\s*[x×]\s*36/i,
+      /permit[^.]*(always|only|print)[^.]*24\s*[x×]\s*36/i,
+      /24\s*[x×]\s*36[^.]*·\s*permit sets/i,
+      /11\s*[x×]\s*17[^.]*(client\/field only|is for client and field)/i,
+      /siempre\s+(en\s+)?24\s*[x×]\s*36/i,
+    ];
+    for (const [lang, catalog] of [
+      ['en', en],
+      ['es', es],
+    ] as const) {
+      // Plural messages are objects: their forms are read as one text.
+      const bad = Object.entries(catalog as Record<string, unknown>).filter(([, v]) =>
+        permit24.some((re) => re.test(typeof v === 'string' ? v : JSON.stringify(v))),
+      );
+      expect(bad, lang).toEqual([]);
+    }
   });
 });

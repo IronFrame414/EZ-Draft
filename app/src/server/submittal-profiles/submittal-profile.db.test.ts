@@ -90,7 +90,7 @@ describe('EZD-712 submittal profiles', () => {
     const [p] = rows;
     expect(p.is_default).toBe(true);
     expect(p.department).toBe('Palm Beach County');
-    expect(p.sheet_size).toBe('24x36');
+    expect(p.sheet_size).toBe('11x17');
     expect(p.submittal_type).toBe('electronic');
     expect(p.naming_template).toBe('{address} {description}');
     expect(Number(p.max_file_mb)).toBe(10);
@@ -164,7 +164,7 @@ describe('EZD-712 submittal profiles', () => {
     expect(rename.error?.code).toBe('23505');
   });
 
-  it('the table refuses bad values: 11x17 on a permit profile, a pattern without {address}, unknown keys', async () => {
+  it('the table refuses bad values: a size that is not letter, 11x17 or 24x36, a pattern without {address}, unknown keys', async () => {
     const def = await defaultOf(tenantA);
     const bad = async (changes: Record<string, unknown>) =>
       (
@@ -173,7 +173,7 @@ describe('EZD-712 submittal profiles', () => {
           p_changes: changes as never,
         })
       ).error?.code;
-    expect(await bad({ sheet_size: '11x17' })).toBe('22023');
+    expect(await bad({ sheet_size: '36x48' })).toBe('22023');
     expect(await bad({ naming_template: '{description} {rev}' })).toBe('22023');
     expect(await bad({ signer: 'plumber' })).toBe('22023');
     expect(await bad({ stamp_box_width_in: 'wide' })).toBe('22023');

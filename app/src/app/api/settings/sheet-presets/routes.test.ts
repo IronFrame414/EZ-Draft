@@ -192,7 +192,7 @@ describe('EZD-712 /api/settings/sheet-presets', () => {
       id: defaultId,
       department: 'Palm Beach County',
       isDefault: true,
-      sheetSize: '24x36',
+      sheetSize: '11x17',
       namingTemplate: '{address} {description}',
       stampBoxWidthIn: 3,
       stampBoxHeightIn: 3,
@@ -270,7 +270,7 @@ describe('EZD-712 /api/settings/sheet-presets', () => {
     expect(
       (await patch(defaultId, { fields: { namingTemplate: '{description} {rev}' } })).res.status,
     ).toBe(400);
-    expect((await patch(defaultId, { fields: { sheetSize: '11x17' } })).res.status).toBe(400);
+    expect((await patch(defaultId, { fields: { sheetSize: '36x48' } })).res.status).toBe(400);
     expect((await post({ department: '' })).res.status).toBe(400);
     const taken = await post({ department: 'palm beach county' });
     expect(taken.res.status).toBe(409);
@@ -320,5 +320,24 @@ describe('EZD-712 /api/settings/sheet-presets', () => {
       movedProjects: 1,
     });
     expect((await remove(wpb.id)).res.status).toBe(404);
+  });
+
+  // EZD-2245 (2.5D build spec "Paper sizes: 11x17 by default, 24x36 as an option"; audit Spec Q1 letter, 11x17,
+  // 24x36; AC-EZD-2245-2): the inspector Save stores each of the three sizes and the event names the column.
+  it('AC-EZD-2245-2: Save stores letter, 24x36 and 11x17 as the profile sheet size', async () => {
+    state.store = ownerCookies;
+    for (const size of ['8.5x11', '24x36', '11x17'] as const) {
+      emitMock.mockClear();
+      const saved = await patch(defaultId, { fields: { sheetSize: size } });
+      expect(saved.res.status).toBe(200);
+      expect(profileOfAnswer(saved).sheetSize).toBe(size);
+      expect(eventsNamed('submittal_profile.updated')[0][1]).toEqual({
+        profileId: defaultId,
+        fields: ['sheet_size'],
+      });
+    }
+    const read = (await list()).json as { profiles: SubmittalProfile[] };
+    expect(read.profiles.find((p) => p.id === defaultId)?.sheetSize).toBe('11x17');
+    expect((await patch(defaultId, { fields: { sheetSize: 'letter' } })).res.status).toBe(400);
   });
 });
