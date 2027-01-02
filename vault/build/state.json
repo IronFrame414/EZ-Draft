@@ -1208,7 +1208,8 @@
     "EZD-2242",
     "EZD-2229",
     "EZD-2246",
-    "EZD-2243"
+    "EZD-2243",
+    "EZD-2249"
   ],
   "seeded_done": 324,
   "merged": [
@@ -8271,6 +8272,14 @@
       "ts": "2027-01-02T12:35:19Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2249",
+      "title": "Fix: a check's 90 minute limit does not count the time it waits for a heavy-check slot",
+      "commit": "c820e16a7",
+      "ts": "2027-01-02T13:20:31Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -9565,6 +9574,14 @@
       "groups": [
         {
           "pgid": 18816,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 25676,
+          "boot": "2026-12-29T01:52:03Z"
+        },
+        {
+          "pgid": 30612,
           "boot": "2026-12-29T01:52:03Z"
         }
       ]
