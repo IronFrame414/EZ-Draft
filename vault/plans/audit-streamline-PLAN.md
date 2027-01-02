@@ -3,7 +3,7 @@
 Asked for by Josh, 2026-12-31 (chat): "480 for now. then when finished and tested we will work to streamline the system. as with all things ive built in the past, fixes were built on top instead fixed at the root, which causes a lot of bloat. systems within the platform get built more than once, opposed to using something as a tool to repeat the action or process that is needed. these need to be planned for a future audit"
 
 ## When
-After the last buildable ticket has merged, the end-of-build audits have been rerun and Josh has tested the live site. Not before: no ticket is filed from this plan yet, so the build loop does not pick it up. The overwatch brings it to Josh at that point.
+Changed by Josh, 2027-01-02 (chat): "run the audit when the currect fix tickets are complete". It starts when the fix tickets EZD-2228 to EZD-2248 have all merged. It no longer waits for Josh to test the live site. The audit is read-only, and no ticket is filed from it until Josh picks from the short list (How, step 2).
 
 ## What it answers
 1. **Built more than once:** which actions or processes exist in several places and should be one shared tool that every screen uses.
