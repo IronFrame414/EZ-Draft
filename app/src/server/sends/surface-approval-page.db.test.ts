@@ -121,7 +121,9 @@ describe('EZD-3135b client surface approval page (database)', () => {
     tB = await createTenant();
     [pA] = await createProjects(tA, 1);
     [pB] = await createProjects(tB, 1);
-    doorPath = `${tA}/${pA}/selections/${randomUUID()}/door.webp`;
+    // EZD-2232: the image sits in its own row's folder, so the row id is picked first.
+    door = randomUUID();
+    doorPath = `${tA}/${pA}/selections/${door}/door.webp`;
     strayPath = `${tA}/${pA}/selections/${randomUUID()}/other.webp`;
     for (const path of [doorPath, strayPath]) {
       const up = await adminDb().storage.from('media').upload(path, JPEG, { contentType: 'image/webp', upsert: true });
@@ -132,12 +134,10 @@ describe('EZD-3135b client surface approval page (database)', () => {
       values (${tA}::uuid, ${pA}::uuid, 'color', 'Alabaster',
         ${sql().json({ brand: 'Sherwin-Williams', code: 'SW 7008', hex: '#EDEAE0', sheen: 'eggshell' })}) returning id`;
     paint = a!.id;
-    const [b] = await sql()<{ id: string }[]>`
-      insert into public.material_selection (tenant_id, project_id, kind, name, data)
-      values (${tA}::uuid, ${pA}::uuid, 'product_image', 'Shaker door, white',
-        ${sql().json({ imagePath: doorPath, width: 24, height: 30, productName: 'Shaker 24', link: SUPPLIER_LINK })})
-      returning id`;
-    door = b!.id;
+    await sql()`
+      insert into public.material_selection (id, tenant_id, project_id, kind, name, data)
+      values (${door}::uuid, ${tA}::uuid, ${pA}::uuid, 'product_image', 'Shaker door, white',
+        ${sql().json({ imagePath: doorPath, width: 24, height: 30, productName: 'Shaker 24', link: SUPPLIER_LINK })})`;
     // The frozen list as freeze_send_surfaces writes it (EZD-3135a): two Kitchen surfaces, then one with no room.
     const a1 = await send(tA, pA, {
       surfaces: [
@@ -213,7 +213,12 @@ describe('EZD-3135b client surface approval page (database)', () => {
     }
     expect(text).not.toContain('supplier-shop.example.test');
     expect(text).not.toContain(paint);
-    expect(text).not.toContain(door);
+    // EZD-2232: the image sits in its own selection's folder, so the signed picture link names that folder, as every
+    // path the app writes always has; outside the picture link the selection id is still not sent.
+    const withoutThumbs = JSON.stringify(
+      (JSON.parse(text) as { surfaces: Record<string, unknown>[] }).surfaces.map((x) => ({ ...x, thumb: null })),
+    );
+    expect(withoutThumbs).not.toContain(door);
     const approve = await (await post(tokenA, { objectId: room, slotKey: 'floor' })).json();
     expect(keysOf(approve).sort()).toEqual(['approval', 'approvedAt', 'objectId', 'slotKey']);
   });

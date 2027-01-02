@@ -18,10 +18,12 @@ import type { Json } from '../db/database.types';
 import { readObject, StorageError, uploadObject, type DbClient } from '../storage/objects';
 import {
   COLUMNS,
+  companyImageFolder,
   getSelection,
   isCheck,
   isRefused,
-  pathInCompany,
+  pathInOwnFolder,
+  projectImageFolder,
   projectTenant,
   toSelection,
   type Row,
@@ -36,13 +38,7 @@ const IMAGE_TYPES: Readonly<Record<string, string>> = {
   webp: 'image/webp',
 };
 
-export const companyImageFolder = (tenantId: string, selectionId: string): string =>
-  `${tenantId}/tenant/selections/${selectionId}/`;
-export const projectImageFolder = (
-  tenantId: string,
-  projectId: string,
-  selectionId: string,
-): string => `${tenantId}/${projectId}/selections/${selectionId}/`;
+export { companyImageFolder, projectImageFolder };
 
 type Copied =
   { ok: true; path: string | null } | { ok: false; code: 'invalid_input' | 'permission_denied' };
@@ -220,7 +216,8 @@ export async function updateCompanySelection(
   const before = await getCompanySelection(client, input.selectionId);
   if (!before.ok) return before;
   if (before.value.kind !== input.selection.kind) return { ok: false, code: 'kind_changed' };
-  if (!pathInCompany(input.selection, before.tenantId)) return { ok: false, code: 'invalid_input' };
+  const own = { tenantId: before.tenantId, projectId: null, selectionId: input.selectionId };
+  if (!pathInOwnFolder(input.selection, own)) return { ok: false, code: 'invalid_input' };
   const { data, error } = await client
     .rpc('update_company_selection', {
       p_id: input.selectionId,

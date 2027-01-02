@@ -83,25 +83,24 @@ describe('EZD-3135a surface approval (database)', () => {
       select object_id from public.model_object where project_id = ${project}::uuid and type = 'floor' limit 1`;
     const LEVEL = floor.object_id;
 
-    doorPath = `${tenant}/${project}/selections/${randomUUID()}/door.jpg`;
-    tilePath = `${tenant}/${project}/selections/${randomUUID()}/tile.jpg`;
+    // EZD-2232: each image sits in its own row's folder, so the row ids are picked first.
+    door = randomUUID();
+    tile = randomUUID();
+    doorPath = `${tenant}/${project}/selections/${door}/door.jpg`;
+    tilePath = `${tenant}/${project}/selections/${tile}/tile.jpg`;
     const [a] = await sql<{ id: string }[]>`
       insert into public.material_selection (tenant_id, project_id, kind, name, data)
       values (${tenant}::uuid, ${project}::uuid, 'color', 'Alabaster',
         ${sql.json({ brand: 'Sherwin-Williams', code: 'SW 7008', hex: '#EDEAE0', sheen: 'eggshell' })}) returning id`;
     paint = a.id;
-    const [b] = await sql<{ id: string }[]>`
-      insert into public.material_selection (tenant_id, project_id, kind, name, data)
-      values (${tenant}::uuid, ${project}::uuid, 'product_image', 'Shaker door, white',
-        ${sql.json({ imagePath: doorPath, width: 24, height: 30, productName: 'Shaker 24', link: SUPPLIER_LINK })})
-      returning id`;
-    door = b.id;
-    const [t] = await sql<{ id: string }[]>`
-      insert into public.material_selection (tenant_id, project_id, kind, name, data)
-      values (${tenant}::uuid, ${project}::uuid, 'tile_plank', 'Subway 3x6',
-        ${sql.json({ imagePath: tilePath, width: 3, length: 6, pattern: 'offset', groutWidth: 0.125, groutColor: '#FFFFFF' })})
-      returning id`;
-    tile = t.id;
+    await sql`
+      insert into public.material_selection (id, tenant_id, project_id, kind, name, data)
+      values (${door}::uuid, ${tenant}::uuid, ${project}::uuid, 'product_image', 'Shaker door, white',
+        ${sql.json({ imagePath: doorPath, width: 24, height: 30, productName: 'Shaker 24', link: SUPPLIER_LINK })})`;
+    await sql`
+      insert into public.material_selection (id, tenant_id, project_id, kind, name, data)
+      values (${tile}::uuid, ${tenant}::uuid, ${project}::uuid, 'tile_plank', 'Subway 3x6',
+        ${sql.json({ imagePath: tilePath, width: 3, length: 6, pattern: 'offset', groutWidth: 0.125, groutColor: '#FFFFFF' })})`;
 
     // Kitchen: 0..120 by 0..120 on LEVEL. Its floor holds the paint, its ceiling is empty, its base trim names a
     // selection that is gone. The cabinet stands inside; the wall runs +x along y = 0, so its left face looks in.

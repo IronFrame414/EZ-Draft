@@ -30,7 +30,9 @@ async function surfaceSend(): Promise<{ token: string; cabinet: string; room: st
   const [v] = await sql<{ id: string }[]>`
     insert into public.model_version (project_id, tenant_id, model_json, schema_version, is_sent, version_no, sent_at)
     values (${project}::uuid, ${tenant}::uuid, '{}'::jsonb, 1, true, 1, now()) returning id`;
-  const doorPath = `${tenant}/${project}/selections/${randomUUID()}/door.webp`;
+  // EZD-2232: a frozen picture signs only in its own selection's folder, so the door's id names the folder.
+  const door = randomUUID();
+  const doorPath = `${tenant}/${project}/selections/${door}/door.webp`;
   const img = await sharp({ create: { width: 80, height: 80, channels: 3, background: '#f4f1ea' } }).webp().toBuffer();
   const up = await adminDb().storage.from('media').upload(doorPath, img, { contentType: 'image/webp', upsert: true });
   if (up.error) throw up.error;
@@ -42,7 +44,7 @@ async function surfaceSend(): Promise<{ token: string; cabinet: string; room: st
     surfaces: [
       { objectId: room, slotKey: 'floor', room: 'Kitchen', label: 'Floor', selectionId: randomUUID(),
         name: 'Alabaster', kind: 'color', swatch: '#EDEAE0', thumbPath: null },
-      { objectId: cabinet, slotKey: 'fronts', room: 'Kitchen', label: 'Cabinet B24, Fronts', selectionId: randomUUID(),
+      { objectId: cabinet, slotKey: 'fronts', room: 'Kitchen', label: 'Cabinet B24, Fronts', selectionId: door,
         name: 'Shaker door, white', kind: 'product_image', swatch: null, thumbPath: doorPath },
       { objectId: wall, slotKey: `faces.left.${randomUUID()}`, room: null, label: 'Wall, Left face, band 1',
         selectionId: randomUUID(), name: 'Subway 3x6', kind: 'tile_plank', swatch: null, thumbPath: null },

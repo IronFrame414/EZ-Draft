@@ -5,6 +5,7 @@
 // source_selection_id names it, assigned to a slot as { selectionId }; a later edit of the company row leaves that row
 // as it was. Company B's member cannot read, copy, change or delete company A's company rows or their images; A's
 // member without Edit catalog reads and uses them but cannot add, change or delete them, in the table itself.
+import { randomUUID } from 'node:crypto';
 import { sampleKitchenModel, slotSelection, withMaterialSlot } from '@ezdraft/geometry';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -98,13 +99,16 @@ describe('EZD-3131 company selections catalog', () => {
     sStranger = await signIn(stranger.email);
 
     // A project selection with a photo in project A's folder (the upload itself comes with EZD-3127).
-    const photo = `${tA}/${pA}/selections/seed/hood.webp`;
+    // EZD-2232: in the row's own folder, so its id is picked first.
+    const seedId = randomUUID();
+    const photo = `${tA}/${pA}/selections/${seedId}/hood.webp`;
     const up = await adminDb()
       .storage.from('media')
       .upload(photo, IMAGE, { contentType: 'image/webp', upsert: false });
     if (up.error) throw new Error(`seed upload failed: ${up.error.message}`);
     const made = await createSelection(db(sCatalog), {
       projectId: pA,
+      id: seedId,
       selection: {
         kind: 'product_image',
         name: 'Range hood',

@@ -4,6 +4,7 @@
 // less, a pattern outside stack, offset, herringbone and diagonal, and a negative grout width. Company B's member
 // cannot read, insert, update or delete company A's rows; a member limited to listed projects cannot read a row of a
 // project outside the list. The table has no cost, price or supplier-cost column.
+import { randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -35,11 +36,12 @@ const COLOR: SelectionInput = {
   name: 'Cabinet white',
   data: { brand: 'Sherwin-Williams', code: 'SW 7008', hex: '#EDEAE0', sheen: 'semi_gloss' },
 };
-const productOf = (tenantId: string): SelectionInput => ({
+// EZD-2232: the image sits in the row's own folder, so the row's id is picked first.
+const productOf = (tenantId: string, projectId: string, id: string): SelectionInput => ({
   kind: 'product_image',
   name: 'Range hood',
   data: {
-    imagePath: `${tenantId}/selections/hood.webp`,
+    imagePath: `${tenantId}/${projectId}/selections/${id}/hood.webp`,
     width: 30,
     height: 18.5,
     productName: 'Chimney hood 30"',
@@ -107,9 +109,11 @@ describe('EZD-3124 material selections', () => {
   });
 
   it('AC-EZD-3124-1 a row of each of the four kinds saves and reads back with every value', async () => {
-    const product = productOf(tA);
+    const productId = randomUUID();
+    const product = productOf(tA, pA, productId);
     for (const input of [COLOR, product, TILE, SLAB]) {
-      const made = await createSelection(db(sEditor), { projectId: pA, selection: input });
+      const id = input === product ? productId : undefined;
+      const made = await createSelection(db(sEditor), { projectId: pA, selection: input, ...(id ? { id } : {}) });
       if (!made.ok) throw new Error(`${input.kind} refused: ${made.code}`);
       const back = await getSelection(db(sEditor), { projectId: pA, selectionId: made.value.id });
       if (!back.ok) throw new Error(`${input.kind} not read back`);
