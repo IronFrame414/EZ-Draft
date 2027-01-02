@@ -37194,6 +37194,118 @@
     "AC-EZD-2227-6"
    ],
    "acs_source": "overwatch 2026-12-31 (EZD-3055 and EZD-3081 hit the editor first-load limit)"
+  },
+  {
+   "id": "EZD-2228",
+   "phase": 10,
+   "title": "Fix: zone lines and zone outlines in Elevation are not drawn because their colour token does not exist",
+   "depends_raw": "",
+   "spec_ref": "Accessibility audit 2027-01-02 P1 (medium), P10 and the matching part of P13 (vault/plans/audit-a11y-ipad-2027-01-02.md). --ez-ink-2 is defined nowhere, so an unchosen zone band line and a zone area outline (app/src/lazy/elevation-view/ElevationView.module.css:300,324) have no stroke and are not drawn; :226, :330 and app/src/lazy/scene-3d/Place3d.module.css:23,37 fall back to inherited colours; --ez-slate-100 in app/src/components/catalog-drawer/CatalogDrawer.module.css:409 is also undefined. The check at app/src/styles/tokens.test.ts:186 reads only --ez-text-*. P10: cobalt text on a cobalt tint is 4.42:1 and some box outlines are 2.55:1, listed in the audit.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2228-1",
+    "AC-EZD-2228-2",
+    "AC-EZD-2228-3"
+   ],
+   "acs_source": "accessibility audit 2027-01-02"
+  },
+  {
+   "id": "EZD-2229",
+   "phase": 10,
+   "title": "Fix: Elevation controls and zone rows are full finger size on a touch screen",
+   "depends_raw": "EZD-2228",
+   "spec_ref": "Accessibility audit 2027-01-02 P2, P3, P4 and P7 (vault/plans/audit-a11y-ipad-2027-01-02.md): lists and the zone height box are 32 px on touch because browsers do not draw the ::after tap area on select and input; stacked 28 to 32 px rows have overlapping tap areas; the device pick radius is 6 drawing inches and the zone drag strip 14 px; a click after a pinch places an item while a placing tool is on. Files: app/src/lazy/elevation-view/ElevationView.tsx and .module.css, elevation-zones.tsx, elevation-drag.ts, app/src/lazy/scene-3d/Place3d.tsx, app/src/editor/tools/parts/pieces/cabinet-picker.tsx; app/src/styles/touch-targets.ts for the matching part of P13.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [
+    "EZD-2228"
+   ],
+   "acs": [
+    "AC-EZD-2229-1",
+    "AC-EZD-2229-2",
+    "AC-EZD-2229-3",
+    "AC-EZD-2229-4"
+   ],
+   "acs_source": "accessibility audit 2027-01-02"
+  },
+  {
+   "id": "EZD-2230",
+   "phase": 10,
+   "title": "Fix: devices, cabinets and zones in Elevation can be chosen with the keyboard and named by a screen reader",
+   "depends_raw": "EZD-2229",
+   "spec_ref": "Accessibility audit 2027-01-02 P5 and P6 (vault/plans/audit-a11y-ipad-2027-01-02.md): arrows move an item already chosen in Elevation, but no key chooses one; the drawing is role=\"img\" although it takes focus and keys, and check markers are hidden from screen readers. Files: app/src/lazy/elevation-view/ElevationView.tsx (:467, :1609-1633, :1742-1753), elevation-zones.tsx:189,208. Claude decided the keys (Josh delegated design decisions, 2026-12-17): with the drawing focused, ] chooses the next item and [ the one before, left to right then bottom to top, as long as no other Elevation shortcut uses them.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [
+    "EZD-2229"
+   ],
+   "acs": [
+    "AC-EZD-2230-1",
+    "AC-EZD-2230-2",
+    "AC-EZD-2230-3",
+    "AC-EZD-2230-4"
+   ],
+   "acs_source": "accessibility audit 2027-01-02"
+  },
+  {
+   "id": "EZD-2231",
+   "phase": 10,
+   "title": "Fix: wall heights step, client approvals and small controls work with keyboard, screen reader and notch",
+   "depends_raw": "",
+   "spec_ref": "Accessibility audit 2027-01-02 P8, P9, P11 and P12 (vault/plans/audit-a11y-ipad-2027-01-02.md): app/src/editor/plan/WallHeightsStep.tsx:69-75 is a hand-made dialog with no focus move, no Escape, 100vh and no safe-area inset; app/src/components/client/SurfaceApprovals.tsx:146-160 drops focus and says nothing after Approve; app/src/editor/electrical/DeviceToolbar.tsx:141-150 explains the disabled Circuit tool only in a hover title; the photo button in app/src/editor/field-conflicts/FieldConflictsPanel.tsx:218 has no name; the smooth scroll in app/src/components/client/ClientComments.tsx:360 ignores reduced motion.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2231-1",
+    "AC-EZD-2231-2",
+    "AC-EZD-2231-3",
+    "AC-EZD-2231-4"
+   ],
+   "acs_source": "accessibility audit 2027-01-02"
+  },
+  {
+   "id": "EZD-2232",
+   "phase": 10,
+   "title": "Fix: a selection picture must come from its own project's folder",
+   "depends_raw": "",
+   "spec_ref": "Security audit 2027-01-02 N7 (vault/plans/audit-security-2027-01-02.md), low, inside one company. A member with Edit model can save a selection whose imagePath is any media-bucket object of their company, since only the company prefix is checked (supabase/migrations/20261224130000_selection_link_tile_slab.sql:35-40, 54-59, 76-81; app/src/server/selections/material-selections.ts:48-52,136; app/src/app/api/projects/[id]/material-selections/[selectionId]/route.ts:70-82). A client send freezes the path and the client page signs it, so a member limited to listed projects could get a file of another project whose path they know. The worker claim already has the narrower check (app/src/server/renders/worker.ts:184-191).",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2232-1",
+    "AC-EZD-2232-2",
+    "AC-EZD-2232-3"
+   ],
+   "acs_source": "security audit 2027-01-02"
   }
  ],
  "recut_applied": "2026-10-20"
