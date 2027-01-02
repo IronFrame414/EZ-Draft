@@ -51,7 +51,8 @@ export const tradeKey = (trade: string): MessageKey =>
   `office.takeoff.trade.${trade}` as MessageKey;
 
 /** EZD-2033: the items whose key label is the whole line label (no "{item} · " before it). */
-export const KEY_ONLY_ITEMS: readonly string[] = ['code_object'];
+// EZD-2242: and a catalog takeoff item line, named by its takeoff item's name alone ("Trim kit").
+export const KEY_ONLY_ITEMS: readonly string[] = ['code_object', 'catalog_takeoff_item'];
 
 /** The line's own label (Settled wording "line labels"). */
 export const itemKey = (item: string): MessageKey => `office.takeoff.item.${item}` as MessageKey;
@@ -64,7 +65,8 @@ export function keyLabel(
   line: Pick<TakeoffViewLine, 'item' | 'key'> & { readonly name?: string | undefined },
 ): { readonly key: MessageKey } | { readonly text: string } | null {
   // EZD-3134: a Selections line's key is ids (its wall, face and zone, or its selection); its selection's name names it.
-  if (line.item.startsWith('selection_'))
+  // EZD-2242: a catalog takeoff item line's key is ids (its catalog item and the item's index); its name names it.
+  if (line.item.startsWith('selection_') || line.item === 'catalog_takeoff_item')
     return line.name === undefined || line.name === '' ? null : { text: line.name };
   if (line.key === null || line.key === '') return null;
   // EZD-3102: a backsplash line's key is its wall's id and face, which tells lines apart but names nothing.
@@ -281,7 +283,10 @@ export function lineItemId(
     line.item === 'headers' ||
     line.item === 'box' ||
     // EZD-3134 (AC-EZD-3134-4): a Selections line carries no price, so it reads no catalog item and no cost.
-    line.item.startsWith('selection_')
+    line.item.startsWith('selection_') ||
+    // EZD-2242: a catalog takeoff item line lists the objects that add it, whose catalog item is theirs, not the
+    // takeoff item's (a trim kit is not the light), so it reads no catalog item and no cost.
+    line.item === 'catalog_takeoff_item'
   )
     return null;
   const field =

@@ -8031,6 +8031,9 @@ export const en = {
   'office.takeoff.item.selection_zone': 'Wall zone',
   'office.takeoff.item.selection_tile': 'Tile',
   'office.takeoff.item.selection_material': 'Material',
+  // EZD-2242 (wording for Josh, vault/build/assumptions/EZD-2242.md): a catalog takeoff item line, shown only when the
+  // line has no name.
+  'office.takeoff.item.catalog_takeoff_item': 'Takeoff item',
   // EZD-2033 (Q-0912; wording for Josh, vault/build/assumptions/EZD-2033.md): the phase 57 objects' count lines, in
   // the words of their tools and inspectors.
   'office.takeoff.object.stair': 'Stair',

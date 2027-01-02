@@ -16,11 +16,21 @@
 // EZD-3134 (AC-EZD-3134-1 to -4; vault/build/assumptions/EZD-3134.md): the run also reads the project's selections'
 // names and kinds (never their data, links or prices), so a sent version's takeoff has the Selections lines the panel
 // shows; a Selections line stores its selection's name as its label.
+// EZD-2242 (spec readiness audit 2027-01-02 R3; AC-EZD-2242-1 to -4): and the takeoff items of the catalog items the
+// version links (only those, this company's library or this project's items), so each placed item adds its takeoff
+// item lines and a device whose item names a box type counts under it, as the panel does. A takeoff item line stores
+// its name as its label.
 import { z } from 'zod';
 import type { TakeoffAnyLine } from '@ezdraft/geometry/takeoff';
-import { catalogSpecOf, tileBoxCoverage, type CatalogSpec } from '../../../lib/catalog/catalog-specs';
+import { catalogTakeoffSettings, modelCatalogItemIds } from '../../../lib/catalog/creates-takeoff';
+import {
+  catalogSpecOf,
+  tileBoxCoverage,
+  type CatalogSpec,
+} from '../../../lib/catalog/catalog-specs';
 import { effectiveDefaults } from '../../../lib/defaults/values';
 import { runTakeoff, takeoffSettingsFrom } from '../../../workers/takeoff-job';
+import { loadCatalogTakeoffItems } from '../../catalog/takeoff-items';
 import { projectCopyOf } from '../../defaults/defaults';
 import type { Json } from '../../db/database.types';
 import { createJobsDbClient } from '../db';
@@ -141,9 +151,16 @@ export const takeoffSnapshotHandler: JobHandler<
       const spec = catalogSpecOf(row.install_specs);
       if (spec !== null) specs[row.id] = spec;
     }
+    // EZD-2242: the takeoff items of the catalog items the version links, and only those, in this company.
+    const itemRows = await loadCatalogTakeoffItems(
+      db,
+      modelCatalogItemIds(objects.filter(isObject) as { data: unknown }[]),
+      { projectId, tenantId },
+    );
     const settings = {
       ...takeoffSettingsFrom((key) => eff[key]),
       tileBoxSqFtByItem: tileBoxCoverage(specs),
+      ...catalogTakeoffSettings(itemRows),
     };
     // EZD-3097: a sent version's stored takeoff is all work (every object not Demo).
     const selections = Object.fromEntries(

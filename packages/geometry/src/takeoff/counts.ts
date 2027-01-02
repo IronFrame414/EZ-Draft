@@ -30,6 +30,11 @@ import { wallInsideNormal } from '../walls/frame';
 import { DEFAULT_WALL_HEIGHT_IN, wallFaceLines } from '../walls/wall';
 import { backsplashFaces } from './backsplash';
 export { BACKSPLASH_SET_HEIGHT_IN } from './backsplash';
+import {
+  catalogItemTakeoff,
+  type TakeoffCatalogItemLine,
+  type TakeoffItemsByItem,
+} from './catalog-items';
 import { actTakeoff, type TakeoffActLine, type TakeoffActSettings } from './act';
 import { demoTakeoff, type TakeoffDemoLine } from './demo';
 import { framingTakeoff, type TakeoffFramingLine } from './building-materials';
@@ -60,6 +65,9 @@ export type TakeoffCountSettings = {
   // EZD-3111: the box type a catalog item names in its takeoff items (EZD-3029), by lower-case item id. A device whose
   // catalog item is here takes that box type instead of the one its host gives.
   boxTypeByItem?: Readonly<Record<string, TakeoffBoxType>>;
+  // EZD-2242: each catalog item's takeoff items (EZD-3029), by item id; an item placed in the model adds a line per
+  // takeoff item (catalog-items.ts). Absent: no such lines.
+  takeoffItemsByItem?: TakeoffItemsByItem;
 };
 
 // EZD-3111 (2.5D build spec "Takeoff > Building materials": "Electrical boxes: one per device by box type";
@@ -1112,7 +1120,9 @@ export type TakeoffAnyLine =
   | TakeoffHeaderLine
   | TakeoffDemoLine
   // EZD-3134: and the Selections group (selection-lines.ts).
-  | TakeoffSelectionLine;
+  | TakeoffSelectionLine
+  // EZD-2242: and the lines a placed catalog item's takeoff items add (catalog-items.ts).
+  | TakeoffCatalogItemLine;
 
 // The whole takeoff: per room (model order, then "Not in a room"), the room-finish lines (EZD-1611a) and then these,
 // so every room keeps the formulas table's order. EZD-1611c: the ACT lines (09i's last rows) come last.
@@ -1139,8 +1149,19 @@ export function takeoff(
     ...finishes,
     ...counts,
   ]);
+  // EZD-2242: the catalog takeoff item lines, in no room, right after the count lines.
+  const items = catalogItemTakeoff(objects, settings.takeoffItemsByItem, opts);
   const roomIds: (string | null)[] = [];
-  for (const l of [...finishes, ...counts, ...act, ...framing, ...headers, ...selections, ...demo])
+  for (const l of [
+    ...finishes,
+    ...counts,
+    ...items,
+    ...act,
+    ...framing,
+    ...headers,
+    ...selections,
+    ...demo,
+  ])
     if (!roomIds.includes(l.roomId)) roomIds.push(l.roomId);
   const order = (id: string | null) =>
     id === null ? Infinity : objects.findIndex((o) => o.id === id);
@@ -1148,6 +1169,7 @@ export function takeoff(
   return roomIds.flatMap((id) => [
     ...finishes.filter((l) => l.roomId === id),
     ...counts.filter((l) => l.roomId === id),
+    ...items.filter((l) => l.roomId === id),
     ...act.filter((l) => l.roomId === id),
     ...framing.filter((l) => l.roomId === id),
     ...headers.filter((l) => l.roomId === id),

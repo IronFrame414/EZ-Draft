@@ -9,6 +9,10 @@
 // EZD-1602 (vault/build/assumptions/EZD-1602.md Settled "Pointers owed to EZD-1602"): `?view=specs` is the plan's read
 // of the items' install specs, 200 `{ specs: { [itemId]: { cutout?, volts?, amps?, boxCoverage? } } }`; no money
 // (EZD-2179: boxCoverage, a tile item's SF per box, read by the takeoff).
+// EZD-2242: `?view=takeoff&project=<id>&ids=<id>,<id>` is the live takeoff's read of the takeoff items of the items
+// its model links (uuids only, 500 at most), in the company library or that project's own items: 200
+// `{ items: { [itemId]: [{ name, unit, quantity }] } }`, an item with none left out; 400 invalid_input without a
+// project id. No money.
 // EZD-3057: `?view=cabinets` is the Plan Cabinet tool's picker read, 200 `{ cabinets: [{ id, name, subcategory, model, width,
 // depth, height, installSpecs: { group, counter } }] }`: the company library's live standard cabinet configurations; no
 // money.
@@ -25,6 +29,7 @@
 // to the company library with no project check; any other mix of the three is 400 invalid_input.
 import { z } from 'zod';
 import { CATALOG_CATEGORIES, isCustomCategoryKey } from '../../../lib/catalog/catalog';
+import { modelCatalogItemIds } from '../../../lib/catalog/creates-takeoff';
 import { endedSessionResponse } from '../../../server/auth/ended-session';
 import { createSessionClient } from '../../../server/auth/supabase-server';
 import {
@@ -33,6 +38,7 @@ import {
   loadCatalogSpecs,
   loadDrawerCatalog,
 } from '../../../server/catalog/catalog';
+import { loadCatalogTakeoffItems } from '../../../server/catalog/takeoff-items';
 import { listStandardCabinets } from '../../../server/catalog/standard-cabinet-list';
 import { viewDataFields } from '../../../server/catalog/view-data';
 import { utilityDataFields } from '../../../server/catalog/utility-data';
@@ -61,12 +67,32 @@ export async function GET(request?: Request): Promise<Response> {
       const cabinets = await listStandardCabinets(createSessionClient());
       return Response.json({ cabinets }, { status: 200, headers });
     }
+    // EZD-2242: the live takeoff's read of the takeoff items of the items its model links, and only those.
+    if (view === 'takeoff') {
+      const params = new URL(request!.url).searchParams;
+      const project = params.get('project');
+      if (project === null || !z.uuid().safeParse(project).success)
+        return fail(400, 'invalid_input');
+      const ids = modelCatalogItemIds(
+        (params.get('ids') ?? '')
+          .split(',')
+          .map((id) => ({ data: { attributes: { catalogItemId: id.trim() } } })),
+      );
+      const rows = await loadCatalogTakeoffItems(createSessionClient(), ids, {
+        projectId: project,
+      });
+      const items = Object.fromEntries(rows.map((r) => [r.id, r.takeoffItems]));
+      return Response.json({ items }, { status: 200, headers });
+    }
     if (view === 'drawer') {
       const drawer = await loadDrawerCatalog(createSessionClient(), {
         withCost: can(p.ctx, 'see_company_costs'),
         withSell: can(p.ctx, 'see_sell_prices'),
       });
-      const may = { editCatalog: can(p.ctx, 'edit_catalog'), seeSellPrices: can(p.ctx, 'see_sell_prices') };
+      const may = {
+        editCatalog: can(p.ctx, 'edit_catalog'),
+        seeSellPrices: can(p.ctx, 'see_sell_prices'),
+      };
       return Response.json({ ...drawer, may }, { status: 200, headers });
     }
     const project = request === undefined ? null : new URL(request.url).searchParams.get('project');
@@ -140,7 +166,10 @@ const itemSchema = z.strictObject({
   }),
   aiConfidence: z.record(
     z.string(),
-    z.strictObject({ level: z.enum(['high', 'check', 'guess']), reason: z.string().max(500).nullable() }),
+    z.strictObject({
+      level: z.enum(['high', 'check', 'guess']),
+      reason: z.string().max(500).nullable(),
+    }),
   ),
   // EZD-3027: the view data (optional; an unknown sheet role in planSymbols is invalid_input).
   ...viewDataFields,
@@ -159,7 +188,9 @@ const bodySchema = z
     item: itemSchema,
   })
   // With no project the item is typed by hand and goes to the company library; in a project it comes from a read.
-  .refine((b) => (b.projectId === null ? b.library && b.item.readId === null : b.item.readId !== null));
+  .refine((b) =>
+    b.projectId === null ? b.library && b.item.readId === null : b.item.readId !== null,
+  );
 
 export async function POST(request: Request): Promise<Response> {
   try {
@@ -169,7 +200,8 @@ export async function POST(request: Request): Promise<Response> {
     if (!body.success) return fail(400, 'invalid_input');
     const { projectId, library, item } = body.data;
     // The project must be in the member's scope; a company library item typed by hand has none.
-    const denied = projectId === null ? null : requirePermission(p.ctx, 'view_projects', { projectId });
+    const denied =
+      projectId === null ? null : requirePermission(p.ctx, 'view_projects', { projectId });
     if (denied) return denied;
     // The card's Sell price is shown, not typed (assumptions EZD-1605 "Sell and markup"): the server works it out.
     const { sellPrice: _shown, ...fields } = item;
@@ -187,7 +219,10 @@ export async function POST(request: Request): Promise<Response> {
         { tenantId: saved.tenantId, projectId, actorId: p.session.appUserId },
       );
     } catch {
-      await reportError(new Error('catalog_item_created_emit_failed'), { source: 'function', location: ROUTE });
+      await reportError(new Error('catalog_item_created_emit_failed'), {
+        source: 'function',
+        location: ROUTE,
+      });
     }
     return Response.json({ item: saved.item }, { status: 201, headers });
   } catch (e) {

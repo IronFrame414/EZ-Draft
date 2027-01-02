@@ -14,11 +14,20 @@
 // names and kinds (GET /api/projects/[id]/material-selections, read when the live takeoff starts, and again when the
 // model names a selection the last read did not hold, such as one just made in the picker), never their data, links or
 // prices. Their arrival starts a run, as the catalog specs' does.
+// EZD-2242 (spec readiness audit 2027-01-02 R3; AC-EZD-2242-1 to -4): the run also carries the takeoff items of the
+// catalog items the model links (GET /api/catalog?view=takeoff, only those ids; read when the live takeoff starts and
+// again when the linked ids change), as the box type each names and the lines each adds. Their arrival starts a run.
 import type { TakeoffScope } from '@ezdraft/geometry/takeoff';
 import type { FeatureReady } from '../../editor/features/types';
 import type { FeaturePage } from '../../editor/shared/feature-page';
 import { createWorkerPool, type WorkerPool } from '../../editor/workers/worker-pool';
 import { sharedCatalogSpecs, tileBoxCoverage } from '../../lib/catalog/catalog-specs';
+import {
+  catalogTakeoffSettings,
+  createsDataOf,
+  modelCatalogItemIds,
+  type CatalogTakeoffRow,
+} from '../../lib/catalog/creates-takeoff';
 import { viewLinesOf, type TakeoffViewLine } from '../../lib/takeoff/takeoff-view-lines';
 import { createTakeoffRuns } from '../../lib/takeoff/takeoff-runs';
 import type { TakeoffUi } from '../../lib/takeoff/takeoff-ui';
@@ -51,16 +60,22 @@ export type TakeoffSelectionsSource = {
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 /** EZD-3134: the project's selections' names and kinds, read through the EZD-3124 list route. */
-export function createTakeoffSelections(fetcher: Fetch, projectId: string): TakeoffSelectionsSource {
+export function createTakeoffSelections(
+  fetcher: Fetch,
+  projectId: string,
+): TakeoffSelectionsSource {
   let current: TakeoffSelectionMap = {};
   let reading: Promise<void> | null = null;
   const listeners = new Set<() => void>();
   const read = async () => {
     try {
-      const res = await fetcher(`/api/projects/${encodeURIComponent(projectId)}/material-selections`, {
-        cache: 'no-store',
-        credentials: 'same-origin',
-      });
+      const res = await fetcher(
+        `/api/projects/${encodeURIComponent(projectId)}/material-selections`,
+        {
+          cache: 'no-store',
+          credentials: 'same-origin',
+        },
+      );
       if (!res.ok) return;
       const body = (await res.json()) as { selections?: unknown };
       if (!Array.isArray(body.selections)) return;
@@ -91,6 +106,58 @@ export function createTakeoffSelections(fetcher: Fetch, projectId: string): Take
       reading ??= read().finally(() => {
         reading = null;
       });
+      return reading;
+    },
+  };
+}
+
+/** EZD-2242: the takeoff items of the catalog items the model links, read through GET /api/catalog?view=takeoff. */
+export type CatalogTakeoffSource = {
+  get(): readonly CatalogTakeoffRow[];
+  subscribe(listener: () => void): () => void;
+  /** Reads the takeoff items of these items (lower-case ids), and only these; a failed read keeps the last rows. */
+  load(ids: readonly string[]): Promise<void>;
+};
+
+export function createCatalogTakeoffItems(fetcher: Fetch, projectId: string): CatalogTakeoffSource {
+  let current: readonly CatalogTakeoffRow[] = [];
+  let reading: Promise<void> = Promise.resolve();
+  const listeners = new Set<() => void>();
+  const read = async (ids: readonly string[]) => {
+    try {
+      let next: CatalogTakeoffRow[] = [];
+      if (ids.length > 0) {
+        const q = new URLSearchParams({ view: 'takeoff', project: projectId, ids: ids.join(',') });
+        const res = await fetcher(`/api/catalog?${q.toString()}`, {
+          cache: 'no-store',
+          credentials: 'same-origin',
+        });
+        if (!res.ok) return;
+        const body = (await res.json()) as { items?: unknown };
+        if (!isRecord(body.items)) return;
+        next = Object.entries(body.items)
+          .map(([id, list]) => ({
+            id: id.toLowerCase(),
+            takeoffItems: createsDataOf({ takeoff_items: list }).takeoffItems,
+          }))
+          .sort((a, b) => a.id.localeCompare(b.id));
+      }
+      if (JSON.stringify(next) === JSON.stringify(current)) return;
+      current = next;
+      for (const l of listeners) l();
+    } catch {
+      /* the last rows known stay */
+    }
+  };
+  return {
+    get: () => current,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    // One read at a time, in order, so the newest ids' answer is the one kept.
+    load(ids) {
+      reading = reading.then(() => read(ids));
       return reading;
     },
   };
@@ -130,6 +197,7 @@ export function liveTakeoffInput(
   ready: FeatureReady,
   scope: TakeoffScope,
   selections: TakeoffSelectionMap = {},
+  catalogItems: readonly CatalogTakeoffRow[] = [],
 ): unknown {
   const { defaults } = ready.session;
   return {
@@ -138,6 +206,8 @@ export function liveTakeoffInput(
     settings: {
       ...job.takeoffSettingsFrom((key) => defaults.get()[key]),
       tileBoxSqFtByItem: tileBoxCoverage(sharedCatalogSpecs.get()),
+      // EZD-2242: the box type and takeoff items of the catalog items the model links.
+      ...catalogTakeoffSettings(catalogItems),
     },
     scope,
   };
@@ -148,12 +218,17 @@ export type LiveTakeoffDeps = {
   readonly run: (job: TakeoffJob, input: unknown) => Promise<unknown>;
   /** EZD-3134: the project's selections; without it the takeoff has no Selections lines. */
   readonly selections?: (projectId: string) => TakeoffSelectionsSource;
+  /** EZD-2242: the takeoff items of the items the model links; without it no catalog item adds lines. */
+  readonly catalogItems?: (projectId: string) => CatalogTakeoffSource;
 };
 
 const DEPS: LiveTakeoffDeps = {
   loadJob: () => import('../../workers/takeoff-job'),
   run: runIn,
-  selections: (projectId) => createTakeoffSelections((input, init) => fetch(input, init), projectId),
+  selections: (projectId) =>
+    createTakeoffSelections((input, init) => fetch(input, init), projectId),
+  catalogItems: (projectId) =>
+    createCatalogTakeoffItems((input, init) => fetch(input, init), projectId),
 };
 
 /** Keeps `ui`'s working copy lines current for `ready`'s session until the answer is called. */
@@ -164,6 +239,16 @@ export function startLiveTakeoff(
 ): () => void {
   const { store, defaults } = ready.session;
   const selections = deps.selections?.(ready.session.model.project.id) ?? null;
+  const catalogItems = deps.catalogItems?.(ready.session.model.project.id) ?? null;
+  // EZD-2242: the item ids the last read asked for; a model that links another (or drops one) reads again.
+  let itemIds = '';
+  const readItems = (objects: Iterable<{ readonly data: unknown }>) => {
+    if (catalogItems === null) return;
+    const ids = modelCatalogItemIds(objects).sort();
+    if (ids.join(',') === itemIds) return;
+    itemIds = ids.join(',');
+    void catalogItems.load(ids);
+  };
   // The ids the model named that the last read did not hold, once each, so a missing row is read for only once.
   const askedFor = new Set<string>();
   const isLive = () => ui.get().source.kind === 'live';
@@ -183,7 +268,13 @@ export function startLiveTakeoff(
     run: () =>
       deps.loadJob().then((job) => {
         const s = ui.get().scope;
-        const input = liveTakeoffInput(job, ready, s, selections?.get() ?? {});
+        const input = liveTakeoffInput(
+          job,
+          ready,
+          s,
+          selections?.get() ?? {},
+          catalogItems?.get() ?? [],
+        );
         return deps.run(job, input).then((out) => ({ scope: s, out }));
       }),
     done: ({ scope: s, out }) => {
@@ -222,6 +313,7 @@ export function startLiveTakeoff(
     if (now === objects) return;
     objects = now;
     changed();
+    readItems(now.values());
     if (selections !== null) {
       const known = selections.get();
       const missing = [...namedSelectionIds(now.values())].filter(
@@ -236,10 +328,13 @@ export function startLiveTakeoff(
   const offDefaults = defaults.subscribe(changed);
   const offSpecs = sharedCatalogSpecs.subscribe(changed);
   const offSelections = selections?.subscribe(changed) ?? (() => {});
+  const offItems = catalogItems?.subscribe(changed) ?? (() => {});
   changed();
   void sharedCatalogSpecs.load();
   void selections?.load();
+  readItems(objects.values());
   return () => {
+    offItems();
     runs.stop();
     offUi();
     offStore();
@@ -251,13 +346,14 @@ export function startLiveTakeoff(
 
 // The live takeoff of each page's state, with the session it reads (the page makes a new `ready` each render; the
 // session changes only when the editor opens again).
-const running = new WeakMap<
-  TakeoffUi,
-  { session: FeatureReady['session']; stop: () => void }
->();
+const running = new WeakMap<TakeoffUi, { session: FeatureReady['session']; stop: () => void }>();
 
 /** Starts `ui`'s live takeoff for `ready`'s session, once (a new session stops the old one's). */
-export function ensureLiveTakeoff(ui: TakeoffUi, ready: FeatureReady, deps?: LiveTakeoffDeps): void {
+export function ensureLiveTakeoff(
+  ui: TakeoffUi,
+  ready: FeatureReady,
+  deps?: LiveTakeoffDeps,
+): void {
   const now = running.get(ui);
   if (now?.session === ready.session) return;
   now?.stop();
