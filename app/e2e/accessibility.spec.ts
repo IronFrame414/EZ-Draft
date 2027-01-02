@@ -324,6 +324,8 @@ const SETTINGS = [
   '/settings/defaults',
   '/settings/catalog',
   '/settings/render-models',
+  // EZD-2240
+  '/settings/render-worker',
   '/settings/code-edition',
   '/settings/libraries',
   '/settings/system-status',

@@ -12,6 +12,8 @@
 // EZD-1104a (board S15f; vault/build/assumptions/EZD-1104a.md Settled): the Local render worker card beside the main
 // card (WorkerCard.tsx), the "Runs on" column (Local first or Cloud), the status bar's "Worker {status} · local
 // first" and the board subtitle with its worker clause.
+// EZD-2240 (AC-EZD-2240-2): the worker card itself moved to Settings > Render worker, its one place; this page keeps
+// the Runs on column, the status bar's worker entry and the subtitle, read from the same numbers.
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import {
@@ -43,7 +45,7 @@ import { StateButton } from '../../states/StateButton';
 import { SettingsMain, useSettingsStatus, type SettingsStatusEntry } from '../SettingsShell';
 import { useUnsavedChanges } from '../unsaved-changes';
 import styles from './RenderModelsForm.module.css';
-import { WORKER_STATUS_LABEL, WorkerCard, workerStatus } from './WorkerCard';
+import { WORKER_STATUS_LABEL, workerStatus } from './WorkerCard';
 
 const TIER_ICONS: Record<RenderTier, IconName> = {
   fast: 'auto_awesome',
@@ -166,7 +168,7 @@ export function RenderModelsPage({
   const [saveFailed, setSaveFailed] = useState(false);
 
   const costs = saved.costs;
-  const [worker, setWorker] = useState<WorkerSummary | undefined>(initial.worker);
+  const worker: WorkerSummary | undefined = initial.worker;
   const changes = changedKeys(savedForm, form);
   const dirty = changes.length > 0;
   const readOnly = !online;
@@ -277,11 +279,8 @@ export function RenderModelsPage({
         <SettingsMain
           section="render_models"
           title="office.settings.section.render_models"
-          subtitle={
-            worker === undefined
-              ? 'office.render_models.subtitle'
-              : 'office.render_models.subtitle_worker'
-          }
+          // EZD-2240: the worker card is on Render worker now, so the subtitle has no worker clause.
+          subtitle="office.render_models.subtitle"
           flush
         >
           <div data-testid="render-models-form" className={styles.form}>
@@ -533,15 +532,6 @@ export function RenderModelsPage({
             </div>
           </div>
         </SettingsMain>
-        {worker === undefined ? null : (
-          <WorkerCard
-            initial={worker}
-            costs={costs}
-            readOnly={readOnly}
-            onChange={setWorker}
-            fetchImpl={fetchImpl}
-          />
-        )}
       </div>
     </div>
   );

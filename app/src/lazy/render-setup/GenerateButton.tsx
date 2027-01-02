@@ -12,6 +12,7 @@
 // above the button when Use local worker first is on and the connected worker is offline.
 // EZD-3144 (AC-EZD-3144-3): while the project has a Queued bundle render and no worker is online, the waiting note
 // shows in place of that one.
+// EZD-2240 (AC-EZD-2240-3): for a member who may open Settings > Render worker, the waiting note links there.
 // EZD-1714 (Q-0372 "an extra render needs a confirm ("This render is extra: $N on your next bill") every time"; "Trial:
 // renders blocked with a notice"; AC-EZD-1714-2, -4): for a company on credits the button shows the press's credits
 // (never a dollar price), an extra press waits for the confirm in place of the button, and a trialing company sees
@@ -22,6 +23,7 @@
 // soon as Generate can take it).
 // EZD-3145 (AC-EZD-3145-2): a bundle press's button shows no dollar amount or credit count, needs no AI model for its
 // tier, and the status bar shows its quality level (Preview or Final) in place of the tier.
+import Link from 'next/link';
 import { useEffect, useRef, type ReactElement } from 'react';
 import { InlineDialog } from '../../a11y/InlineDialog';
 import { Icon } from '../../components/icon/Icon';
@@ -163,6 +165,14 @@ export function GenerateButton({
       {g.workerWaiting === true ? (
         <p className={styles.hint} role="status" data-testid="render-generate-worker-waiting">
           {t('office.render_setup.generate.worker_waiting')}
+          {g.workerSetupLink === true ? (
+            <>
+              {' '}
+              <Link href="/settings/render-worker" data-testid="render-generate-worker-link">
+                {t('office.render_setup.generate.worker_waiting_link')}
+              </Link>
+            </>
+          ) : null}
         </p>
       ) : g.workerOffline === true ? (
         <p className={styles.hint} data-testid="render-generate-worker-offline">

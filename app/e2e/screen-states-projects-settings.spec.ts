@@ -959,7 +959,8 @@ const S15F: Case[] = [
       await harnessSql()`
         insert into public.render_worker (tenant_id, name, key_hash, tiers, routable, last_heartbeat_at)
         values (${tenant}::uuid, 'Office PC', ${keyHash}, array['fast','standard']::text[], true, now() - interval '1 day')`;
-      await fx.page.goto('/settings/render-models');
+      // EZD-2240 (AC-EZD-2240-2): the card's one place is Settings > Render worker.
+      await fx.page.goto('/settings/render-worker');
       const status = tid(fx.page, 'render-worker-status');
       await expect(status).toHaveAttribute('data-status', 'offline');
       await expect(status).toHaveText('Offline');

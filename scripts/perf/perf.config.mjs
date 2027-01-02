@@ -59,6 +59,8 @@ const SETTINGS_PAGES = [
   'defaults',
   'catalog',
   'render-models',
+  // EZD-2240: Settings > Render worker.
+  'render-worker',
   'code-edition',
   'libraries',
   'system-status',

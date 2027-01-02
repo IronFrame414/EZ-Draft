@@ -1,0 +1,7 @@
+/* EZD-2240: Settings > Render worker, the worker card in the page body. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 420px;
+}

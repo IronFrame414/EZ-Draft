@@ -87,13 +87,14 @@ describe('EZD-103a settings root', () => {
     expectOneFailureReport();
   });
 
-  it('U9 (c) all keys and data: the shell with 10 items, users badge 3, no report', async () => {
+  // EZD-2240: Settings > Render worker makes 11.
+  it('U9 (c) all keys and data: the shell with 11 items, users badge 3, no report', async () => {
     getCtx.mockResolvedValue(ctxWith(PERMISSION_KEYS));
     load.mockResolvedValue(DATA);
     const html = await render();
     expect(html).toContain('data-settings-region="frame"');
     expect(count(html, 'data-c=""')).toBe(1);
-    expect(navCount(html)).toBe(10);
+    expect(navCount(html)).toBe(11);
     expect(/<span\b[^>]*\bdata-settings-badge="users"[^>]*>([^<]*)<\/span>/.exec(html)?.[1]).toBe(
       '3',
     );

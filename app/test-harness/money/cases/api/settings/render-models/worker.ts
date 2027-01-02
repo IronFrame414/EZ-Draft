@@ -33,4 +33,13 @@ export const CASES: readonly MoneyCaseEntry[] = [
     expectStatus: 200,
     note: 'EZD-1104a: Connect worker; the one-time token, no dollars',
   },
+  {
+    order: 2403,
+    file: `${API}settings/render-models/worker/route.ts`,
+    method: 'DELETE',
+    load,
+    request: sendJson('DELETE', '/api/settings/render-models/worker', {}),
+    expectStatus: 200,
+    note: 'EZD-2240: Revoke; answers the card as GET',
+  },
 ];

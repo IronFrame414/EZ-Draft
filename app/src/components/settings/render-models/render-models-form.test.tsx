@@ -404,10 +404,12 @@ describe('EZD-1104a Local render worker card', () => {
     expect(cell('fast').trim()).toBe('Local first');
     expect(cell('standard').trim()).toBe('Local first');
     expect(cell('photoreal').trim()).toBe('Cloud');
+    // EZD-2240 (AC-EZD-2240-2): the worker card is shown in one place only, Settings > Render worker, so this page has
+    // neither the card nor the subtitle's worker clause.
     expect(text(html)).toContain(
-      'Pick the model behind each tier, set the company render allowance, and connect the office GPU worker. All costs in dollars.',
+      'Pick the model behind each tier and set the company render allowance. All costs in dollars.',
     );
-    expect(html).toContain('data-testid="render-worker-card"');
+    expect(html).not.toContain('data-testid="render-worker-card"');
 
     for (const s of [
       { ...CONNECTED, localFirst: false },

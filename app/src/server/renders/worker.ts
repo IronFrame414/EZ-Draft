@@ -441,6 +441,21 @@ export async function connectWorker(
   return { ok: true, token, expiresAt: row.expires_at, revoked: row.revoked };
 }
 
+/**
+ * EZD-2240 (AC-EZD-2240-1, -4): Revoke. The company's current worker is revoked at once and unused connect tokens stop
+ * working (public.render_worker_revoke, settings_render_models, the caller's own company only).
+ */
+export async function revokeWorker(
+  client: Client,
+): Promise<{ ok: true; revoked: boolean } | { ok: false; code: 'permission_denied' }> {
+  const { data, error } = await client.rpc('render_worker_revoke');
+  if (error) {
+    if (error.code === '42501') return { ok: false, code: 'permission_denied' };
+    throw error;
+  }
+  return { ok: true, revoked: data === true };
+}
+
 export async function setLocalFirst(
   client: Client,
   on: boolean,

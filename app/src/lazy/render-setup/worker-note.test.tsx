@@ -133,3 +133,31 @@ describe('EZD-3144 AC-EZD-3144-3 the waiting note while a render is Queued and n
     expect(reads).toBeLessThanOrEqual(stopped + 1);
   });
 });
+
+// EZD-2240 (AC-EZD-2240-3): where the waiting note shows, a member with Settings > Render worker's switch (the route's
+// workerSetupLink) has a link there; others see the note as today.
+describe('EZD-2240 AC-EZD-2240-3 the waiting note links to Settings > Render worker', () => {
+  // EZD-2240: wording for Josh (vault/build/assumptions/EZD-2240.md).
+  const LINK = 'Connect a render worker';
+
+  it('with workerSetupLink the note has the link to /settings/render-worker', async () => {
+    const { g, out } = await drawn({ tiers: TIERS, workerWaiting: true, workerSetupLink: true });
+    expect(g.get().workerSetupLink).toBe(true);
+    expect(out).toContain(WAITING);
+    const link = /<a[^>]*data-testid="render-generate-worker-link"[^>]*>([^<]*)<\/a>/.exec(out);
+    expect(link?.[0]).toContain('href="/settings/render-worker"');
+    expect(link?.[1]).toBe(LINK);
+  });
+
+  it('without it the note is as today, with no link', async () => {
+    const { out } = await drawn({ tiers: TIERS, workerWaiting: true });
+    expect(out).toContain(WAITING);
+    expect(out).not.toContain('render-generate-worker-link');
+    expect(out).not.toContain(LINK);
+  });
+
+  it('the link never shows without the waiting note', async () => {
+    const { out } = await drawn({ tiers: TIERS, workerOffline: true, workerSetupLink: true });
+    expect(out).not.toContain('render-generate-worker-link');
+  });
+});

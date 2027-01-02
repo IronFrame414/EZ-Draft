@@ -37,6 +37,8 @@ export const SETTINGS = [
   'office.new_project.type_',
   'office.profile.email_link',
   'office.render_models.',
+  // EZD-2240: Settings > Render worker.
+  'office.render_worker.',
   'office.roles.',
   // EZD-2146: the key map rows of the sheet rail's Viewport, Title block and Symbol key (Settings > Defaults).
   'office.sheet_keys.',

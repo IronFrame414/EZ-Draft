@@ -1330,6 +1330,8 @@ export const en = {
   // EZD-3144: wording for Josh (vault/build/assumptions/EZD-3144.md).
   'office.render_setup.generate.worker_waiting':
     'No render worker is online. Queued renders wait and start when one connects.',
+  // EZD-2240: wording for Josh (vault/build/assumptions/EZD-2240.md).
+  'office.render_setup.generate.worker_waiting_link': 'Connect a render worker',
   'office.render_setup.status.tier': 'Tier',
   'office.render_setup.status.quality': 'Quality',
   // EZD-1117 (board S08: left panel "Allowance left $42.50 · auto-refills", status bar "$42.50 allowance").
@@ -1946,6 +1948,8 @@ export const en = {
   'office.settings.section.code_edition': 'Code edition',
   'office.settings.section.libraries': 'Libraries',
   'office.settings.section.system_status': 'System status',
+  // EZD-2240: wording for Josh (vault/build/assumptions/EZD-2240.md).
+  'office.settings.section.render_worker': 'Render worker',
   'office.settings.location.company': 'Settings · Company',
   'office.settings.location.users': 'Settings · Users',
   'office.settings.location.title_block': 'Settings · Title block',
@@ -1956,6 +1960,8 @@ export const en = {
   'office.settings.location.code_edition': 'Settings · Code edition',
   'office.settings.location.libraries': 'Settings · Libraries',
   'office.settings.location.system_status': 'Settings · System status',
+  // EZD-2240: wording for Josh (vault/build/assumptions/EZD-2240.md).
+  'office.settings.location.render_worker': 'Settings · Render worker',
   'office.settings.unsaved_title': 'Save your changes?',
   'office.settings.unsaved_save': 'Save',
   'office.settings.unsaved_discard': 'Discard',
@@ -2535,6 +2541,17 @@ export const en = {
   'office.render_models.worker.reconnect_confirm': 'Connect',
   'office.render_models.worker.reconnect_cancel': 'Cancel',
   'office.render_models.worker.failed': "Couldn't reach the server. Try again.",
+  // EZD-2240: wording for Josh (vault/build/assumptions/EZD-2240.md).
+  'office.render_models.worker.last_heartbeat': 'Last heartbeat',
+  'office.render_models.worker.revoke': 'Revoke',
+  'office.render_models.worker.revoke_title': 'Revoke this worker?',
+  'office.render_models.worker.revoke_message':
+    'The worker is disconnected at once and its key stops working. Renders wait until a worker connects again.',
+  'office.render_models.worker.revoke_confirm': 'Revoke',
+  'office.render_worker.subtitle':
+    'Connect the computer that makes your renders, see whether it is online, and revoke it.',
+  'office.render_worker.load_failed': "Couldn't load the render worker. Try again.",
+  'office.render_worker.offline': "Offline. The render worker can't be changed until you're back online.",
   'office.project_settings.code_edition': 'Code edition',
   // EZD-712 (S15c Decision 2): the project's submittal profile in Project settings.
   'office.project_settings.submittal_profile': 'Submittal profile',

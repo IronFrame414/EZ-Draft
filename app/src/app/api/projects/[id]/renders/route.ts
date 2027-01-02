@@ -224,6 +224,8 @@ export async function GET(_request: Request, { params }: Ctx): Promise<Response>
         ...(allowanceLeftUsd === undefined ? {} : { allowanceLeftUsd }),
         ...(workerOffline ? { workerOffline: true } : {}),
         ...(workerWaiting ? { workerWaiting: true } : {}),
+        // EZD-2240 (AC-EZD-2240-3): the waiting note links to Settings > Render worker for a member who may open it.
+        ...(workerWaiting && can(p.ctx, 'settings_render_models') ? { workerSetupLink: true } : {}),
         ...(onCredits ? { credits } : {}),
       },
       { status: 200, headers },

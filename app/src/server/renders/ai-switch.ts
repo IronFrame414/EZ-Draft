@@ -8,7 +8,7 @@
 // - the render job fails a non-bundle render with ai_renders_off before any provider, stub adapter or key is touched
 //   (jobs/handlers/render.ts, and render-provider.ts as a backstop);
 // - the Render view shows only the bundle controls, with no tier price, credit or allowance line, and the Settings
-//   Render models page is not linked and answers not found.
+//   Render models page is not linked and answers not found (EZD-2240: Settings > Render worker, the worker card, stays).
 // The providers, tiers, allowances, credits and their tables stay; their tests run with it on (app/vitest.config.mts,
 // app/playwright.config.ts). Bundle renders and the browser path tracer are not AI images and never read it.
 import 'server-only';
@@ -44,7 +44,11 @@ export function aiRendersOffResponse(): Response {
   );
 }
 
-/** A permission check for the Settings nav with Render models closed while the switch is off. */
+/**
+ * A permission check with settings_render_models closed while the switch is off. EZD-2240: the Settings nav and the
+ * /settings index no longer use it (they drop the Render models section by its aiOnly flag, so Render worker, under the
+ * same switch, stays); kept for its test.
+ */
 export function settingsCan(can: (p: PermissionKey) => boolean): (p: PermissionKey) => boolean {
   const on = aiRendersOn();
   return (p) => (p === 'settings_render_models' && !on ? false : can(p));

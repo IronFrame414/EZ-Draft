@@ -86,6 +86,11 @@ export type GenerateState = {
    * place of the workerOffline note.
    */
   readonly workerWaiting?: boolean;
+  /**
+   * EZD-2240 (AC-EZD-2240-3): with workerWaiting, the member may open Settings > Render worker (settings_render_models),
+   * so the note links there. Absent or false: the note as before.
+   */
+  readonly workerSetupLink?: boolean;
   /** EZD-1714: the company's credits (absent: not on credits, as Worth Properties). */
   readonly credits?: RenderCredits;
 };
@@ -308,6 +313,7 @@ async function readTierAnswer(
   tiers: TierCard[];
   workerOffline?: boolean;
   workerWaiting?: boolean;
+  workerSetupLink?: boolean;
   credits?: RenderCredits;
 }> {
   const res = await fetchImpl(`/api/projects/${encodeURIComponent(projectId)}/renders`, {
@@ -319,6 +325,7 @@ async function readTierAnswer(
     tiers: TierCard[];
     workerOffline?: boolean;
     workerWaiting?: boolean;
+    workerSetupLink?: boolean;
     credits?: RenderCredits;
   };
 }
@@ -423,6 +430,7 @@ export function createGenerate(d: GenerateDeps): Generate {
           tiers: { status: 'ready', list: answer.tiers },
           workerOffline: answer.workerOffline === true,
           workerWaiting: answer.workerWaiting === true,
+          workerSetupLink: answer.workerSetupLink === true,
           ...(answer.credits === undefined ? {} : { credits: answer.credits }),
         });
       } catch {
@@ -590,6 +598,7 @@ export function createGenerate(d: GenerateDeps): Generate {
         set({
           workerOffline: answer.workerOffline === true,
           workerWaiting: answer.workerWaiting === true,
+          workerSetupLink: answer.workerSetupLink === true,
         });
       }
     } catch {

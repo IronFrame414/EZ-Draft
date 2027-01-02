@@ -13,6 +13,7 @@ export type SettingsSectionId =
   | 'defaults'
   | 'catalog'
   | 'render_models'
+  | 'render_worker'
   | 'code_edition'
   | 'libraries'
   | 'system_status';
@@ -31,6 +32,8 @@ export type SettingsSection = {
   badge: 'users' | 'units' | 'items' | null;
   // EZD-1711 (AC-EZD-1711-2; Q-0220): shown only for a company that is billed (never Worth Properties).
   billedOnly?: true;
+  // EZD-3149, EZD-2240 (AC-EZD-2240-2): shown only while AI client renders are on (server/renders/ai-switch.ts).
+  aiOnly?: true;
 };
 
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
@@ -107,6 +110,18 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     location: 'office.settings.location.render_models',
     icon: 'auto_awesome',
     badge: null,
+    aiOnly: true,
+  },
+  // EZD-2240 (AC-EZD-2240-1; audit 2027-01-02 R1): the Local render worker card, under the same switch as before, in
+  // nav whether AI client renders are on or off.
+  {
+    id: 'render_worker',
+    slug: 'render-worker',
+    permission: 'settings_render_models',
+    label: 'office.settings.section.render_worker',
+    location: 'office.settings.location.render_worker',
+    icon: 'key',
+    badge: null,
   },
   {
     id: 'code_edition',
@@ -154,13 +169,16 @@ export function sectionForPath(pathname: string | null): SettingsSection | null 
 }
 
 // EZD-1711: Billing only when `billed` (the company has a billing account and is not exempt).
+// EZD-2240: Render models only when `ai` (AI client renders on; the server passes aiRendersOn()).
 export function allowedSections(
   can: (p: PermissionKey) => boolean,
   billed = false,
+  ai = true,
 ): SettingsSection[] {
   return SETTINGS_SECTIONS.filter(
     (s) =>
       (s.billedOnly !== true || billed) &&
+      (s.aiOnly !== true || ai) &&
       (can(s.permission) || (s.alsoPermission !== undefined && can(s.alsoPermission))),
   );
 }

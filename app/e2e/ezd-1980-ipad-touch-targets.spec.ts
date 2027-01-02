@@ -202,6 +202,19 @@ test.describe('EZD-1980 touch targets of at least 44 px on iPad', () => {
     },
   );
 
+  // EZD-2240: Settings > Render worker, the worker card's one place (Connect worker, Copy token, the switch).
+  test(
+    'EZD-2240 Settings Render worker: every control is at least 44 px @ipad',
+    { tag: ['@ipad'] },
+    async ({ page, signInAs }) => {
+      const { email } = await owner();
+      await signInAs(email);
+      await page.goto('/settings/render-worker');
+      await expect(tid(page, 'render-worker-card')).toBeVisible();
+      await expectAllTouchTargets(page, settingsPage(page, 'render_worker'));
+    },
+  );
+
   test(
     'EZD-1980 Settings Company: every control is at least 44 px @ipad',
     { tag: ['@ipad'] },

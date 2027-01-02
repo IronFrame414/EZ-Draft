@@ -101,6 +101,13 @@ describe('EZD-3149 Settings > Render models with AI client renders off', () => {
   it('AC-EZD-3149-2 /settings never opens Render models as the first section while off', async () => {
     ctx.mockResolvedValue(ctxWith(['settings_render_models']));
     vi.stubEnv('AI_CLIENT_RENDERS', '');
+    // EZD-2240 (AC-EZD-2240-1): the same switch now opens Settings > Render worker, which stays while off; Render models
+    // is still never the first section.
+    await expect(SettingsIndex()).rejects.toThrow('NEXT_REDIRECT /settings/render-worker');
+    expect(nav.redirect).not.toHaveBeenCalledWith('/settings/render-models');
+    // With no Settings switch at all, the no-access line as before.
+    ctx.mockResolvedValue(ctxWith(['view_projects']));
+    nav.redirect.mockClear();
     const html = renderToStaticMarkup(
       <MessagesProvider language="en" messages={catalogFor('office', 'en')}>
         {(await SettingsIndex()) as ReactElement}
@@ -108,6 +115,7 @@ describe('EZD-3149 Settings > Render models with AI client renders off', () => {
     );
     expect(nav.redirect).not.toHaveBeenCalled();
     expect(html).toContain('data-testid="no-access"');
+    ctx.mockResolvedValue(ctxWith(['settings_render_models']));
     vi.stubEnv('AI_CLIENT_RENDERS', 'on');
     await expect(SettingsIndex()).rejects.toThrow('NEXT_REDIRECT /settings/render-models');
   });

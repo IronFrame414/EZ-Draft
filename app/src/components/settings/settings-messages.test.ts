@@ -3,6 +3,7 @@
 // (Q-0228 "Sheet presets"; B15x).
 // EZD-103b E3 (vault/plans/EZD-103b.md sections 3, 4, step 2): the 4 keys of EZD-103b's section 3
 // "messages" added, so 30 in all.
+// EZD-2240: the Render worker section's label and location, so 32.
 import { describe, expect, it } from 'vitest';
 import { en } from '../../server/messages/catalogs/en';
 import { es } from '../../server/messages/catalogs/es';
@@ -16,6 +17,8 @@ const LABELS: Record<string, string> = {
   defaults: 'Defaults',
   catalog: 'Catalog',
   render_models: 'Render models',
+  // EZD-2240: wording for Josh (vault/build/assumptions/EZD-2240.md).
+  render_worker: 'Render worker',
   code_edition: 'Code edition',
   libraries: 'Libraries',
   system_status: 'System status',
@@ -40,14 +43,14 @@ for (const [id, label] of Object.entries(LABELS)) {
 }
 
 describe('EZD-103a settings messages', () => {
-  it('U7 the 30 office.settings keys in en (26 of EZD-103a, 4 of EZD-103b), none in es', () => {
+  it('U7 the 32 office.settings keys in en (26 of EZD-103a, 4 of EZD-103b, 2 of EZD-2240), none in es', () => {
     const E = en as unknown as Record<string, unknown>;
     const S = es as unknown as Record<string, unknown>;
     const keys = Object.keys(E)
       .filter((k) => k.startsWith('office.settings.'))
       .sort();
     expect(keys).toEqual(Object.keys(EXPECTED).sort());
-    expect(keys.length).toBe(30);
+    expect(keys.length).toBe(32);
     expect(Object.fromEntries(keys.map((k) => [k, E[k]]))).toEqual(EXPECTED);
     expect(Object.keys(S).filter((k) => k.startsWith('office.settings.'))).toEqual([]);
   });

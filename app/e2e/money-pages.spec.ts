@@ -37,7 +37,8 @@ import {
 // EZD-1713: the onboarding page, the sign-up link page and the sign-up form make 55. EZD-2036: Project history makes 56.
 // EZD-814: the library detail editor makes 57. EZD-1710: the code rule print page makes 58.
 // EZD-1014: the /dev/model-viewer test page makes 59. EZD-1111: the Render view page makes 60.
-const EXPECTED_PATHS = 61;
+// EZD-2240: Settings > Render worker adds one more.
+const EXPECTED_PATHS = 62;
 const TABS = 6;
 
 // EZD-1950: the 50 paths of the sweep before EZD-1950, in MONEY_PAGE_CASES order (page-cases.ts PAGE_FILES; the
@@ -78,6 +79,8 @@ function sweptPaths(projectId: string): string[] {
     '/settings/defaults',
     '/settings/libraries',
     '/settings/render-models',
+    // EZD-2240: Settings > Render worker.
+    '/settings/render-worker',
     '/settings/sheet-presets',
     '/settings/system-status',
     '/settings/title-block',
